@@ -23,7 +23,7 @@
              are isolated: PostgresTestBase starts one Postgres per JVM. Threads inside
              one JVM are not — they share the DB that truncateAll wipes. -->
         <forkCount>4</forkCount>
-        <playwright.version>1.44.0</playwright.version>
+        <playwright.version>1.65.1</playwright.version>
         <!-- Mutation testing (PIT), on-demand only; see the pitest-maven plugin below. -->
         <pit.targetClasses>ar.scraper.indices.*</pit.targetClasses>
         <pit.targetTests>ar.scraper.indices.*</pit.targetTests>
