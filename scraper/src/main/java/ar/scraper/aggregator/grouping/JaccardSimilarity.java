@@ -216,7 +216,6 @@ public class JaccardSimilarity {
 
     private static final Pattern SEPARADORES  = Pattern.compile("[\\s\\-_/.,()]+");
     private static final Pattern NO_ALFANUM   = Pattern.compile("[^a-z0-9]");
-    private static final Pattern NUMERO_CORTO = Pattern.compile("^\\d{1,2}$");
 
     /** Significant words minus the product's own category words (equal, or equal modulo a trailing "s"). */
     Set<String> firma(Product p) {
@@ -247,7 +246,6 @@ public class JaccardSimilarity {
         return Arrays.stream(SEPARADORES.split(texto))
                 .map(t -> NO_ALFANUM.matcher(t).replaceAll(""))
                 .filter(t -> t.length() >= 3 && !StopWords.STOP.contains(t))
-                .filter(t -> !NUMERO_CORTO.matcher(t).matches())
                 .collect(Collectors.toSet());
     }
 }
