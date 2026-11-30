@@ -256,17 +256,27 @@ class EgressProxyProtocolTest {
 
     @Test
     void closeStopsAcceptingAndIsIdempotent() throws Exception {
+        java.util.Set<Thread> before = acceptorThreads();
         startProxy();
-        int port = proxy.address().getPort();
+        java.util.Set<Thread> ours = acceptorThreads();
+        ours.removeAll(before);
+        assertThat(ours).hasSize(1);
+        Thread acceptor = ours.iterator().next();
 
         proxy.close();
         proxy.close();
 
-        try (Socket s = new Socket()) {
-            org.assertj.core.api.Assertions.assertThatThrownBy(
-                    () -> s.connect(new java.net.InetSocketAddress(InetAddress.getLoopbackAddress(), port), 2_000))
-                    .isInstanceOf(IOException.class);
+        // Not a connect to the freed port: surefire runs 4 forks, and another one can bind it.
+        acceptor.join(2_000);
+        assertThat(acceptor.isAlive()).isFalse();
+    }
+
+    private static java.util.Set<Thread> acceptorThreads() {
+        java.util.Set<Thread> found = new java.util.HashSet<>();
+        for (Thread t : Thread.getAllStackTraces().keySet()) {
+            if (t.getName().equals("egress-proxy-acceptor")) found.add(t);
         }
+        return found;
     }
 
     @Test
