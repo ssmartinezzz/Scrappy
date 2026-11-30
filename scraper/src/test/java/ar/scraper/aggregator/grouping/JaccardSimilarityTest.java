@@ -71,8 +71,7 @@ class JaccardSimilarityTest {
 
         Set<String> words = jaccard.palabrasSignificativas(p);
 
-        assertThat(words).contains("nike", "air", "force")
-                .doesNotContain("blanco", "talle", "1", "42");
+        assertThat(words).containsExactlyInAnyOrder("nike", "air", "force");
     }
 
     @Test
@@ -121,13 +120,64 @@ class JaccardSimilarityTest {
     void firmaDropsPluralOfSingularCategory() {
         Product p = product("A", "Shorts Nike Pro", "Nike", "Short", 1);
 
-        assertThat(jaccard.firma(p)).contains("nike", "pro").doesNotContain("shorts");
+        assertThat(jaccard.firma(p)).containsExactlyInAnyOrder("nike", "pro");
     }
 
     @Test
     void firmaStillDropsOneAndTwoDigitNumbers() {
         Product p = product("A", "Zapatillas adidas Supernova Rise 2", "adidas", "Zapatilla", 1);
 
-        assertThat(jaccard.firma(p)).doesNotContain("2");
+        assertThat(jaccard.firma(p)).containsExactlyInAnyOrder("adidas", "supernova", "rise");
+    }
+
+    // ── guards and prefix filter ────────────────────────────────────────────
+
+    @Test
+    void aSubsetAtExactlyTheThresholdStillFindsItsMatch() {
+        // 3 of 5 tokens shared = 0.60: the prefix filter must still index a shared token
+        Product longer = product("A", "Teclado Gamer Mecanico Retroiluminado Inalambrico", "", "Perifericos", 100);
+        Product shorter = product("B", "Teclado Gamer Mecanico", "", "Perifericos", 90);
+        assertThat(jaccard.firma(longer)).hasSize(5);
+        assertThat(jaccard.firma(shorter)).hasSize(3);
+
+        assertThat(jaccard.subAgruparPorJaccard(List.of(longer, shorter))).hasSize(1);
+        assertThat(jaccard.subAgruparPorJaccard(List.of(shorter, longer))).hasSize(1);
+    }
+
+    @Test
+    void differentBrandFieldsNeverMergeEvenWhenTheRestOfTheNameIsIdentical() {
+        Product nike = product("A", "Zapatilla Air Zoom Pegasus Premium Edition", "Nike", "Zapatilla", 100);
+        Product adidas = product("B", "Zapatilla Air Zoom Pegasus Premium Edition", "Adidas", "Zapatilla", 100);
+
+        assertThat(jaccard.subAgruparPorJaccard(List.of(nike, adidas))).hasSize(2);
+    }
+
+    @Test
+    void aBlankOrEqualBrandFieldDoesNotBlockTheMerge() {
+        Product blank = product("A", "Zapatilla Air Zoom Pegasus Premium Edition", "", "Zapatilla", 100);
+        Product nike = product("B", "Zapatilla Air Zoom Pegasus Premium Edition", "Nike", "Zapatilla", 100);
+        Product nikeToo = product("C", "Zapatilla Air Zoom Pegasus Premium Edition", "Nike", "Zapatilla", 100);
+
+        assertThat(jaccard.subAgruparPorJaccard(List.of(blank, nike))).hasSize(1);
+        assertThat(jaccard.subAgruparPorJaccard(List.of(nike, nikeToo))).hasSize(1);
+    }
+
+    @Test
+    void aThreeCharacterModelCodeSeparatesOtherwiseIdenticalNames() {
+        Product g27 = product("A", "Monitor Gamer Curvo G27 Samsung", "", "Monitores", 100);
+        Product g32 = product("B", "Monitor Gamer Curvo G32 Samsung", "", "Monitores", 100);
+        Product g27b = product("C", "Monitor Gamer Curvo G27 Samsung", "", "Monitores", 100);
+
+        assertThat(jaccard.subAgruparPorJaccard(List.of(g27, g32))).hasSize(2);
+        assertThat(jaccard.subAgruparPorJaccard(List.of(g27, g27b))).hasSize(1);
+    }
+
+    @Test
+    void firmaDropsCategoryWordsOfExactlyThreeLettersButNotLookalikesOfShorterOnes() {
+        Product ram = product("A", "Memoria Ram Corsair Vengeance", "Corsair", "Ram", 1);
+        Product pcs = product("B", "Pcs Armadas Gamer", "", "Pc", 1);
+
+        assertThat(jaccard.firma(ram)).containsExactlyInAnyOrder("memoria", "corsair", "vengeance");
+        assertThat(jaccard.firma(pcs)).contains("pcs");
     }
 }
