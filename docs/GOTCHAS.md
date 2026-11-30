@@ -565,6 +565,24 @@ el dominio del sitio; la prueba es `Connection refused` en el log.
 
 ### Leer un sitio
 
+**Un sitio Shopify/Cloudflare da 403 "Quick security check" aunque FlareSolverr y un
+Chrome actual lo abren:** run 47 (2026-11-30) perdió 7 sitios así. No era la IP:
+Cloudflare puntúa la huella del navegador. Con Playwright 1.44 (Chromium 125) y un
+UA fijo `Chrome/124` —sin `(KHTML, like Gecko)` y con `Windows` mientras los client
+hints decían `Linux`— bloqueaban 4 de 7; con Playwright 1.62 (Chromium 151) pasaban
+los 7. Regla: mantené Playwright al día (`playwright.version` y la imagen del
+`Dockerfile` viajan juntos) y nunca hardcodees la versión de un UA:
+`BaseScraper.userAgentPorDefecto` lo arma con `browser.version()` y el SO del host.
+El UA del ticket de FlareSolverr sigue mandando cuando hay ticket.
+
+**Si Chromium se cae a mitad de un intento, el reintento sólo dispara por excepción.**
+`BaseScraper.ejecutar` devuelve un `ScrapeResult` con el error en vez de lanzarlo,
+así que un `TargetClosedError` (run 47: Maximus y Fullh4rd, `chrome trap int3` en
+el kernel) nunca tuvo segundo intento. Ahora una caída del navegador se relanza
+como `BrowserCrashedException` y `withRetry` abre uno nuevo; un cancel/stop cierra
+el navegador con el mismo error pero `withRetry` no reintenta con la corrida
+cancelada. Cualquier otro error del sitio (403, parseo) sigue sin reintentarse.
+
 **Chromium sale por `EgressProxy`: un sitio en loopback o en la LAN no se
 scrapea.** Es el guard de SSRF ([ARCHITECTURE](./ARCHITECTURE.md), "proxy de
 egress"). Un test que sirve un fixture local inyecta un `DestinationResolver`

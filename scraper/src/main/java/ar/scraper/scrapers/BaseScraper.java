@@ -29,8 +29,24 @@ import java.util.function.Supplier;
 
 public final class BaseScraper {
 
-    static final String DEFAULT_USER_AGENT =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36";
+    /** Only used when the browser reports no parsable version; never the normal path. */
+    private static final String FALLBACK_CHROME_MAJOR = "150";
+
+    /**
+     * Chrome's reduced UA, built from the browser actually launched: a UA that disagrees with the
+     * build's client hints (version or OS) is itself a bot signal for Cloudflare.
+     */
+    static String userAgentPorDefecto(String browserVersion, String osName) {
+        String major = StringUtils.defaultIfBlank(StringUtils.substringBefore(
+                StringUtils.trimToEmpty(browserVersion), "."), "");
+        if (!StringUtils.isNumeric(major)) major = FALLBACK_CHROME_MAJOR;
+        String os = StringUtils.lowerCase(StringUtils.defaultString(osName));
+        String plataforma = os.contains("win") ? "Windows NT 10.0; Win64; x64"
+                : os.contains("mac") ? "Macintosh; Intel Mac OS X 10_15_7"
+                : "X11; Linux x86_64";
+        return "Mozilla/5.0 (" + plataforma + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/"
+                + major + ".0.0.0 Safari/537.36";
+    }
 
     record PageContext(ScraperConfig config, String sitio, String baseUrl, List<String> extraUrls,
                        CloudflareSolver cloudflare) {}
@@ -95,6 +111,7 @@ public final class BaseScraper {
     private final CloudflareListener cloudflareListener;
     private final SitePromoSource promosDelSitio;
     private String cloudflareUserAgent;
+    private String userAgentPorDefecto = userAgentPorDefecto(null, System.getProperty("os.name"));
     private int refrescos;
 
     BaseScraper(ScraperConfig config, String sitio, String baseUrl, List<String> extraUrls, PageFactory pageFactory) {
@@ -154,8 +171,9 @@ public final class BaseScraper {
             log.warn("[{}] {}", sitio, msg);
             return new ScrapeResult(sitio, List.of(), msg, ms);
         }
-        cloudflareUserAgent = requiereCloudflare ? userAgentDe(cloudflare) : null;
         try (Browser browser = pw.chromium().launch(launchOptions(config.isHeadless(), proxyServer.get()))) {
+            userAgentPorDefecto = userAgentPorDefecto(browser.version(), System.getProperty("os.name"));
+            cloudflareUserAgent = requiereCloudflare ? userAgentDe(cloudflare) : null;
             try (BrowserContext ctx = browser.newContext(newContextOptions(cloudflare))) {
                 if (cloudflare != null) aplicarCookiesCloudflare(ctx, cloudflare);
                 try (Page page = ctx.newPage()) {
@@ -174,8 +192,23 @@ public final class BaseScraper {
             if (e instanceof CloudflareBlockedException) {
                 avisar(Estado.BLOQUEADA, StringUtils.abbreviate(e.getMessage(), MAX_DETALLE));
             }
+            if (esCaidaDelNavegador(e)) throw new BrowserCrashedException(sitio, e);
             return new ScrapeResult(sitio, List.of(), e.getMessage(), ms);
         }
+    }
+
+    /**
+     * A dead Chromium is the one failure worth a fresh attempt; it is signalled by exception because
+     * the retry only fires on those. A run cancel closes the browser the same way, but the retry
+     * predicate already refuses to retry once the run is cancelled.
+     */
+    static boolean esCaidaDelNavegador(Throwable e) {
+        if (!(e instanceof PlaywrightException)) return false;
+        String msg = StringUtils.defaultString(e.getMessage());
+        return StringUtils.containsIgnoreCase(msg, "has been closed")
+                || StringUtils.containsIgnoreCase(msg, "Target closed")
+                || StringUtils.containsIgnoreCase(msg, "Browser closed")
+                || StringUtils.containsIgnoreCase(msg, "browser has disconnected");
     }
 
     /** One solve per run: the clearance cookie + UA that solved it are replayed on our own context. */
@@ -241,10 +274,10 @@ public final class BaseScraper {
     }
 
     /** UA efectivo del contexto: el del ticket si vino, si no el default. */
-    private static String userAgentDe(FlareSolverrClient.Ticket cloudflare) {
+    private String userAgentDe(FlareSolverrClient.Ticket cloudflare) {
         return cloudflare != null && StringUtils.isNotBlank(cloudflare.userAgent())
                 ? cloudflare.userAgent()
-                : DEFAULT_USER_AGENT;
+                : userAgentPorDefecto;
     }
 
     private Browser.NewContextOptions newContextOptions(FlareSolverrClient.Ticket cloudflare) {
