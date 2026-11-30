@@ -75,18 +75,33 @@ public abstract class BasePage {
 
     private long espera429Ms;
 
+    private CloudflareSolver cloudflare;
+
+    /** Lets a 403 Cloudflare challenge mid-crawl fetch a fresh clearance instead of cutting the site. */
+    public void usarCloudflare(CloudflareSolver solver) {
+        this.cloudflare = solver;
+    }
+
     /**
      * Navigates and demands a 2xx. A 429 waits out Retry-After (capped) and retries a bounded
      * number of times; any other non-2xx, or a 429 that persists, throws. A 404 past the first
      * page is how a catalog ends, not a failure. A null response is unknown and passes.
+     * A Cloudflare challenge gets one clearance refresh per URL; the solver caps them per run.
      */
     protected void navegarExigiendoOk(String url, int pagina) {
+        boolean refrescado = false;
         for (int intento = 0; ; intento++) {
             Response respuesta = navigateConReintentos(url);
             if (respuesta == null) return;
             int status = respuesta.status();
             if (status >= 200 && status < 300) return;
             if (status == 404 && pagina > 1) return;
+            if (!refrescado && esChallengeCloudflare(respuesta) && cloudflare != null
+                    && cloudflare.refrescar(page.context())) {
+                refrescado = true;
+                log.info("challenge de Cloudflare en {}: clearance refrescado, reintento", url);
+                continue;
+            }
             if (status != 429 || intento >= REINTENTOS_429) throw new RespuestaHttpException(status);
 
             long esperaMs = 1000L * segundosDeReintento(respuesta);
@@ -96,6 +111,11 @@ public abstract class BasePage {
                     url, esperaMs / 1000, intento + 1, REINTENTOS_429);
             page.waitForTimeout(esperaMs);
         }
+    }
+
+    static boolean esChallengeCloudflare(Response respuesta) {
+        return respuesta.status() == 403 && respuesta.headers() != null
+                && "challenge".equalsIgnoreCase(StringUtils.trimToEmpty(respuesta.headers().get("cf-mitigated")));
     }
 
     static int segundosDeReintento(Response respuesta) {

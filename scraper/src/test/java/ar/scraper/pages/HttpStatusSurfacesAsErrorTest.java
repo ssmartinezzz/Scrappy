@@ -238,4 +238,65 @@ class HttpStatusSurfacesAsErrorTest {
         assertThat(org.assertj.core.api.Assertions.catchThrowable(
                 () -> base.navegarExigiendoOk(BASE + "/x", 1))).isInstanceOf(BasePage.RespuestaHttpException.class);
     }
+
+    // ── Cloudflare challenge mid-crawl ─────────────────────────────────────
+
+    private static Response challenge() {
+        Response r = mock(Response.class);
+        when(r.status()).thenReturn(403);
+        when(r.headers()).thenReturn(Map.of("cf-mitigated", "challenge"));
+        return r;
+    }
+
+    @Test
+    @DisplayName("a Cloudflare challenge refreshes the clearance once and retries the same URL")
+    void challengeRefreshesAndRetries() {
+        Page page = conRespuestas(challenge(), respuesta(200, null));
+        int[] refrescos = {0};
+        BasePage base = new BasePage(page, 1000) { };
+        base.usarCloudflare(ctx -> ++refrescos[0] > 0);
+
+        base.navegarExigiendoOk(BASE + "/x", 1);
+
+        assertThat(refrescos[0]).isEqualTo(1);
+        verify(page, times(2)).navigate(anyString(), any(Page.NavigateOptions.class));
+    }
+
+    @Test
+    @DisplayName("a challenge that survives the refresh is a block: one refresh per URL, then 403")
+    void challengeAfterRefreshIsABlock() {
+        Page page = conRespuestas(challenge());
+        int[] refrescos = {0};
+        BasePage base = new BasePage(page, 1000) { };
+        base.usarCloudflare(ctx -> ++refrescos[0] > 0);
+
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> base.navegarExigiendoOk(BASE + "/x", 1)))
+                .isInstanceOf(BasePage.RespuestaHttpException.class).hasMessageContaining("HTTP 403");
+        assertThat(refrescos[0]).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("a challenge with no clearance to refresh cuts the site as a block")
+    void challengeWithoutClearanceIsABlock() {
+        Page page = conRespuestas(challenge(), respuesta(200, null));
+        BasePage base = new BasePage(page, 1000) { };
+        base.usarCloudflare(ctx -> false);
+
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> base.navegarExigiendoOk(BASE + "/x", 1)))
+                .isInstanceOf(BasePage.RespuestaHttpException.class);
+        verify(page, times(1)).navigate(anyString(), any(Page.NavigateOptions.class));
+    }
+
+    @Test
+    @DisplayName("a plain 403 without cf-mitigated never asks for a clearance")
+    void plain403NeverRefreshes() {
+        Page page = conRespuestas(respuesta(403, null), respuesta(200, null));
+        int[] refrescos = {0};
+        BasePage base = new BasePage(page, 1000) { };
+        base.usarCloudflare(ctx -> ++refrescos[0] > 0);
+
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> base.navegarExigiendoOk(BASE + "/x", 1)))
+                .isInstanceOf(BasePage.RespuestaHttpException.class);
+        assertThat(refrescos[0]).isZero();
+    }
 }

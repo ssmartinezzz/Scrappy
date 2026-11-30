@@ -575,6 +575,16 @@ los 7. Regla: mantené Playwright al día (`playwright.version` y la imagen del
 `BaseScraper.userAgentPorDefecto` lo arma con `browser.version()` y el SO del host.
 El UA del ticket de FlareSolverr sigue mandando cuando hay ticket.
 
+**Venex: el challenge de Cloudflare es por IP, no por sesión, y no cede esperando.**
+Tras una ráfaga de listados, Cloudflare desafía toda pedida de la IP (un navegador
+nuevo también cae) y esperar 30 s no lo resuelve. Lo que sí pasa: el `cf_clearance`
+de FlareSolverr **con el UA del ticket** (4/4 categorías con la IP caliente; con
+nuestro UA, 1/4). Ojo: FlareSolverr entrega `cf_clearance` aunque responda
+`Challenge not detected`. Por eso Venex va con `sitio.venex.cloudflare=true`, pide
+`?limit=96` (12 por página eran ~230 cargas; con 96 el sitio entero tarda la mitad)
+y un 403 con `cf-mitigated: challenge` en `navegarExigiendoOk` pide un clearance
+fresco y reintenta la misma URL una vez (tope de 3 refrescos por corrida).
+
 **Si Chromium se cae a mitad de un intento, el reintento sólo dispara por excepción.**
 `BaseScraper.ejecutar` devuelve un `ScrapeResult` con el error en vez de lanzarlo,
 así que un `TargetClosedError` (run 47: Maximus y Fullh4rd, `chrome trap int3` en
