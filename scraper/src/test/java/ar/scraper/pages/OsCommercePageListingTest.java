@@ -221,6 +221,14 @@ class OsCommercePageListingTest {
     }
 
     @Test
+    @DisplayName("el listado pide 96 items por pagina y pagina con &page desde la 2")
+    void listingAsksForTheLargestPageSize() {
+        String leaf = "https://www.venex.com.ar/notebooks";
+        assertThat(OsCommercePage.urlDePagina(leaf, 1)).isEqualTo(leaf + "?limit=96");
+        assertThat(OsCommercePage.urlDePagina(leaf, 2)).isEqualTo(leaf + "?limit=96&page=2");
+    }
+
+    @Test
     @DisplayName("una categoria top-level CON leaves se crawlea por cada leaf, no a si misma")
     void topCategoryWithLeavesIsCrawledPerLeaf() {
         List<String> targets = OsCommercePage.resolveCrawlTargets(
@@ -264,6 +272,16 @@ class OsCommercePageListingTest {
                 "pc-de-escritorio", "conectividad-y-redes", "almacenamiento-portatil",
                 "sillas-gamers", "accesorios", "tablets");
         assertThat(slugs).doesNotContain("carrito", "mi-cuenta");
+    }
+
+    @Test
+    @DisplayName("el buscador de codigos postales del menu no es una categoria")
+    void postalCodeLookupIsNotACategory() {
+        List<String> slugs = OsCommercePage.extractTopCategorySlugs(
+                "<a href=\"https://www.venex.com.ar/notebooks\">N</a>"
+                        + "<a href=\"https://www.venex.com.ar/buscador-de-codigos-postales\">CP</a>");
+
+        assertThat(slugs).containsExactly("notebooks");
     }
 
     @Test

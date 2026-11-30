@@ -21,7 +21,9 @@ public class OsCommercePage extends StorePage implements CatalogPage {
     private static final int MAX_PAGES = 40;
 
     private static final Set<String> DENYLIST = Set.of(
-            "carrito", "mi-cuenta", "checkout", "login", "registro", "contacto", "productos");
+            "carrito", "mi-cuenta", "checkout", "login", "registro", "contacto", "productos",
+            // Venex's menu links a postal-code lookup tool; asking it for a listing is a 404 that marks the site partial.
+            "buscador-de-codigos-postales");
 
 
     public OsCommercePage(Page page, int timeoutMs, String sitio, String baseUrl,
@@ -68,10 +70,20 @@ public class OsCommercePage extends StorePage implements CatalogPage {
 
     List<Product> crawlLeafCategory(String leafUrl, String categoriaHint) {
         List<Product> result = new ArrayList<>();
-        crawlPaginas(MAX_PAGES, "leaf=" + leafUrl, p -> leafUrl + (p > 1 ? "?page=" + p : ""),
+        crawlPaginas(MAX_PAGES, "leaf=" + leafUrl, p -> urlDePagina(leafUrl, p),
                 html -> parseListing(html, sitio, baseUrl, categoriaHint, precioMin, precioMax),
                 new HashSet<>(), result, true);
         return result;
+    }
+
+    /**
+     * The store's largest page size: 12 a page took ~230 listing loads for the whole catalog, and
+     * Cloudflare starts challenging Venex after a burst of them (measured 2026-11-30).
+     */
+    static final int ITEMS_POR_PAGINA = 96;
+
+    static String urlDePagina(String leafUrl, int pagina) {
+        return leafUrl + "?limit=" + ITEMS_POR_PAGINA + (pagina > 1 ? "&page=" + pagina : "");
     }
 
     /**
