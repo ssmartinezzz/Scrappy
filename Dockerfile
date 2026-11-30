@@ -15,10 +15,10 @@ COPY docs/openapi.yaml docs/openapi.yaml
 RUN mvn -f scraper/pom.xml -B package -DskipTests
 
 # Runtime stage: Playwright's own image bundles Chromium + matching OS libs
-# for Playwright 1.44.0 (must stay in lockstep with pom.xml playwright.version).
+# for Playwright 1.65.1 (must stay in lockstep with pom.xml playwright.version).
 # NOTE: this base image ships JDK 17 — Temurin 21 is installed explicitly
 # below because the app is compiled for Java 21 (java.version=21 in pom.xml).
-FROM mcr.microsoft.com/playwright/java:v1.44.0-jammy
+FROM mcr.microsoft.com/playwright/java:v1.65.1-jammy
 
 # --- Temurin 21 JDK (Adoptium apt repo) ------------------------------------
 RUN apt-get update \

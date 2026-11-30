@@ -67,7 +67,12 @@ public class ScraperFactory {
             entry("compragamer", simple((p, t, s, u, min, max) -> new TechStorePage(p, t, s, u, min, max, TechStoreType.COMPRAGAMER))),
             entry("vaypol",      simple(VaypolPage::new)),
             entry("qloud",       simple(QloudPage::new)),
-            entry("oscommerce",  simple(OsCommercePage::new)),
+            entry("oscommerce",  (page, c) -> {
+                OsCommercePage p = new OsCommercePage(page, c.config().getTimeoutMs(), c.sitio(), c.baseUrl(),
+                        c.config().getPrecioMinimo(), c.config().getPrecioMaximo());
+                p.usarCloudflare(c.cloudflare());
+                return p;
+            }),
             entry("inpro",       simple(InproPage::new)),
             entry("prestashop",  simple(PrestashopPage::new)),
             entry("gamerfactory", simple(GamerFactoryPage::new)),

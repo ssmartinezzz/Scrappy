@@ -21,6 +21,7 @@ import ar.scraper.model.Product;
 import ar.scraper.model.ScrapeResult;
 import ar.scraper.pcs.TechSpecsIndexer;
 import ar.scraper.scrapers.BaseScraper;
+import ar.scraper.scrapers.BrowserCrashedException;
 import ar.scraper.scrapers.ScraperFactory;
 import com.microsoft.playwright.Playwright;
 import com.opencsv.CSVWriter;
@@ -1199,8 +1200,15 @@ public class ScraperService implements CatalogSnapshotPort {
                 .retryOnException(e -> !(e instanceof InterruptedException)
                         && !(e instanceof RunCancelled) && !cancelado.getAsBoolean())
                 .build();
+        Retry retry = Retry.of("site-scrape", config);
+        retry.getEventPublisher().onRetry(ev -> {
+            if (ev.getLastThrowable() instanceof BrowserCrashedException c) {
+                LOG.warn("[{}] el navegador se cayó (intento {}/{}): reintentando con uno nuevo",
+                        c.sitio(), ev.getNumberOfRetryAttempts(), maxAttempts);
+            }
+        });
         try {
-            return Retry.of("site-scrape", config).executeCallable(() -> {
+            return retry.executeCallable(() -> {
                 if (cancelado.getAsBoolean()) throw new RunCancelled();
                 return task.call();
             });
@@ -1214,7 +1222,8 @@ public class ScraperService implements CatalogSnapshotPort {
                 Thread.currentThread().interrupt();
                 throw new InterruptedException();
             }
-            return new ScrapeResult("", List.of(), e.getMessage(), 0);
+            String sitio = e instanceof BrowserCrashedException c ? c.sitio() : "";
+            return new ScrapeResult(sitio, List.of(), e.getMessage(), 0);
         }
     }
 
