@@ -33,12 +33,8 @@ def parse_test(raw):
 REPO_ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
 
-def repo_path(arg):
-    """Resolve a CLI path and refuse anything outside the repository."""
-    path = os.path.realpath(arg)
-    if os.path.commonpath([REPO_ROOT, path]) != REPO_ROOT:
-        sys.exit(f"refusing a path outside the repository: {arg}")
-    return path
+def inside_repo(path):
+    return os.path.commonpath((REPO_ROOT, path)) == REPO_ROOT
 
 
 def split(text):
@@ -121,11 +117,16 @@ def main():
     ap.add_argument("-o", "--output")
     ap.add_argument("--methods", type=int, default=100, help="max methods to list")
     a = ap.parse_args()
-    xml_path = repo_path(a.xml)
+    xml_path = os.path.realpath(a.xml)
+    if not inside_repo(xml_path):
+        raise SystemExit(f"refusing a path outside the repository: {a.xml}")
     statuses, mutants = analyse(xml_path)
     report = render(a.xml, statuses, mutants, a.methods)
     if a.output:
-        with open(repo_path(a.output), "w", encoding="utf-8") as f:
+        out_path = os.path.realpath(a.output)
+        if not inside_repo(out_path):
+            raise SystemExit(f"refusing a path outside the repository: {a.output}")
+        with open(out_path, "w", encoding="utf-8") as f:
             f.write(report)
     else:
         sys.stdout.write(report)

@@ -19,15 +19,14 @@ import xml.etree.ElementTree as ET
 REPO_ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 
 
-def repo_path(arg):
-    """Resolve a CLI path and refuse anything outside the repository."""
+def inside_repo(path):
+    return os.path.commonpath((REPO_ROOT, path)) == REPO_ROOT
+
+
+def kills_by_class(arg):
     path = os.path.realpath(arg)
-    if os.path.commonpath([REPO_ROOT, path]) != REPO_ROOT:
-        sys.exit(f'refusing a path outside the repository: {arg}')
-    return path
-
-
-def kills_by_class(path):
+    if not inside_repo(path):
+        raise SystemExit(f'refusing a path outside the repository: {arg}')
     kills = collections.defaultdict(set)
     for i, m in enumerate(ET.parse(path).getroot().iter('mutation')):
         for t in (m.findtext('killingTests') or '').split('|'):
@@ -37,7 +36,10 @@ def kills_by_class(path):
     return kills
 
 
-def times_by_class(report_dir):
+def times_by_class(arg):
+    report_dir = os.path.realpath(arg)
+    if not inside_repo(report_dir):
+        raise SystemExit(f'refusing a path outside the repository: {arg}')
     times = collections.defaultdict(float)
     for f in glob.glob(f'{report_dir}/TEST-*.xml'):
         for tc in ET.parse(f).getroot().iter('testcase'):
@@ -46,8 +48,8 @@ def times_by_class(report_dir):
 
 
 def main():
-    kills = kills_by_class(repo_path(sys.argv[1]))
-    times = times_by_class(repo_path(sys.argv[2])) if len(sys.argv) > 2 else {}
+    kills = kills_by_class(sys.argv[1])
+    times = times_by_class(sys.argv[2]) if len(sys.argv) > 2 else {}
     cost = lambda k: max(times.get(k, 0.0), 0.001) if times else 1.0
     left, kept = set().union(*kills.values()), []
     total = len(left)
