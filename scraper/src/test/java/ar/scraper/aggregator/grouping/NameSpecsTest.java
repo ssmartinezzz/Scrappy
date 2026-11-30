@@ -218,4 +218,89 @@ class NameSpecsTest {
         assertThat(ok("cooler corsair titan 240 rx rgb lcd", "cooler corsair titan 240 rx lcd")).isTrue();
         assertThat(ok("teclado corsair k70 rgb", "teclado corsair k70")).isTrue();
     }
+    @Test
+    void aNameStartingWithItsFirstSeparatorStillGetsNormalised() {
+        assertThat(num(".gamer mouse 20.000 dpi", "dpi")).containsExactly(20000.0);
+        assertThat(NameSpecs.of("/ssd 6000 mb/s").numeric).doesNotContainKeys("capmb", "cap");
+        assertThat(num("xpg spectrix d50 ram 2x8gb", "cap")).containsExactly(16.0);
+    }
+
+    @Test
+    void multipliedTerabytesScaleBothFactors() {
+        assertThat(num("kit 2x1tb", "cap")).containsExactly(2048.0);
+    }
+
+    @Test
+    void aMatchedDimensionIsConsumedSoItsNumbersAreNotReadAsUnits() {
+        assertThat(txt("ventilador 120x25mm", "dim")).containsExactly("25,120");
+        assertThat(NameSpecs.of("caja 20x30 kg").numeric).doesNotContainKey("peso");
+        assertThat(NameSpecs.of("marco 2x8 pulgadas").numeric).doesNotContainKey("pulg");
+    }
+
+    @Test
+    void soleSynonymsNeedTheirLeadingNoun() {
+        assertThat(txt("botin cancha cubierta", "suela")).containsExactly("ic");
+        assertThat(txt("botin pasto sintetico", "suela")).containsExactly("tf");
+    }
+
+    @Test
+    void aLoneInIsATrailingSole() {
+        assertThat(txt("in", "suela")).containsExactly("ic");
+    }
+
+    @Test
+    void sizeAndModelNumberLengthLimits() {
+        assertThat(txt("remera xxxl", "talla")).containsExactly("xxxl");
+        assertThat(txt("intel core i7 12700", "num")).containsExactly("12700");
+        assertThat(txt("placa rx 580", "num")).containsExactly("580");
+        assertThat(txt("placa rtx 3090", "num")).containsExactly("3090");
+        assertThat(txt("placa rx 590", "num")).containsExactly("590");
+        assertThat(txt("teclado corsair k70", "num")).isEmpty();
+        assertThat(txt("placa rx 58", "num")).isEmpty();
+        assertThat(txt("placa rx 123456", "num")).isEmpty();
+    }
+
+    @Test
+    void shortCodesAreOneLetterAndOneDigitInEitherOrder() {
+        for (String code : new String[] {"a1", "z1", "0a", "9a", "1a", "1z", "a0", "a9", "r1", "9z"}) {
+            assertThat(txt("mouse " + code + " pro", "cod2")).as(code).containsExactly(code);
+        }
+        for (String notCode : new String[] {"ab", "12", "zz", "00", "99", "aa"}) {
+            assertThat(txt("mouse " + notCode + " pro", "cod2")).as(notCode).isEmpty();
+        }
+    }
+
+    @Test
+    void aDigitAloneIsStillAVersionAndAGluedUnitStillParses() {
+        assertThat(NameSpecs.of("0").versions).containsExactly("0");
+        assertThat(NameSpecs.of("9").versions).containsExactly("9");
+        assertThat(num("x5kg", "peso")).containsExactly(5000.0);
+        assertThat(num("pote 9kg", "peso")).containsExactly(9000.0);
+        assertThat(num("pote 0kg", "peso")).containsExactly(0.0);
+    }
+
+    @Test
+    void everyRomanNumeralFormIsRecognisedOnItsOwn() {
+        assertThat(NameSpecs.of("juego fifa ii").versions).containsExactly("2");
+        assertThat(NameSpecs.of("juego fifa iii").versions).containsExactly("3");
+        assertThat(NameSpecs.of("juego fifa iv").versions).containsExactly("4");
+        assertThat(NameSpecs.of("juego fifa vi").versions).containsExactly("6");
+        assertThat(NameSpecs.of("juego fifa vii").versions).containsExactly("7");
+        assertThat(NameSpecs.of("juego fifa viii").versions).containsExactly("8");
+        assertThat(NameSpecs.of("juego fifa ix").versions).containsExactly("9");
+    }
+
+    @Test
+    void partiallyOverlappingSizesAreCompatibleButPartialModelCodesAreNot() {
+        assertThat(ok("remera lisa m/l", "remera lisa s/m")).isTrue();
+        assertThat(ok("remera lisa m/l", "remera lisa xs/s")).isFalse();
+        assertThat(ok("mouse a1 b2", "mouse a1")).isTrue();
+        assertThat(ok("mouse a1 b2", "mouse a1 c3")).isFalse();
+    }
+
+    @Test
+    void numbersExactlyFourPercentApartAreStillTheSameSpec() {
+        assertThat(ok("fuente gamemax 500w", "fuente gamemax 480w")).isTrue();
+        assertThat(ok("fuente gamemax 500w", "fuente gamemax 479w")).isFalse();
+    }
 }
