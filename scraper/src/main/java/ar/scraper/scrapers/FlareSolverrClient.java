@@ -13,6 +13,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Thin client for a FlareSolverr instance. Never throws: any failure becomes
@@ -23,6 +25,12 @@ public final class FlareSolverrClient {
 
     private static final Logger log = LoggerFactory.getLogger(FlareSolverrClient.class);
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+
+    /**
+     * FlareSolverr drives a single browser: run 48 sent it Venex and Fullh4rd in the same second and
+     * both challenges blew their 30 s budget (each takes 12-24 s alone). Fair, so nobody starves.
+     */
+    private static final ReentrantLock UNO_POR_VEZ = new ReentrantLock(true);
     private static final String SIN_CHALLENGE = "Challenge not detected";
 
     public record CfCookie(String name, String value) { }
@@ -61,6 +69,23 @@ public final class FlareSolverrClient {
 
     /** Same failure semantics as {@link #resolver}; keeps the rendered HTML instead of dropping it. */
     public Optional<Pagina> pagina(String url, int maxTimeoutMs) {
+        try {
+            if (!UNO_POR_VEZ.tryLock(maxTimeoutMs + 15_000L, TimeUnit.MILLISECONDS)) {
+                log.warn("FlareSolverr ocupado con otro challenge; se abandona {}", url);
+                return Optional.empty();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Optional.empty();
+        }
+        try {
+            return pedir(url, maxTimeoutMs);
+        } finally {
+            UNO_POR_VEZ.unlock();
+        }
+    }
+
+    private Optional<Pagina> pedir(String url, int maxTimeoutMs) {
         try {
             String body = json.createObjectNode()
                     .put("cmd", "request.get")

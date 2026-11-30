@@ -585,6 +585,12 @@ nuestro UA, 1/4). Ojo: FlareSolverr entrega `cf_clearance` aunque responda
 y un 403 con `cf-mitigated: challenge` en `navegarExigiendoOk` pide un clearance
 fresco y reintenta la misma URL una vez (tope de 3 refrescos por corrida).
 
+**FlareSolverr resuelve un challenge por vez.** Maneja un solo browser: la corrida 48
+le mandó Venex y Fullh4rd en el mismo segundo y los dos pasaron los 30 s (`Timeout
+after 30.0 seconds`, HTTP 500), aunque solos tardan 12–24 s. `FlareSolverrClient`
+serializa los pedidos con un lock justo y `BaseScraper` le da 60 s propios, no el
+timeout de página.
+
 **Si Chromium se cae a mitad de un intento, el reintento sólo dispara por excepción.**
 `BaseScraper.ejecutar` devuelve un `ScrapeResult` con el error en vez de lanzarlo,
 así que un `TargetClosedError` (run 47: Maximus y Fullh4rd, `chrome trap int3` en

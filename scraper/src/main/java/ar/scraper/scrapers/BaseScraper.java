@@ -100,6 +100,9 @@ public final class BaseScraper {
     /** Tope de refrescos de clearance por run: evita loops si el challenge no cede. */
     static final int MAX_REFRESCOS_CLOUDFLARE = 3;
 
+    /** A solve takes 12-24 s alone, so the 30 s page timeout left no margin (run 48 timed out). */
+    static final int FLARESOLVERR_TIMEOUT_MS = 60_000;
+
     private static final int MAX_DETALLE = 80;
 
     private final String sitio;
@@ -270,7 +273,7 @@ public final class BaseScraper {
     }
 
     private Optional<FlareSolverrClient.Ticket> resolverCon(String url) {
-        return solverFactory.apply(url).resolver(pageContext.baseUrl(), config.getTimeoutMs());
+        return solverFactory.apply(url).resolver(pageContext.baseUrl(), FLARESOLVERR_TIMEOUT_MS);
     }
 
     /** UA efectivo del contexto: el del ticket si vino, si no el default. */
