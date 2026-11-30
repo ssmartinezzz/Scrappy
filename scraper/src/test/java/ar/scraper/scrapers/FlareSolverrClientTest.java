@@ -212,4 +212,36 @@ class FlareSolverrClientTest {
         assertThat(sent.path("url").asText()).isEqualTo(url);
         assertThat(sent.path("cmd").asText()).isEqualTo("request.get");
     }
+
+    @Test
+    @DisplayName("Dos challenges a la vez nunca llegan juntos a FlareSolverr (maneja un solo browser)")
+    void neverSendsTwoChallengesAtOnce() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger enVuelo = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger maximo = new java.util.concurrent.atomic.AtomicInteger();
+        returnSolution(200, "{\"name\":\"cf_clearance\",\"value\":\"abc\"}");
+        // A multi-threaded stub: the default executor is serial and would hide any overlap.
+        HttpServer paralelo = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        paralelo.setExecutor(java.util.concurrent.Executors.newFixedThreadPool(4));
+        paralelo.createContext("/v1", ex -> {
+            maximo.accumulateAndGet(enVuelo.incrementAndGet(), Math::max);
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            enVuelo.decrementAndGet();
+            handle(ex);
+        });
+        paralelo.start();
+        String url = "http://127.0.0.1:" + paralelo.getAddress().getPort();
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(() -> new FlareSolverrClient(url).resolver("https://www.venex.com.ar", 10_000));
+            var b = pool.submit(() -> new FlareSolverrClient(url).resolver("https://fullh4rd.com.ar", 10_000));
+            assertThat(a.get()).isPresent();
+            assertThat(b.get()).isPresent();
+        } finally {
+            paralelo.stop(0);
+        }
+        assertThat(maximo.get()).isEqualTo(1);
+    }
 }
