@@ -1,0 +1,11 @@
+# mutmut 3.x config for the native CLI.
+# Copied to <workdir>/pyproject.toml by mutmut.sh; paths are relative to a work dir that mirrors the repo layout.
+[tool.mutmut]
+source_paths = ["cli/"]
+only_mutate = []
+pytest_add_cli_args_test_selection = ["tests/cli/"]
+# -s: PlainRunner binds out=sys.stdout at import time. With pytest's capture on, mutmut imports it
+# while sys.stdout is a capture stream that is closed before the tests run ("I/O operation on closed
+# file"), so tests that use the default fail under mutmut and nowhere else.
+pytest_add_cli_args = ["-p", "no:cacheprovider", "-q", "-s"]
+also_copy = ["scripts/"]

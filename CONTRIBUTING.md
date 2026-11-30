@@ -377,6 +377,44 @@ byte a byte.
 
 ---
 
+# Mutation testing
+
+Herramienta **local y a demanda**; no corre en CI ni en `mvn test`. Un mutante es
+un cambio chico en el código; si ningún test falla, el mutante **sobrevive** y
+marca un test débil o faltante.
+
+```bash
+# Backend (PIT). Rápido: corta en el primer test que mata cada mutante.
+PIT_MATRIX=false scripts/mutation/pit.sh 'ar.scraper.promos.*' 'ar.scraper.*'
+# Matriz completa (cada test contra cada mutante): sólo por paquete, es lenta.
+scripts/mutation/pit.sh 'ar.scraper.pcs.*' 'ar.scraper.pcs.*'
+python3 scripts/mutation/pit_redundancy.py < scraper/target/pit-reports/mutations.xml
+python3 scripts/mutation/pit_set_cover.py --times < .mutation/mutations.xml   # pesa por scraper/target/surefire-reports
+
+# Python (mutmut 3.x vía _tools/uv; sin instalar nada ni tocar los locks de CI)
+scripts/mutation/mutmut.sh cli      # muta cli/, corre tests/cli
+scripts/mutation/mutmut.sh ml       # muta scraper/src/main/resources/ml/, corre ml-tests
+MUTMUT_ONLY='["cli/core/env_file.py"]' scripts/mutation/mutmut.sh cli   # un solo módulo
+```
+
+- `pit.sh` excluye los tests de Postgres/Spring/ArchUnit (necesitan Docker o un
+  contexto por mutante). Consecuencia: en paquetes que sólo prueban esos tests
+  (`db`, `web`, `security`) los mutantes que ellos matarían figuran vivos.
+- Guardá `mutations.xml` fuera de `scraper/target/` (p. ej. `.mutation/`):
+  `mvn clean` lo borra. Si la corrida se corta, PIT deja un XML parcial sin
+  cerrar; truncalo en el último `</mutation>` y agregá `</mutations>`.
+- **Redundancia:** cero kills únicos no es "inútil". Que dos tests se pisen hace
+  que ambos marquen cero, por eso `pit_set_cover.py`; y los mutadores no modelan
+  concurrencia, memoria ni tiempo, así que un test de eso nunca mata nada "único".
+  En unit tests el ahorro de tiempo es de milisegundos: el valor está en los
+  sobrevivientes, no en borrar tests.
+- Un código que se construye en un inicializador estático (p. ej. el autómata de
+  `IndiceDePalabrasClave`) no se re-ejecuta por mutante: testealo construyéndolo
+  directo.
+- **mutmut** sólo informa sobrevivientes; no registra qué test mata cada uno.
+
+---
+
 # Activar el hook
 
 Una vez por clon:

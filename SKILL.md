@@ -65,6 +65,7 @@ cuarto** — ni `CLAUDE.md` ni `ARCHITECTURE.md` guardan una segunda copia.
 | [`tests/perf/outbox/`](./tests/perf/outbox/README.md) | Performance del outbox de avisos de baja: costo de `sp_upsert_run` (ABBA) y ráfaga del relay contra Mailpit (p50/p95/p99). Base descartable; no corre en CI | `tests/perf/outbox/abba.sh A.sql B.sql` · `tests/perf/outbox/rafaga-abba.sh a.jar b.jar` |
 | [`tests/perf/micro/`](./tests/perf/micro/README.md) | Micro-benchmarks JMH de los caminos calientes del scraper (clasificador, `RubroResolver`, normalizador, `VtexPage`, agrupación, `AccentStripper`) sobre un payload capturado de Easy (1.987 productos). Sin backend ni base | `tests/perf/micro/run.sh all` |
 | [`catalog-mcp/tests/`](./catalog-mcp/tests/) | Server MCP: mapeo tool → endpoint, guard anti-borrado, re-login, backend caído, tools de instalación por SO. Sin backend | `cd catalog-mcp && uv run pytest` |
+| [`scripts/mutation/`](./scripts/mutation/) | Mutation testing local: PIT (backend: sobrevivientes, matriz test x mutante, `pit_redundancy.py` y `pit_set_cover.py`) y mutmut (`cli`, `ml`). A demanda; no corre en CI. Ver `CONTRIBUTING.md` → Mutation testing | `scripts/mutation/pit.sh` · `scripts/mutation/mutmut.sh cli` |
 | `frontend/src/**/*.test.jsx` | Componentes React (Vitest) | `cd frontend && npm test` |
 
 ## Instalación y despliegue
