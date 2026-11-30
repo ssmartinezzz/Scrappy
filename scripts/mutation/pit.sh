@@ -15,8 +15,8 @@ excluded="$(grep -rlE 'PostgresTestBase|@SpringBootTest|@Testcontainers|@Analyze
 
 args=(-f "$ROOT/scraper/pom.xml" clean test-compile org.pitest:pitest-maven:mutationCoverage
       "-Dpit.jvm=$JRE21" "-Dpit.excludedTests=$excluded" "-Dpit.threads=${PIT_THREADS:-2}" "-Dpit.fullMatrix=${PIT_MATRIX:-true}")
-[ $# -ge 1 ] && args+=("-Dpit.targetClasses=$1")
-[ $# -ge 2 ] && args+=("-Dpit.targetTests=$2")
+[[ $# -ge 1 ]] && args+=("-Dpit.targetClasses=$1")
+[[ $# -ge 2 ]] && args+=("-Dpit.targetTests=$2")
 
 JAVA_HOME="$JDK24" exec systemd-run --user --scope -q -p "MemoryMax=${PIT_MEM:-6G}" -p MemorySwapMax=0 \
   timeout "${PIT_TIMEOUT:-3600}" mvn "${args[@]}"

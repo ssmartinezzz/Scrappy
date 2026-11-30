@@ -17,7 +17,7 @@ case "$target" in
   ml)  copy=(ml-tests); with=(--with pytest --with numpy --with psycopg2-binary) ;;
   *) echo "usage: $0 <cli|ml> [mutmut args]" >&2; exit 2 ;;
 esac
-UV="$ROOT/_tools/uv/uv"; [ -x "$UV" ] || UV="$(command -v uv)"
+UV="$ROOT/_tools/uv/uv"; [[ -x "$UV" ]] || UV="$(command -v uv)"
 WORK="$ROOT/.mutation/$target"
 mkdir -p "$WORK"
 # Refresh sources but keep mutants/ so `mutmut run` can resume.
@@ -25,14 +25,14 @@ for p in "${copy[@]}"; do
   rm -rf "${WORK:?}/${p:?}"; mkdir -p "$WORK/$(dirname "$p")"
   cp -a "$ROOT/$p" "$WORK/$p"
 done
-if [ "$target" = ml ]; then
+if [[ "$target" = ml ]]; then
   # mutmut derives module keys from file paths, but ml-tests import the scripts as top-level modules
   # (conftest puts the resources dir on sys.path). Put them at the work-dir root so both agree.
   cp -a "$ROOT"/scraper/src/main/resources/ml/ml_{embeddings,pipeline,train}.py "$WORK/"
 fi
 find "$WORK" -name __pycache__ -prune -exec rm -rf {} +
 cp "$ROOT/scripts/mutation/mutmut_$target.toml" "$WORK/pyproject.toml"
-if [ -n "${MUTMUT_ONLY:-}" ]; then sed -i "s|^only_mutate = .*|only_mutate = $MUTMUT_ONLY|" "$WORK/pyproject.toml"; fi
+if [[ -n "${MUTMUT_ONLY:-}" ]]; then sed -i "s|^only_mutate = .*|only_mutate = $MUTMUT_ONLY|" "$WORK/pyproject.toml"; fi
 
 export UV_CACHE_DIR="$ROOT/_tools/uv/cache" UV_PYTHON_INSTALL_DIR="$ROOT/_tools/uv/python"
 cd "$WORK"
@@ -40,7 +40,7 @@ run() {
   systemd-run --user --scope -q -p "MemoryMax=${MUTMUT_MEM:-4G}" -p MemorySwapMax=0 \
     timeout "${MUTMUT_TIMEOUT:-3600}" "$UV" run --python 3.11 --with "mutmut>=3.8,<4" "${with[@]}" mutmut "$@"
 }
-if [ $# -eq 0 ]; then
+if [[ $# -eq 0 ]]; then
   run run --max-children "${MUTMUT_CHILDREN:-2}" || true
   run results
 else
