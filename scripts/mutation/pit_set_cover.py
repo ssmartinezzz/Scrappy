@@ -4,9 +4,10 @@
 Finds a small set of test classes that still kills every killed mutant; the rest
 are candidates for removal. Overlap is not uselessness: review before deleting.
 
-Usage: pit_set_cover.py mutations.xml [surefire-reports-dir]
-With a surefire dir, each class is weighted by its run time, so the kept set
-minimises total time instead of class count. Stdlib only.
+Usage: pit_set_cover.py [--times] < mutations.xml
+With --times, each class is weighted by its run time from
+scraper/target/surefire-reports, so the kept set minimises total time instead
+of class count. Stdlib only.
 """
 import collections
 import glob
@@ -19,16 +20,12 @@ import xml.etree.ElementTree as ET
 REPO_ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 
 
-def inside_repo(path):
-    return os.path.commonpath((REPO_ROOT, path)) == REPO_ROOT
+SUREFIRE_DIR = os.path.join(REPO_ROOT, 'scraper', 'target', 'surefire-reports')
 
 
-def kills_by_class(arg):
-    path = os.path.realpath(arg)
-    if not inside_repo(path):
-        raise SystemExit(f'refusing a path outside the repository: {arg}')
+def kills_by_class(source):
     kills = collections.defaultdict(set)
-    for i, m in enumerate(ET.parse(path).getroot().iter('mutation')):
+    for i, m in enumerate(ET.parse(source).getroot().iter('mutation')):
         for t in (m.findtext('killingTests') or '').split('|'):
             c = re.match(r'([\w.$]+?)\.\[engine', t)
             if t:
@@ -36,20 +33,17 @@ def kills_by_class(arg):
     return kills
 
 
-def times_by_class(arg):
-    report_dir = os.path.realpath(arg)
-    if not inside_repo(report_dir):
-        raise SystemExit(f'refusing a path outside the repository: {arg}')
+def times_by_class():
     times = collections.defaultdict(float)
-    for f in glob.glob(f'{report_dir}/TEST-*.xml'):
+    for f in glob.glob(os.path.join(SUREFIRE_DIR, 'TEST-*.xml')):
         for tc in ET.parse(f).getroot().iter('testcase'):
             times[tc.get('classname')] += float(tc.get('time') or 0)
     return times
 
 
 def main():
-    kills = kills_by_class(sys.argv[1])
-    times = times_by_class(sys.argv[2]) if len(sys.argv) > 2 else {}
+    kills = kills_by_class(sys.stdin.buffer)
+    times = times_by_class() if '--times' in sys.argv[1:] else {}
     cost = lambda k: max(times.get(k, 0.0), 0.001) if times else 1.0
     left, kept = set().union(*kills.values()), []
     total = len(left)

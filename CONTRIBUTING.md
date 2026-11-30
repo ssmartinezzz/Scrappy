@@ -388,8 +388,8 @@ marca un test débil o faltante.
 PIT_MATRIX=false scripts/mutation/pit.sh 'ar.scraper.promos.*' 'ar.scraper.*'
 # Matriz completa (cada test contra cada mutante): sólo por paquete, es lenta.
 scripts/mutation/pit.sh 'ar.scraper.pcs.*' 'ar.scraper.pcs.*'
-python3 scripts/mutation/pit_redundancy.py scraper/target/pit-reports/mutations.xml
-python3 scripts/mutation/pit_set_cover.py .mutation/mutations.xml scraper/target/surefire-reports  # rutas dentro del repo
+python3 scripts/mutation/pit_redundancy.py < scraper/target/pit-reports/mutations.xml
+python3 scripts/mutation/pit_set_cover.py --times < .mutation/mutations.xml   # pesa por scraper/target/surefire-reports
 
 # Python (mutmut 3.x vía _tools/uv; sin instalar nada ni tocar los locks de CI)
 scripts/mutation/mutmut.sh cli      # muta cli/, corre tests/cli

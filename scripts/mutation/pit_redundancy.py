@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Redundancy candidates from a PIT full-matrix mutations.xml (stdlib only).
 
-Usage: pit_redundancy.py MUTATIONS_XML [-o REPORT.md] [--methods N]
+Usage: pit_redundancy.py [--methods N] < mutations.xml > report.md
 
 Needs a run with fullMutationMatrix=true, otherwise killingTests holds one test
 per mutant and every number here is meaningless.
@@ -12,7 +12,6 @@ matrix only covers the mutated target, and a class that is redundant here may be
 the sole guard of another package.
 """
 import argparse
-import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -30,19 +29,12 @@ def parse_test(raw):
     return cls, f"{cls}#{m.group(1) if m else raw}"
 
 
-REPO_ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-
-
-def inside_repo(path):
-    return os.path.commonpath((REPO_ROOT, path)) == REPO_ROOT
-
-
 def split(text):
     return [t for t in (text or "").split("|") if t]
 
 
-def analyse(path):
-    root = ET.parse(path).getroot()
+def analyse(source):
+    root = ET.parse(source).getroot()
     mutants = []  # (killer_classes, killer_methods, cover_classes, cover_methods)
     statuses = defaultdict(int)
     for mu in root.iter("mutation"):
@@ -67,14 +59,14 @@ def tally(killers, covered):
     return stats
 
 
-def render(path, statuses, mutants, max_methods):
+def render(statuses, mutants, max_methods):
     cls = tally([m[0] for m in mutants], [m[2] for m in mutants])
     meth = tally([m[1] for m in mutants], [m[3] for m in mutants])
 
     total = len(mutants)
     killed = sum(1 for m in mutants if m[0])
     multi = sum(1 for m in mutants if m[2] and len(m[2]) > 0)
-    out = ["# PIT redundancy report\n", f"Source: `{path}`\n",
+    out = ["# PIT redundancy report\n",
            "## Run summary\n",
            f"- Mutants: {total} ({', '.join(f'{k}={v}' for k, v in sorted(statuses.items()))})",
            f"- Mutants killed by at least one test: {killed}",
@@ -113,24 +105,10 @@ def render(path, statuses, mutants, max_methods):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("xml")
-    ap.add_argument("-o", "--output")
     ap.add_argument("--methods", type=int, default=100, help="max methods to list")
     a = ap.parse_args()
-    xml_path = os.path.realpath(a.xml)
-    if not inside_repo(xml_path):
-        raise SystemExit(f"refusing a path outside the repository: {a.xml}")
-    statuses, mutants = analyse(xml_path)
-    report = render(a.xml, statuses, mutants, a.methods)
-    if a.output:
-        out_path = os.path.realpath(a.output)
-        if not inside_repo(out_path):
-            raise SystemExit(f"refusing a path outside the repository: {a.output}")
-        with open(out_path, "w", encoding="utf-8") as f:
-            f.write(report)
-    else:
-        sys.stdout.write(report)
-
+    statuses, mutants = analyse(sys.stdin.buffer)
+    sys.stdout.write(render(statuses, mutants, a.methods))
 
 if __name__ == "__main__":
     main()
