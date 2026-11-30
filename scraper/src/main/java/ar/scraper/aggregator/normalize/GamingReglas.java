@@ -113,11 +113,12 @@ final class GamingReglas {
     private static final Pattern P_PAQUETE = Pattern.compile(PAQUETE);
     private static final Pattern P_SWITCH_AL_FINAL = Pattern.compile(" switch $");
 
-    /** " a b c " from a lower-cased, accent-stripped, space-padded name. */
+    /** " a b c " from an accent-stripped name; upper-case ASCII letters are folded, the rest of the input is not touched. */
     static String tokens(String normalizado) {
         StringBuilder sb = new StringBuilder(normalizado.length() + 2).append(' ');
         for (int i = 0; i < normalizado.length(); i++) {
             char c = normalizado.charAt(i);
+            if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
             if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) sb.append(c);
             else if (sb.charAt(sb.length() - 1) != ' ') sb.append(' ');
         }
