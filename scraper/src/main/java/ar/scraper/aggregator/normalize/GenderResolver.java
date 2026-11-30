@@ -103,9 +103,6 @@ public class GenderResolver {
 
         if (StringUtils.isNotBlank(raw)) return raw.trim().toLowerCase();
 
-        // Sin ninguna señal de género (ni nombre ni spec del sitio):
-        if ("Calza".equals(categoria)) return "mujer";
-
         return "";
     }
 

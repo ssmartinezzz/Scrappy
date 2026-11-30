@@ -105,8 +105,6 @@ public class CategoryClassifier {
                            .trim();
             String alias = CategoryAliases.canonical(cleaned.split("\\s+")[0]);
             if (alias != null) return alias;
-            String aliasCompleto = CategoryAliases.canonical(cleaned);
-            if (aliasCompleto != null) return aliasCompleto;
         }
         // Outside FAMILIAS_EN_ORDEN: a family outranks the curated leaf, and "con soporte para celular" on a treadmill must not.
         if (StringUtils.isNotBlank(nombre)) {

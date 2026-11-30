@@ -124,14 +124,7 @@ public class PackQuantityDetector {
 
     private Integer extraerCantidad(Pattern pattern, String t) {
         Matcher m = pattern.matcher(t);
-        if (m.find()) {
-            try {
-                return Integer.parseInt(m.group(1));
-            } catch (NumberFormatException e) {
-                return null;
-            }
-        }
-        return null;
+        return m.find() ? Integer.parseInt(m.group(1)) : null;
     }
 
     /**
