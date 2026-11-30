@@ -57,7 +57,7 @@ def main():
     print(f'# Set cover ({"time-weighted" if times else "by count"})\n')
     print(f'- Killed mutants preserved: {total}')
     print(f'- Test classes: {len(kills)}, kept {len(kept)}, removable {len(drop)}')
-    if times:
+    if times and t_all:
         print(f'- Time of killing classes: {t_all:.2f}s, removable: {t_drop:.2f}s ({100*t_drop/t_all:.0f}%)')
     print('\n| Removable class | Kills | Time (s) |\n|---|---:|---:|')
     for k in drop:
