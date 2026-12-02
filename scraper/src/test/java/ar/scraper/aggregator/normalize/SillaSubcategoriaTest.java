@@ -83,7 +83,7 @@ class SillaSubcategoriaTest {
     @DisplayName("a name with no signal abstains")
     @CsvSource(delimiter = '|', value = {
             "Silla Aimaretti Dakar",
-            "Silla 76x55x45 Cm Polipropileno Blanca Moon Decototale",
+            "Silla Aimaretti Canada",
             "Silla Shaf Fiji 1252/4",
     })
     void abstains(String nombre) {

@@ -2142,6 +2142,10 @@ paths:
           in: query
           description: "Optional. Keeps only the products whose stored `sub_categoria` equals this value (trimmed, exact: lowercase, accents kept, e.g. `inalámbrico`, `80 plus`). The ranking is filtered BEFORE paging, so `total`, the cursors and the pages all describe the filtered list. Blank or absent means no filter; an unknown value is an empty page with `total` 0, not a 400."
           schema: { type: string }
+        - name: capacidad
+          in: query
+          description: "Optional. A capacity bucket slug from the response's `capacidades` (`1tb`, `500gb`, `16gb`...), applied right after `subCategoria`, before paging. The capacity is read off the product name with the same parser that fills `producto_tech_specs.capacidad_gb`; a product with no capacity never matches. Only `Almacenamiento`, `RAM`, `GPU`, `Fuente` and `Cooler` have buckets (each level declares the number it reads: GB, watts for `Fuente` with slugs `500w`, `650w`, `850w`, `1000w`, or radiator millimetres for `Cooler` with slugs `120mm`, `240mm`, `280mm`, `360mm`): an unknown slug, or any other category, is an empty page with `total` 0, not a 400."
+          schema: { type: string }
         - name: cursor
           in: query
           description: "The `nextCursor` of the previous page; absent starts at the best product."
@@ -2152,7 +2156,7 @@ paths:
           schema: { type: integer, default: 24, minimum: 1, maximum: 100 }
       responses:
         "200":
-          description: "`data`: `{ picks[], nextCursor, total }`; `nextCursor` is `null` on the last page, `total` is the size of the category ranking (of the `subCategoria`-filtered list when that param is set). Each pick carries `subCategoria` (the product's `sub_categoria`) unless it is blank, and `key` (the product handle `/api/historial/{key}` and `/api/producto/{key}` take)."
+          description: "`data`: `{ picks[], nextCursor, total, capacidades[], capacidadTitulo }` (`capacidadTitulo` names the bucket row, `Capacidad`, `Potencia` or `Radiador`, and is empty for a category without buckets); `nextCursor` is `null` on the last page, `total` is the size of the category ranking (of the `subCategoria`- and `capacidad`-filtered list when those params are set). `capacidades` is `[{ slug, label, count }]`, smallest first: the buckets that hold at least one product of the `subCategoria`-filtered list (BEFORE the `capacidad` filter, so the chips do not move when one is chosen), counted from the same list the page is cut from; products without a capacity are not counted; `[]` for a category without buckets. Each pick carries `subCategoria` (the product's `sub_categoria`) unless it is blank, and `key` (the product handle `/api/historial/{key}` and `/api/producto/{key}` take)."
           content:
             application/json:
               schema:

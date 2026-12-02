@@ -97,9 +97,9 @@ class MousepadYMatClassifierTest {
         "Escritorio Cougar Oficina Electrico E-star Blanco 120cm Gris          | Motorizado",
         "Escritorio Doble Motor Standing Desk 160 cm                           | Motorizado",
         "Escritorio Regulable En Altura Evolabs Liftdesk Core Evodsk-100lc     |",
-        "ESCRITORIO COOLERMASTER GD160 ARGB REGULABLE                          |",
+        "ESCRITORIO COOLERMASTER GD160 ARGB REGULABLE                          | Gamer",
         "Standing Desk Pro V2                                                  |",
-        "Escritorio Gamer Raptor Glow Station RGB Con Elevacion 80kg           |",
+        "Escritorio Gamer Raptor Glow Station RGB Con Elevacion 80kg           | Gamer",
         "Escritorio Regulable Sin Motor                                        |",
         "Escritorio Standing Desk Manual Regulable                             |",
     })

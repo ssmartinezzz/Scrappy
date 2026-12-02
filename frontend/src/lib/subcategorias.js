@@ -31,11 +31,17 @@ const CHIPS = {
   'tecnologia/Auricular': [c('inalámbrico', 'Inalámbrico'), c('gamer', 'Gamer'), c('oficina', 'Oficina'), c('in-ear', 'In-ear')],
   'tecnologia/PC': [c('gamer', 'Gamer'), c('oficina', 'Oficina')],
   'tecnologia/Almacenamiento': [c('hdd', 'HDD'), c('microsd', 'microSD'), c('nvme', 'NVMe'), c('pendrive', 'Pendrive'), c('ssd', 'SSD')],
-  'tecnologia/Teclado': [c('gamer', 'Gamer'), c('inalámbrico', 'Inalámbrico'), c('mecánico', 'Mecánico')],
-  'tecnologia/Mouse': [c('gamer', 'Gamer'), c('inalámbrico', 'Inalámbrico')],
-  'tecnologia/Cooler': [c('gabinete', 'Gabinete'), c('líquida', 'Líquida'), c('pasta', 'Pasta térmica')],
+  // V148: a keyboard + mouse kit is its own shelf (stored Title-ish value, the chip says it as is); "ergonómico" is vertical, trackball and the office brands' ergonomic models.
+  'tecnologia/Teclado': ['Combo teclado + mouse', c('gamer', 'Gamer'), c('inalámbrico', 'Inalámbrico'), c('mecánico', 'Mecánico')],
+  'tecnologia/Mouse': [c('ergonómico', 'Vertical / ergonómico'), c('gamer', 'Gamer'), c('inalámbrico', 'Inalámbrico')],
+  // V148: a CPU cooler or a fan (Title Case values, SubsPorNombre); the radiator length of a líquida is the third level (NivelLiquida).
+  'tecnologia/Cooler': ['Cooler de aire', 'Ventilador', c('líquida', 'Líquida'), c('gabinete', 'Gabinete'), c('pasta', 'Pasta térmica')],
+  // V148: barebone (no memory or disk) first, then the CPU maker; Title Case values (SubsPorNombre).
+  'tecnologia/Mini PC': ['Barebone', 'Intel', 'AMD Ryzen'],
   'tecnologia/Fuente': [c('80 plus', '80 Plus'), c('modular', 'Modular')],
-  'tecnologia/Notebook': [c('gamer', 'Gamer')],
+  // V147: gamer wins; then the Mac, then the chip family (Core Ultra is matched before Intel Core); "básica" is Celeron, Pentium, Athlon and N-series.
+  'tecnologia/Notebook': [c('gamer', 'Gamer'), c('macbook', 'MacBook'), c('core ultra', 'Core Ultra'), c('intel core', 'Intel Core'),
+    c('ryzen', 'Ryzen'), c('básica', 'Uso básico')],
   'tecnologia/Monitor': [c('4k', '4K'), c('curvo', 'Curvo'), c('gaming', 'Gaming')],
   'tecnologia/Joystick': [c('gamepad', 'Gamepad'), c('volante', 'Volante')],
   // V135: the platform; the stored values are what GamingReglas / V135 write.
@@ -49,9 +55,30 @@ const CHIPS = {
   'tecnologia/Cable': [c('poder', 'Poder'), c('usb', 'USB'), c('video', 'Video')],
   // V142: pads and desk mats are one shelf and always oficina; the values are Title Case (MousepadReglas), in the order of its rules.
   'oficina/Mousepad y Mat': ['Antifatiga', 'Apoyamuñecas', 'Mousepad Ergonómico', 'Mat de Escritorio', 'Mousepad RGB', 'Mousepad XL', 'Mousepad'],
-  // V142: only a desk whose name proves a motor; "regulable" alone is height-adjustable and has no chip.
-  'oficina/Escritorio': ['Motorizado'],
-  'tecnologia/Impresión': [c('impresora', 'Impresora'), c('tinta', 'Tinta'), c('toner', 'Tóner')],
+  // V142: only a desk whose name proves a motor; "regulable" alone is height-adjustable and has no chip. V148: Gamer is a desk without a motor that says so.
+  'oficina/Escritorio': ['Motorizado', 'Gamer'],
+  // V146: a 3D printer and its filament or resin are not office printers; the stored values are lowercase like the three it had.
+  'tecnologia/Impresión': [c('impresora', 'Impresora'), c('impresora 3d', 'Impresora 3D'), c('filamento', 'Filamento'), c('tinta', 'Tinta'),
+    c('toner', 'Tóner')],
+  // V146: the resolution a webcam says (SubsPorNombre); the stored values are lowercase.
+  'tecnologia/Webcam': [c('hd', 'HD (720p)'), c('full hd', 'Full HD (1080p)'), c('2k', '2K'), c('4k', '4K')],
+  // V146: the platform of an upgrade kit, the same values and labels as the CPU and Motherboard chips.
+  'tecnologia/Combo de Actualización': [c('am4', 'AM4'), c('am5', 'AM5'), c('lga1700', 'LGA1700'), c('lga1851', 'LGA1851')],
+  // Stored values of Accesorio Apple (SubcategoryResolver): the device it is for.
+  'tecnologia/Accesorio Apple': ['iPad', 'Apple Watch', 'MacBook', 'AirPods'],
+  // V118 + V146: a chair is for the office, gaming or the dining room (the last two the sites that force oficina or tecnologia).
+  'oficina/Silla': [c('oficina', 'Oficina'), c('gamer', 'Gamer'), c('comedor', 'Comedor')],
+  'tecnologia/Silla': [c('oficina', 'Oficina'), c('gamer', 'Gamer'), c('comedor', 'Comedor')],
+  // V147: Title Case values (SubsPorNombre), in the order of its rules: the first one the name says wins (a wireless lavalier is a Corbatero).
+  'tecnologia/Micrófono': ['Corbatero', 'Inalámbrico', 'USB', 'Condensador', 'Dinámico'],
+  'tecnologia/UPS': ['UPS', 'Estabilizador'],
+  // V147: kids first, then the maker; Xiaomi (8 rows) and the rest of the makers have no chip.
+  'tecnologia/Tablet': ['Kids', 'iPad', 'Samsung', 'Lenovo'],
+  // V147: the platform, the same stored values and labels as the Consola chips.
+  'tecnologia/Accesorio Gaming': [c('playstation', 'PlayStation'), c('xbox', 'Xbox'), c('nintendo switch', 'Nintendo Switch'),
+    c('nintendo', 'Nintendo'), c('pc portátil', 'PC portátil'), c('retro', 'Retro')],
+  // V146: Title Case values (SubsPorNombre); the first noun in the name wins.
+  'oficina/Librería': ['Cartuchera', 'Carpeta', 'Cuaderno', 'Agenda', 'Arte', 'Marcador y Lápiz'],
   'tecnologia/Cámara': [c('exterior', 'Exterior'), c('interior', 'Interior'), c('wifi', 'WiFi')],
   // V143: lowercase like the two it had; a strap stays tecnologia, a plain watch is indumentaria on a store with no forced rubro
   // (and stays tecnologia on a forced one, so the chip is under both).
@@ -67,7 +94,7 @@ const CHIPS = {
     'Freidora', 'Licuadora y Exprimidor', 'Pava Eléctrica', 'Plancha de Ropa', 'Planchita y Rizador', 'Procesadora', 'Secador de Pelo',
     'Tostadora y Sandwichera'],
   // V144: Title Case values (GrandesElectroSubcategoryResolver). No forced store holds these categories, so only electrodomesticos has
-  // chips. Artículo de Bebé, Salud and Librería carry no sub: they have no chips, only their category.
+  // chips. Artículo de Bebé and Salud carry no sub: they have no chips, only their category.
   'electrodomesticos/Lavarropas': ['Lavarropas', 'Lavavajillas', 'Secarropas'],
   'electrodomesticos/Cocina y Horno': ['Cocina', 'Horno', 'Microondas', 'Anafe'],
   'electrodomesticos/Heladera': ['Heladera', 'Freezer', 'Cava', 'Exhibidora'],

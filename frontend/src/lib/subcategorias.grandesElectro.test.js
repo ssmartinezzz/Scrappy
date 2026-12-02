@@ -18,7 +18,6 @@ describe('V144 appliance sub-category chips', () => {
     }
     expect(subChipsDe('juguetes', 'Artículo de Bebé')).toBeUndefined();
     expect(subChipsDe('belleza', 'Salud')).toBeUndefined();
-    expect(subChipsDe('oficina', 'Librería')).toBeUndefined();
   });
 
   it('finds a chip from the slug of its stored value, accents and spaces included', () => {

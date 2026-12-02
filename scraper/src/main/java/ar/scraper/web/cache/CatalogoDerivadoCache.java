@@ -5,6 +5,7 @@ import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.aggregator.grouping.GroupingService;
 import ar.scraper.aggregator.grouping.ProductGroup;
 import ar.scraper.config.CacheNames;
+import ar.scraper.pcs.capacidad.CatalogoDeCapacidades;
 import ar.scraper.web.dto.MarcasPicksDtos;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.cache.annotation.Cacheable;
@@ -23,17 +24,30 @@ public class CatalogoDerivadoCache {
     private final CatalogSnapshotPort snapshot;
     private final GroupingService grouping;
     private final PoliticaStock politicaStock;
+    private final CatalogoDeCapacidades capacidades;
 
     /** Default stock policy (7 days, system clock): for callers that build the cache by hand. */
     public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping) {
         this(snapshot, grouping, PoliticaStock.porDefecto());
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping, PoliticaStock politicaStock) {
+        this(snapshot, grouping, politicaStock, CatalogoDeCapacidades.porDefecto());
+    }
+
+    /** The Spring entry point; a context that registers no {@code CatalogoDeCapacidades} (hand-built ones) gets the default levels. */
+    @org.springframework.beans.factory.annotation.Autowired
+    public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping, PoliticaStock politicaStock,
+            org.springframework.beans.factory.ObjectProvider<CatalogoDeCapacidades> capacidades) {
+        this(snapshot, grouping, politicaStock, capacidades.getIfAvailable(CatalogoDeCapacidades::porDefecto));
+    }
+
+    public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping, PoliticaStock politicaStock,
+            CatalogoDeCapacidades capacidades) {
         this.snapshot = snapshot;
         this.grouping = grouping;
         this.politicaStock = politicaStock;
+        this.capacidades = capacidades;
     }
 
     /**
@@ -112,7 +126,7 @@ public class CatalogoDerivadoCache {
     public Map<String, List<MarcasPicksView.Ranked>> rankingPicks(MejoresKey k) {
         var r = snapshot.getLastResult();
         if (r == null) return Map.of();
-        return MarcasPicksView.ranking(r, k.rubro(), k.gymrat(), k.genero());
+        return MarcasPicksView.ranking(r, k.rubro(), k.gymrat(), k.genero(), capacidades::valor);
     }
 
     private static String normalizar(String s) {

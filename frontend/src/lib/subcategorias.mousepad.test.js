@@ -13,8 +13,8 @@ describe('Mousepad y Mat and Escritorio sub-category chips', () => {
     expect(subChipsDe('oficina', 'Mat Escritorio')).toBeUndefined();
   });
 
-  it('gives Escritorio only the Motorizado chip', () => {
-    expect(subChipsDe('oficina', 'Escritorio')).toEqual(['Motorizado']);
+  it('gives Escritorio the Motorizado and Gamer chips', () => {
+    expect(subChipsDe('oficina', 'Escritorio')).toEqual(['Motorizado', 'Gamer']);
   });
 
   it('finds a chip from the slug of its stored value', () => {

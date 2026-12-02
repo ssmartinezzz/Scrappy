@@ -2,6 +2,7 @@ package ar.scraper.web.cache;
 
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.catalog.ProductKey;
+import ar.scraper.pcs.capacidad.NivelCapacidad;
 import ar.scraper.classification.SiteClassification;
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.json.ProductJson;
@@ -243,7 +244,11 @@ final class MarcasPicksView {
     }
 
     /** A product in the paged ranking: its sort key is {@code (clave, url)}, a total order because urls are unique. */
-    record Ranked(int clave, String url, Product producto) {}
+    record Ranked(int clave, String url, Product producto, int valor) {
+        Ranked(int clave, String url, Product producto) {
+            this(clave, url, producto, 0);
+        }
+    }
 
     private static final java.util.Comparator<Ranked> ORDEN_RANKING =
         java.util.Comparator.comparingInt(Ranked::clave).thenComparing(Ranked::url);
@@ -254,13 +259,19 @@ final class MarcasPicksView {
      * addressed by a cursor and are left out. Built once per snapshot and cached by the caller.
      */
     static Map<String, List<Ranked>> ranking(AggregatedResult r, String rubro, boolean gymrat, String genero) {
+        return ranking(r, rubro, gymrat, genero, p -> 0);
+    }
+
+    /** Like {@link #ranking(AggregatedResult, String, boolean, String)}, stamping each entry with the {@code valor} its category level buckets (0 = unknown). */
+    static Map<String, List<Ranked>> ranking(AggregatedResult r, String rubro, boolean gymrat, String genero,
+            java.util.function.ToIntFunction<Product> valor) {
         Map<String, Map<String, Ranked>> porCategoria = new java.util.HashMap<>();
         elegibles(r, rubro, gymrat, genero).forEach(p -> {
             String url = StringUtils.defaultString(p.url());
             if (url.isBlank()) return;
             int clave = p.ml() != null ? clave(p) : 999;
             porCategoria.computeIfAbsent(etiquetaDeCategoria(p, gymrat), k -> new java.util.HashMap<>())
-                .merge(url, new Ranked(clave, url, p), (a, b) -> ORDEN_RANKING.compare(b, a) < 0 ? b : a);
+                .merge(url, new Ranked(clave, url, p, valor.applyAsInt(p)), (a, b) -> ORDEN_RANKING.compare(b, a) < 0 ? b : a);
         });
         Map<String, List<Ranked>> out = new java.util.HashMap<>();
         porCategoria.forEach((cat, porUrl) -> {
@@ -276,6 +287,25 @@ final class MarcasPicksView {
         String s = StringUtils.trimToNull(sub);
         if (s == null) return ranking;
         return ranking.stream().filter(r -> s.equals(StringUtils.trimToNull(r.producto().subCategoria()))).toList();
+    }
+
+    /** The entries whose level value falls in the bucket {@code slug} of {@code nivel}, in ranking order; an unknown slug keeps none. */
+    static List<Ranked> filtrarPorCapacidad(List<Ranked> ranking, NivelCapacidad nivel, String slug) {
+        String s = StringUtils.trimToNull(slug);
+        if (s == null) return ranking;
+        return ranking.stream()
+            .filter(r -> nivel.cubetaDe(r.valor()).map(NivelCapacidad.Cubeta::slug).filter(s::equals).isPresent())
+            .toList();
+    }
+
+    /** The buckets of {@code nivel} that hold at least one entry, in bucket order, with their counts. Abstentions are not counted. */
+    static List<MarcasPicksDtos.Capacidad> cubetas(List<Ranked> ranking, NivelCapacidad nivel) {
+        Map<String, Integer> cuenta = new java.util.HashMap<>();
+        for (Ranked r : ranking) {
+            nivel.cubetaDe(r.valor()).ifPresent(c -> cuenta.merge(c.slug(), 1, Integer::sum));
+        }
+        return nivel.cubetas().stream().filter(c -> cuenta.containsKey(c.slug()))
+            .map(c -> new MarcasPicksDtos.Capacidad(c.slug(), c.label(), cuenta.get(c.slug()))).toList();
     }
 
     static final int PAGINA_POR_DEFECTO = 24;

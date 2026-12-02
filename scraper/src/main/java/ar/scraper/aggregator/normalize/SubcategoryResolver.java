@@ -130,8 +130,7 @@ public class SubcategoryResolver {
         SUBCATEG_TIER1.put("Cooler", Arrays.<String[]>asList(
             new String[]{"líquida",  "water", "aio", "liquida", "watercooling"},
             new String[]{"gabinete", "gabinete", "case"},
-            new String[]{"pasta",    "grasa", "pasta"},
-            new String[]{"aire",     "aire", "torre", "disipador"}
+            new String[]{"pasta",    "grasa", "pasta"}
         ));
         SUBCATEG_TIER1.put("Fuente", Arrays.<String[]>asList(
             new String[]{"modular",  "modular"},
@@ -258,7 +257,12 @@ public class SubcategoryResolver {
                                      "pescador", "rattan", "ratan", "textileno", "outzen", "keter"},
             new String[]{"comedor",  "comedor", "cocina", "eames", "eams", "tulip", "banqueta", "banquetas", "banquito", "taburete",
                                      "taburetes", "stool", "bar", "mecedora", "desayunadora", "barra", "comedor/jardin"},
-            new String[]{"exterior", "plegable", "plegables"}
+            new String[]{"exterior", "plegable", "plegables"},
+            // Last, so it never changes a chair the entries above already placed: the materials and sale words of a dining chair.
+            new String[]{"comedor",  "plastica", "plastico", "plasticas", "plasticos", "polipropileno", "pp", "madera", "maderas",
+                                     "tapizada", "tapizadas", "tapizado", "tapizados", "apilable", "apilables", "nordica", "nordicas",
+                                     "tolix", "eucalipto", "pino", "haya", "metal", "acero", "aluminio", "1 cuerpo", "1 plaza",
+                                     "1 persona", "sillas"}
         ));
         SUBCATEG_TIER1.put("Botines", Arrays.<String[]>asList(
             new String[]{"futsal",  "futsal", "papi", "salon", "ic"},
@@ -312,6 +316,10 @@ public class SubcategoryResolver {
         if (GamingReglas.handles(categoria)) return GamingReglas.sub(categoria, nombre);
         if (NetworkingReglas.handles(categoria)) return NetworkingReglas.sub(nombre);
         if (MousepadReglas.handles(categoria)) return MousepadReglas.sub(nombre);
+        if (SubsPorNombre.handles(categoria)) {
+            String sub = SubsPorNombre.sub(categoria, nombre);
+            if (!sub.isEmpty()) return sub;
+        }
         if (RelojReglas.handles(categoria) && RelojReglas.esMalla(nombre)) return RelojReglas.MALLA;
         if (EscritorioReglas.handles(categoria)) return EscritorioReglas.sub(nombre);
         for (LeadingNounRules reglas : POR_SUSTANTIVO) {
@@ -365,7 +373,7 @@ public class SubcategoryResolver {
         {"Repuesto", " boton ", " tapa trasera ", " puerto de carga ", " bandeja ", " repuesto ", " kit de reparacion ", " modulo "},
         {"Funda", " funda ", " fundas ", " case ", " carcasa ", " carcasas ", " estuche ", " cover ", " bumper ", " forro "},
         {"Protector", " protector ", " protectores ", " vidrio ", " templado ", " film ", " mica ", " hidrogel "},
-        {"Cargador", " cargador ", " cargadores ", " adaptador ", " power bank ", " powerbank ", " bateria externa ", " bateria portatil ", " external battery ", " portable charger ", " base de carga "},
+        {"Cargador", " cargador ", " cargadores ", " fuente ", " fuentes ", " adaptador ", " power bank ", " powerbank ", " bateria externa ", " bateria portatil ", " external battery ", " portable charger ", " base de carga "},
         {"Cable", " cable ", " cables "},
         {"Soporte", " soporte ", " soportes ", " holder ", " pop socket ", " popsocket ", " grip ", " anillo ", " tripode ", " palo selfie ", " ventosa "}
     };

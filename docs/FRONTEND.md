@@ -44,6 +44,11 @@ filtro es del servidor: con un chip activo el detalle pide `/api/mejores/picks?s
 reinicia lista y cursor), no muestra los destacados sin filtrar y el encabezado cuenta el `total` de esa sub. Filtrar en
 el cliente fallaba en subs profundas (`/almacenamiento/hdd`: 2 de 61, el centinela dejaba de paginar antes de llegar).
 
+**Tercer nivel por capacidad** (`/picks/<rubro>/<categoria>/<sub>/<capacidad>`, sólo `tecnologia/Almacenamiento`, `RAM`, `GPU`, `Fuente` y `Cooler`; en `Fuente` la fila se llama `Potencia` y sus cubetas son vatios: `Hasta 500 W`, `550–650 W`, `700–850 W`, `1000 W o más`; en `Cooler` se llama `Radiador` y sus cubetas son el largo del radiador de una líquida: `120 / 140 mm`, `240 mm`, `280 mm`, `360 mm o más` (las demás subs de `Cooler` no declaran radiador y no muestran fila); el título viene en `capacidadTitulo`): bajo la fila de subs aparece
+una segunda fila de chips con las cubetas que devuelve el servidor (`capacidades[]` de `/api/mejores/picks`: `128 GB o menos`, `250 GB`, `1 TB`...,
+con su cuenta; sólo las que tienen productos), más "Todas". El chip activo es el cuarto segmento de la URL y se manda como `capacidad`; elegir otra
+sub lo reinicia, y un slug que no está entre las cubetas de la sub se descarta con `replace`. Sin sub no hay capacidad (el segmento no existe).
+
 **`/picks` en `belleza`** (antes `perfumeria`; `/picks/perfumeria/...` redirige a `/picks/belleza/...`): la galería lista las categorías reales del rubro (`Perfume`, `Desodorante`,
 `Maquillaje`, `Cuidado de la Piel`, `Cuidado del Cabello`). Cada una trae chips por subcategoría (`lib/belleza.js`: `PERFUME_SUBCATEGORIAS`, `MAQUILLAJE_SUBCATEGORIAS`, ...) que filtran por
 `subCategoria` en el servidor (mismo mecanismo que los chips de tecnología). Las cards grises "Próximamente" de la versión anterior eran un mock y se borraron cuando las categorías existieron.

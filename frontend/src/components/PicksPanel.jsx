@@ -45,7 +45,7 @@ const GENEROS = [{ key: 'hombre', label: 'Hombre' }, { key: 'mujer', label: 'Muj
 // Gymrat's entry summary is every gender (key 'gymrat'); its gallery is one gender (key 'gymrat:hombre').
 const claveCache = (rubro, genero) => (rubro === GYMRAT && genero ? `${GYMRAT}:${genero}` : rubro);
 
-// The URL is the panel's state: /picks · /picks/<rubro> · /picks/<rubro>/<categoria>[/<sub>] · /picks/gymrat/<genero>[/<categoria>].
+// The URL is the panel's state: /picks · /picks/<rubro> · /picks/<rubro>/<categoria>[/<sub>[/<capacidad>]] · /picks/gymrat/<genero>[/<categoria>].
 // The neutral rubro '' is spelled `todos`. A first segment that is no rubro is an old /picks/<categoria> link.
 const TODOS = 'todos';
 const RUBRO_KEYS_ENTRADA = new Set(RUBROS_ENTRADA.map(r => r.key));
@@ -53,25 +53,27 @@ const RUBRO_KEYS_ENTRADA = new Set(RUBROS_ENTRADA.map(r => r.key));
 const RUBROS_RENOMBRADOS = { perfumeria: 'belleza' };
 
 function leerRuta(resto) {
-  const [primero, segundo, tercero] = (resto || '').split('/').filter(Boolean);
+  const [primero, segundo, tercero, cuarto] = (resto || '').split('/').filter(Boolean);
   if (!primero) return { rubro: null };
   if (RUBROS_RENOMBRADOS[primero]) {
     return { rubro: undefined, renombrado: ['/picks', RUBROS_RENOMBRADOS[primero], segundo, tercero].filter(Boolean).join('/') };
   }
-  if (primero === TODOS) return { rubro: '', catSlug: segundo, subSlug: tercero };
+  if (primero === TODOS) return { rubro: '', catSlug: segundo, subSlug: tercero, capSlug: cuarto };
   if (primero === GYMRAT) {
     if (GENEROS.some(g => g.key === segundo)) return { rubro: GYMRAT, genero: segundo, catSlug: tercero };
     return { rubro: GYMRAT, catSlug: segundo };
   }
-  if (RUBRO_KEYS_ENTRADA.has(primero)) return { rubro: primero, catSlug: segundo, subSlug: tercero };
+  if (RUBRO_KEYS_ENTRADA.has(primero)) return { rubro: primero, catSlug: segundo, subSlug: tercero, capSlug: cuarto };
   return { rubro: undefined, legado: primero };
 }
 
-function rutaDe(rubro, genero, categoria, sub) {
+// `capacidad` is a bucket slug as the server names it; it only makes sense under a sub.
+function rutaDe(rubro, genero, categoria, sub, capacidad) {
   const partes = ['/picks', rubro === '' ? TODOS : rubro];
   if (rubro === GYMRAT && (genero || categoria)) partes.push(genero || GENEROS[0].key);
   if (categoria) partes.push(slugify(categoria));
   if (categoria && sub && rubro !== GYMRAT) partes.push(slugify(sub));
+  if (categoria && sub && capacidad && rubro !== GYMRAT) partes.push(capacidad);
   return partes.join('/');
 }
 
@@ -301,10 +303,13 @@ const pickFiltersDe = (rubro, genero) => (rubro === GYMRAT
 // /picks/<rubro>/<categoria>: the detail, or a loading / not-found message while the slug cannot be resolved.
 // A sub slug that matches no chip of the category (or a category with no chips) is dropped by replacing the URL
 // with the category's own, so the address always says what is shown.
-function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, onSubChange, migas, onBack, onProductClick }) {
+function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, onNavegar, migas, onBack, onProductClick }) {
   const subChips = cat ? subChipsDe(rubro, cat.categoria) : undefined;
   const chip = subSlug ? chipPorSlug(subChips, subSlug) : undefined;
   const subHuerfano = Boolean(cat && subSlug && !chip);
+  const subValor = chip ? (chip.value ?? chip) : '';
+  const onSubChange = useCallback((valor, opts) => onNavegar(valor, '', opts), [onNavegar]);
+  const onCapacidadChange = useCallback((valor, opts) => onNavegar(subValor, valor, opts), [onNavegar, subValor]);
   useEffect(() => {
     if (subHuerfano) onSubChange('', { replace: true });
   }, [subHuerfano, onSubChange]);
@@ -313,8 +318,10 @@ function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, onSubChange, 
       <CategoryPicksView cat={cat} onBack={onBack} migas={migas}
                           onProductClick={onProductClick}
                           subChips={subChips}
-                          sub={chip ? (chip.value ?? chip) : ''}
+                          sub={subValor}
                           onSubChange={onSubChange}
+                          capacidad={subValor ? (capSlug || '') : ''}
+                          onCapacidadChange={onCapacidadChange}
                           pickFilters={pickFiltersDe(rubro, genero)}/>
     </div>
   );
@@ -342,7 +349,7 @@ export default function PicksPanel({ onProductClick }) {
   // back and forth costs no request — App.jsx mounts this under ONE `picks/*` route so the cache survives.
   const { '*': resto } = useParams();
   const navigate = useNavigate();
-  const { rubro, genero: generoRuta, catSlug, subSlug, legado, renombrado } = leerRuta(resto);
+  const { rubro, genero: generoRuta, catSlug, subSlug, capSlug, legado, renombrado } = leerRuta(resto);
   const genero = generoRuta || GENEROS[0].key;
   const [busq, setBusq] = useState('');
 
@@ -371,7 +378,8 @@ export default function PicksPanel({ onProductClick }) {
     return (
     <DetalleCategoria cat={catActual} buscando={loading} rubro={rubro} genero={genero}
                       subSlug={rubro === GYMRAT ? undefined : subSlug}
-                      onSubChange={(valor, opts) => navigate(rutaDe(rubro, generoRuta, catActual?.categoria, valor), opts)}
+                      capSlug={rubro === GYMRAT ? undefined : capSlug}
+                      onNavegar={(sub, cap, opts) => navigate(rutaDe(rubro, generoRuta, catActual?.categoria, sub, cap), opts)}
                       migas={migasDe(rubro, generoRuta, navigate)}
                       onBack={() => navigate(rutaDe(rubro, generoRuta))} onProductClick={onProductClick}/>
     );

@@ -14,7 +14,7 @@ public final class CoolerSpecsReader implements LectorDeSpecs {
 
     private static final String[] TOKENS_LIMPIEZA_O_PASTA = { "pasta", "grasa", "pano", "pad", "thermal" };
     private static final String[] TOKENS_LIDER_CASE_FAN = { "fan", "ventilador", "kit" };
-    private static final String[] TOKENS_LIQUIDO = { "water", "aio", "liquid", "liquida", "watercooling" };
+    private static final String[] TOKENS_LIQUIDO = { "water", "aio", "liquid", "liquida", "liquido", "watercooling", "watercooler", "coreliquid", "masterliquid" };
     private static final String[] TOKENS_RADIADOR = { "240mm", "280mm", "360mm", "420mm" };
     private static final Pattern RADIADOR = Pattern.compile("^(\\d{3})mm$");
     // "lc" solo no alcanza, exige además un tamaño de radiador reconocido junto a él.

@@ -103,7 +103,7 @@ class SubcategoryResolverTechRulesTest {
         assertThat(resolver.resolver("Fuente Jalatec Jt-520", "Fuente")).isEmpty();
         assertThat(resolver.resolver("Teclado Logitech K120", "Teclado")).isEmpty();
         assertThat(resolver.resolver("Motherboard MSI PRO H81M-P33", "Motherboard")).isEmpty();
-        assertThat(resolver.resolver("UPS Hunnox 650VA", "UPS")).isEmpty();
+        assertThat(resolver.resolver("Protector de Tension Forza FVP-1202N-A", "UPS")).isEmpty();
     }
 
     @Test

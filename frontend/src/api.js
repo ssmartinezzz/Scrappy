@@ -320,16 +320,17 @@ export async function fetchMejores(rubro = '', { gymrat = false, genero = '' } =
 
 // One keyset page of a category's products (best first). `cursor` is the opaque `nextCursor` of the previous page;
 // null asks for the first one. `subCategoria` (exact stored value) filters server-side, so `total` and the cursors
-// describe that sub only. Resolves to { picks, nextCursor, total }, or to an empty last page on a soft failure.
-export async function fetchMejoresPicks(categoria, { rubro = '', gymrat = false, genero = '', subCategoria = '', cursor = null, limit = 24 } = {}) {
+// describe that sub only; `capacidad` (a bucket slug from `capacidades`) narrows it further. Resolves to { picks, nextCursor, total, capacidades }, or to an empty last page on a soft failure.
+export async function fetchMejoresPicks(categoria, { rubro = '', gymrat = false, genero = '', subCategoria = '', capacidad = '', cursor = null, limit = 24 } = {}) {
   const p = new URLSearchParams({ categoria, limit: String(limit) });
   if (rubro) p.set('rubro', rubro);
   if (gymrat) p.set('gymrat', 'true');
   if (genero) p.set('genero', genero);
   if (subCategoria) p.set('subCategoria', subCategoria);
+  if (capacidad) p.set('capacidad', capacidad);
   if (cursor) p.set('cursor', cursor);
   const r = await authedFetch(`${BASE}/api/mejores/picks?${p}`);
-  return softUnwrap(r, { picks: [], nextCursor: null, total: 0 });
+  return softUnwrap(r, { picks: [], nextCursor: null, total: 0, capacidades: [] });
 }
 
 // One keyset page of brands (>= 2 products each). `sort` is nombre (A-Z), count, precio_asc or precio_desc; `cursor`
