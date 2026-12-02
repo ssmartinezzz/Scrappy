@@ -130,6 +130,7 @@ public class RecomendadosController {
         List<ObjectNode> items = new ArrayList<>();
         for (Product p : pagina) {
             ObjectNode n = JsonNodeFactory.instance.objectNode();
+            n.put("url", StringUtils.defaultString(p.url()));
             ProductJson.escribir(n, p, politicaStock);
             items.add(n);
         }

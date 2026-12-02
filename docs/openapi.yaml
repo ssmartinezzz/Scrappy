@@ -1805,7 +1805,7 @@ paths:
           schema: { type: string }
       responses:
         "200":
-          description: Recommended product feed.
+          description: "Recommended product feed. Each item carries `url`, the address `/api/recomendados/feedback` expects, next to `key`."
           content:
             application/json:
               schema:

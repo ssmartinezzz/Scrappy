@@ -182,6 +182,7 @@ public class OutfitService {
 
         public static String keyOf(Product p) {
             String marca     = p.marca()     != null ? p.marca().trim()     : "";
+            if (marca.isEmpty()) return "url:" + StringUtils.defaultString(p.url());
             String categoria = p.categoria() != null ? p.categoria().trim() : "";
             return marca + "|" + categoria;
         }

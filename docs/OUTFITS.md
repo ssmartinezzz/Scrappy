@@ -80,4 +80,5 @@ entra en el pool barajado" — ignorando el score que acababa de calcular.
 **Vetos duros** (estos sí son filtros, y corren aguas arriba del peso):
 `genero=infantil` nunca es elegible · `Mochila`/`Bolso` fuera de accesorio ·
 `Botines` fuera de calzado · marca `DC` fuera de calzado en Gym · el par
-`marca|categoria` con dislike queda excluido de forma permanente.
+`marca|categoria` con dislike queda excluido de forma permanente. Sin marca, el
+veto (y el boost de un like) alcanza sólo a ese producto: la abstención no arma balde.

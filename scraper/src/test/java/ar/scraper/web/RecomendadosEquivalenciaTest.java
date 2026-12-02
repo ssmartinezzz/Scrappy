@@ -165,6 +165,7 @@ class RecomendadosEquivalenciaTest {
             PoliticaStock politica = PoliticaStock.porDefecto();
             for (Product p : ranked.productos()) {
                 ObjectNode n = JsonNodeFactory.instance.objectNode();
+                n.put("url", StringUtils.defaultString(p.url()));
                 ProductJson.escribir(n, p, politica);
                 items.add(n);
             }

@@ -112,6 +112,21 @@ class RecomendadosPackFieldsTest extends PostgresTestBase {
     }
 
     @Test
+    void everyItemCarriesItsOwnUrl() {
+        Product a = packProducto("https://t/remera-a", 9000, 1);
+        Product b = packProducto("https://t/remera-b", 9500, 1);
+        AggregatedResult result = mock(AggregatedResult.class);
+        when(result.productos()).thenReturn(List.of(a, b));
+        when(service.getLastResult()).thenReturn(result);
+
+        JsonNode data = Wire.data(controller.recomendados(0, 24, null, null));
+
+        assertThat(data).hasSize(2);
+        assertThat(List.of(data.get(0).path("url").asText(), data.get(1).path("url").asText()))
+                .containsExactlyInAnyOrder("https://t/remera-a", "https://t/remera-b");
+    }
+
+    @Test
     void nonPackItemUnitPriceEqualsShelfPrice() {
         Product single = packProducto("https://t/single", 9000, 1);
         AggregatedResult result = resultWith(single);
