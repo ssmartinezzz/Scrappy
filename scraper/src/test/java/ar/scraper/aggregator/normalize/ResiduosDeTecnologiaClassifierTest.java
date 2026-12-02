@@ -97,7 +97,7 @@ class ResiduosDeTecnologiaClassifierTest {
         "Adaptador de enchufes universal                                      | Ficha y Prolongador | ",
         "Cable alargue USB 2.0 amplificado 20m NISUTA - NSCAEXUS20            | Cable               | usb",
         "CARTERA PORTA LAPTOP DE CUERO DUSSELDORF                             | Bolso               | cartera",
-        "Notebook Lenovo IdeaPad 15.6 Ryzen 5 16GB                            | Notebook            | ",
+        "Notebook Lenovo IdeaPad 15.6 Ryzen 5 16GB                            | Notebook            | ryzen",
         "Botas Outdoor Montagne Seilas GTX Mujer                              | Botas               | ",
         "Placa de Video Gigabyte GeForce RTX 5060 Windforce OC 8G             | GPU                 | nvidia",
         "MICRO PROCESADOR AMD ATHLON 3000G 3.5GHZ AM4 C/RADEON VEGA 3         | CPU                 | am4",
@@ -137,7 +137,7 @@ class ResiduosDeTecnologiaClassifierTest {
         "Smartwatch Samsung Galaxy Watch 6 Classic 43mm BT                    | Reloj",
         "Funda Carcasa Protectora para Apple Watch Ultra 49mm                 | Accesorio Apple",
         "Protector Fox Socks Grip Band Unisex                                 | Medias",
-        "Funda Notebook 14 Pulgadas Con Cierre Dehuka Color Negro             | Notebook",
+        "Funda Notebook 14 Pulgadas Con Cierre Dehuka Color Negro             | Mochila",
     })
     void watchAccessories(String nombre, String categoria) {
         assertThat(catConRaw("Accesorio Apple".equals(categoria) ? "Accesorio Apple" : "", nombre)).isEqualTo(categoria);

@@ -60,6 +60,23 @@ public final class MarcasPicksDtos {
         private List<Pick> picks;
         private String nextCursor;
         private int total;
+        /** Capacity buckets of the list BEFORE the capacity filter (so the chips stay stable); empty when the category has none. */
+        private List<Capacidad> capacidades = List.of();
+        /** What the bucket row is called ("Capacidad", "Potencia"); empty when the category has none. */
+        private String capacidadTitulo = "";
+
+        public PicksPagina(List<Pick> picks, String nextCursor, int total) {
+            this.picks = picks;
+            this.nextCursor = nextCursor;
+            this.total = total;
+        }
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor
+    public static class Capacidad {
+        private String slug;
+        private String label;
+        private int count;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor

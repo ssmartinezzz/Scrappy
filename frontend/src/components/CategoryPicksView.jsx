@@ -47,11 +47,20 @@ function leerModo() {
 // `migas` (optional) are the breadcrumb segments before the category, `{ label, onClick }` each: Picks › Rubro › Categoría.
 // The bar holding them and the back control is sticky, so the way out stays reachable while the list scrolls.
 // `sub` / `onSubChange` make the chip selection controlled (PicksPanel keeps it in the URL); without them the view keeps it itself.
-export default function CategoryPicksView({ cat, onBack, onProductClick, pickFilters, subChips, migas, sub: subControlado, onSubChange }) {
+// Under a sub the server may answer with capacity buckets (`capacidades`: slug, label, count); they render as a second chip row
+// and the chosen slug (`capacidad` / `onCapacidadChange`, controlled the same way) is sent as `capacidad`. Choosing a sub resets it.
+export default function CategoryPicksView({ cat, onBack, onProductClick, pickFilters, subChips, migas, sub: subControlado, onSubChange,
+  capacidad: capControlada, onCapacidadChange }) {
   const [subLocal, setSubLocal] = useState('');
+  const [capLocal, setCapLocal] = useState('');
   const controlado = onSubChange !== undefined;
   const sub = controlado ? (subControlado ?? '') : subLocal;
-  const setSub = controlado ? onSubChange : setSubLocal;
+  const capacidad = sub ? (onCapacidadChange !== undefined ? (capControlada ?? '') : capLocal) : '';
+  const setSub = valor => {
+    if (controlado) onSubChange(valor); else setSubLocal(valor);
+    if (onCapacidadChange === undefined) setCapLocal('');
+  };
+  const setCapacidad = onCapacidadChange ?? setCapLocal;
   const [viewMode, setViewMode] = useState(leerModo);
   const elegirModo = modo => {
     setViewMode(modo);
@@ -62,21 +71,26 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
   // carrying a different key than the current one reads as empty, which also drops a cursor issued for another sub.
   const filtros = pickFilters || { rubro: '', gymrat: false, genero: '' };
   const filtrosKey = `${filtros.rubro}|${filtros.gymrat}|${filtros.genero}`;
-  const listaKey = `${cat.categoria}|${filtrosKey}|${sub}`;
+  const subKey = `${cat.categoria}|${filtrosKey}|${sub}`;
+  const listaKey = `${subKey}|${capacidad}`;
   const [lista, setLista] = useState({ key: listaKey, extra: [], cursor: null, fin: false, total: null });
   const vigente = lista.key === listaKey ? lista : { key: listaKey, extra: [], cursor: null, fin: false, total: null };
   const { extra, cursor, fin, total } = vigente;
+  // The buckets describe the sub's whole list, so they are keyed by the sub alone and stay put while a capacity is picked.
+  const [cubetas, setCubetas] = useState({ key: subKey, items: [], titulo: '' });
+  const capacidades = cubetas.key === subKey ? cubetas.items : [];
   const cargando = useRef(null);
   // State, not a ref: the sentinel moves between carousel items as pages arrive, and the observer must follow it.
   const [sentinel, setSentinel] = useState(null);
 
-  useEffect(() => { setSubLocal(''); }, [cat.categoria, filtrosKey]);
+  useEffect(() => { setSubLocal(''); setCapLocal(''); }, [cat.categoria, filtrosKey]);
 
   const cargarMas = useCallback(async () => {
     if (cargando.current === listaKey) return;
     cargando.current = listaKey;
     try {
-      const page = await fetchMejoresPicks(cat.categoria, { ...filtros, subCategoria: sub, cursor });
+      const page = await fetchMejoresPicks(cat.categoria, { ...filtros, subCategoria: sub, ...(capacidad ? { capacidad } : {}), cursor });
+      if (sub && Array.isArray(page?.capacidades)) setCubetas({ key: subKey, items: page.capacidades, titulo: page.capacidadTitulo || '' });
       setLista(prev => {
         const base = prev.key === listaKey ? prev : { key: listaKey, extra: [], cursor: null, fin: false, total: null };
         // With a sub active the curated highlights (cat.picks, unfiltered) are not shown, so only the pages dedupe.
@@ -109,6 +123,14 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
     observer.observe(el);
     return () => observer.disconnect();
   }, [fin, cargarMas, sentinel]);
+
+  // A capacity slug that matches no bucket of the sub (a stale link) is dropped, like an orphan sub in PicksPanel.
+  const capHuerfana = Boolean(capacidad && cubetas.key === subKey && cubetas.items.length > 0
+    && !cubetas.items.some(c => c.slug === capacidad));
+  useEffect(() => {
+    if (capHuerfana) setCapacidad('', { replace: true });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [capHuerfana]);
 
   // With a sub active the list is exactly what the server returned for it (its best products come first anyway).
   const todos = sub ? extra : [...(cat.picks || []), ...extra];
@@ -162,6 +184,15 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
             })}
           </fieldset>
         )}
+        {sub && capacidades.length > 0 && (
+          <fieldset className="picks-subchips" aria-label={cubetas.titulo || 'Capacidad'}>
+            {[{ slug: '', label: 'Todas' }, ...capacidades].map(c => (
+              <button key={c.slug || 'todas'} type="button" onClick={() => setCapacidad(c.slug)}
+                className={`picks-rubro-btn${capacidad === c.slug ? ' active' : ''}`}
+              >{c.label}{c.slug && typeof c.count === 'number' ? ` (${c.count})` : ''}</button>
+            ))}
+          </fieldset>
+        )}
         <fieldset className="picks-view-toggle" aria-label="Modo de vista">
           {modoBtn('carousel', 'Vista carrusel', LayoutGrid)}
           {modoBtn('list', 'Vista lista', List)}
@@ -170,7 +201,7 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
 
       {todos.length === 0 && fin && (
         <div className="picks-empty">
-          {sub ? 'Sin productos en esta subcategoría todavía.' : 'Todavía no hay productos para esta categoría.'}
+          {capacidad ? 'Sin productos con esta capacidad todavía.' : sub ? 'Sin productos en esta subcategoría todavía.' : 'Todavía no hay productos para esta categoría.'}
         </div>
       )}
 

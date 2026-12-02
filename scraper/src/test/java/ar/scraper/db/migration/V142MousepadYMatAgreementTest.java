@@ -66,6 +66,8 @@ class V142MousepadYMatAgreementTest extends PostgresTestBase {
                     boolean esDesk = ESCRITORIO.equals(f[0]);
                     String categoria = esDesk ? ESCRITORIO : NUEVA;
                     String sub = subs.resolver(f[1], categoria);
+                    // V148 owns the Gamer desks (V142 predates them): the migration under test only writes Motorizado.
+                    if (esDesk && "Gamer".equals(sub)) sub = "";
                     String rubro = esDesk && sub.isEmpty() ? TECNOLOGIA : rubros.resolver("v142", categoria, TECNOLOGIA, sub);
                     esperadas.put(url, categoria + "|" + sub + "|" + rubro);
                     ps.setString(1, url);

@@ -66,6 +66,7 @@ public class MarcasPicksController {
      * {@code nextCursor} of the previous page, {@code limit} defaults to 24 and is clamped to 1..100. A malformed
      * cursor is a 400. {@code subCategoria} (optional, exact stored value) restricts the list before paging, so
      * {@code total} and the cursors refer to the filtered list; an unknown value yields an empty page.
+     * {@code capacidad} (optional, a bucket slug from the response's {@code capacidades}) narrows it further, after the sub.
      */
     @GetMapping("/mejores/picks")
     public ResponseEntity<ApiResponse<MarcasPicksDtos.PicksPagina>> picksDeCategoria(@RequestParam String categoria,
@@ -73,17 +74,23 @@ public class MarcasPicksController {
             @RequestParam(required = false) Boolean gymrat,
             @RequestParam(required = false) String genero,
             @RequestParam(required = false) String subCategoria,
+            @RequestParam(required = false) String capacidad,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
         if (service.getLastResult() == null) return ResponseEntity.noContent().build();
         return ResponseEntity.ok(ApiResponse.ok(paginas.picks(
-                MejoresKey.de(service.snapshotVersion(), rubro, gymrat, genero), categoria, subCategoria, cursor,
-                limit == null ? 24 : limit)));
+                MejoresKey.de(service.snapshotVersion(), rubro, gymrat, genero), categoria, subCategoria, capacidad,
+                cursor, limit == null ? 24 : limit)));
+    }
+
+    public ResponseEntity<ApiResponse<MarcasPicksDtos.PicksPagina>> picksDeCategoria(String categoria, String rubro,
+            Boolean gymrat, String genero, String subCategoria, String cursor, Integer limit) {
+        return picksDeCategoria(categoria, rubro, gymrat, genero, subCategoria, null, cursor, limit);
     }
 
     public ResponseEntity<ApiResponse<MarcasPicksDtos.PicksPagina>> picksDeCategoria(String categoria, String rubro,
             Boolean gymrat, String genero, String cursor, Integer limit) {
-        return picksDeCategoria(categoria, rubro, gymrat, genero, null, cursor, limit);
+        return picksDeCategoria(categoria, rubro, gymrat, genero, null, null, cursor, limit);
     }
 
     public ResponseEntity<ApiResponse<List<MarcasPicksDtos.MejoresCategoria>>> mejoresPorCategoria(String rubro, Boolean gymrat) {

@@ -20,6 +20,9 @@ final class TechClassifier implements FamiliaClassifier {
     @Override
     public String clasificar(TextoClasificable texto) {
         if (texto.empiezaCon(GarmentTaxonomy.KW_PRENDA_LIDER)) return "";
+        // Before the accessory veto below, which would hand a stand or a sleeve back to the curated leaf (a Notebook).
+        String delEquipo = AccesorioDeEquipoReglas.categoria(texto);
+        if (!delEquipo.isEmpty()) return delEquipo;
         if ((texto.contiene(" para gabinete ") && texto.empiezaCon(GarmentTaxonomy.KW_GABINETE_ACCESORIO_LIDER))
                 || texto.empiezaCon(GarmentTaxonomy.KW_ACCESORIO_LIDER)
                 || texto.empiezaCon(GarmentTaxonomy.KW_SERVICIO_LIDER))

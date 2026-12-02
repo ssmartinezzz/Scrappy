@@ -53,7 +53,8 @@ class GamingAccesorioTest {
         """)
     void accessories(String nombre) {
         assertThat(cat(nombre)).isEqualTo("Accesorio Gaming");
-        assertThat(subs.resolver(nombre, "Accesorio Gaming")).isEmpty();
+        assertThat(subs.resolver(nombre, "Accesorio Gaming")).as("the platform it is for (V147), never a sport")
+                .isIn("playstation", "xbox", "nintendo switch", "nintendo", "pc portátil", "retro");
     }
 
     @ParameterizedTest(name = "[{index}] \"{0}\" is not an accessory")
@@ -160,6 +161,6 @@ class GamingAccesorioTest {
     @DisplayName("a sport word in a game or an accessory never becomes a sport sub")
     void noSportSub() {
         assertThat(subs.resolver("Tennis World Tour (Nintendo Switch)", "Videojuego")).isEqualTo("switch");
-        assertThat(subs.resolver("Funda Para Nintendo Switch Tennis Edition", "Accesorio Gaming")).isEmpty();
+        assertThat(subs.resolver("Funda Para Nintendo Switch Tennis Edition", "Accesorio Gaming")).isEqualTo("nintendo switch");
     }
 }

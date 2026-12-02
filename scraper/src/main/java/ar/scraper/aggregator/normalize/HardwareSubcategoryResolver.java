@@ -23,7 +23,8 @@ final class HardwareSubcategoryResolver {
         "RAM", HardwareSubcategoryResolver::ram,
         "GPU", (t, padded) -> gpu(t),
         "Auricular", HardwareSubcategoryResolver::auricular,
-        "PC", (t, padded) -> fabricanteGpu(t, false).isEmpty() ? "oficina" : "gamer" // a dedicated GPU makes it gamer
+        "PC", (t, padded) -> fabricanteGpu(t, false).isEmpty() ? "oficina" : "gamer", // a dedicated GPU makes it gamer
+        "Combo de Actualización", HardwareSubcategoryResolver::combo
     );
 
     /** Platforms with a sub; any other socket (AM3, LGA2011...) is outside the taxonomy and stays empty. */
@@ -67,6 +68,17 @@ final class HardwareSubcategoryResolver {
     private static String socketConSub(String socket) {
         String sub = socket.toLowerCase();
         return SOCKETS_CON_SUB.contains(sub) ? sub : "";
+    }
+
+    /** The upgrade kits sold with a sub: only the four live platforms. */
+    private static final Set<String> SOCKETS_DE_COMBO = Set.of("am4", "am5", "lga1700", "lga1851");
+
+    /** The socket of the CPU in the name, else the one of its motherboard's chipset ("Ryzen 3 3200G + A520M" is AM4). */
+    private static String combo(String[] t, String padded) {
+        String sub = socketConSub(SocketDeNombre.cpu(t, padded));
+        if (!sub.isEmpty() && !SOCKETS_DE_COMBO.contains(sub)) sub = "";
+        if (sub.isEmpty()) sub = socketConSub(SocketDeNombre.motherboard(t, SocketDeNombre.chipsetToken(t)));
+        return SOCKETS_DE_COMBO.contains(sub) ? sub : "";
     }
 
     private static String ram(String[] t, String padded) {
