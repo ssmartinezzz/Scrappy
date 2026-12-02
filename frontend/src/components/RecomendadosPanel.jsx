@@ -166,10 +166,10 @@ export default function RecomendadosPanel({ catStats = {} }) {
               Mostrando {visibleProds.length} de {total} productos
             </div>
             {likesPendientes > 0 && (
-              <div className="recomendados-actualizar" role="status">
+              <output className="recomendados-actualizar">
                 <span>Tus me gusta ya reordenan el feed</span>
                 <button type="button" onClick={actualizarOrden}>Actualizar recomendaciones</button>
-              </div>
+              </output>
             )}
             <div className="grid">
               {visibleProds.map(p => (
