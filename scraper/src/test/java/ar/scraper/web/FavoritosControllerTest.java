@@ -67,8 +67,6 @@ class FavoritosControllerTest {
         catalogo = new CatalogoController(service, db.presets(), db.historial(), db.catalogQuery(), db.productos(), config, indiceService);
     }
 
-    // ── GET /api/favoritos ───────────────────────────────────────────────
-
     @Test
     @Story("GET /api/favoritos")
     void getFavoritosReturnsEmptyArrayWhenNoFavorites() {
@@ -133,8 +131,6 @@ class FavoritosControllerTest {
         when(productos.esProductoActivo(url)).thenReturn(false);
     }
 
-    // ── POST /api/favoritos ──────────────────────────────────────────────
-
     @Test
     @Story("POST /api/favoritos")
     void addFavoritoReturns400WhenUrlBlank() {
@@ -181,8 +177,6 @@ class FavoritosControllerTest {
         return Wire.answer(() -> controller.addFavorito(payload));
     }
 
-    // ── DELETE /api/favoritos ────────────────────────────────────────────
-
     @Test
     @Story("DELETE /api/favoritos")
     void deleteFavoritoAlwaysReturnsOkAndCallsDb() {
@@ -197,8 +191,6 @@ class FavoritosControllerTest {
     private org.springframework.http.ResponseEntity<?> deleteFavorito(String url) {
         return controller.deleteFavorito(url);
     }
-
-    // ── DELETE /api/data ─────────────────────────────────────────────────
 
     @Test
     @Story("DELETE /api/data")

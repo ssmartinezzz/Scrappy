@@ -2,7 +2,6 @@ package ar.scraper.pcs.capacidad;
 
 import java.util.List;
 
-/** RAM by total kit size. */
 public final class NivelRam extends NivelPorEscalones {
 
     private static final List<Escalon> ESCALONES = List.of(

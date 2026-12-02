@@ -3,7 +3,6 @@ package ar.scraper.pcs.reglas;
 import ar.scraper.pcs.ContextoDeArmado;
 import ar.scraper.pcs.TechSpecs;
 
-/** SODIMM is notebook memory. */
 public class ReglaSodimm implements ReglaCompatibilidad {
 
     @Override

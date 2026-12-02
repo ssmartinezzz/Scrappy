@@ -16,16 +16,6 @@ import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * fix-zero-yield-tech-sites, C4 (spec: {@code tech-site-catalog-coverage} /
- * Rockethard Scraped Through a Qloud Reader, design D5/D6).
- *
- * <p>Rockethard is server-rendered — no JS hydration needed, {@code curl}
- * already sees the product cards. Qloud's card markup renders every product
- * TWICE (a desktop card and a responsive mobile duplicate, identical URL
- * both times), so {@code parseListing} must dedup within a single page, not
- * just across pages.</p>
- */
 @Epic("Scraping Engine")
 @Feature("Tech stores")
 @Story("Rockethard reads Qloud's server-rendered category listing")
@@ -115,8 +105,6 @@ class QloudPageListingTest {
                 "refrigeracion", "conectividad", "almacenamiento", "accesorios-", "butacas");
         assertThat(descubiertos).doesNotContain("contacto", "atencion-a-empresas", "arma-tu-pc");
     }
-
-    // ─── helpers ───────────────────────────────────────────────────────────
 
     private static Product productoPorUrl(List<Product> productos, String urlFragment) {
         return productos.stream()

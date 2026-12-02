@@ -1,9 +1,3 @@
-"""HTTP client for the Scrappy API: the single choke point every MCP tool goes through.
-
-The policy lives here, not in the tools, so no tool (the generic one included)
-can issue a request the user ruled out: nothing that deletes data.
-"""
-
 from __future__ import annotations
 
 import posixpath
@@ -14,12 +8,11 @@ from typing import Any
 import httpx
 
 ALLOWED_METHODS = {"GET", "POST", "PUT", "PATCH"}
-# Not a DELETE, but it throws away the offer to resume an interrupted run.
 FORBIDDEN_PATHS = {("POST", "/api/scrape/discard")}
 
 
 class ForbiddenOperation(Exception):
-    """The request was refused locally and never sent."""
+    pass
 
 
 class ApiError(Exception):
@@ -32,8 +25,6 @@ class ApiClient:
     def __init__(self, base_url: str, username: str = "", password: str = "",
                  transport: httpx.BaseTransport | None = None, timeout: float = 120.0,
                  credentials: Callable[[], tuple[str, str]] | None = None):
-        # `credentials` is asked at login time, so the server can boot on a fresh
-        # clone — before `.env` holds an account — and pick it up once it does.
         self._credentials = credentials or (lambda: (username, password))
         self._http = httpx.Client(base_url=base_url, transport=transport, timeout=timeout)
         self._token: str | None = None
@@ -59,8 +50,6 @@ class ApiClient:
         method = method.strip().upper()
         if method not in ALLOWED_METHODS:
             raise ForbiddenOperation(f"{method} is not allowed: this server never deletes data")
-        # A relative or absolute-URL path could escape the configured host; ".."
-        # could climb out of /api. Both are refused rather than resolved.
         normalized = posixpath.normpath(path.split("?")[0])
         if not path.startswith("/") or ".." in path or not normalized.startswith("/api/"):
             raise ForbiddenOperation(f"only /api/* paths are allowed: {path!r}")
@@ -85,7 +74,6 @@ class ApiClient:
 
 
 def _clean(params: dict | None) -> dict | None:
-    """Drop unset filters so the backend applies its own defaults."""
     if not params:
         return None
     return {k: v for k, v in params.items() if v is not None and v != ""}

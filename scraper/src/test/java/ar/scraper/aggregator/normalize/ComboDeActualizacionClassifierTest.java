@@ -14,7 +14,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** CPU + motherboard upgrade kits are their own category. Names are real dev rows (2026-11-10). */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("CategoryClassifier — Combo de Actualización (CPU + motherboard kits)")

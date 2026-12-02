@@ -15,11 +15,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@code precio_historico} is the only owner of price history, and the ML used to keep the LAST
- * price of a day. {@code ON CONFLICT (url, fecha) DO NOTHING} kept the FIRST, so a product that
- * moved twice in a day was stored at its morning price.
- */
 @Epic("Base de datos")
 @Feature("sp_upsert_run")
 @Story("Varios cambios de precio en el mismo día")
@@ -52,7 +47,6 @@ class SpUpsertRunSameDayPriceTest extends PostgresTestBase {
         UpsertStats segundo = db.upsertProductos(List.of(producto(80.0)));
         UpsertStats tercero = db.upsertProductos(List.of(producto(70.0)));
 
-        // swallow-guard: el upsert devuelve ceros ante un error SQL
         assertThat(segundo.actualizados()).isEqualTo(1);
         assertThat(tercero.actualizados()).isEqualTo(1);
 

@@ -47,7 +47,6 @@ class PrecioHistoricoExporterArchivoTest {
     @TempDir
     Path dir;
 
-    /** The tree walk the exporter did before it streamed. */
     private static List<String> urlsPorArbol(String json) throws Exception {
         Set<String> urls = new LinkedHashSet<>();
         for (JsonNode p : MAPPER.readTree(json)) {

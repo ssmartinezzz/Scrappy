@@ -130,7 +130,6 @@ class ConstruccionHogarCategoryClassifierTest {
                 "Termo y Botella", "Artículo de Camping", "Alimento para Mascota", "Cama para Mascota", "Higiene de Mascota", "Accesorio para Mascota",
                 "Lubricante", "Líquido Automotor", "Batería de Auto", "Escobilla de Auto", "Limpieza de Auto", "Accesorio de Auto",
                 "Herramienta de Auto", "Seguridad Vial");
-        // V139: the 11 appliances left hogar for their own group.
         assertThat(CategoryGroups.categoriasElectrodomesticos()).containsExactlyInAnyOrder(
                 "Termotanque", "Calefón", "Calefactor", "Ventilador", "Aire Acondicionado", "Heladera", "Lavarropas",
                 "Cocina y Horno", "Campana y Extractor", "Aspiradora", "Pequeño Electrodoméstico");

@@ -22,7 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("V53 — pg_trgm GIN indexes on productos(nombre, marca)")
 class V53ProductosBusquedaTrgmTest extends PostgresTestBase {
 
-    /** The exact predicate CatalogQueryRepository emits for the q filter. */
     private static final String Q_PREDICATE =
             "SELECT count(*) FROM productos p "
                     + "WHERE (p.nombre ILIKE '%' || ? || '%' OR p.marca ILIKE '%' || ? || '%')";

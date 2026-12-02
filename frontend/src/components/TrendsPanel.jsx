@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { fetchTendencias, fmt } from '../api';
 import { SEMANTIC } from '../lib/colors';
 
-// ─── KPI Card ─────────────────────────────────────────────────────────────────
 const KpiCard = ({ icon, value, label, color = 'var(--t1)', sub }) => (
   <div style={{
     background:'var(--s2)', border:'1px solid var(--bd)', borderRadius:10,
@@ -15,7 +14,6 @@ const KpiCard = ({ icon, value, label, color = 'var(--t1)', sub }) => (
   </div>
 );
 
-// ─── Insight automático ───────────────────────────────────────────────────────
 const Insights = ({ cats, badges, total }) => {
   if (!cats?.length) return null;
   const cheapest  = cats.reduce((a,b) => a.med < b.med ? a : b, cats[0]);
@@ -28,10 +26,6 @@ const Insights = ({ cats, badges, total }) => {
     <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
       <div className="detail-section-title">💡 Insights de mercado</div>
       {[
-        // `text` holds React nodes, not an HTML string: these sentences
-        // interpolate catalog values that ultimately come from scraped
-        // third-party pages, and building markup out of them meant injecting it
-        // verbatim into the DOM. Emphasis is expressed as elements instead.
         { icon:'💸', text: <>La categoría más accesible es <strong>{cheapest.categoria}</strong> con mediana ${fmt(cheapest.med)}</> },
         { icon:'💎', text: <>La más cara es <strong>{priciest.categoria}</strong> con mediana ${fmt(priciest.med)}</> },
         { icon:'📦', text: <><strong>{mostProd.categoria}</strong> tiene la mayor oferta: {mostProd.n} productos</> },
@@ -52,15 +46,9 @@ const Insights = ({ cats, badges, total }) => {
   );
 };
 
-// ─── TrendsPanel ("Mercado" tab) ────────────────────────────────────────────
-// Curated down to KPIs + text insights only (spec "Curated Mercado Tab") —
-// the bar chart, bubble chart, "¿Qué aprendió la IA?" panel and Clusters tab
-// were removed; opportunities (badges, top deals, drill-down) moved to the
-// separate OportunidadesPanel at /analisis/oportunidades.
 export default function TrendsPanel() {
   const [res, setRes] = useState(null);
 
-  // `fetchTendencias` resolves a state for every failure, network included.
   useEffect(() => { void fetchTendencias().then(setRes); }, []);
 
   if (res === null) return (
@@ -119,7 +107,6 @@ export default function TrendsPanel() {
       <div style={{ flex:1, overflowY:'auto', padding:'1rem 1.25rem',
                     display:'flex', flexDirection:'column', gap:'1.5rem' }}>
 
-        {/* KPIs */}
         <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
           <KpiCard icon="📦" value={fmt(totalProds)} label="Productos scrapeados" color="var(--p2)"/>
           <KpiCard icon="💰" value={`$${fmt(globalMed)}`} label="Precio mediano global" color={SEMANTIC.positive}/>
@@ -130,7 +117,6 @@ export default function TrendsPanel() {
                    label="Mínimos históricos" color={SEMANTIC.warn}/>
         </div>
 
-        {/* Insights */}
         <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:12, padding:'1rem' }}>
           <Insights cats={chartData} badges={badges} total={total}/>
         </div>

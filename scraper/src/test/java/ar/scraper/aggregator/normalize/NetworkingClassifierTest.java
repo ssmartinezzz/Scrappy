@@ -11,7 +11,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Every name comes from the catalogue. The classifier decides Networking, NetworkingReglas its sub. */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("Networking — category and sub-category over real names")

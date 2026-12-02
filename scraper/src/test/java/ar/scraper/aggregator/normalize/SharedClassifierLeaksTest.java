@@ -9,7 +9,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Names are real rows (Sportline, Vaypol, Harvey, Easy, Prestigio; dev catalog and scrapes of 2026-11-19). */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("Shared leaks: Kit, Knit, Lamp, Cookie/Maple, Set on non-garments and paint litres")

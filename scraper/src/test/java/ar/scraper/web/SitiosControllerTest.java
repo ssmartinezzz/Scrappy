@@ -52,8 +52,6 @@ class SitiosControllerTest {
         catalogo = new CatalogoController(service, db.presets(), db.historial(), db.catalogQuery(), db.productos(), config, indiceService);
     }
 
-    // ── POST /api/sitios ─────────────────────────────────────────────────
-
     @Test
     void agregarSitioReturns400WhenNombreBlank() {
         var resp = Wire.answer(() -> controller.agregarSitio(Map.of("nombre", "", "url", "http://x.com")));
@@ -108,8 +106,6 @@ class SitiosControllerTest {
         verify(service, never()).agregarSitio(any(), any(), any());
     }
 
-    // ── DELETE /api/sitios/{nombre} ──────────────────────────────────────
-
     @Test
     void eliminarSitioReturnsOkTrueWhenFound() {
         when(service.eliminarSitio("eldon")).thenReturn(true);
@@ -131,8 +127,6 @@ class SitiosControllerTest {
         assertThat(body.get("ok").asBoolean()).isFalse();
         assertThat(body.get("mensaje").asText()).contains("no encontrado");
     }
-
-    // ── PUT /api/config ──────────────────────────────────────────────────
 
     @Test
     void updateConfigSetsPrecioMinimo() {
@@ -161,8 +155,6 @@ class SitiosControllerTest {
         verify(config).setPrecioMinimo(100.0);
         verify(config).setPrecioMaximo(50000.0);
     }
-
-    // ── GET /api/csv ─────────────────────────────────────────────────────
 
     @Test
     void csvReturns204WhenContentIsBlank() throws Exception {

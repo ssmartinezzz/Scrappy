@@ -10,12 +10,6 @@ public final class AlmacenamientoSpecsReader implements LectorDeSpecs {
 
     private static final Pattern CAPACIDAD = Pattern.compile("^(\\d+)(gb|tb)$");
 
-    /**
-     * SSDs enterprise declaran la capacidad en TB decimal ("1.92TB", "3.84TB", "7.68TB") —
-     * Tokens.array() la pierde: el punto es un separador como cualquier otro, así que "1.92TB"
-     * tokeniza a {@code "1"}+{@code "92tb"}, y el patrón de un solo token de arriba leía "92tb"
-     * como 92 TB (94208 GB) en vez de 1.92 TB (1966 GB).
-     */
     private static final Pattern CAPACIDAD_DECIMAL_TB = Pattern.compile("(\\d+)\\.(\\d+)\\s*tb\\b");
 
     @Override
@@ -28,10 +22,6 @@ public final class AlmacenamientoSpecsReader implements LectorDeSpecs {
         return TechSpecs.builder().capacidadGb(capacidadGb(tokens)).tipoAlmacenamiento(tipo(tokens)).build();
     }
 
-    /**
-     * Un disco externo USB no es el disco de la PC que se está armando, así que abstiene la
-     * TECNOLOGÍA en vez de declararse NVMe/SSD/HDD.
-     */
     private static boolean esExterno(Tokens tokens) {
         return tokens.has("externo") || tokens.has("externa");
     }
@@ -46,10 +36,6 @@ public final class AlmacenamientoSpecsReader implements LectorDeSpecs {
         return TipoAlmacenamiento.DESCONOCIDO;
     }
 
-    /**
-     * "M.2" tokeniza a "m" + "2" (Tokens.de parte en todo no-alfanumérico) — nunca matchear el "2"
-     * solo:
-     */
     private static boolean tieneM2(Tokens tokens) {
         String[] arr = tokens.array();
         for (int i = 0; i < arr.length - 1; i++) {
@@ -58,11 +44,6 @@ public final class AlmacenamientoSpecsReader implements LectorDeSpecs {
         return false;
     }
 
-    /**
-     * Capacidad: primero la forma decimal en TB (ver {@link #CAPACIDAD_DECIMAL_TB}), y si no hay,
-     * un token que ES enteramente dígitos+gb/tb — TB se normaliza a GB ×1024. Ruido real medido que
-     * esto tiene que ignorar:
-     */
     private static int capacidadGb(Tokens tokens) {
         Matcher decimal = CAPACIDAD_DECIMAL_TB.matcher(tokens.original());
         if (decimal.find()) {

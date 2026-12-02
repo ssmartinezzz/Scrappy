@@ -9,7 +9,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Each row reaches one return of one classifier that only a Spring or Postgres test used to pass through. */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("Family classifiers — one product per branch, outside the family chain")

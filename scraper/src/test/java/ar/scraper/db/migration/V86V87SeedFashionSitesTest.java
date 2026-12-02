@@ -12,11 +12,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * V86 seeds four own-label stores and V87 adds the 'kevingston' platform plus its seed. The monomarca/marca
- * parity and the platform vocabulary are pinned by V52SitioMonomarcaTest and PlatformVocabularySyncTest; this
- * class pins the seeded values and the two documented rollbacks.
- */
 @DisplayName("V86 / V87 — seeded values of the five fashion sites and their documented rollbacks")
 class V86V87SeedFashionSitesTest extends PostgresTestBase {
 
@@ -70,9 +65,6 @@ class V86V87SeedFashionSitesTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
-                // Newest first: V91 widened the CHECK again and seeded a 'magento' row the narrower one would reject.
-                // V115 and V116 seeded two more magento rows: newest first.
-                // V121-V126 added the sfcc and odoo platforms and their four sites on top: they go before anything else.
                 st.execute(DocumentedRollback.sqlFor("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));
@@ -88,7 +80,6 @@ class V86V87SeedFashionSitesTest extends PostgresTestBase {
                 st.execute(DocumentedRollback.sqlFor("V123"));
                 st.execute(DocumentedRollback.sqlFor("V122"));
                 st.execute(DocumentedRollback.sqlFor("V121"));
-                // V117 (Pila) sits above V116 and changes no platform data: it runs right after the sfcc ones.
                 st.execute(DocumentedRollback.sqlFor("V117"));
                 st.execute(DocumentedRollback.sqlFor("V116"));
                 st.execute(DocumentedRollback.sqlFor("V115"));

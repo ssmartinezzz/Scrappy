@@ -12,25 +12,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Tests for morashop's leaf-category discovery
- * (add-morashop-and-fix-entreno-pagination, ADR-2).
- *
- * <p>Morashop has no catalogue URL. Its {@code /productos/} is a themed
- * "8 CATEGORÍAS" landing with zero products, and {@code /suplementos/} is only
- * an index of subcategories — also zero products. Every product lives one
- * level down, in a leaf category. Pointing the scraper at either index yields
- * nothing, silently: the V24 bug class.
- *
- * <p>Discovery is split the way {@code resolveNextPageFromHrefs} is: a pure
- * static over href strings, tested here with fixtures, plus a three-line
- * browser edge that harvests {@code a[href]}. The untested surface is the
- * harvest, not the rules.
- *
- * <p>The fixture below is the real shape of that landing, noise included —
- * absolute and root-relative forms, tracking query strings, the section index
- * linking to itself, sibling sections, and a duplicate.
- */
 @Epic("Scraping Engine")
 @Feature("Morashop")
 @Story("Leaf category discovery")
@@ -64,8 +45,8 @@ class MorashopLeafDiscoveryTest {
         for (String leaf : LEAVES) {
             hrefs.add("https://www.morashop.ar/suplementos/" + leaf + "/");
         }
-        hrefs.add("/suplementos/proteinas/");                       // duplicate, relative form
-        hrefs.add("/suplementos/creatinas/?utm_source=nav");        // duplicate, with query
+        hrefs.add("/suplementos/proteinas/");
+        hrefs.add("/suplementos/creatinas/?utm_source=nav");
         return hrefs;
     }
 
@@ -84,10 +65,6 @@ class MorashopLeafDiscoveryTest {
     void excludesSiblingSections() {
         List<String> hojas = MorashopPage.hojasDeCategoria(landingHrefs(), SECCION);
 
-        // morashop also sells supermercado, electro-hogar and bodega. None of
-        // them maps to a value in the four-value `rubro` domain, so crawling
-        // them would force a lie about what the product is. This assertion is
-        // what keeps the change scoped to supplements.
         assertThat(hojas).noneMatch(h -> h.contains("/supermercado/"));
         assertThat(hojas).noneMatch(h -> h.contains("/electro-hogar/"));
         assertThat(hojas).noneMatch(h -> h.contains("/bodega/"));
@@ -136,14 +113,6 @@ class MorashopLeafDiscoveryTest {
         assertThat(MorashopPage.hojasDeCategoria(List.of(), SECCION)).isEmpty();
     }
 
-    // ─── el throw ──────────────────────────────────────────────────────────
-    // La propiedad de seguridad central de esta clase. Sin ella, un landing
-    // cuyo markup cambió se ve exactamente igual que una tienda vacía, y
-    // SiteYieldGuard no puede distinguirlos porque sólo alerta CAÍDAS contra
-    // la corrida anterior — un sitio que rinde cero desde la primera corrida
-    // nunca lo despierta. Se testea con Page = null: `hojasOFalla` no toca el
-    // browser, justamente para que esto sea verificable.
-
     private MorashopPage page() {
         return new MorashopPage(null, 0, "Morashop", SECCION, 0, Double.MAX_VALUE, List.of(), 60);
     }
@@ -159,8 +128,6 @@ class MorashopLeafDiscoveryTest {
     @Test
     @DisplayName("un landing lleno de links que no son hojas tambien TIRA")
     void landingWithNoLeavesThrows() {
-        // El caso realista: el tema cambió y las categorías ya no cuelgan de
-        // /suplementos/. Hay links de sobra, ninguno es una hoja.
         assertThatThrownBy(() -> page().hojasOFalla(List.of(
                 "/account/login/",
                 "https://www.morashop.ar/supermercado/aceites-vinagres/",

@@ -23,11 +23,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Los datos que sirve son los objetos crudos de la API de Tiendanube ({@code variants[]},
- * {@code compare_at_price}, {@code promotional_price}, {@code stock}, {@code sku}, imágenes en
- * {@code acdn-us.mitiendanube.com}), pero la vidriera es un Next.js propio en Vercel.
- */
 public class InproPage extends BasePage implements CatalogPage {
 
     private static final Logger log = LoggerFactory.getLogger(InproPage.class);
@@ -50,8 +45,6 @@ public class InproPage extends BasePage implements CatalogPage {
 
     public List<Product> scrapeAll() {
         try {
-            // Navegar al origin primero: mismo UA/cookies que el resto de los scrapers, y los fetch
-            // de abajo salen same-origin.
             navigateTo(baseUrl + "/");
 
             String sitemap = fetchText(baseUrl + "/server-sitemap.xml");
@@ -60,8 +53,6 @@ public class InproPage extends BasePage implements CatalogPage {
             log.info("[{}] sitemap: {} productos, {} categorias", sitio, handles.size(), categorias.size());
 
             Map<String, Product> porHandle = new LinkedHashMap<>();
-            // Medido contra el sitio real cuando `precio.maximo` era 300000: sin esta distinción la
-            // tercera pasada pedía 38 páginas de ~550 KB (21 MB) por corrida; con ella, 6.
             Set<String> vistos = new LinkedHashSet<>();
             for (String slug : categorias) {
                 Lote lote = parsear(fetchText(baseUrl + "/categorias/" + slug));
@@ -111,7 +102,6 @@ public class InproPage extends BasePage implements CatalogPage {
     private static final Pattern LOC_CATEGORIA =
             Pattern.compile("<loc>\\s*https?://[^/\\s]+/categorias/([^<\\s/]+)\\s*</loc>", Pattern.CASE_INSENSITIVE);
 
-    /** Los handles de producto del sitemap, ordenados y sin repetir. */
     static List<String> handlesDeProducto(String xml) {
         return extraer(LOC_PRODUCTO, xml);
     }
@@ -128,21 +118,8 @@ public class InproPage extends BasePage implements CatalogPage {
         return new ArrayList<>(out);
     }
 
-    // ═══════════════════════════════════════════════════════════════════════ Payload RSC (puro,
-    // package-private para que el test no necesite Playwright)
-    // ═══════════════════════════════════════════════════════════════════════
-
-    /**
-     * Cada chunk es un STRING JS con JSON escapado adentro, y vienen partidos: un objeto de
-     * producto puede empezar en un chunk y terminar en el siguiente, así que hay que concatenar
-     * TODO antes de intentar leer nada.
-     */
     private static final String CHUNK_INICIO = "self.__next_f.push([1,";
 
-    /**
-     * La distinción existe porque la tercera pasada de {@link #scrapeAll()} necesita saber qué
-     * handle no vio NUNCA, no cuál descartó por precio.
-     */
     record Lote(List<Product> productos, Set<String> handlesVistos) {}
 
     private Lote parsear(String html) {
@@ -167,7 +144,7 @@ public class InproPage extends BasePage implements CatalogPage {
             try {
                 node = MAPPER.readTree(json);
             } catch (Exception e) {
-                continue; // un objeto roto no puede tirar abajo el resto del payload
+                continue;
             }
             if (!node.has("name")) continue;
             String handle = textoLocalizado(node.path("handle"));
@@ -201,10 +178,6 @@ public class InproPage extends BasePage implements CatalogPage {
         return sb.toString();
     }
 
-    /**
-     * . Índice de la comilla que CIERRA el string que abre en {@code abre}, respetando el escape.
-     * Lineal y sin recursión — ver {@link #CHUNK_INICIO}..
-     */
     private static int finDeStringJs(String s, int abre) {
         for (int i = abre + 1; i < s.length(); i++) {
             char c = s.charAt(i);
@@ -217,11 +190,6 @@ public class InproPage extends BasePage implements CatalogPage {
         return -1;
     }
 
-    /**
-     * En las páginas de categoría el objeto abre con {@code "id"}, pero en las de producto abre con
-     * {@code "name"} y el {@code "id"} aparece recién después de {@code "variants"} (confirmado
-     * contra {@code /productos/pod-meet}).
-     */
     private static List<String> objetosConVariants(String s) {
         List<String> out = new ArrayList<>();
         Deque<Integer> pila = new ArrayDeque<>();
@@ -273,7 +241,6 @@ public class InproPage extends BasePage implements CatalogPage {
 
         Double precioOriginal = null;
         Double compare = aDouble(variante.path("compare_at_price"));
-        // compare_at_price == price en TODO el catálogo sin descuento.
         if (compare != null && compare > precio) precioOriginal = compare;
 
         return Optional.of(Product.builder()
@@ -295,7 +262,6 @@ public class InproPage extends BasePage implements CatalogPage {
                 .build());
     }
 
-    /** True when any variant has stock; false when none does; null when no variant reports a stock figure. */
     private static Boolean enStock(JsonNode variants) {
         boolean alguna = false;
         boolean senal = false;
@@ -329,7 +295,6 @@ public class InproPage extends BasePage implements CatalogPage {
         return mejor;
     }
 
-    /** {@code promotional_price} si hay descuento vigente; si no, {@code price}. */
     private static double precioEfectivo(JsonNode v) {
         Double promo = aDouble(v.path("promotional_price"));
         if (promo != null && promo > 0) return promo;
@@ -365,7 +330,6 @@ public class InproPage extends BasePage implements CatalogPage {
         return primera == null ? "" : primera.path("src").asText("").trim();
     }
 
-    /** Es sólo una pista: */
     private static String categoriaCruda(JsonNode categories) {
         if (!categories.isArray() || categories.isEmpty()) return "";
         Set<String> nombres = new LinkedHashSet<>();

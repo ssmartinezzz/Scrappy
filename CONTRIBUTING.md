@@ -39,6 +39,7 @@ justifica en el PR, no se hace en silencio.
 | `CODE-5` | Abstención: vacío es "sin opinión", nunca "malo" | MUST |
 | `CODE-6` | Una taxonomía, un dueño | SHOULD |
 | `CODE-7` | Escaping en strings Java con JS embebido | MUST |
+| `CODE-8` | Sin comentarios en el código | MUST |
 | **Tests** | | |
 | `TEST-1` | Suite entera verde en CADA commit | MUST |
 | `TEST-2` | Los cuatro comandos | — |
@@ -226,6 +227,16 @@ ahí, y `p.categoria()` es señal primaria — una keyword del nombre solo la re
 - Regex con `\d`, `\s` → `\\d`, `\\s` (un nivel más de escape).
 - Comillas en el JS → `'` simples siempre que se pueda.
 - `\?`, `\$`, `\,`, `\.` son escapes **ilegales** en Java.
+
+### `CODE-8` · Sin comentarios en el código — MUST
+
+Java, JS/JSX, Python y SQL van sin comentarios: ni javadoc, ni docstrings, ni
+notas en línea. Los nombres cuentan qué hace el código; las mediciones, las
+alternativas descartadas y las trampas van a `docs/` o al body del commit.
+
+Excepciones: las directivas que una herramienta lee (`NOSONAR`,
+`eslint-disable`, `noqa`, `@vite-ignore`, shebangs) y las migraciones `V*.sql`
+ya aplicadas, que son byte-frozen.
 
 ---
 

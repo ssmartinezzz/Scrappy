@@ -1,7 +1,3 @@
-// The real /api/events, through the real SPA, cross-origin. The unit suites cannot see what this
-// checks: that the endpoint's CORS answer lets the browser send Authorization on a streaming
-// GET, that the stream opens only for a session that has a token, that an expired token is
-// refreshed BEFORE the stream starts, and that logging out closes it.
 import { expect, test } from '@playwright/test';
 
 import {
@@ -42,7 +38,6 @@ test('an expired token is refreshed once before the stream opens, and the stream
   const estados = [];
   page.on('response', r => { if (esEventos(r.url())) estados.push(r.status()); });
 
-  // The first connection is refused the way an expired access token is.
   let rechazado = false;
   await context.route('**/api/events', route => {
     if (rechazado) return route.continue();
@@ -74,7 +69,6 @@ test('logging out closes the stream', async ({ page }) => {
   const cerrados = [];
   page.on('requestfailed', req => { if (esEventos(req.url())) cerrados.push(req.failure()?.errorText); });
 
-  // In-app, not page.goto: a reload would close the stream by itself and prove nothing about logout.
   await navegarEnLaApp(page, '/catalogo');
   await expect(page.getByRole('button', { name: /^Sesión de / })).toBeVisible();
   await cerrarSesion(page);

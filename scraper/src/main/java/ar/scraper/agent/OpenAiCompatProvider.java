@@ -18,10 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Sends {@code "think": false} on every chat request and uses a ~120s request timeout (a 14b model
- * partially spilled to CPU can be slow).
- */
 @Component
 public class OpenAiCompatProvider implements ChatProvider {
 
@@ -40,7 +36,6 @@ public class OpenAiCompatProvider implements ChatProvider {
         this(HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build(), config);
     }
 
-    /** Test-only constructor — injects a mock/fake {@link HttpClient}. */
     OpenAiCompatProvider(HttpClient client, AgentConfig config) {
         this.client = client;
         this.config = config;
@@ -98,8 +93,6 @@ public class OpenAiCompatProvider implements ChatProvider {
             return List.of();
         }
     }
-
-    // ── Wire ↔ domain mapping — package-private, unit-tested directly ─────
 
     static ObjectNode buildChatRequestBody(List<ChatMessage> history, List<ToolSpec> tools, String model) {
         ObjectNode root = MAPPER.createObjectNode();

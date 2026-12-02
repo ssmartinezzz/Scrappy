@@ -29,19 +29,6 @@ import static org.assertj.core.api.Assertions.offset;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Verifies that the "Para ti" feed ({@code GET /api/recomendados}, serialized by
- * {@code escribirProducto}) exposes pack unit-price metadata — {@code esPack},
- * {@code cantidadUnidades}, {@code precioUnitario} — so {@code ProductCard}
- * renders a pack's per-unit price instead of only the (misleadingly high) shelf
- * price. Parity with the catalog ({@code /api/data}) and Mejores Picks
- * ({@code /api/mejores}) which already emit these fields.
- *
- * <p>Lives in {@code ar.scraper.db} (like
- * {@code RecomendadosBidirectionalTest}) to use a REAL temp-file
- * {@link DatabaseService}, because {@code recomendados} reads feedback/dismiss
- * state from the DB.</p>
- */
 @Epic("REST API")
 @Feature("Mejores Picks / Recomendados")
 @Story("Recomendados pack fields")

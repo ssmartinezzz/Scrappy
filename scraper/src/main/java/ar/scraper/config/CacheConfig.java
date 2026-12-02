@@ -10,10 +10,6 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
 
-/**
- * Bounded in-memory caches for views derived from the in-memory catalog snapshot (see
- * {@code web.cache.CatalogoDerivadoCache}).
- */
 @Configuration
 @EnableCaching(proxyTargetClass = true)
 public class CacheConfig {

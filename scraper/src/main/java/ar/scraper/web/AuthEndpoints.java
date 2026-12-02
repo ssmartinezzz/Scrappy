@@ -42,7 +42,6 @@ import java.util.Optional;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 
-/** Authentication endpoints: login, refresh, logout, me, password reset. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthEndpoints {
@@ -59,20 +58,10 @@ public class AuthEndpoints {
     private final RefreshTokenService sesiones;
     private final PasswordResetService reseteos;
     private final AllowedOrigins allowedOrigins;
-    /** Absent in @WebMvcTest slices that do not register it: no throttle there. */
     private final LoginRateLimiter limiteLogin;
 
-    /**
-     * A real Argon2id hash of a value nobody knows, verified against when the account does not
-     * exist.
-     */
     private final String hashSenuelo;
 
-    /**
-     * {@code AllowedOrigins} arrives via {@link ObjectProvider} because several older
-     * {@code @WebMvcTest} slices register no such bean; absent means "never admit" in
-     * {@link #esBootstrapAdmitido}.
-     */
     @Autowired
     public AuthEndpoints(UsuarioRepository usuarios,
                          PasswordHasher hasher,
@@ -91,10 +80,6 @@ public class AuthEndpoints {
         this.hashSenuelo = hasher.hash(java.util.UUID.randomUUID().toString());
     }
 
-    /**
-     * Plain-Java overload for tests that predate the bootstrap-CSRF check; with no allow-list a
-     * nonce-less refresh is never admitted.
-     */
     public AuthEndpoints(UsuarioRepository usuarios,
                          PasswordHasher hasher,
                          TokenService tokens,
@@ -134,8 +119,6 @@ public class AuthEndpoints {
 
         if (cuenta.isEmpty() || !coincide) {
             LOG.info("[AUTH] login rechazado para '{}'", LogSafe.of(username));
-            // Counted whether or not the account exists: counting only real ones would make the 429
-            // an oracle.
             if (limiteLogin != null) limiteLogin.registrarFallo(username, ip);
             throw rechazar();
         }
@@ -152,11 +135,6 @@ public class AuthEndpoints {
         return conSesion(resp, sesion.get());
     }
 
-    /**
-     * The refresh token arrives only as a cookie and the nonce only as a header: that split is the
-     * CSRF defence (a cross-site page can make the browser send the cookie, not set a custom
-     * header).
-     */
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<AuthDtos.Token>> refresh(
             @CookieValue(name = RefreshCookie.NOMBRE, required = false) String refreshToken,
@@ -177,8 +155,6 @@ public class AuthEndpoints {
             throw error(403, "csrf_invalido", "Falta o no coincide el nonce de refresco");
         }
         if (resultado instanceof RefreshTokenService.ReusoDetectado) {
-            // The family is already revoked; clearing the cookie stops the browser re-presenting a
-            // dead token.
             throw error(401, "sesion_invalidada",
                     "La sesión fue invalidada por reuso del token. Volvé a iniciar sesión.")
                     .withHeader(HttpHeaders.SET_COOKIE, RefreshCookie.limpiar().toString());
@@ -187,15 +163,10 @@ public class AuthEndpoints {
                 .withHeader(HttpHeaders.SET_COOKIE, RefreshCookie.limpiar().toString());
     }
 
-    /**
-     * Plain-Java overload for tests that predate the bootstrap headers; without them the bootstrap
-     * is never admitted.
-     */
     public ResponseEntity<ApiResponse<AuthDtos.Token>> refresh(String refreshToken, String nonce) {
         return refresh(refreshToken, nonce, null, null);
     }
 
-    /** Admits a nonce-less refresh only when BOTH hold: Either header missing fails closed. */
     private boolean esBootstrapAdmitido(String origin, String secFetchSite) {
         if (allowedOrigins == null) {
             return false;
@@ -209,10 +180,6 @@ public class AuthEndpoints {
         return SEC_FETCH_SITE_CONFIABLE.contains(secFetchSite);
     }
 
-    /**
-     * Reached only after the chain required an authenticated subject; {@code roles} is an array
-     * because {@code usuario_rol} admits more than one.
-     */
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<AuthDtos.Me>> me() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -226,12 +193,6 @@ public class AuthEndpoints {
         return ResponseEntity.ok(ApiResponse.ok(new AuthDtos.Me(subject.username(), roles)));
     }
 
-    /**
-     * Logout is {@code DELETE /api/auth/refresh} because the cookie's Path is
-     * {@code /api/auth/refresh}: on any other path the browser would not send it and the server
-     * could not tell which family to revoke, clearing the browser copy while leaving the session
-     * alive.
-     */
     @DeleteMapping("/refresh")
     public ResponseEntity<ApiResponse<AuthDtos.Logout>> logout(
             @CookieValue(name = RefreshCookie.NOMBRE, required = false) String refreshToken,
@@ -239,17 +200,11 @@ public class AuthEndpoints {
 
         boolean cerrada = sesiones.cerrar(refreshToken, nonce);
 
-        // The cookie is cleared either way: a caller holding an unrecognised token still wants it
-        // gone.
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, RefreshCookie.limpiar().toString())
                 .body(ApiResponse.ok(new AuthDtos.Logout(cerrada)));
     }
 
-    /**
-     * Always 202, same body, same speed: answering differently for a known address would hand out a
-     * list of this system's users. See {@link PasswordResetService} for the timing half.
-     */
     @PostMapping("/password-reset/request")
     public ResponseEntity<ApiResponse<MensajeDto>> pedirReseteo(@RequestBody(required = false) Map<String, String> body,
                                                                 HttpServletRequest request) {
@@ -260,7 +215,6 @@ public class AuthEndpoints {
                 "Si la dirección corresponde a una cuenta, va a recibir un enlace.")));
     }
 
-    /** Consumes the token and sets the new password, or refuses without saying why. */
     @PostMapping("/password-reset/confirm")
     public ResponseEntity<ApiResponse<OpResult>> confirmarReseteo(@RequestBody(required = false) Map<String, String> body) {
         String token = body == null ? null : body.get("token");
@@ -279,9 +233,6 @@ public class AuthEndpoints {
         return new AuthDtos.Token(accessToken, "Bearer", TokenService.TTL.toSeconds(), null);
     }
 
-    /**
-     * The refresh token goes in the cookie and NEVER in the body; the nonce goes in the body only.
-     */
     private static ResponseEntity<ApiResponse<AuthDtos.Token>> conSesion(AuthDtos.Token resp,
                                                                         RefreshTokenService.Sesion sesion) {
         resp.setCsrfNonce(sesion.csrfNonce());

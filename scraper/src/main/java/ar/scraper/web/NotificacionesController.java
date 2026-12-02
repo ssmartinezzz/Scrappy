@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 import java.util.UUID;
 
-/** The owner is always the authenticated subject; no id travels in the request. */
 @RestController
 @RequestMapping("/api/notificaciones")
 @RequiredArgsConstructor

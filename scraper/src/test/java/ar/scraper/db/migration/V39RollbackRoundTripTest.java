@@ -15,17 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * {@code V39}'s rollback is documented in {@code docs/DATABASE.md} (a shipped
- * migration is byte-frozen — see {@code DocumentedRollback}), so this executes
- * that exact block against the real migrated schema, inside a transaction
- * that always rolls back.
- *
- * <p>Covers T6's objects: the {@code uso} lookup and the column it adds to
- * {@code preferencia_armador}. It is the newest migration in the chain, so —
- * unlike {@code V36}/{@code V37} — nothing later hangs a reference off it
- * that needs reverting first.</p>
- */
 @DisplayName("V39 migration — the documented rollback actually runs, and is contained")
 class V39RollbackRoundTripTest extends PostgresTestBase {
 
@@ -42,7 +31,6 @@ class V39RollbackRoundTripTest extends PostgresTestBase {
                 assertThat(existeTabla(st, "uso")).isFalse();
                 assertThat(existeColumna(st, "preferencia_armador", "uso_id")).isFalse();
 
-                // Lo de V35/V36/V37/V38 sigue en pie.
                 assertThat(existeTabla(st, "preferencia_armador")).isTrue();
                 assertThat(existeTabla(st, "tamanio_gabinete")).isTrue();
                 assertThat(existeTabla(st, "tipo_cooler")).isTrue();

@@ -1,5 +1,3 @@
-// shadcn/ui Pagination primitive — ported to JSX. Reuses this project's
-// ui/button.jsx buttonVariants (variant outline/ghost, size icon/default).
 import * as React from 'react';
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';

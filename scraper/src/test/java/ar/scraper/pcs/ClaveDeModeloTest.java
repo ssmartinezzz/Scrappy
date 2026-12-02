@@ -7,7 +7,6 @@ import org.junit.jupiter.params.provider.CsvFileSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The same fixture binds the Python canonicalizer in {@code scripts/benchmarks}: drift is red on either side. */
 @DisplayName("TechSpecs.modelo — canonical model key, golden fixture claves.csv")
 class ClaveDeModeloTest {
 

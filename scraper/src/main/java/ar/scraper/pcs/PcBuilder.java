@@ -37,17 +37,8 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
-/**
- * Assembles a PC from the in-memory catalog: one pick per slot, best-effort, with hard
- * compatibility vetoes wherever both sides of a rule parsed.
- */
 public class PcBuilder {
 
-    /**
-     * Opens for gama ALTA — a decision about the requested tier, never about the cpu pick itself:
-     * Asking for liquid cooling and getting a build with no cooler in it does not answer the
-     * question that was asked.
-     */
     private static SlotDeArmado slotCooler(PreferenciasDeArmado prefs) {
         return new SlotDeArmado("cooler", "Cooler",
                 List.of(new ReglaSocketCooler(), new ReglaTipoCoolerPedido(prefs.tipoCooler())),
@@ -57,10 +48,6 @@ public class PcBuilder {
     public PcBuilder() {
     }
 
-    /**
-     * Drops what builds memoized from the catalog (its categories, pools and parsed specs). Called when the catalog
-     * changes so an old snapshot's products are not kept alive until the next request; a build in flight keeps its own.
-     */
     public static void soltarMemo() {
         MemoDeCatalogo.soltar();
     }
@@ -84,21 +71,11 @@ public class PcBuilder {
         return armar(productos, presupuesto, conGpu, excluirUrls, null);
     }
 
-    /**
-     * {@code gamaPedida == null} means "no gama was requested" — the caller opted out of the tier
-     * filter entirely, which is NOT the same as requesting an unparseable tier (that's
-     * {@link Gama#DESCONOCIDA}, a per-candidate parser outcome).
-     */
     public PcBuild armar(List<Product> productos, double presupuesto, boolean conGpu, Set<String> excluirUrls,
             Gama gamaPedida) {
         return armar(productos, presupuesto, conGpu, excluirUrls, gamaPedida, PreferenciasDeArmado.NINGUNA);
     }
 
-    /**
-     * {@code prefs}' fields default to "not requested" — with {@link PreferenciasDeArmado#NINGUNA}
-     * every slot's extra rule is a no-op and this behaves exactly like the 5-arg overload (pinned
-     * by {@code PcBuilderPreferenciasTest.ningunaEsIdenticaAlOverloadDe5Args}).
-     */
     public PcBuild armar(List<Product> productos, double presupuesto, boolean conGpu, Set<String> excluirUrls,
             Gama gamaPedida, PreferenciasDeArmado prefs) {
         return armar(productos, presupuesto, conGpu, excluirUrls, gamaPedida, prefs, Uso.GAMING);
@@ -109,11 +86,6 @@ public class PcBuilder {
         return armar(productos, presupuesto, conGpu, excluirUrls, gamaPedida, prefs, uso, ModoPresupuesto.AHORRAR);
     }
 
-    /**
-     * {@code productos} must not be mutated once passed: what is derived from the catalog (categories, pools, parsed
-     * specs) is memoized per list instance, which is how the snapshot and {@link ar.scraper.catalog.PoliticaStock}'s
-     * filtered copy are published.
-     */
     public PcBuild armar(List<Product> productos, double presupuesto, boolean conGpu, Set<String> excluirUrls,
             Gama gamaPedida, PreferenciasDeArmado prefs, Uso uso, ModoPresupuesto modo) {
         if (productos == null) productos = List.of();
@@ -146,14 +118,9 @@ public class PcBuilder {
         Map<String, String> mensajes = new LinkedHashMap<>();
         CuotasDePresupuesto cuotas = CuotasDePresupuesto.para(slots, usoResuelto);
         double arrastre = 0;
-        // El de la gama es un piso de seguridad del armado (una GPU de gama alta consume lo que
-        // consume), el pedido es del usuario; manda el más alto.
         int wattsMin = Math.max(EstimadorDeConsumo.wattsMinimos(gamaPedida, conGpu),
                 preferencias.wattsMinimos() != null ? preferencias.wattsMinimos() : 0);
         Certificacion certMin = EstimadorDeConsumo.certificacionMinima(gamaPedida);
-        // "sin presupuesto" es el modo top-top — invierte el desempate de precio de cada slot a
-        // favor del más caro. Se calcula acá, UNA vez, porque contexto es lo único que
-        // CriterioPorEjesTecnicos recibe por llamada.
         ContextoDeArmado contexto =
                 ContextoDeArmado.inicial(wattsMin, gamaPedida, certMin, preferencias, Set.of(),
                         presupuesto <= 0, memo::specsDe);
@@ -182,8 +149,6 @@ public class PcBuilder {
 
         for (SlotDeArmado slot : slots) {
             List<Product> pool = pools.apply(slot.categoria());
-            // A diferencia de `excluir` (soft: cae si vacía el pool), esto es DURO: el mismo
-            // producto físico no puede ser dos picks del mismo armado.
             if (!picks.isEmpty()) {
                 Set<String> yaElegidos = picks.stream().map(PcPick::url).collect(Collectors.toSet());
                 pool = pool.stream().filter(p -> !yaElegidos.contains(p.url())).collect(Collectors.toList());
@@ -249,11 +214,6 @@ public class PcBuilder {
                         contexto, usoResuelto));
     }
 
-    /**
-     * Gastar todo: the leftover goes to the mother only, and only to a board that keeps the CPU's
-     * socket and leaves every other pick passing its own slot's rules. Returns the current mother
-     * when nothing better fits.
-     */
     private Product motherConElSobrante(Map<String, Product> elegidos, List<SlotDeArmado> slots,
             Function<String, List<Product>> pools, ContextoDeArmado contextoPrevio, double sobrante) {
         Product actual = elegidos.get("mother");
@@ -293,10 +253,6 @@ public class PcBuilder {
         throw new IllegalStateException("pick inexistente: " + slot);
     }
 
-    /**
-     * Sólo CPU y GPU, y sólo si el armado las eligió. {@code catalogo} es el pool de `armar` sin el
-     * `excluir` suave: sin exclusiones es el mismo pool ya filtrado, y no se vuelve a pasar el regex de combos.
-     */
     private static Map<String, ReferenciaDeRendimiento> referencias(List<PcPick> picks,
             Function<String, List<Product>> catalogo, ContextoDeArmado contexto, Uso uso) {
         Map<String, ReferenciaDeRendimiento> referencias = new LinkedHashMap<>();
@@ -340,17 +296,12 @@ public class PcBuilder {
         return -1;
     }
 
-    /** A board is affordable only if what it leaves of mother + cpu money still buys its socket's target CPU. */
     private static boolean dejaLugarAlCpu(Product mother, Map<String, Product> cpuObjetivo, double motherMasCpu,
             ContextoDeArmado contexto) {
         Product cpu = cpuObjetivo.get(contexto.specsDe(mother).socket());
         return cpu == null || mother.precio() + cpu.precio() <= motherMasCpu;
     }
 
-    /**
-     * The cpu slot gets its cuota plus whatever the mother leaves, so a socket's ceiling counts the
-     * cheapest eligible board on it. Mother is always the first slot, so nothing else carries over.
-     */
     private static Map<String, Double> techoCpuPorSocket(Function<String, List<Product>> pools,
             List<SlotDeArmado> slots, CuotasDePresupuesto cuotas, double presupuesto,
             ContextoDeArmado contexto) {
@@ -372,10 +323,6 @@ public class PcBuilder {
         return techos;
     }
 
-    /**
-     * Runs before any mother is picked, so {@link ReglaSocket} abstains and the cpu slot's own rules
-     * decide eligibility. Ranked like the cpu slot ranks with a budget: axes, then cheaper.
-     */
     private static Map<String, Product> cpuObjetivoPorSocket(Function<String, List<Product>> pools,
             SlotDeArmado slotCpu, Map<String, Double> techos, double techoSinMother,
             ContextoDeArmado contexto, Comparator<TechSpecs> ejeCpu) {
@@ -393,11 +340,6 @@ public class PcBuilder {
         return objetivo;
     }
 
-    /**
-     * Ignora a propósito {@link ReglaSocket} (es justo el emparejamiento que está bajo prueba) —
-     * sólo mira gama y marca, y exige socket legible: un CPU sin socket no puede afirmar una
-     * plataforma, aunque el slot cpu igual lo dejaría pasar por abstención.
-     */
     private static Set<String> socketsConCpuElegible(List<Product> cpuPool, Set<String> excluir,
             Gama gamaPedida, PreferenciasDeArmado preferencias, ContextoDeArmado contexto) {
         if (!excluir.isEmpty()) {
@@ -417,7 +359,6 @@ public class PcBuilder {
         return sockets;
     }
 
-    /** Existing rules stay first, preference rules after, per slot. */
     private static List<SlotDeArmado> slotsFijos(PreferenciasDeArmado prefs) {
         return List.of(
                 slotMother(prefs, EjesTecnicos.cpu(Uso.GAMING)),
@@ -474,7 +415,6 @@ public class PcBuilder {
                 new CriterioPorEjesTecnicos(EjesTecnicos.GPU));
     }
 
-    /** El hard-exclude de {@code armar} es lo que evita que los dos elijan el mismo disco. */
     private static List<SlotDeArmado> slotsFijosHomelab(PreferenciasDeArmado prefs) {
         return List.of(
                 slotMother(prefs, EjesTecnicos.cpu(Uso.HOMELAB)),
@@ -486,10 +426,6 @@ public class PcBuilder {
                 slotAlmacenamiento("datos", prefs, EjesTecnicos.ALMACENAMIENTO_DATOS));
     }
 
-    /**
-     * Sólo {@code minipc} (la unidad) y {@code datos} (el disco de volumen, mismo eje que en la
-     * torre homelab).
-     */
     private static List<SlotDeArmado> slotsMiniPc(PreferenciasDeArmado prefs) {
         return List.of(
                 new SlotDeArmado("minipc", "Mini PC", List.of(new ReglaGama()),
@@ -497,10 +433,6 @@ public class PcBuilder {
                 slotAlmacenamiento("datos", prefs, EjesTecnicos.ALMACENAMIENTO_DATOS));
     }
 
-    /**
-     * El modo mini PC nunca llama a esto: ni cooler ni gpu tienen sentido para una unidad
-     * integrada.
-     */
     private static void insertarCoolerYGpu(List<SlotDeArmado> slots, Gama gamaPedida, boolean conGpu,
             PreferenciasDeArmado preferencias) {
         if (gamaPedida == Gama.ALTA || preferencias.tipoCooler() != null) {

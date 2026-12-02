@@ -21,34 +21,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * PR1 (fashion-image-classification): the {@code image_embeddings} cache
- * table and the additive {@code productos} columns (fit/estampado/escote/
- * color_dominante) round-trip through upsert + hydration exactly like
- * {@code cantidad_unidades}/{@code sub_categoria} did in the pack pricing PR.
- *
- * <p>Migrated to {@link PostgresTestBase} per decouple-services-postgres
- * Batch 4 task 4.6. Two scenarios from the original SQLite-era test were
- * RETIRED rather than migrated (no Postgres-relevant analog — see
- * {@code sdd/decouple-services-postgres/apply-progress}):</p>
- * <ul>
- *   <li>{@code crearTablasCreatesImageEmbeddingsTableIdempotently} — relied
- *       on re-running {@code initEn()} against the same SQLite file; the
- *       Postgres schema is Flyway-managed (single versioned migration,
- *       validated on every startup), there is no runtime
- *       {@code crearTablas()}/{@code CREATE TABLE IF NOT EXISTS} idempotency
- *       concern to test anymore.</li>
- *   <li>{@code migratesPreExistingProductosTableAndPreservesVisualRoundTrip}
- *       — simulated a pre-PR1 SQLite install missing the visual columns and
- *       exercised the runtime {@code migrarColumna}/{@code ALTER TABLE ADD
- *       COLUMN} seam. That seam does not exist under Postgres/Flyway — the
- *       baseline migration ships the full schema, including the visual
- *       columns, from day one.</li>
- * </ul>
- * <p>{@code imageEmbeddingsTableHasExpectedColumns} was rewritten to query
- * {@code information_schema.columns} instead of SQLite's
- * {@code PRAGMA table_info}.</p>
- */
 @Epic("Persistence")
 @Feature("Image Classification Cache")
 @Story("image_embeddings table + visual attribute columns")
@@ -185,8 +157,6 @@ class DatabaseServiceImageEmbeddingsTest extends PostgresTestBase {
         assertThat(cargados).hasSize(1);
         assertThat(cargados.get(0).visual()).isEqualTo(segundo);
     }
-
-    // ── contarEmbeddings (T6.3/T6.4 — /api/ml/estado embeddingsCount) ────────
 
     @Test
     @DisplayName("contarEmbeddings returns 0 on an empty image_embeddings table")

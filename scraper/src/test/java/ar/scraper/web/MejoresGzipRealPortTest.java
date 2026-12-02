@@ -47,10 +47,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * The gzip body of /api/mejores against a real Tomcat: only a real socket shows whether the container deflates a
- * body that already says it is gzip, and whether the CORS Vary survives.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         classes = MejoresGzipRealPortTest.Ctx.class,
         properties = {"server.compression.enabled=true", "spring.jackson.use-jackson2-defaults=true",

@@ -11,7 +11,6 @@ import java.time.Duration;
 @Configuration
 class StockConfig {
 
-    /** A stock check older than this reads as unknown; see {@link PoliticaStock}. */
     @Bean
     PoliticaStock politicaStock(Clock clock, @Value("${stock.vigencia-dias:7}") long vigenciaDias) {
         if (vigenciaDias < 1) {

@@ -19,14 +19,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Stock state rides the same {@code sp_upsert_run} transaction as the price. {@code en_stock} NULL
- * means the platform gave no signal, so a NULL incoming value must not erase what an earlier run
- * learned: staleness is judged at read time from {@code stock_chequeado_at}.
- *
- * <p>Every test asserts the upsert counters first: {@code ProductRepository} swallows SQL errors
- * and returns zeros, so a missing write looks like "0 nuevos", not like an exception.</p>
- */
 @Epic("Base de datos")
 @Feature("sp_upsert_run")
 @DisplayName("sp_upsert_run — estado de stock por producto")
@@ -65,7 +57,6 @@ class SpUpsertRunStockTest extends PostgresTestBase {
         }
     }
 
-    /** Lleva todo el estado temporal al pasado, para que la corrida siguiente sea distinguible. */
     private void envejecer() throws SQLException {
         try (Connection c = dataSource().getConnection();
              PreparedStatement ps = c.prepareStatement(

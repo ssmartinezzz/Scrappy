@@ -8,12 +8,10 @@ import lombok.Setter;
 
 import java.util.List;
 
-/** The refresh token itself only ever travels in a cookie. */
 public final class AuthDtos {
 
     private AuthDtos() {}
 
-    /** {@code csrfNonce} is only present when a rotating session was opened. */
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class Token {

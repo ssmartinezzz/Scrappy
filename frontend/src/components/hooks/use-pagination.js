@@ -1,6 +1,3 @@
-// Numeric pagination range calculator — direct JS port of the reference
-// originui hook (types stripped). Returns the visible page numbers plus
-// whether to show leading/trailing ellipses.
 export function usePagination({ currentPage, totalPages, paginationItemsToDisplay }) {
   const showLeftEllipsis = currentPage - 1 > paginationItemsToDisplay / 2;
   const showRightEllipsis = totalPages - currentPage + 1 > paginationItemsToDisplay / 2;

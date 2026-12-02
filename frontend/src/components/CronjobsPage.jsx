@@ -1,9 +1,3 @@
-// Admin panel for scraper cron jobs. Routed page for /cronjobs — owns its own
-// fetch in local state (no lifted state to AppLayout's catalog reducer, same
-// as OportunidadesBadgePage). The list is the shadcn Table + TanStack Table pattern
-// the user supplied (sortable headers, numeric pagination, page-size select),
-// ported to JSX + project tokens. Create/edit opens CronJobCard (the animated
-// coach-card-style detail card) in a modal overlay.
 import { useCallback, useEffect, useState } from 'react';
 import {
   flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
@@ -30,7 +24,6 @@ import { usePagination } from './hooks/use-pagination';
 import CronJobCard from './cron/CronJobCard';
 import { formatFechaHora as fmtFecha } from '../lib/fechas';
 
-// Accessible on/off switch with a comfortable hit area.
 function EnabledSwitch({ checked, onChange, label }) {
   return (
     <button
@@ -50,14 +43,12 @@ function EnabledSwitch({ checked, onChange, label }) {
   );
 }
 
-// enabled + nextRunAt -> a schedule-status badge (data available in the list).
 function estadoBadge(job) {
   if (!job.enabled) return <Badge variant="secondary">Pausado</Badge>;
   if (job.nextRunAt) return <Badge variant="default">Programado</Badge>;
   return <Badge variant="warning">Sin próxima</Badge>;
 }
 
-// Static column defs: handlers and the running id reach the cells through `table.options.meta`.
 const COLUMNS = [
   {
     header: 'Nombre',
@@ -150,8 +141,8 @@ function HeaderContent({ header }) {
 export default function CronjobsPage() {
   const [jobs, setJobs]           = useState([]);
   const [loading, setLoading]     = useState(true);
-  const [editingJob, setEditingJob] = useState(null); // null=closed | {}=new | job=edit
-  const [runMsg, setRunMsg]       = useState(null);    // { ok, mensaje }
+  const [editingJob, setEditingJob] = useState(null);
+  const [runMsg, setRunMsg]       = useState(null);
   const [runningId, setRunningId] = useState(null);
   const [sorting, setSorting]     = useState([{ id: 'name', desc: false }]);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
@@ -165,10 +156,8 @@ export default function CronjobsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  // A run starting or ending changes the last-run columns; re-read quietly, without the loading state.
   const refresh = useCallback(() => {
     listCronJobs().then(data => setJobs(data || [])).catch(() => {
-      // Keep the rows on screen; the next execution event or resync re-reads.
     });
   }, []);
   useStreamEvent('db.changed', d => { if (d.table === 'cron_execution') refresh(); });
@@ -215,7 +204,6 @@ export default function CronjobsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-2 py-3">
-      {/* Header */}
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-2 font-display text-display-2 text-t1">
           <Clock aria-hidden="true" className="h-7 w-7 text-primary" strokeWidth={2} />
@@ -226,7 +214,6 @@ export default function CronjobsPage() {
         </Button>
       </header>
 
-      {/* run-now feedback */}
       {runMsg && (
         <div
           role="status"
@@ -242,7 +229,6 @@ export default function CronjobsPage() {
         </div>
       )}
 
-      {/* Body */}
       {loading && (
         <div className="rounded-card border border-border p-6 text-center text-t4">
           <Loader2 aria-hidden="true" className="mx-auto h-6 w-6 animate-spin" strokeWidth={2} />
@@ -289,7 +275,6 @@ export default function CronjobsPage() {
             </Table>
           </div>
 
-          {/* Pagination — only when it earns its place */}
           {table.getPageCount() > 1 && (
             <div className="mt-3 flex items-center justify-between gap-3 max-sm:flex-col">
               <p className="flex-1 whitespace-nowrap text-sm text-t4" aria-live="polite">
@@ -344,7 +329,6 @@ export default function CronjobsPage() {
         </>
       )}
 
-      {/* Create / edit dialog */}
       {editingJob !== null && (
         <CronJobCard
           job={editingJob}

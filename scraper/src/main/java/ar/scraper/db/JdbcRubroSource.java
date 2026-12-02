@@ -13,10 +13,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Unlike {@link JdbcSiteSource}'s consumer, nothing here swallows a failure: a taxonomy that silently comes back
- * empty would reclassify every product, so a failed read fails the bean.
- */
 @Component
 @DependsOnDatabaseInitialization
 class JdbcRubroSource implements RubroSource {

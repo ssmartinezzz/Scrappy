@@ -270,7 +270,6 @@ class V141NetworkingAgreementTest extends PostgresTestBase {
         return text(st, "SELECT categoria || '/' || sub_categoria || '/' || activo FROM productos WHERE url = '" + URL + sufijo + "'");
     }
 
-    /** The database is at the latest version, where Red is already gone: the test puts the old category back inside its own transaction. */
     private void enTransaccion(Cuerpo cuerpo) throws Exception {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);

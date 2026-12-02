@@ -9,10 +9,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/**
- * Specs a product name states (sizes, capacities, model numbers...), taken from the lower-case,
- * accent-stripped name. A spec only vetoes a pair when BOTH names state it.
- */
 final class NameSpecs {
 
     private record Unit(String dimension, double factor) {}
@@ -89,23 +85,18 @@ final class NameSpecs {
     final Set<String> editions = new HashSet<>();
     private boolean ochentaPlus;
 
-    // A unit is always a whole letter run (or a quote mark) followed by a non-alphanumeric, and its
-    // number is never the tail of a code ("v2 l" is a size, not 2 litres; "6x500ml" is still 500 ml).
     private static final Pattern UNIDAD_RAPIDA = Pattern.compile("(?<![a-wyz0-9.,])" + NUM + "\\s?([a-z]+|''|\"|\u201d)(?![a-z0-9])");
     private static final Set<String> TALLAS = Set.of("xxs", "xs", "s", "m", "l", "xl", "xxl", "xxxl", "2xl", "3xl", "4xl");
     private static final Set<String> TIERS = Set.of("ti", "super", "xt", "xtx");
     private static final Set<String> SUELAS = Set.of("fg", "tf", "ag", "mg", "sg", "ic");
     private static final Map<String, String> TALLAS_EN_PALABRAS = Map.of(
             "small", "s", "medium", "m", "large", "l", "xlarge", "xl");
-    // "unisex" is deliberately absent: it fits either gender, so it abstains.
     private static final Map<String, String> GENEROS = Map.ofEntries(
             Map.entry("hombre", "hombre"), Map.entry("hombres", "hombre"), Map.entry("caballero", "hombre"),
             Map.entry("masculino", "hombre"), Map.entry("men", "hombre"), Map.entry("mens", "hombre"),
             Map.entry("mujer", "mujer"), Map.entry("mujeres", "mujer"), Map.entry("dama", "mujer"),
             Map.entry("damas", "mujer"), Map.entry("femenino", "mujer"), Map.entry("women", "mujer"),
             Map.entry("womens", "mujer"));
-    // Sub-model words a store keeps across listings (Duramo SL vs RC, Dunk Low vs Hi, Suede XL vs Classic).
-    // Two-letter words are curated: most of them in names are noise ("de", "cm", "oc", "tg").
     private static final Map<String, String> VARIANTES = Map.ofEntries(
             Map.entry("hi", "high"), Map.entry("high", "high"), Map.entry("mid", "mid"),
             Map.entry("lo", "low"), Map.entry("low", "low"), Map.entry("og", "og"), Map.entry("sl", "sl"),
@@ -114,7 +105,6 @@ final class NameSpecs {
             Map.entry("ls", "ls"), Map.entry("classic", "classic"));
     private static final Set<String> LUCES = Set.of("rgb", "lcd");
     private static final Set<String> CERTIFICACIONES = Set.of("bronze", "silver", "gold", "platinum", "titanium");
-    // Product lines inside one hardware brand. "rog" and "gaming" are left out: they span lines.
     private static final Set<String> LINEAS = Set.of("tuf", "strix", "ryuo", "ryujin", "astral", "prime", "proart",
             "dual", "aorus", "eagle", "windforce", "ventus", "suprim", "tomahawk", "mortar");
     private static final String[] TRIGGERS_RUIDO = {"sata", "80", "usb", "pcie", "atx", "gen", "ddr", "wifi", "bluetooth", "\""};
@@ -148,7 +138,7 @@ final class NameSpecs {
                     case "mm" -> 1;
                     case "cm" -> 10;
                     case "m" -> 1000;
-                    default -> 0; // bare AxB is ambiguous (2x8, 3x fans)
+                    default -> 0;
                 };
                 if (mul == 0) continue;
                 long a = Math.round(parse(m.group(1)) * mul);
@@ -195,12 +185,6 @@ final class NameSpecs {
         return s;
     }
 
-    /**
-     * One pass over the maximal [a-z0-9] runs of a text. Every word-shaped pattern here only ever
-     * matched a whole run, so a set lookup per run is equivalent to the regexes it replaces.
-     * {@code enNombre}: editions, soles and the trailing "in"; {@code enTexto}: sizes, tier, model
-     * numbers and short codes (which also refuse a '.' or ',' neighbour).
-     */
     private void recorrer(String x, boolean enNombre, boolean enTexto, Set<String> tier) {
         int n = x.length();
         int i = 0;
@@ -243,13 +227,11 @@ final class NameSpecs {
                     addText("num", w);
                 }
                 if (len == 2 && !punto && esCodigoCorto(w)) {
-                    // Fan/pack counts ("x3", "4x") are unreliable across stores.
                     char c0 = w.charAt(0);
                     if (c0 != 'x' && !(w.charAt(1) == 'x' && Character.isDigit(c0)) && !w.equals("m2")) addText("cod2", w);
                 }
             }
         }
-        // A spaced "in" is a sole only when it ends the name; "2 in 1" is not.
         if (enNombre && ultimoIni >= 0 && ultimoFin - ultimoIni == 2 && x.startsWith("in", ultimoIni)
                 && IN_FINAL.matcher(x).find()) {
             addText("suela", "ic");
@@ -280,7 +262,6 @@ final class NameSpecs {
         return false;
     }
 
-    /** Like replaceAll, but returns the same instance (no copy) when nothing matches. */
     private static String reemplazar(Pattern p, String t, String reemplazo) {
         Matcher m = p.matcher(t);
         return m.find() ? m.replaceAll(reemplazo) : t;
@@ -308,7 +289,6 @@ final class NameSpecs {
         return out;
     }
 
-    /** True when the name states a model number or version, so it is more than brand + category. */
     boolean hasModel() {
         return !versions.isEmpty() || text.containsKey("num") || text.containsKey("cod2");
     }
@@ -324,7 +304,6 @@ final class NameSpecs {
         return a.isEmpty() || b.isEmpty() || a.containsAll(b) || b.containsAll(a);
     }
 
-    /** Sub-model words plus the sole: "Kakari SG" and "Kakari RS" name two boots. */
     private Set<String> variantesYSuela() {
         Set<String> v = text.getOrDefault("variante", Set.of());
         Set<String> suela = text.get("suela");

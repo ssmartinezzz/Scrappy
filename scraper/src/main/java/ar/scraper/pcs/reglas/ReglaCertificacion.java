@@ -4,9 +4,6 @@ import ar.scraper.pcs.Certificacion;
 import ar.scraper.pcs.ContextoDeArmado;
 import ar.scraper.pcs.TechSpecs;
 
-/**
- * Vetoes a Fuente that doesn't reach the minimum 80 PLUS certification the requested gama demands.
- */
 public class ReglaCertificacion implements ReglaCompatibilidad {
 
     @Override

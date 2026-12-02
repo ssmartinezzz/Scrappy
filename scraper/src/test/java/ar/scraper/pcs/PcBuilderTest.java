@@ -9,17 +9,10 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link PcBuilder} — one pick per slot, best-effort, with hard compatibility
- * vetoes that only fire when both sides of a rule parsed.
- */
 class PcBuilderTest {
 
     private final PcBuilder builder = new PcBuilder();
 
-    // Sin scoreP: desde T3b el ranking no lee baseMlScore (un percentil de
-    // PRECIO) en ningun slot, asi que un MlScore con score elegido a mano no
-    // decide nada y dejarlo sugeriria que si.
     private Product producto(String nombre, double precio, String categoria, String url) {
         return Product.builder()
                 .sitio("TestSitio")
@@ -38,8 +31,6 @@ class PcBuilderTest {
                 .build();
     }
 
-    // ── happy path ───────────────────────────────────────────────────────
-
     @Test
     @DisplayName("assembles every slot from a compatible catalog, ATX-class case included")
     void armaTodosLosSlotsConCatalogoCompatible() {
@@ -53,7 +44,7 @@ class PcBuilderTest {
 
         PcBuild build = builder.armar(catalogo, 0, false, Set.of());
 
-        assertThat(build.picks()).hasSize(6); // no GPU slot: conGpu=false
+        assertThat(build.picks()).hasSize(6);
         assertThat(build.sinStock()).isEmpty();
         assertThat(build.sinCompatible()).isEmpty();
         assertThat(build.picks()).extracting(PcPick::slot)
@@ -84,8 +75,6 @@ class PcBuilderTest {
 
         assertThat(build.picks()).extracting(PcPick::slot).contains("gpu");
     }
-
-    // ── socket veto (cpu.socket vs mother.socket) ───────────────────────
 
     @Test
     @DisplayName("socket veto fires when cpu and mother sockets both parsed and differ")
@@ -129,10 +118,6 @@ class PcBuilderTest {
     @Test
     @DisplayName("T12: un Athlon 3000G sin socket explícito ahora se lee AM4 y el veto lo saca de una mother AM5")
     void athlon3000gSeDerivaAAm4YSeVetaContraMotherAm5() {
-        // Antes de T12, "Outlet Procesador Amd Athlon 3000g" abstenía el
-        // socket, así que ReglaSocket no vetaba nada y ganaba una mother AM5
-        // incompatible por ser lo único disponible — mismo bug en gaming y en
-        // homelab (medido en la dev DB, T8/T12).
         List<Product> catalogo = List.of(
                 producto("Motherboard MSI A620M-E PRO DDR5 AM5", 150_000, "Motherboard", "https://t/mb"),
                 producto("Outlet Procesador Amd Athlon 3000g", 50_000, "CPU", "https://t/athlon"));
@@ -161,9 +146,6 @@ class PcBuilderTest {
     @Test
     @DisplayName("T17: un Xeon E5 v3 sin socket explícito ahora se lee LGA2011-3 y el veto lo saca de una mother AM5")
     void xeonE5V3SeDerivaALga20113YSeVetaContraMotherAm5() {
-        // Mismo defecto que el Athlon de T12: sin socket legible, ReglaSocket
-        // abstenía y el Xeon ganaba el slot cpu de una mother AM5 por ser el
-        // único candidato (nombre real medido, T8d).
         List<Product> catalogo = List.of(
                 producto("Motherboard MSI A620M-E PRO DDR5 AM5", 150_000, "Motherboard", "https://t/mb"),
                 producto("Procesador Intel Xeon  E5-2699 V3 Oem", 45_746, "CPU", "https://t/xeon"));
@@ -173,8 +155,6 @@ class PcBuilderTest {
         assertThat(build.picks()).noneMatch(p -> p.slot().equals("cpu"));
         assertThat(build.sinCompatible()).contains("cpu");
     }
-
-    // ── ddr veto (ram.ddr vs motherDdr) ──────────────────────────────────
 
     @Test
     @DisplayName("ddr veto fires when ram and motherDdr both parsed and differ")
@@ -215,8 +195,6 @@ class PcBuilderTest {
         assertThat(build.sinCompatible()).doesNotContain("ram");
     }
 
-    // ── ddr derivation from socket ───────────────────────────────────────
-
     @Test
     @DisplayName("motherDdr derives DDR5 from an AM5 socket when the board states no ddr")
     void motherDdrDerivaDdr5DeAm5() {
@@ -226,7 +204,6 @@ class PcBuilderTest {
 
         PcBuild build = builder.armar(catalogo, 0, false, Set.of());
 
-        // A620 -> AM5 -> derived motherDdr DDR5; a DDR4 stick must be vetoed.
         assertThat(build.picks()).noneMatch(p -> p.slot().equals("ram"));
         assertThat(build.sinCompatible()).contains("ram");
     }
@@ -240,12 +217,9 @@ class PcBuilderTest {
 
         PcBuild build = builder.armar(catalogo, 0, false, Set.of());
 
-        // A520 -> AM4 -> derived motherDdr DDR4; a DDR5 stick must be vetoed.
         assertThat(build.picks()).noneMatch(p -> p.slot().equals("ram"));
         assertThat(build.sinCompatible()).contains("ram");
     }
-
-    // ── SODIMM veto (T2c, pc-builder-deep-taxonomy) ─────────────────────
 
     @Test
     @DisplayName("SODIMM ram is vetoed even when it is the only candidate in the pool")
@@ -260,8 +234,6 @@ class PcBuilderTest {
         assertThat(build.sinCompatible()).contains("ram");
         assertThat(build.mensajes().get("ram")).contains("SODIMM");
     }
-
-    // ── form factor veto (gabinete.formFactor vs mother.formFactor) ─────
 
     @Test
     @DisplayName("form-factor veto fires when the case is smaller than the board (mini-ITX case, MATX board)")
@@ -324,8 +296,6 @@ class PcBuilderTest {
         assertThat(build.picks()).anyMatch(p -> p.slot().equals("gabinete"));
     }
 
-    // ── watts veto (fuente.watts vs the build's minimum) ─────────────────
-
     @Test
     @DisplayName("watts veto fires when the PSU is below the no-GPU floor (450W)")
     void wattsVetaCuandoLaFuenteNoAlcanzaElPisoSinGpu() {
@@ -370,8 +340,6 @@ class PcBuilderTest {
         assertThat(conGpu.sinCompatible()).contains("fuente");
     }
 
-    // ── budget filter + cheapest fallback ────────────────────────────────
-
     @Test
     @DisplayName("budget filter excludes an unaffordable higher-ranked candidate, picking the affordable one")
     void presupuestoDescartaElCandidatoMejorRankeadoSiNoAlcanza() {
@@ -381,10 +349,6 @@ class PcBuilderTest {
                 producto("Memoria RAM Corsair Vengeance DDR4 16GB Barata", 10_000, "RAM", "https://t/ram-barata"),
                 producto("Memoria RAM Corsair Vengeance DDR4 32GB Cara", 15_000, "RAM", "https://t/ram-cara"));
 
-        // RAM's quota at its turn is its own share plus everything the two
-        // cheap slots before it left over: (.1714+.2857+.1429)*25000 - 2000 =
-        // 13000. The 15000 stick ranks better (EjesTecnicos.RAM: 32GB > 16GB,
-        // same DDR and no MHz stated on either) but does not fit.
         PcBuild build = builder.armar(catalogo, 25_000, false, Set.of());
 
         PcPick ram = build.picks().stream().filter(p -> p.slot().equals("ram")).findFirst().orElseThrow();
@@ -400,17 +364,11 @@ class PcBuilderTest {
                 producto("Memoria RAM Corsair Vengeance DDR4 16GB Barata", 10_000, "RAM", "https://t/ram-barata"),
                 producto("Memoria RAM Corsair Vengeance DDR4 32GB Cara", 15_000, "RAM", "https://t/ram-cara"));
 
-        // RAM's quota at its turn: (.1714+.2857+.1429)*7000 - 2000 = 2200.
-        // Neither stick fits; the cheaper one wins even though the 32GB one ranks
-        // better, because once nothing is affordable rank stops mattering and
-        // price alone decides (D5).
         PcBuild build = builder.armar(catalogo, 7_000, false, Set.of());
 
         PcPick ram = build.picks().stream().filter(p -> p.slot().equals("ram")).findFirst().orElseThrow();
         assertThat(ram.url()).isEqualTo("https://t/ram-barata");
     }
-
-    // ── reparto por cuotas (D3, pc-builder-top-tier) ─────────────────────
 
     @Test
     @DisplayName("un slot caro no le vacia la caja al que viene despues: la fuente sigue certificada")
@@ -425,10 +383,6 @@ class PcBuilderTest {
                 producto("Fuente Generica 500W", 20_000, "Fuente", "https://t/fuente-generica"),
                 producto("SSD Kingston NV2 1TB", 30_000, "Almacenamiento", "https://t/ssd"));
 
-        // Greedy, la RAM de 850.000 entra (quedaban 850.000) y deja la caja en
-        // cero: el slot fuente cae al fallback y elige la generica sin
-        // certificar. Con cuotas la RAM ve 450.000, no entra, y la fuente
-        // llega con 548.600 — el caso que reporto el usuario.
         PcBuild build = builder.armar(catalogo, 1_000_000, false, Set.of());
 
         PcPick fuente = build.picks().stream().filter(p -> p.slot().equals("fuente")).findFirst().orElseThrow();
@@ -444,8 +398,6 @@ class PcBuilderTest {
                 producto("Procesador Amd Ryzen 9 5900 Am4", 40_000, "CPU", "https://t/cpu-caro"),
                 producto("Procesador Amd Ryzen 3 5300 Am4", 5_000, "CPU", "https://t/cpu-barato"));
 
-        // La cuota propia del cpu es 28.570, menos que los 40.000 del Ryzen 9;
-        // entra igual porque la mother dejo 16.140 sin gastar.
         PcBuild build = builder.armar(catalogo, 100_000, false, Set.of());
 
         PcPick cpu = build.picks().stream().filter(p -> p.slot().equals("cpu")).findFirst().orElseThrow();
@@ -464,8 +416,6 @@ class PcBuilderTest {
         PcPick gpu = build.picks().stream().filter(p -> p.slot().equals("gpu")).findFirst().orElseThrow();
         assertThat(gpu.url()).isEqualTo("https://t/gpu-top");
     }
-
-    // ── excluir fallback ──────────────────────────────────────────────────
 
     @Test
     @DisplayName("excluir removes an already-shown candidate when another one remains")
@@ -491,8 +441,6 @@ class PcBuilderTest {
         assertThat(build.picks()).anyMatch(p -> p.slot().equals("ram") && p.url().equals("https://t/ram-unica"));
     }
 
-    // ── sinStock vs sinCompatible ─────────────────────────────────────────
-
     @Test
     @DisplayName("a slot with no candidate at all is reported as sinStock, not sinCompatible")
     void slotSinCandidatosVaASinStock() {
@@ -515,8 +463,6 @@ class PcBuilderTest {
         assertThat(build.sinStock()).doesNotContain("cpu");
     }
 
-    // ── ranking order ─────────────────────────────────────────────────────
-
     @Test
     @DisplayName("ranking prefers more RAM capacity within the same DDR generation, even at a higher price")
     void rankingPrefiereMasCapacidadEnRam() {
@@ -530,13 +476,6 @@ class PcBuilderTest {
         assertThat(ram.url()).isEqualTo("https://t/ram-cara");
     }
 
-    // T18: test que fijaba el desempate asc sin presupuesto — cambio de
-    // comportamiento pedido por el usuario (2026-09-25). Sin presupuesto es
-    // el modo "top top" (D3/D4, fase 8): entre dos candidatos empatados en
-    // TODO el eje técnico, ahora gana el más CARO, no el más barato — antes
-    // de T18, presupuesto=0 no tenía ningún efecto sobre el desempate de
-    // precio, así que esta misma aserción pedía el más barato. El nombre y
-    // el armado (sin presupuesto) no cambiaron; sólo el resultado esperado.
     @Test
     @DisplayName("T18: sin presupuesto, un empate en DDR/MHz/GB (EjesTecnicos.RAM) desempata por precio DESC")
     void rankingEmpataEnTecnologiaYDesempataPorPrecio() {
@@ -562,8 +501,6 @@ class PcBuilderTest {
         PcPick ram = build.picks().stream().filter(p -> p.slot().equals("ram")).findFirst().orElseThrow();
         assertThat(ram.url()).isEqualTo("https://t/ram-barata");
     }
-
-    // ── T18: targets medidos contra la dev DB ──
 
     @Test
     @DisplayName("T18: sin presupuesto, dos AIO 420mm empatados en radiador desempatan por precio DESC")

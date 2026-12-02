@@ -19,9 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * RED→GREEN coverage for {@link ViewProductTool} (llm-catalog-nlp, task 3.3).
- */
 @Epic("LLM Catalog Agent")
 @Feature("Catalog tools")
 @Story("view_product — current classification")

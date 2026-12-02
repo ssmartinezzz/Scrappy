@@ -2,13 +2,6 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.Map;
 
-/**
- * Sub-category of a hand tool, named the way an Argentine ferretería does, read from the LEADING noun of the name: "Juego de
- * destornilladores" is a Destornillador, "Set de herramientas 100 piezas" a Juego y Set, "Juego de bocallaves" a Llave y Tubo. Same
- * mechanism as {@link ElectroSubcategoryResolver} ({@link LeadingNounRules}). Every rule vetoes the power-tool words, so a battery drill
- * misfiled here keeps no sub. {@code VOCABULARIO} is the text V131 backfills from, and {@code V131HerramientaAgreementTest} fails if
- * the two drift. A name no rule claims keeps {@code ""}.
- */
 final class HerramientaSubcategoryResolver {
 
     private static final String VOCABULARIO =
@@ -32,6 +25,5 @@ final class HerramientaSubcategoryResolver {
         "he|Juego y Set| herramientas , maletin , gabinete , valija , estuche || electrica , electrico , electricas , electricos , inalambric, bateria, brushless , 18v, 20v, neumatic, taladro, amoladora;" +
         "he|Juego y Set| caja , cajas | herramientas , set , kit , piezas | inglete , electrica , electrico , electricas , electricos , inalambric, bateria, brushless , 18v, 20v, neumatic, taladro, amoladora";
 
-    // "juego" is skipped like "set" and "kit", and so are the piece count and "completo": the tool that follows names the sub.
     static final LeadingNounRules REGLAS = new LeadingNounRules(VOCABULARIO, Map.of("Herramienta Manual", "he"), "juego|piezas|pza|pzs|pz|completo");
 }

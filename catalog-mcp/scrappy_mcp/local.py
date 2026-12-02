@@ -1,11 +1,3 @@
-"""Local operations: install, first-run setup, start/stop and diagnosis.
-
-Everything else in this server talks to the REST API. These tools exist for the
-moment there is no API yet — a fresh clone — so they work on the repository
-next to this package and never need credentials. They run fixed commands only:
-no tool argument reaches a shell, and no secret value is ever returned.
-"""
-
 from __future__ import annotations
 
 import os
@@ -26,9 +18,7 @@ from .client import ApiError
 
 SERVICE_ACCOUNT_KEYS = ("CLI_SERVICE_ACCOUNT_USERNAME", "CLI_SERVICE_ACCOUNT_PASSWORD")
 ADMIN_KEYS = ("ADMIN_BOOTSTRAP_USERNAME", "ADMIN_BOOTSTRAP_PASSWORD")
-# The backend refuses to boot while any of these still holds an example value.
 REQUIRED_SECRETS = ("AUTH_JWT_SECRET", "ADMIN_BOOTSTRAP_PASSWORD", "CLI_SERVICE_ACCOUNT_PASSWORD")
-# Same rule as ar.scraper.security.Placeholders and cli/core/bootstrap.py (DOC-1).
 _PLACEHOLDER_MARKERS = ("cambiame", "replace-me", "generado-por-el-instalador")
 
 PORTS = {"postgres": 5432, "backend": 3000, "frontend": 5173}
@@ -49,7 +39,6 @@ def is_placeholder(value: str | None) -> bool:
 
 
 def read_env(path: Path) -> dict[str, str]:
-    """`.env` as a flat dict, last occurrence wins — the same reading as the CLI."""
     values: dict[str, str] = {}
     if not path.is_file():
         return values
@@ -81,8 +70,6 @@ def cli_python(system: str, root: Path) -> Path:
 
 
 def resolve_credentials(environ: Mapping[str, str], root: Path) -> tuple[str, str, str]:
-    """(user, password, source). Explicit variables win; otherwise the CLI's
-    service account from `.env`, which the installer mints and the backend seeds."""
     user, password = environ.get("SCRAPPY_API_USER", ""), environ.get("SCRAPPY_API_PASSWORD", "")
     if user and password:
         return user, password, "SCRAPPY_API_USER/SCRAPPY_API_PASSWORD"
@@ -104,8 +91,6 @@ def port_open(port: int, host: str = "127.0.0.1") -> bool:
 
 @dataclass
 class Job:
-    """One background process with its log; at most one per kind at a time."""
-
     log: Path
     process: subprocess.Popen | None = None
     _lock: threading.Lock = field(default_factory=threading.Lock)
@@ -145,8 +130,6 @@ class LocalOps:
         self.install = Job(logs / "install-mcp.log")
         self.services = Job(self.root / "scraper" / "logs" / "cli-mcp.log")
 
-    # ── Install ─────────────────────────────────────────────────────────
-
     def start_install(self) -> dict[str, Any]:
         with self.install._lock:
             if self.install.running():
@@ -170,8 +153,6 @@ class LocalOps:
             state["siguiente"] = "Leé `tail` (las líneas [ERROR]); `diagnosticar` dice qué falta."
         return state
 
-    # ── First-run setup ─────────────────────────────────────────────────
-
     def configure_admin(self, usuario: str, password: str | None) -> dict[str, Any]:
         if not USERNAME_RE.match(usuario or ""):
             raise ApiError(0, "usuario inválido: letras, números y . _ @ - (sin espacios)")
@@ -186,8 +167,6 @@ class LocalOps:
                 "password": "generada y guardada en .env (ADMIN_BOOTSTRAP_PASSWORD); no se muestra acá"
                             if not password else "la indicada, guardada en .env",
                 "siguiente": "Llamá a `levantar_servicios`."}
-
-    # ── Services ────────────────────────────────────────────────────────
 
     def start_services(self, modo: str) -> dict[str, Any]:
         if modo not in ("local", "lan"):
@@ -233,10 +212,7 @@ class LocalOps:
                 process.terminate()
         return {"detenido": True, **self.services.state()}
 
-    # ── Diagnosis ───────────────────────────────────────────────────────
-
     def _login(self, user: str, password: str) -> tuple[bool | None, str]:
-        """True/False = the backend answered; None = it did not."""
         try:
             with httpx.Client(base_url=self.api_url, transport=self.http_transport, timeout=5) as http:
                 response = http.post("/api/auth/login", json={"username": user, "password": password})
@@ -245,7 +221,6 @@ class LocalOps:
         return response.status_code == 200, f"HTTP {response.status_code}"
 
     def _java_major(self) -> int | str | None:
-        """The major version; a string when java exists but could not answer."""
         try:
             out = self.run(["java", "-version"], capture_output=True, text=True, timeout=60)
         except subprocess.TimeoutExpired:

@@ -90,20 +90,17 @@ abstract class StorePage extends BasePage {
                 .build();
     }
 
-    /** cards[0] is whatever precedes the first card marker, not a card. */
     static List<String> cards(String html, String marcador) {
         String[] partes = html.split(marcador);
         return partes.length <= 1 ? List.of() : Arrays.asList(partes).subList(1, partes.length);
     }
 
-    /** Stops at the first page with nothing new: some sites repeat their last page forever. */
     protected boolean crawlPaginas(int maxPaginas, String etiqueta, IntFunction<String> urlDePagina,
                                    Function<String, List<Product>> parse, Set<String> vistas,
                                    List<Product> result) {
         return crawlPaginas(maxPaginas, etiqueta, urlDePagina, parse, vistas, result, false);
     }
 
-    /** With {@code exigirOk}, a non-2xx page is recorded as a cut instead of reading as an empty page. */
     protected boolean crawlPaginas(int maxPaginas, String etiqueta, IntFunction<String> urlDePagina,
                                    Function<String, List<Product>> parse, Set<String> vistas,
                                    List<Product> result, boolean exigirOk) {

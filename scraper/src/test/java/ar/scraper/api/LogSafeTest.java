@@ -8,12 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * User-controlled strings reach the log (a rejected username, a search query). A newline in one of
- * them lets an anonymous caller forge whole log lines — an injected {@code [ADMIN]} entry, or a
- * password a user typed into the username field smuggled onto its own line. {@link LogSafe}
- * neutralises line breaks and control characters and caps the length before anything is logged.
- */
 @Epic("Security")
 @Feature("Log integrity")
 @Story("LogSafe neutralises user input before it is logged")

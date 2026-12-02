@@ -1,14 +1,3 @@
-"""Grafana's tie to the CLI. `Ejecutar_instalar.sh` brings it up through
-`scripts/observability.sh up` for users who opted in (the first manual `up`
-creates `observability/grafana.env`); here the CLI reads how to reach it and
-stops it on quit.
-
-The installer drops `_tools/grafana.owned` only when it started (or found
-running) the container itself. The marker also keeps the test suite, which
-quits the CLI, from reaching a real Docker — same guard as `flaresolverr`.
-Credentials are returned to the caller to be shown on screen; nothing here
-writes them anywhere.
-"""
 from __future__ import annotations
 
 import subprocess
@@ -21,7 +10,6 @@ from cli.core.config import Config
 Runner = Callable[..., object]
 
 DEFAULT_PORT = "3001"
-# Hosts that mean "this machine": blank and 0.0.0.0 listen everywhere, loopback included.
 _THIS_MACHINE = ("", "0.0.0.0", "127.0.0.1", "localhost")
 
 
@@ -53,15 +41,12 @@ def _parse(path: Path) -> dict[str, str]:
 
 
 def read_info(cfg: Config) -> Optional[GrafanaInfo]:
-    """None when the user never opted in (no env file)."""
     path = _env_path(cfg)
     if not path.is_file():
         return None
     env = _parse(path)
     host = env.get("GRAFANA_BIND_HOST", "")
     port = env.get("GRAFANA_PORT") or DEFAULT_PORT
-    # Grafana is plain HTTP: the CLI only hands out a URL to this machine. Whoever
-    # bound it to a LAN address chose that address and is pointed back to it.
     return GrafanaInfo(
         url=f"http://localhost:{port}" if host in _THIS_MACHINE else None,
         user="admin",
@@ -71,7 +56,6 @@ def read_info(cfg: Config) -> Optional[GrafanaInfo]:
 
 
 def describe(info: Optional[GrafanaInfo]) -> str:
-    """The one line both presenters print. Screen only: callers must not log it."""
     if info is None:
         return "Grafana no está activado: corré scripts/observability.sh up una vez"
     donde = info.url or f"atado a {info.bind_host} (GRAFANA_BIND_HOST en observability/grafana.env)"
@@ -85,7 +69,6 @@ def _run_command(argv: Sequence[str], **kwargs) -> str:
 
 
 def stop_grafana(cfg: Config, *, runner: Optional[Runner] = None) -> None:
-    """Best-effort: quitting must never fail because Docker is gone."""
     marker = owned_marker(cfg)
     if not marker.is_file():
         return
@@ -99,8 +82,6 @@ def stop_grafana(cfg: Config, *, runner: Optional[Runner] = None) -> None:
 
 
 class GrafanaService:
-    """Injectable face of this module, so presenters take a fake."""
-
     def __init__(self, runner: Optional[Runner] = None) -> None:
         self._runner = runner
 

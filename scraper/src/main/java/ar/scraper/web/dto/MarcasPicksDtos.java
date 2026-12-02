@@ -46,7 +46,6 @@ public final class MarcasPicksDtos {
         private List<Pick> picks;
     }
 
-    /** One keyset page of brands; {@code nextCursor} is null on the last page (and still serialised). */
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
     public static class MarcasPagina {
         private List<Marca> marcas;
@@ -54,15 +53,12 @@ public final class MarcasPicksDtos {
         private int total;
     }
 
-    /** One keyset page of a category's ranking; {@code nextCursor} is null on the last page (and still serialised). */
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
     public static class PicksPagina {
         private List<Pick> picks;
         private String nextCursor;
         private int total;
-        /** Capacity buckets of the list BEFORE the capacity filter (so the chips stay stable); empty when the category has none. */
         private List<Capacidad> capacidades = List.of();
-        /** What the bucket row is called ("Capacidad", "Potencia"); empty when the category has none. */
         private String capacidadTitulo = "";
 
         public PicksPagina(List<Pick> picks, String nextCursor, int total) {
@@ -99,11 +95,9 @@ public final class MarcasPicksDtos {
         private Integer pctil;
         private Double precioOrig;
         private String subCategoria;
-        /** {@code en_stock} | {@code sin_stock} | {@code desconocido}, derived when the view is built. */
         private String stock;
         private String vistoEnStockAt;
         private String stockChequeadoAt;
-        /** The product's short handle ({@code ProductKey.of(url)}): the detail panel hydrates and links /historial by it. */
         private String key;
     }
 }

@@ -19,20 +19,6 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation extension, Phase 2 (design E4).
- *
- * <p>Classpath-only, no DB — same "read the artifact" shape as
- * {@code SitioSeedSyncTest}/{@code MarcasSiteIntersectionTest}: parses
- * {@code V21__marca_lookup_table.sql}'s literal {@code INSERT ... VALUES}
- * rows and asserts they are a SUBSET of {@link BrandExtractor#MARCAS} — one
- * direction only, deliberately. {@code V21} is byte-frozen the moment it
- * ships; {@code MARCAS} is allowed to grow afterward (a new curated brand is
- * a one-line edit, re-seeded at every boot by {@code MarcaSeeder}, never a
- * new migration). Asserting the REVERSE direction (every current
- * {@code MARCAS} entry is in {@code V21}) would go red the day someone adds
- * brand #59 — exactly the coupling this design explicitly avoids.</p>
- */
 @Epic("Persistence")
 @Feature("Brand")
 @Story("V21 seed is a subset of BrandExtractor.MARCAS")
@@ -57,14 +43,9 @@ class MarcaSeedSyncTest {
     @Test
     @DisplayName("V21 sembró la lista completa de MARCAS al momento de migrar (58 filas medidas, CODE-3)")
     void v21SeededTheFullMarcasListAtMigrationTime() {
-        // Not a claim about the future (see class javadoc) — a measured fact
-        // about the moment V21 was authored: every MARCAS entry that existed
-        // then is present, so the FK it adds is VALID without NOT VALID.
         List<String> seedRows = seedRows();
         assertThat(seedRows).hasSize(58);
     }
-
-    // ─── helpers ───────────────────────────────────────────────────────────
 
     private static final Pattern ROW = Pattern.compile("\\(\\s*'((?:[^']|'')*)'\\s*\\)");
 

@@ -10,12 +10,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * TECH runs before the clothing block, so a hardware token later in a clothing name won:
- * "Gtx" (Gore-Tex) and "Arc" (Curry Arc) made GPUs, "Portanotebook" a Notebook, "Mother" a
- * Motherboard. 27 active rows on 2026-10-27, all with a clothing or sport noun first.
- * Names taken from the database.
- */
 @Epic("Normalization")
 @Feature("Category classification")
 @Story("A leading clothing noun beats hardware tokens")
@@ -52,12 +46,9 @@ class PrendaLiderBeforeTechTest {
         "Zapatillas Skechers Bobs Arc Waves 2        |x",
     })
     void unaZapatillaConGtxOArcEsCalzado(String nombre, String ignorado) {
-        // Calzado, not one specific shoe: "Terrex Free Hiker" is a Borcego by KW_BORCEGO. Calzado is
-        // also what keeps GymratTagger from tagging it.
         assertThat(CategoryGroups.esCalzado(cat(nombre.trim()))).as(cat(nombre.trim())).isTrue();
     }
 
-    // Regression: the guard must not reach real hardware.
     @ParameterizedTest(name = "[{index}] {0} -> {1}")
     @CsvSource(delimiter = '|', value = {
         "Placa de Video ASUS Dual GeForce RTX 4060 8GB  | GPU",

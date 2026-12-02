@@ -40,7 +40,6 @@ class MlOutputRepository implements MlOutputPort {
                 ps.setString(1, json);
                 ps.setObject(2, now);
             });
-            // Mantener solo los últimos 10 outputs
             jdbc.update("""
                     DELETE FROM ml_output WHERE id NOT IN (
                         SELECT id FROM ml_output ORDER BY id DESC LIMIT 10

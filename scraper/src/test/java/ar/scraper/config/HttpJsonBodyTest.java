@@ -26,10 +26,6 @@ import java.util.Map;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
-/**
- * The HTTP converter is Boot's Jackson 3 mapper while the code builds its trees with Jackson 2.
- * A unit test that serializes with its own Jackson 2 mapper cannot see what goes over the wire.
- */
 @WebMvcTest(controllers = HttpJsonBodyTest.Fixture.class,
         excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = JwtAuthFilter.class))
 @AutoConfigureMockMvc(addFilters = false)

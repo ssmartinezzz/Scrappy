@@ -1,10 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-`ml_historial.json` is an INPUT derived by Java from the precio_historico
-table, rebuilt on every run. ml_pipeline.py reads it and appends today's price
-in memory, but must never write it back: a second owner of price history is
-what let the ML and the database drift apart.
-"""
 import json
 import sys
 

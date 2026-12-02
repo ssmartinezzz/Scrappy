@@ -12,7 +12,6 @@ const SORT_OPTS = [
   { v:'precio_desc', l:'Precio ↓'      },
 ];
 
-// ─── Tarjeta de marca (estilo actress card) ──────────────────────────────────
 function MarcaCard({ marca, onClick }) {
   const [hovered, setHovered] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
@@ -30,7 +29,7 @@ function MarcaCard({ marca, onClick }) {
       onBlur={() => setHovered(false)}
       style={{
         position:'relative', cursor:'pointer', borderRadius:14, overflow:'hidden',
-        aspectRatio:'4/5',   // mismo tamaño/disposición que Mejores Picks
+        aspectRatio:'4/5',
         display:'flex', flexDirection:'column',
         background:'var(--s2)', border:`1px solid ${hovered?'var(--p)':'var(--bd)'}`,
         transition:'border-color .12s, transform .15s, box-shadow .15s',
@@ -38,7 +37,6 @@ function MarcaCard({ marca, onClick }) {
         boxShadow: hovered ? '0 14px 40px rgba(0,0,0,.65)' : 'none',
       }}>
 
-      {/* Brand logo, contained and centered on a plate that contrasts with the mark */}
       {showLogo ? (
         <div style={{ width:'100%', flex:1, minHeight:0, display:'flex',
                       alignItems:'center', justifyContent:'center',
@@ -58,7 +56,6 @@ function MarcaCard({ marca, onClick }) {
         </div>
       )}
 
-      {/* Count badge */}
       <div style={{
         position:'absolute', top:8, right:8,
         background:'rgba(0,0,0,.65)', color:'var(--t2)',
@@ -67,7 +64,6 @@ function MarcaCard({ marca, onClick }) {
         {marca.count}
       </div>
 
-      {/* Brand info: its own strip, never over the logo (a dark gradient hid black marks) */}
       <div style={{ background:'#141416', padding:'8px 10px 9px', minHeight:64, textAlign:'left' }}>
         <div style={{ fontSize:'.88rem', fontWeight:900, color:'#fff',
                       letterSpacing:'-.01em', lineHeight:1.2 }}>
@@ -100,11 +96,9 @@ function MarcaCard({ marca, onClick }) {
   );
 }
 
-// ─── Vista de productos de una marca ─────────────────────────────────────────
 function MarcaDetail({ marca, onBack, onProductClick }) {
   const [prods,   setProds]   = useState([]);
   const [loading, setLoading] = useState(true);
-  // Keyset pagination: page 0 (page-number mode) hands out the first cursor, the rest is `cursor=`.
   const [cursor,  setCursor]  = useState(null);
   const [fin,     setFin]     = useState(false);
   const cargando = useRef(false);
@@ -122,7 +116,6 @@ function MarcaDetail({ marca, onBack, onProductClick }) {
         setLoading(false);
       })
       .catch(() => {
-        // Unreachable backend: keep the loading state instead of showing an empty brand.
       });
     return () => { cancelled = true; };
   }, [marca.marca]);
@@ -139,7 +132,6 @@ function MarcaDetail({ marca, onBack, onProductClick }) {
       setCursor(d?.nextCursor || null);
       if (!d?.nextCursor) setFin(true);
     } catch {
-      // A failed page leaves the sentinel armed; scrolling again retries it.
     } finally {
       cargando.current = false;
     }
@@ -159,7 +151,6 @@ function MarcaDetail({ marca, onBack, onProductClick }) {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
-      {/* Header */}
       <div style={{
         padding:'.75rem 1.25rem', background:'var(--s1)',
         borderBottom:'1px solid var(--bd)',
@@ -186,7 +177,6 @@ function MarcaDetail({ marca, onBack, onProductClick }) {
         </div>
       </div>
 
-      {/* Product grid */}
       <div style={{ flex:1, overflowY:'auto', padding:'1rem 1.25rem' }}>
         {loading && (
           <div style={{ textAlign:'center', color:'var(--t4)', padding:'2rem' }}>
@@ -245,7 +235,6 @@ function MarcaDetail({ marca, onBack, onProductClick }) {
   );
 }
 
-// ─── MarcasPanel ─────────────────────────────────────────────────────────────
 export default function MarcasPanel({ onProductClick }) {
   const [marcas,  setMarcas]  = useState([]);
   const [loading, setLoading] = useState(false);
@@ -261,14 +250,11 @@ export default function MarcasPanel({ onProductClick }) {
   const generacion = useRef(0);
   const sentinelRef = useRef(null);
 
-  // Debounce the search box; the list itself only reacts to the applied text.
   useEffect(() => {
     const t = setTimeout(() => setQAplicada(q), 350);
     return () => clearTimeout(t);
   }, [q]);
 
-  // Keyset pagination: any filter change starts over from the first page. A response that belongs to an older
-  // filter set (its generation is no longer current) is dropped, so a slow request cannot overwrite a newer list.
   useEffect(() => {
     const mia = ++generacion.current;
     cargando.current = false;
@@ -302,7 +288,6 @@ export default function MarcasPanel({ onProductClick }) {
       setCursor(d?.nextCursor || null);
       if (!d?.nextCursor) setFin(true);
     } catch {
-      // A failed page leaves the sentinel armed; scrolling again retries it.
     } finally {
       if (generacion.current === mia) cargando.current = false;
     }
@@ -329,7 +314,6 @@ export default function MarcasPanel({ onProductClick }) {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
-      {/* Header */}
       <div style={{
         padding:'.65rem 1.25rem', background:'var(--s1)',
         borderBottom:'1px solid var(--bd)',
@@ -345,7 +329,6 @@ export default function MarcasPanel({ onProductClick }) {
           </div>
         </div>
 
-        {/* Rubro filter */}
         <div style={{ display:'flex', gap:4 }}>
           {RUBROS.map(r => (
             <button key={r.key} onClick={() => setRubro(r.key)} style={{
@@ -357,7 +340,6 @@ export default function MarcasPanel({ onProductClick }) {
           ))}
         </div>
 
-        {/* Sort */}
         <select value={sort} onChange={e => setSort(e.target.value)}
           className="text-[.72rem]"
           style={{
@@ -369,7 +351,6 @@ export default function MarcasPanel({ onProductClick }) {
           ))}
         </select>
 
-        {/* Search */}
         <input value={q} onChange={e => setQ(e.target.value)}
           placeholder="Buscar marca..."
           className="text-[.75rem]"
@@ -380,7 +361,6 @@ export default function MarcasPanel({ onProductClick }) {
           }}/>
       </div>
 
-      {/* Grilla de marcas */}
       <div style={{ flex:1, overflowY:'auto', padding:'1rem 1.25rem' }}>
         {loading && (
           <div style={{ textAlign:'center', color:'var(--t4)', padding:'3rem' }}>
@@ -395,7 +375,6 @@ export default function MarcasPanel({ onProductClick }) {
         {!loading && marcas.length > 0 && (
           <div style={{
             display:'grid', gap:14,
-            // Two columns on a phone, the original 300px cards from tablet up.
             gridTemplateColumns:'repeat(auto-fill, minmax(clamp(140px, 42vw, 300px), 1fr))',
           }}>
             {marcas.map(m => (

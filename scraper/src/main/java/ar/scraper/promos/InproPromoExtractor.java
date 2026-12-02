@@ -8,10 +8,6 @@ import org.apache.commons.lang3.StringUtils;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Payload: a Tiendanube product. The merchant writes the promo into the SEO description
- * ("... 20% de descuento con transferencia."); the text parser owns reading it.
- */
 public final class InproPromoExtractor implements ProductPromoExtractor {
 
     @Override

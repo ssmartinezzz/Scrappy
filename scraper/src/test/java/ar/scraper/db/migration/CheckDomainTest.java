@@ -19,18 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * normalize-db-schema-fks-1nf, slice A.3 (V6).
- *
- * <p>Covers spec "db-column-domains" &gt; "CHECK domain admissibility" —
- * three CHECK constraints on {@code productos.genero}/{@code rubro}/
- * {@code ml_segment} enumerating the exact live-verified domain (obs #839).
- * NULL is admitted on all three: none of the three columns is
- * {@code NOT NULL} (V1__baseline.sql:38,44,46). Blank is admitted on
- * {@code genero} only — {@link ar.scraper.aggregator.normalize.GenderResolver}'s
- * abstention sentinel, CODE-5 forbids making "no opinion" illegal. Real
- * Postgres CHECK enforcement via {@link PostgresTestBase}, no mocks.</p>
- */
 @Epic("Persistence")
 @Feature("Column domains")
 @Story("V6 — genero/rubro/ml_segment CHECK domain constraints")
@@ -45,8 +33,6 @@ class CheckDomainTest extends PostgresTestBase {
     private static final String CHECK_VIOLATION = "23514";
     private static final String FOREIGN_KEY_VIOLATION = "23503";
 
-    // `sitio` is never truncated, so without this every insert below only passed when
-    // another test class happened to leave a 'Sitio' row behind.
     @BeforeEach
     void sembrarSitio() throws SQLException {
         try (Connection c = dataSource().getConnection(); var st = c.createStatement()) {
@@ -126,8 +112,6 @@ class CheckDomainTest extends PostgresTestBase {
                 .extracting(e -> ((SQLException) e).getSQLState())
                 .isEqualTo(CHECK_VIOLATION);
     }
-
-    // ── helpers ─────────────────────────────────────────────────────────
 
     private void insertarConGenero(String url, String genero) throws SQLException {
         try (Connection c = dataSource().getConnection();

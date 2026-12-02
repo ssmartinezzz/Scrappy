@@ -6,7 +6,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 
-/** Curated-brand extraction with site fallback. */
 public class BrandExtractor {
 
     public static final List<String> MARCAS = List.of(
@@ -19,9 +18,6 @@ public class BrandExtractor {
         "Champion","Kappa","Ellesse","Le Coq Sportif","Fred Perry",
         "Caterpillar","Keen","Palladium","Crocs","Birkenstock",
         "Bulks","Fuark","Harvey Willys","Harvey",
-        // Sin estas entradas la lista era 100% indumentaria y calzado, así que TODO suplemento caía
-        // al fallback por sitio: una whey de ENA vendida por Entreno quedaba con marca "Entreno".
-        // Sólo formas que se sostienen solas:
         "Gold Nutrition","Star Nutrition","Xtrenght","ENA","BSA",
         "Labs Nutrition","Body Advance","Grosz Nutrition","Optimum Nutrition",
         "Universal Nutrition","ETH Nutrition","BSN","Nutrex","Leguilab",

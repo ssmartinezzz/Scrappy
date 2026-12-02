@@ -17,15 +17,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * decouple-services-postgres, Batch 1 task 1.3 / Batch 4 task 4.6.
- *
- * Covers spec "Data Round-Trip Parity" and "Upsert Semantics Preserved"
- * against a real Postgres instance ({@link PostgresTestBase} — Testcontainers
- * in CI, portable {@code _tools/pgsql} locally), exercising the
- * {@code sp_upsert_run}/{@code sp_soft_delete_ausentes} write path wired in
- * {@link DatabaseService#upsertProductos(List)}.
- */
 @Epic("Persistence")
 @Feature("PostgreSQL write-path (decouple-services-postgres)")
 @Story("Upsert semantics preserved on Postgres")
@@ -65,8 +56,6 @@ class DatabaseServiceTest extends PostgresTestBase {
                 .build();
     }
 
-    // ── Scenario: Full table round-trip ──────────────────────────────────
-
     @Test
     @DisplayName("producto + historial + favorito + cron_job persisten y se leen field-for-field")
     void fullTableRoundTrip() {
@@ -92,8 +81,6 @@ class DatabaseServiceTest extends PostgresTestBase {
         assertThat(db.getCronJob(jobId)).isPresent();
     }
 
-    // ── Scenario: New product ────────────────────────────────────────────
-
     @Test
     @DisplayName("URL nueva -> INSERT + fila en precio_historico")
     void newProductInsertsAndRecordsHistory() {
@@ -105,8 +92,6 @@ class DatabaseServiceTest extends PostgresTestBase {
         assertThat(stats.sinCambios()).isEqualTo(0);
         assertThat(db.cargarHistorial("https://site.com/nuevo")).hasSize(1);
     }
-
-    // ── Scenario: Unchanged price ────────────────────────────────────────
 
     @Test
     @DisplayName("precio igual -> touched_at only, sin fila nueva en precio_historico")
@@ -120,8 +105,6 @@ class DatabaseServiceTest extends PostgresTestBase {
         assertThat(db.cargarHistorial("https://site.com/igual")).hasSize(1);
     }
 
-    // ── Scenario: Changed price ──────────────────────────────────────────
-
     @Test
     @DisplayName("precio cambio -> UPDATE + nueva fila en precio_historico")
     void changedPriceUpdatesAndRecordsHistory() {
@@ -134,8 +117,6 @@ class DatabaseServiceTest extends PostgresTestBase {
         assertThat(cargados).hasSize(1);
         assertThat(cargados.get(0).precio()).isEqualTo(1200.0);
     }
-
-    // ── Scenario: Product missing from run (soft-delete) ─────────────────
 
     @Test
     @DisplayName("ausente en el run -> soft-delete (activo=0), historial intacto")
@@ -151,21 +132,12 @@ class DatabaseServiceTest extends PostgresTestBase {
         assertThat(db.cargarProductos()).extracting(Product::url)
                 .containsExactly("https://site.com/queda");
         assertThat(db.esProductoActivo("https://site.com/desaparece")).isFalse();
-        // Historial no se toca por el soft-delete
         assertThat(db.cargarHistorial("https://site.com/desaparece")).hasSize(1);
     }
-
-    // ── Scenario: Partial run (subset of sites) ──────────────────────────
 
     @Test
     @DisplayName("un run parcial NO desactiva los productos de los sitios que no scrapeó")
     void aPartialRunNeverDeactivatesTheSitesItDidNotScrape() {
-        // El soft-delete era global: `WHERE activo AND NOT (url = ANY(p_urls))`
-        // sin ninguna condición de sitio. O sea que scrapear un rubro solo
-        // borraba TODO el resto del catálogo. Medido sobre la base real tras un
-        // run de solo-tecnología (2026-08-15 23:09:52): 5806 productos de 19
-        // sitios que nunca se scrapearon quedaron en activo=false de una, con
-        // Sporting pasando de 1860 productos a 0.
         db.upsertProductos(List.of(
                 productoDe("Sporting", "https://sporting.com/remera", "Remera", 10000.0),
                 productoDe("Venex", "https://venex.com/notebook", "Notebook", 900000.0)));
@@ -184,10 +156,6 @@ class DatabaseServiceTest extends PostgresTestBase {
     @Test
     @DisplayName("un sitio que rinde 0 conserva su catálogo — un scraper roto no vacía la tabla")
     void aSiteThatYieldsNothingKeepsItsCatalog() {
-        // Corolario del anterior, y la razón de derivar el alcance del batch y
-        // no de la lista de sitios pedidos: si un sitio se pide y su scraper se
-        // rompe, llega con 0 productos. Tratar eso como "todo desapareció" es
-        // exactamente el modo de falla que `SiteYieldGuard` existe para avisar.
         db.upsertProductos(List.of(
                 productoDe("Sporting", "https://sporting.com/remera", "Remera", 10000.0)));
 
@@ -218,8 +186,6 @@ class DatabaseServiceTest extends PostgresTestBase {
     @Test
     @DisplayName("un sitio que cambia de host: las filas del host viejo se desactivan con su historial y las nuevas quedan")
     void aSiteThatMovedHostRetiresItsOldHostRows() {
-        // Fursten pasó de Tiendanube (www.fursten.com.ar/productos/<slug>) a Shopify (fursten.com.ar/products/<handle>):
-        // las URL no se corresponden, así que no se mapean; las viejas las retira el barrido de la primera corrida.
         db.upsertProductos(List.of(
                 productoDe("Fursten", "https://www.fursten.com.ar/productos/remera-negra-x1k2/", "Remera Negra", 100.0),
                 productoDe("Fursten", "https://www.fursten.com.ar/productos/buzo-gris-p9q8/", "Buzo Gris", 200.0)));
@@ -236,8 +202,6 @@ class DatabaseServiceTest extends PostgresTestBase {
                 .as("el historial de precios queda en las filas retiradas").hasSize(1);
     }
 
-    // ── Scenario: Historial chart on new product (greenfield, no error) ──
-
     @Test
     @DisplayName("historial de un producto con un solo punto no rompe")
     void singlePointHistoryDoesNotError() {
@@ -245,14 +209,6 @@ class DatabaseServiceTest extends PostgresTestBase {
         assertThat(db.cargarHistorial("https://site.com/solo")).hasSize(1);
     }
 
-    /**
-     * The owner every personal read and write is scoped by since slice 8.
-     *
-     * <p>A method rather than a field: {@code PostgresTestBase} truncates between
-     * tests, so a cached id would point at a row that no longer exists. Seeding is
-     * idempotent, so calling it repeatedly costs three cheap queries and is always
-     * correct.</p>
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

@@ -75,8 +75,6 @@ describe('EventStreamProvider — one connection for the whole app', () => {
   });
 
   it('keeps its one connection when the identity arrives after the session, as it does right after login', async () => {
-    // The session is adopted (authenticated) before /api/auth/me answers. Keying the connection
-    // on the username too closed the first stream and opened a second, at every login.
     const s = fakeStream();
     const { open, wrapper } = harness(s);
     useAuth.mockReturnValue({ authenticated: true, identity: null });

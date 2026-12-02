@@ -35,7 +35,6 @@ public class CorreoPruebaController {
     private static final Duration VENTANA = Duration.ofHours(1);
     private static final int ENVIOS_POR_HORA = 5;
 
-    /** What the SMTP panel shows. No password, no username value, and the sender is masked like every address we answer with. */
     public record ConfiguracionVista(boolean configurado, String host, int puerto, String remitente,
                                      boolean starttls, boolean usuarioConfigurado, String problema) {}
 

@@ -8,18 +8,10 @@ import org.slf4j.LoggerFactory;
 import java.util.*;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Qloud is a multi-tenant platform, not a single store — this page generalizes to any Argentine
- * store on it, same argument as {@link VaypolPage}.
- */
 public class QloudPage extends StorePage implements CatalogPage {
 
     private static final Logger log = LoggerFactory.getLogger(QloudPage.class);
 
-    /**
-     * Named fallback used only when nav discovery returns 0 slugs. Frozen list measured live
-     * 2026-08-13 against rockethard.com.ar.
-     */
     static final List<String> FALLBACK_SLUGS = List.of(
             "hardware", "perifericos", "monitores", "gabinete",
             "refrigeracion", "conectividad", "almacenamiento", "accesorios-");
@@ -58,7 +50,6 @@ public class QloudPage extends StorePage implements CatalogPage {
         return result;
     }
 
-    /** Returns true if the slug never yielded anything. */
     private boolean crawlCategory(String slug, String categoriaHint, Set<String> vistas, List<Product> result) {
         return !crawlPaginas(MAX_PAGES, "slug=" + slug,
                 p -> baseUrl + "/" + slug + "/" + (p > 1 ? "?page=" + p : ""),
@@ -66,10 +57,6 @@ public class QloudPage extends StorePage implements CatalogPage {
                 vistas, result);
     }
 
-    /**
-     * Navega a la home y descubre slugs vía nav; frozen list como fallback nombrado si la
-     * descubierta da 0.
-     */
     private List<String> discoverCategorySlugs() {
         try {
             navigateTo(baseUrl + "/");
@@ -103,9 +90,6 @@ public class QloudPage extends StorePage implements CatalogPage {
 
         List<Product> result = new ArrayList<>();
         Set<String> vistasEnPagina = new HashSet<>();
-        // Split on the card wrapper's opening tag, NOT on the "<!--Card-->" HTML comment: the real
-        // markup also emits "<!--Card image-->"/"<!--Card content-->" sub-comments inside the SAME
-        // card, which would fragment one product's title/price across different split pieces.
         for (String card : cards(html, "<div class=\"card card-ecommerce")) {
             var mTitleUrl = TITLE_URL.matcher(card);
             if (!mTitleUrl.find()) continue;
@@ -133,7 +117,6 @@ public class QloudPage extends StorePage implements CatalogPage {
                     double tachado = Double.parseDouble(raw);
                     if (tachado > precio) precioOriginal = tachado;
                 } catch (NumberFormatException ignored) {
-                    // markup sin tachado parseable -> sin precioOriginal, no es un error
                 }
             }
 

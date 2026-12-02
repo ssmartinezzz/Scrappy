@@ -19,15 +19,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-/**
- * RED→GREEN coverage for {@link ProposeReclassifyTool} (llm-catalog-nlp,
- * task 3.5/3.6 — design D4 Safeguard A+B): the tool VALIDATES (url exists,
- * category ∈ taxonomy) and returns a {@link ReclassifyProposal} diff. It
- * NEVER writes — the class holds no {@link DatabaseService} reference at
- * all (a structural guarantee, not just a runtime check); the mocked
- * {@code db} below additionally proves zero interactions ever happen
- * through any path reachable from this tool.
- */
 @Epic("LLM Catalog Agent")
 @Feature("Catalog tools")
 @Story("propose_reclassify — validate-only, never writes (Safeguard A+B)")
@@ -69,11 +60,11 @@ class ProposeReclassifyToolTest {
         ProposeReclassifyTool tool = new ProposeReclassifyTool(service);
         JsonNode args = MAPPER.createObjectNode()
                 .put("url", "https://a.com/1")
-                .put("categoria", "Frisa"); // not in taxonomy — real qwen3 hallucination example
+                .put("categoria", "Frisa");
         ToolResult result = tool.execute(args);
 
         assertThat(result.isError()).isTrue();
-        assertThat(result.content()).contains("Buzo"); // a real taxonomy value should be listed
+        assertThat(result.content()).contains("Buzo");
         verifyNoInteractions(db);
     }
 
@@ -142,8 +133,6 @@ class ProposeReclassifyToolTest {
 
         assertThat(r.isError()).isTrue();
     }
-
-    // ── helpers ─────────────────────────────────────────────────────────
 
     private AggregatedResult mockResult(List<Product> products) {
         var facets = new Facets(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());

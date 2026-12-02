@@ -37,7 +37,6 @@ public class OutfitsController {
     private final ar.scraper.security.ActorResolver actorResolver;
     private final PoliticaStock politicaStock;
 
-    /** Default stock policy (7 days, system clock): for callers that build the controller by hand. */
     public OutfitsController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                              ar.scraper.outfits.SavedOutfitsPort outfitsGuardados, OutfitService outfitService,
                              ar.scraper.security.ActorResolver actorResolver) {
@@ -63,7 +62,6 @@ public class OutfitsController {
         return FeedbackModels.build(feedbackRows, r.productos(), dismissCats, Set.of(estilo, "catalog"));
     }
 
-    /** Same call without the stock opt-in: sold-out candidates are excluded. */
     public ResponseEntity<ApiResponse<OutfitsDtos.Outfit>> outfits(String genero, double presupuesto, String excluir,
             double presupuestoSuplementos) {
         return outfits(genero, presupuesto, excluir, presupuestoSuplementos, false);
@@ -80,7 +78,6 @@ public class OutfitsController {
 
         Set<String> excluirUrls = Params.setOrEmpty(excluir);
 
-        // Gym surface: gym feedback + shared feed signal ("catalog"), never casual.
         var feedbackModel = feedbackModel(r, "gym");
 
         OutfitService.Outfit outfit = outfitService.armar(politicaStock.candidatosDelCatalogo(r.productos(), incluirSinStock),
@@ -92,9 +89,6 @@ public class OutfitsController {
             slots.add(slotPick(pick));
         }
 
-        // Types are explicit: without them the combo uses ALL subtypes, so every new food category
-        // would silently add a card to this grid. Here the stack is a fixed suggestion; choosing is
-        // /suplementos' job.
         var suplementosList = outfitService.armarComboSuplementos(
                 politicaStock.candidatosDelCatalogo(r.productos(), incluirSinStock), presupuestoSuplementos, SupplementCombo.TIPOS_COMBO_OUTFIT);
         double totalSuplementos = suplementosList.stream()
@@ -110,7 +104,6 @@ public class OutfitsController {
                 pick.precio(), defaultString(pick.url()), defaultString(pick.img()), defaultString(pick.categoria()), defaultString(pick.marca()));
     }
 
-    /** No-fit is NOT an error: 200 with {@code noCumplePresupuesto:true} and empty slots. */
     public ResponseEntity<ApiResponse<OutfitsDtos.Builder>> outfitsBuilder(String categorias, double presupuesto,
             String genero, String excluir, String pin, boolean greedy, String estilo) {
         return outfitsBuilder(categorias, presupuesto, genero, excluir, pin, greedy, estilo, false);
@@ -125,8 +118,6 @@ public class OutfitsController {
             @RequestParam(defaultValue = "false") boolean greedy,
             @RequestParam(required = false, defaultValue = "gym") String estilo,
             @RequestParam(defaultValue = "false") boolean incluirSinStock) {
-        // Only {gym, casual} are builder surfaces; anything else (blank, "null", the reserved feed
-        // bucket "catalog") falls back to "gym".
         estilo = "casual".equalsIgnoreCase(estilo) ? "casual" : "gym";
 
         if (StringUtils.isBlank(categorias)) {
@@ -162,8 +153,6 @@ public class OutfitsController {
 
         var feedbackModel = feedbackModel(r, estilo);
 
-        // Unresolved pin URLs are silently dropped. One index instead of a catalog scan per pinned
-        // URL (6700 products, every regen click); putIfAbsent keeps first-wins.
         List<Product> pinned = List.of();
         if (!pinUrls.isEmpty()) {
             Map<String, Product> porUrl = new HashMap<>();
@@ -214,7 +203,7 @@ public class OutfitsController {
                     Object slot  = m.get("slot");
                     Object url   = m.get("url");
                     Object liked = m.get("liked");
-                    if (slot == null || url == null || liked == null) continue; // silent skip
+                    if (slot == null || url == null || liked == null) continue;
                     boolean likedBool = Boolean.parseBoolean(String.valueOf(liked));
                     feedback.guardarOutfitFeedbackItem(Sujeto.de(actorResolver), genero,
                             String.valueOf(slot), String.valueOf(url), likedBool, estilo);
@@ -260,8 +249,6 @@ public class OutfitsController {
 
     @DeleteMapping("/outfits/saved/{id}")
     public ResponseEntity<ApiResponse<OpResult>> deleteSavedOutfit(@PathVariable int id) {
-        // 404 covers "does not exist" AND "belongs to somebody else": telling them apart would
-        // confirm another user's row exists.
         if (!outfitsGuardados.eliminarOutfitGuardado(Sujeto.de(actorResolver), id)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "no_encontrado", "Outfit no encontrado");
         }

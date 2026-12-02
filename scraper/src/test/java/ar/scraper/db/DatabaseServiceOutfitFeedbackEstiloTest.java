@@ -17,11 +17,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Confirms {@code outfit_feedback_item} persists and returns the {@code estilo}
- * dimension, and that {@link DatabaseService#limpiarOutfitFeedback(String)}
- * clears only the requested estilo's rows (per-surface reset).
- */
 @Epic("Persistence")
 @Feature("Outfit Feedback / Saved Outfits")
 @Story("Feedback estilo")
@@ -102,14 +97,6 @@ class DatabaseServiceOutfitFeedbackEstiloTest extends PostgresTestBase {
         assertThat(db.obtenerOutfitFeedback(yo())).hasSize(1);
     }
 
-    /**
-     * The owner every personal read and write is scoped by since slice 8.
-     *
-     * <p>A method rather than a field: {@code PostgresTestBase} truncates between
-     * tests, so a cached id would point at a row that no longer exists. Seeding is
-     * idempotent, so calling it repeatedly costs three cheap queries and is always
-     * correct.</p>
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

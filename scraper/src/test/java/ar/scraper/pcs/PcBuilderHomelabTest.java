@@ -9,12 +9,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link PcBuilder}'s {@link Uso}-aware overload (D3/D4/D5,
- * pc-builder-homelab T3): a homelab build swaps in a second storage slot and
- * ranks RAM by capacity, without touching a single existing rule. The
- * mini-PC mode (D6) is {@link PcBuilderMiniPcModeTest}.
- */
 class PcBuilderHomelabTest {
 
     private final PcBuilder builder = new PcBuilder();
@@ -48,8 +42,6 @@ class PcBuilderHomelabTest {
                 producto("HDD Seagate Ironwolf 4TB NAS", 200_000, "Almacenamiento", "https://t/hdd"));
     }
 
-    // ── refactor contract: GAMING (implícito o explícito) no cambia nada ──
-
     @Test
     @DisplayName("el 6-arg overload de siempre sigue siendo GAMING, byte a byte")
     void elOverloadDeSiempreSigueSiendoGaming() {
@@ -76,8 +68,6 @@ class PcBuilderHomelabTest {
                 .doesNotContain("sistema", "datos");
     }
 
-    // ── HOMELAB: sistema + datos, sin pisar el mismo producto ────────────
-
     @Test
     @DisplayName("homelab arma sistema (tech primero) y datos (capacidad primero, HDD preferido)")
     void homelabArmaSistemaYDatos() {
@@ -86,8 +76,6 @@ class PcBuilderHomelabTest {
 
         assertThat(build.picks()).extracting(PcPick::slot).contains("sistema", "datos")
                 .doesNotContain("almacenamiento");
-        // El NVMe es la mejor tecnología -> gana "sistema"; el HDD tiene más
-        // capacidad -> gana "datos" (D4).
         assertThat(build.picks().stream().filter(p -> p.slot().equals("sistema")).findFirst().orElseThrow().url())
                 .isEqualTo("https://t/nvme");
         assertThat(build.picks().stream().filter(p -> p.slot().equals("datos")).findFirst().orElseThrow().url())
@@ -110,16 +98,12 @@ class PcBuilderHomelabTest {
         assertThat(build.picks().stream().filter(p -> p.slot().equals("sistema")).findFirst().orElseThrow().url())
                 .isEqualTo("https://t/nvme");
         assertThat(build.sinStock()).contains("datos");
-        // Ningún pick repite url — la invariante general, no sólo para storage.
         assertThat(build.picks()).extracting(PcPick::url).doesNotHaveDuplicates();
     }
 
     @Test
     @DisplayName("T11: un disco externo no le gana el slot datos a un SSD interno, aunque tenga más capacidad")
     void unDiscoExternoNoLeGanaElSlotDatosAUnSsdInterno() {
-        // Nombres reales de la dev DB (T8): el externo tenía más GB (1TB)
-        // que el SSD interno (512GB) y ganaba "datos" porque la capacidad
-        // corría antes que la tecnología en el eje ALMACENAMIENTO_DATOS.
         List<Product> catalogo = List.of(
                 producto("Motherboard ASUS TUF Gaming B850M-E WiFi AM5 DDR5", 250_000, "Motherboard", "https://t/mb"),
                 producto("Procesador Amd Ryzen 9 7900 Am5", 400_000, "CPU", "https://t/cpu"),
@@ -133,11 +117,8 @@ class PcBuilderHomelabTest {
         PcBuild build = builder.armar(catalogo, 0, false, Set.of(), null, PreferenciasDeArmado.NINGUNA,
                 Uso.HOMELAB);
 
-        // "sistema" prioriza tecnología conocida -> el SSD interno.
         assertThat(build.picks().stream().filter(p -> p.slot().equals("sistema")).findFirst().orElseThrow().url())
                 .isEqualTo("https://t/ssd");
-        // "datos" prioriza capacidad ENTRE conocidos -> el HDD de 4TB, nunca
-        // el externo de 1TB (tecnología abstenida, va último pase lo que pase).
         assertThat(build.picks().stream().filter(p -> p.slot().equals("datos")).findFirst().orElseThrow().url())
                 .isEqualTo("https://t/hdd");
     }
@@ -150,11 +131,6 @@ class PcBuilderHomelabTest {
         assertThat(build.picks()).extracting(PcPick::url).doesNotHaveDuplicates();
     }
 
-    // ── RAM homelab: capacidad manda ─────────────────────────────────────
-
-    // Las dos RAM son DDR5 (compatibles con la mother AM5/DDR5 de abajo) — si
-    // una fuera DDR4, ReglaDdr la vetaría y el test dejaría de medir el eje
-    // de ranking para pasar a medir el veto por accidente.
     @Test
     @DisplayName("homelab elige la RAM de mayor capacidad, aunque sea más lenta")
     void homelabEligeLaRamDeMayorCapacidad() {
@@ -191,8 +167,6 @@ class PcBuilderHomelabTest {
                 .isEqualTo("https://t/rapida");
     }
 
-    // ── vetos existentes intactos en homelab ─────────────────────────────
-
     @Test
     @DisplayName("los vetos existentes (DDR pedida) siguen corriendo en homelab, sin cambios")
     void losVetosExistentesSiguenCorriendoEnHomelab() {
@@ -205,8 +179,6 @@ class PcBuilderHomelabTest {
         assertThat(build.sinCompatible()).contains("ram");
         assertThat(build.mensajes().get("ram")).contains("DDR5");
     }
-
-    // ── GPU en homelab, sólo con conGpu ──────────────────────────────────
 
     @Test
     @DisplayName("homelab sin conGpu no arma gpu")
@@ -226,8 +198,6 @@ class PcBuilderHomelabTest {
         assertThat(build.picks()).extracting(PcPick::slot).contains("gpu");
     }
 
-    // ── cuotas: homelab reparte presupuesto (D5) ─────────────────────────
-
     @Test
     @DisplayName("con presupuesto acotado, sistema y datos arman cada uno el suyo, sin repetir producto")
     void conPresupuestoAcotadoSistemaYDatosArmanSinRepetir() {
@@ -246,8 +216,6 @@ class PcBuilderHomelabTest {
         assertThat(build.sinStock()).doesNotContain("sistema", "datos");
         assertThat(build.picks()).extracting(PcPick::url).doesNotHaveDuplicates();
     }
-
-    // ── T13: la mother sólo se elige entre plataformas con CPU elegible ──
 
     @Test
     @DisplayName("T13: en la torre homelab, gama BAJA también descarta la mother AM5 sin CPU compatible")

@@ -25,7 +25,6 @@ class MlProductosParaMlTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private final MlEnricher enricher = new MlEnricher();
 
-    /** The serialization as it was before it streamed: a Jackson tree rendered to a string. */
     private static String referencia(List<Product> productos) throws Exception {
         var arr = MAPPER.createArrayNode();
         for (Product p : productos) {

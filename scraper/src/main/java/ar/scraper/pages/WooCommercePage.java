@@ -88,9 +88,6 @@ public class WooCommercePage extends StorePage implements CatalogPage {
             baseUrl + "/"
         };
 
-        // A WordPress page with a product shortcode also shows cards, but a fixed handful with no
-        // pagination (notebookspro's /tienda/: 8 of 117). The shop archive wins; the first page
-        // with cards is only the fallback for themes that drop the archive body class.
         String primeraConProductos = null;
         for (String url : candidatas) {
             try {
@@ -127,7 +124,7 @@ public class WooCommercePage extends StorePage implements CatalogPage {
             Boolean enStock = switch (n.path("stock").asText("")) {
                 case "instock" -> Boolean.TRUE;
                 case "outofstock" -> Boolean.FALSE;
-                default -> null; // onbackorder is buyable but not in stock; no class is no opinion
+                default -> null;
             };
 
             Optional<Double> precio = parsePrecioWC(priceStr);
@@ -171,14 +168,12 @@ public class WooCommercePage extends StorePage implements CatalogPage {
                 s = s.replace(".", "").replace(",", ".");
             } else if (dec == '.') {
                 if (s.lastIndexOf('.') == s.indexOf('.')) {
-                    // Solo hay un punto → es decimal
                     s = s.replace(",", "");
                 } else {
                     s = s.replace(".", "").replace(",", ".");
                 }
             }
         } else {
-            // Sin decimales → quitar todos los separadores
             s = s.replace(".", "").replace(",", "");
         }
         try {
@@ -206,7 +201,6 @@ public class WooCommercePage extends StorePage implements CatalogPage {
             "var cards = Array.from(document.querySelectorAll(" +
             "  'li.product, .product-item, .wc-block-grid__product, " +
             "   article.product-type-simple, article.product-type-variable, " +
-            // Flatsome theme: div.product-small.col.type-product, no li.product
             "   div.type-product'));" +
 
             "cards.forEach(function(card) {" +
@@ -237,8 +231,6 @@ public class WooCommercePage extends StorePage implements CatalogPage {
             "      }" +
             "    }" +
 
-            // WC pone precio original en <del> y actual en <ins> Si no hay oferta, el precio está
-            // directamente en.price
             "    var precio = '';" +
             "    var precioOrig = '';" +
             "    var insEl = card.querySelector('ins .woocommerce-Price-amount bdi, " +
@@ -261,7 +253,6 @@ public class WooCommercePage extends StorePage implements CatalogPage {
             "      .product-category, .posted_in a');" +
             "    if (catEl) categoria = catEl.textContent.trim();" +
 
-            // WooCommerce puts the stock status on the card's post class
             "    var stock = card.classList.contains('outofstock') ? 'outofstock'" +
             "      : card.classList.contains('instock') ? 'instock'" +
             "      : card.classList.contains('onbackorder') ? 'onbackorder' : '';" +

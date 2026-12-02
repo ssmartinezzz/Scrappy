@@ -29,14 +29,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Integration test confirming the bidirectional shared taste signal between
- * the outfit-builder and the new recommendations feed (spec.md "Shared
- * Taste Signal Across Surfaces"). Uses a REAL temp-file {@link DatabaseService}
- * (not mocked) so that writes via one endpoint are actually visible to reads
- * from the other endpoint — mirrors {@code DatabaseServicePresetTest}'s real
- * SQLite seam, applied at the {@code RecomendadosController} level.
- */
 @Epic("REST API")
 @Feature("Mejores Picks / Recomendados")
 @Story("Recomendados bidirectional")
@@ -139,7 +131,6 @@ class RecomendadosBidirectionalTest extends PostgresTestBase {
                 recomendadosController.recomendados(0, 24, null, null);
 
         JsonNode items = Wire.data(recoResp);
-        // Nike|Zapatilla boosted -> must rank first (equal base ML score otherwise).
         assertThat(items.get(0).get("marca").asText()).isEqualTo("Nike");
     }
 
@@ -184,7 +175,6 @@ class RecomendadosBidirectionalTest extends PostgresTestBase {
     @Test
     void insufficientOwnGeneroStockTriggersOppositeGeneroFallback() {
         List<Product> productos = new java.util.ArrayList<>();
-        // categoria "Camperas": zero mujer, zero unisex, only hombre stock.
         for (int i = 0; i < 3; i++) {
             productos.add(producto("https://t/campera-hombre-" + i, "Nike", "Camperas", "hombre"));
         }
@@ -196,7 +186,6 @@ class RecomendadosBidirectionalTest extends PostgresTestBase {
                 recomendadosController.recomendados(0, 24, "mujer", "Camperas");
 
         JsonNode items = Wire.data(resp);
-        // Step 1 and step 2 both yield zero -> step 3 fallback admits hombre stock.
         assertThat(items).hasSize(3);
     }
 
@@ -226,7 +215,6 @@ class RecomendadosBidirectionalTest extends PostgresTestBase {
     @Test
     void infantilExcludedEvenAsRelaxationFallbackCandidate() {
         List<Product> productos = new java.util.ArrayList<>();
-        // categoria "Zapatilla": zero hombre/mujer/unisex, only infantil stock.
         productos.add(producto("https://t/zap-infantil", "Nike", "Zapatilla", "infantil"));
         AggregatedResult result = mock(AggregatedResult.class);
         when(result.productos()).thenReturn(productos);

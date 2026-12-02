@@ -13,7 +13,6 @@ function trainingOf(d) {
   return { running: d.running, phase: d.phase, pct: d.pct, msg: d.msg, startedAt: d.startedAt };
 }
 
-/** Folds one server event into the mirror of `/api/status` and `/api/ml/estado`. */
 export function reduceStatusEvent(state, action) {
   const { data } = action;
   switch (action.type) {
@@ -23,7 +22,6 @@ export function reduceStatusEvent(state, action) {
       return { scrape: data?.status ?? null, estado: data?.ml ?? null, backfill: null };
     case 'scrape.status': {
       const prev = state.scrape || {};
-      // The previous run's finished progress bar must not flash under a new run.
       const restarted = data.status === 'RUNNING' && prev.status !== 'RUNNING';
       return {
         ...state,
@@ -41,8 +39,6 @@ export function reduceStatusEvent(state, action) {
     case 'replace-estado':
       return { ...state, estado: action.e };
     case 'scrape-extras':
-      // Status events carry no tieneData/total/mlRefinadas: a one-off read after the
-      // run ends fills them in, unless a newer run has already started.
       return state.scrape && TERMINAL.has(state.scrape.status)
         ? { ...state, scrape: { ...action.st, status: state.scrape.status, mensaje: state.scrape.mensaje, progreso: state.scrape.progreso } }
         : state;
@@ -61,11 +57,6 @@ const MlContext = createContext({ estado: null, backfill: null });
 const StreamStateContext = createContext(NO_STREAM);
 const BusContext = createContext(NO_BUS);
 
-/**
- * The app's ONE status connection. Mounted once, under the auth provider: it
- * connects when a session exists and drops when it ends, so a logout never
- * leaves a stream open on a dead token.
- */
 export function EventStreamProvider({ children, open = openEventStream, connectOptions }) {
   const { authenticated } = useAuth();
   const [state, dispatch] = useReducer(reduceStatusEvent, INITIAL);
@@ -98,7 +89,6 @@ export function EventStreamProvider({ children, open = openEventStream, connectO
 
     if (name === 'snapshot' && data?.ml?.training) emit('training', data.ml.training);
     if (name === 'scrape.status' && TERMINAL.has(data.status)) {
-      // `readStatus` never rejects.
       void readStatus().then(st => { if (alive.current && st) dispatch({ type: 'scrape-extras', st }); });
     }
     if (name === 'ml.status' && data.kind !== 'backfill') {
@@ -143,15 +133,10 @@ export function EventStreamProvider({ children, open = openEventStream, connectO
   );
 }
 
-/** The scrape status as last pushed (`/api/status` shape), or null before the first snapshot. */
 export function useScrapeStatus() {
   return useContext(ScrapeContext);
 }
 
-/**
- * `estado`: `/api/ml/estado` shape. `training`: its live training block. `resultado`: what
- * `/api/ml/resultado` would answer, derived the way the backend does. `backfill`: embeddings job.
- */
 export function useMlStatus() {
   const { estado, backfill } = useContext(MlContext);
   const training = estado?.training ?? null;
@@ -166,15 +151,10 @@ export function useMlStatus() {
   }), [estado, training, backfill]);
 }
 
-/** `{ phase: 'idle' | 'connecting' | 'live' | 'reconnecting' | 'closed', ... }`; `idle` outside a provider. */
 export function useStreamState() {
   return useContext(StreamStateContext);
 }
 
-/**
- * Runs `handler(data)` for a server event: `resync`, `db.changed`, `ml.status`, ... plus
- * `training`, which fires with the training block on ml.status, snapshots and resync reads.
- */
 export function useStreamEvent(name, handler) {
   const { subscribe } = useContext(BusContext);
   const latest = useRef(handler);

@@ -14,11 +14,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/**
- * The unsubscribe link carries {@code id.firma}: nothing is stored, and only this process can mint a
- * valid one. The signing key is derived from the JWT secret under its own label, so a signature made
- * here can never be replayed as, or forged from, anything else signed with that secret.
- */
 @Component
 public class TokenBajaAvisos {
 
@@ -39,7 +34,6 @@ public class TokenBajaAvisos {
         return B64.encodeToString(id) + "." + B64.encodeToString(hmac(clave, id));
     }
 
-    /** Empty for anything that is not exactly what {@link #emitir} produced; the caller cannot tell why. */
     public Optional<UUID> verificar(String token) {
         if (!tieneForma(token)) {
             return Optional.empty();

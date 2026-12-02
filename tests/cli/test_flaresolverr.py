@@ -1,5 +1,3 @@
-"""Leaving the CLI stops the FlareSolverr container the installer started, and
-`start` brings it back, so a relaunch without the installer still has it."""
 import pytest
 
 import cli.core.flaresolverr as flaresolverr_module
@@ -55,8 +53,6 @@ def test_the_marker_path_matches_the_one_the_installer_writes(cfg):
 
 
 def test_stop_touches_nothing_when_the_installer_did_not_start_it(cfg):
-    """A FlareSolverr the user runs on their own (the installer found 8191
-    already answering) is not ours to stop."""
     docker = FakeDocker()
 
     stop_flaresolverr(cfg, runner=docker)
@@ -78,7 +74,7 @@ def test_stop_stops_the_container_and_clears_the_marker(cfg):
 def test_stop_is_quiet_when_docker_fails(cfg, docker):
     marker = _mark_owned(cfg)
 
-    stop_flaresolverr(cfg, runner=docker)  # no levanta
+    stop_flaresolverr(cfg, runner=docker)
 
     assert not marker.exists()
 
@@ -104,8 +100,6 @@ INSPECT = ["docker", "inspect", "-f", "{{.State.Running}}", CONTAINER]
 
 
 def test_ensure_starts_a_stopped_container_and_marks_it_owned(cfg):
-    """The 2026-11-21 failure: a CLI quit stopped it, the next `start` did
-    not bring it back, and fullh4rd ran against a dead solver."""
     docker = FakeDocker(running="false")
 
     line = ensure_flaresolverr(cfg, runner=docker)

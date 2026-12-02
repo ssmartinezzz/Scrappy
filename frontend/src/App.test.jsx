@@ -2,7 +2,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// lazy() in AppLayout: a cold import inside a test outlasts findBy's timeout.
 import './components/AgentChatPanel';
 import App from './App';
 import { resetSession } from './lib/authSession';
@@ -31,7 +30,6 @@ function jsonResponse(body, init = {}) {
   return { ok: true, status: 200, json: async () => body, ...init };
 }
 
-/** A success response in the API envelope: `{ data, page? }`. */
 function ok(data, page) {
   return jsonResponse(page ? { data, page } : { data });
 }
@@ -44,7 +42,6 @@ function meWithRoles(roles) {
   return ok({ username: roles.includes('ADMIN') ? 'admin' : 'viewer', roles });
 }
 
-/** Router mock covering everything AppLayout/CronjobsPage/AgentChatPanel touch on mount. */
 const SIN_INTERRUMPIDA = { hayInterrumpida: false };
 
 const CON_INTERRUMPIDA = {
@@ -59,10 +56,6 @@ const CON_INTERRUMPIDA = {
 
 function authedRouter({
   roles, tieneData = false,
-  // A real backend with data already reports a terminal status, not 'IDLE' —
-  // 'IDLE' -> 'IDLE' never trips the [S.scrapeStatus] dependency check, so it
-  // couldn't exercise the perf/dedupe-load-requests double-tendencias-fetch
-  // bug (T5 below). Overridable for tests that care about a specific value.
   status = tieneData ? 'DONE' : 'IDLE',
   interrumpida = SIN_INTERRUMPIDA,
 }) {
@@ -108,7 +101,6 @@ describe('App — role-aware UI, hidden not disabled (design D6, spec frontend-r
     expect(await screen.findByText('Catálogo')).toBeInTheDocument();
     expect(screen.getByText('Cronjobs')).toBeInTheDocument();
     expect(screen.getByText(/nuevo scraping/i)).toBeInTheDocument();
-    // AgentChatPanel is lazy: the FAB mounts one tick after the layout.
     expect(await screen.findByTitle('Ask Agent')).toBeInTheDocument();
   });
 
@@ -119,12 +111,8 @@ describe('App — role-aware UI, hidden not disabled (design D6, spec frontend-r
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByText(/acceso denegado/i)).toBeInTheDocument();
-    // CronjobsPage itself never mounted — it would have called GET /api/cron,
-    // which authedRouter() doesn't stub, and that would throw. Getting here
-    // clean proves RequireRole intercepted before the routed page rendered.
   });
 
-  // grupos-en-historial: la página /grupos se borró; un link viejo cae en el catálogo.
   it('an old /grupos link redirects to /catalogo', async () => {
     global.fetch = authedRouter({ roles: ['VIEWER'] });
     function Ruta() { return <output data-testid="ruta">{useLocation().pathname}</output>; }
@@ -151,10 +139,6 @@ describe('App — role-aware UI, hidden not disabled (design D6, spec frontend-r
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
-  // apidocs-public-filtered-document: /apidocs lost its RequireRole guard. It
-  // is the one route in this file whose access these two tests assert by role
-  // and the answer is now "the same for everyone" — what protects the
-  // administrative operations is the filtered response body, not the route.
   it.each([['VIEWER'], ['ADMIN']])(
     'a %s deep-linking to /apidocs sees the console, not AccessDenied',
     async (rol) => {
@@ -184,14 +168,6 @@ describe('App — role-aware UI, hidden not disabled (design D6, spec frontend-r
 
 describe('App — a fresh install with no data still knows its ADMIN is an ADMIN', () => {
   it('an ADMIN landing on /splash sees the scrape panel, not the VIEWER empty state', async () => {
-    // The path a real first install takes: log in, no products yet, RootGate
-    // sends you to /splash. SplashRoute renders its empty state under
-    // `!isAdmin` — the screen that tells you to go ask an administrator. An
-    // admin reading that about themselves is the whole bug.
-    //
-    // No test covered this: SplashRoute.test.jsx mocks useAuth to a fixed
-    // `isAdmin: true`, and the only /splash case in this file is a VIEWER. The
-    // real auth chain landing on that route had never been exercised.
     global.fetch = authedRouter({ roles: ['ADMIN'], tieneData: false });
 
     renderApp('/');
@@ -203,11 +179,6 @@ describe('App — a fresh install with no data still knows its ADMIN is an ADMIN
 
 describe('App — RootGate survives a backend that is not listening', () => {
   it('lands on /splash instead of hanging on the route fallback forever', async () => {
-    // `fetchStatus` resolves to null on a non-ok response, but REJECTS when
-    // nothing is listening. RootGate only used `.then()`, so a dead backend
-    // never reached its callback: `gate` stayed 'checking' and `/` rendered the
-    // fallback for as long as the tab stayed open. The entry point of the whole
-    // app, bricked by the one failure mode a local install hits most.
     global.fetch = vi.fn().mockImplementation((url) => {
       const u = String(url);
       if (u.includes('/api/auth/refresh')) return Promise.resolve(refreshOk());
@@ -219,8 +190,6 @@ describe('App — RootGate survives a backend that is not listening', () => {
 
     renderApp('/');
 
-    // Unknowable data means "send them to splash", which already knows how to
-    // say the backend is unreachable — not "decide nothing, forever".
     expect(await screen.findByText(/todavía no hay datos/i)).toBeInTheDocument();
   });
 });
@@ -263,11 +232,6 @@ describe('App — AuthGate wraps the tree above <Routes> (design D5)', () => {
 
 describe('App — the interrupted-run banner is ADMIN-only (slice 6, task 6.1/6.2)', () => {
   it('an ADMIN on the catalogue is told a run was left unfinished', async () => {
-    // The banner lives at layout level, not on /splash, because /splash is
-    // exactly where an ADMIN does NOT land after a crash: the interrupted run
-    // committed partial data, so `tieneData` is true and RootGate routes to
-    // the catalogue. A banner only /splash carried would never be seen in the
-    // one scenario it exists for.
     global.fetch = authedRouter({ roles: ['ADMIN'], tieneData: true, interrumpida: CON_INTERRUMPIDA });
 
     renderApp('/catalogo');
@@ -282,9 +246,6 @@ describe('App — the interrupted-run banner is ADMIN-only (slice 6, task 6.1/6.
     renderApp('/catalogo');
     expect(await screen.findByText('Catálogo')).toBeInTheDocument();
 
-    // Hidden, not disabled — and not even asked. GET /api/scrape/interrupted
-    // is ADMIN in ApiRoutePolicy.TABLE, so a VIEWER asking buys a 403 for a
-    // question the spec says must never be posed.
     expect(screen.queryByText(/quedó una corrida sin terminar/i)).not.toBeInTheDocument();
     const asked = global.fetch.mock.calls.filter(c => String(c[0]).includes('/api/scrape/interrupted'));
     expect(asked).toHaveLength(0);
@@ -300,9 +261,6 @@ describe('App — the interrupted-run banner is ADMIN-only (slice 6, task 6.1/6.
   });
 
   it('does not redirect the ADMIN anywhere — the catalogue stays put under the banner', async () => {
-    // Spec, "ADMIN progress routing without a hard redirect": an ADMIN may be
-    // anywhere, including the catalogue, and sees its current partial state.
-    // The banner is an offer, never a hijack.
     global.fetch = authedRouter({ roles: ['ADMIN'], tieneData: true, interrumpida: CON_INTERRUMPIDA });
 
     renderApp('/catalogo');
@@ -330,13 +288,6 @@ describe('App — catalog default order', () => {
 
 describe('App — T5: RootGate hands its status to AppLayout (frontend-perf)', () => {
   it('a cold load of "/" with data present drops the AppLayout-side re-read of /api/status', async () => {
-    // RootGate already reads /api/status to decide toCatalogo vs toSplash.
-    // AppLayout used to read it again on mount to decide whether to load
-    // first page/facets/favoritos — two reads of the same fact on one visit.
-    // perf/dedupe-load-requests also lifted Topbar's own independent
-    // /api/status read up into AppLayout (it now gets the ML banner as a
-    // prop instead), so the floor is RootGate alone: RootGate(1) +
-    // AppLayout(1) + Topbar(1) = 3 before either fix, RootGate(1) = 1 now.
     global.fetch = authedRouter({ roles: ['ADMIN'], tieneData: true });
 
     renderApp('/');
@@ -348,9 +299,6 @@ describe('App — T5: RootGate hands its status to AppLayout (frontend-perf)', (
   });
 
   it('a direct load of "/catalogo" (no handed status, e.g. a refresh) still reads status itself', async () => {
-    // No RootGate in this path, so nothing is handed — AppLayout still reads
-    // it itself. Topbar no longer reads it independently (perf/dedupe-load-
-    // requests), so the floor drops from 2 to 1.
     global.fetch = authedRouter({ roles: ['ADMIN'], tieneData: true });
 
     renderApp('/catalogo');
@@ -362,10 +310,6 @@ describe('App — T5: RootGate hands its status to AppLayout (frontend-perf)', (
   });
 
   it('the no-data path (splash) is unaffected: "/" still lands on splash reading status twice', async () => {
-    // RootGate(1) + SplashRoute's useScrapeStatusPolling mount read(1). That
-    // second read is the pre-existing "duplicate readStatus()" the task file's
-    // Scope section already lists as out of scope — T5 only touches the
-    // toCatalogo hand-off, so this path must stay exactly as it was.
     global.fetch = authedRouter({ roles: ['ADMIN'], tieneData: false });
 
     renderApp('/');
@@ -377,13 +321,6 @@ describe('App — T5: RootGate hands its status to AppLayout (frontend-perf)', (
   });
 
   it('a cold load of "/" with data present fires /api/ml/estado and /api/tendencias exactly once each', async () => {
-    // Two more duplicate reads on the same cold load (perf/dedupe-load-requests):
-    // - /api/ml/estado: AppLayout already reads it once (GPU-training
-    //   recovery); Topbar read it again on its own mount for the ML banner.
-    // - /api/tendencias: the effect keyed on [S.scrapeStatus] fired once for
-    //   the reducer's 'IDLE' seed and again when the mount effect set the
-    //   real (non-IDLE) status — never a genuine RUNNING -> finished
-    //   transition, just the initial read arriving.
     global.fetch = authedRouter({ roles: ['ADMIN'], tieneData: true });
 
     renderApp('/');

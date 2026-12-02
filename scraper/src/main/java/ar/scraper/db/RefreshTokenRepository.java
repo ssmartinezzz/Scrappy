@@ -12,11 +12,6 @@ import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * SHA-256, not Argon2id — the opposite choice from passwords, for the opposite reason. Argon2id is
- * slow on purpose because a password is a short, guessable, human-chosen string and the defence is
- * to make each guess expensive.
- */
 @Repository
 public class RefreshTokenRepository {
 
@@ -92,7 +87,6 @@ public class RefreshTokenRepository {
         }
     }
 
-    /** Marks the row rotated, but only if it was not already.. */
     public boolean marcarRotado(long id, Instant cuando) {
         try {
             return jdbc.update("UPDATE refresh_token SET rotated_at = ? WHERE id = ? AND rotated_at IS NULL", ps -> {
@@ -104,7 +98,6 @@ public class RefreshTokenRepository {
         }
     }
 
-    /** Idempotent: already-revoked rows stay as they were. */
     public int revocarFamilia(UUID familyId, Instant cuando) {
         try {
             return jdbc.update("UPDATE refresh_token SET revoked_at = ? WHERE family_id = ? AND revoked_at IS NULL", ps -> {
@@ -116,11 +109,6 @@ public class RefreshTokenRepository {
         }
     }
 
-    /**
-     * Used by the password-reset flow: a reset that left other devices signed in would be useless
-     * as a remedy for the case people actually reset a password in — somebody else is already
-     * inside.
-     */
     public int revocarTodasLasDe(UUID usuarioId, Instant cuando) {
         try {
             return jdbc.update("UPDATE refresh_token SET revoked_at = ? WHERE usuario_id = ? AND revoked_at IS NULL", ps -> {

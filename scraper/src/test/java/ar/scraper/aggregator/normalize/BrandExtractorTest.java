@@ -9,27 +9,12 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link BrandExtractor#extraer(String, String)}.
- *
- * <p>Migrated verbatim from {@code NormalizerServiceTest} (Work Unit 6 of the
- * aggregator SOLID modularization) — same assertions, new collaborator.</p>
- *
- * <p><b>Rewritten (declared behavior change, CODE-2) by
- * close-1nf-and-3nf-foundation, V19, design DD8</b>: an unmatched brand
- * abstains to {@code ""} — the project-wide abstention sentinel (CODE-5) —
- * and never falls back to the site/store name. A store is not a brand:
- * {@code marca="Bullbenny"} on a jean whose brand nobody recognized was
- * always a lie dressed up as data.</p>
- */
 @Epic("Normalization")
 @Feature("Brand")
 @DisplayName("BrandExtractor — brand extraction from product name/site")
 class BrandExtractorTest {
 
     private final BrandExtractor extractor = new BrandExtractor();
-
-    // ── extraerMarca: no curated match -> abstain, never the site name ─────
 
     @Test
     void extraerMarcaSinMatchCuradoAbstiene() {
@@ -51,11 +36,6 @@ class BrandExtractorTest {
         Allure.parameter("sitio", "VCP");
         assertThat(extractor.extraer("Nike Air Max", "VCP")).isEqualTo("Nike");
     }
-
-    // ── extraerMarca: word-boundary matching, no substring false positives ──
-    // Bug real visto en producción: "DC" (2 letras) matcheaba como substring
-    // dentro de "Hardcore" y "HDCP", asignando marca "DC" a jeans/camperas/
-    // cables que no tienen nada que ver con la marca de skate.
 
     @Test
     void extraerMarcaNoMatcheaDcDentroDeHardcore() {
@@ -84,11 +64,6 @@ class BrandExtractorTest {
         assertThat(extractor.extraer("Botas de Invierno Dc Shoes Crisis 2 Hi", "Dcshoes")).isEqualTo("DC");
     }
 
-    // ── Supplement brands ────────────────────────────────────────────────
-    // The curated list held apparel and footwear brands only, so every supplement
-    // fell through to the site name: a whey by ENA came back branded "Entreno".
-    // SupplementCombo's brand preference could therefore never match anything.
-
     @Test
     void extraerMarcaReconoceMarcasDeSuplementos() {
         Allure.parameter("sitio", "Entreno");
@@ -101,15 +76,10 @@ class BrandExtractorTest {
 
     @Test
     void extraerMarcaNoMatcheaEnaDentroDeOtraPalabra() {
-        // Same class of bug as DC inside "Hardcore": a 3-letter brand is only a brand
-        // when it stands alone. "Cadena" and "Buena" must not become ENA products.
         Allure.parameter("nombre", "Cadena Buena Onda Acero");
         Allure.parameter("sitio", "Bullbenny");
         assertThat(extractor.extraer("Cadena Buena Onda Acero", "Bullbenny")).isEqualTo("");
     }
-
-    // ── V19/DD8: three brand names are ALSO site names — a match on those
-    //    must still win, never be confused with the abstention path ────────
 
     @Test
     void extraerMarcaMatcheaBulksAunqueTambienSeaUnSitio() {
@@ -124,11 +94,6 @@ class BrandExtractorTest {
         Allure.parameter("sitio", "Harvey");
         assertThat(extractor.extraer("Soquete Harvey Willys Ozzy Black", "Harvey")).isEqualTo("Harvey Willys");
     }
-
-    // ── Morashop brand curation (sdd/add-morashop-and-fix-entreno-pagination,
-    //    brand-curation artifact): 24 tokens measured on the real 433-name
-    //    morashop catalogue, each with a hit count >= 3 and zero conflicts
-    //    with the existing MARCAS entries above. ────────────────────────────
 
     @Test
     void extraerMarcaReconoceLosVeinticuatroAgregadosDeMorashop() {
@@ -160,9 +125,6 @@ class BrandExtractorTest {
 
     @Test
     void extraerMarcaNoMatcheaTokensPeladosRechazadosPorAmbiguos() {
-        // Measured rejections (brand-curation artifact): each of these bare
-        // tokens is either a description, an adjective, or ambiguous across
-        // multiple real brands on the morashop catalogue — none is curated.
         assertThat(extractor.extraer("Proteina Animal Whey Isolate", "Morashop")).isEqualTo("");
         assertThat(extractor.extraer("The Protein Lab Whey", "Morashop")).isEqualTo("");
         assertThat(extractor.extraer("Suplemento Nutrition Plus 500g", "Morashop")).isEqualTo("");

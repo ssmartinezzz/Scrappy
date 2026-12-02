@@ -3,10 +3,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { fetchPreferenciaAvisos, savePreferenciaAvisos } from '../api';
 
-/**
- * The opt-out for price-drop mail. Hidden while unknown. An account with no email sees
- * who can fix that instead: only an administrator loads an address.
- */
 export default function AvisosBajaPrecio() {
   const [preferencia, setPreferencia] = useState(null);
   const [guardando, setGuardando] = useState(false);

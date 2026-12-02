@@ -1,4 +1,3 @@
-// Display labels for the sport codes the backend stores in `productos.deporte`.
 const LABELS = {
   futbol: 'Fútbol',
   natacion: 'Natación',

@@ -31,8 +31,6 @@ describe('useInterruptedRun — a VIEWER is never notified (task 6.1, spec "VIEW
     const { result } = renderHook(() => useInterruptedRun(false));
     await act(async () => { await Promise.resolve(); });
 
-    // Not "asks and hides the answer": an ADMIN-only route asked by a VIEWER
-    // is a 403 in the log for a question that should never have been posed.
     expect(fetchInterrumpida).not.toHaveBeenCalled();
     expect(result.current.run).toBeNull();
   });
@@ -55,9 +53,6 @@ describe('useInterruptedRun — reading the offer', () => {
   });
 
   it('exposes no run when the read fails, and does not reject', async () => {
-    // `authedFetch` calls bare fetch, which REJECTS when nothing is listening —
-    // fetchInterrumpida only resolves null on a non-ok response. Both shapes
-    // have to be covered or a dead backend takes down the page (CLAUDE.md).
     fetchInterrumpida.mockRejectedValue(new TypeError('Failed to fetch'));
     const { result } = renderHook(() => useInterruptedRun(true));
 
@@ -79,8 +74,6 @@ describe('useInterruptedRun — dismissing and resuming', () => {
   });
 
   it('still hides the offer when the discard cannot reach the server', async () => {
-    // Keeping the banner up would trap a user whose backend is down in the one
-    // notice they cannot close.
     descartarInterrumpida.mockRejectedValue(new TypeError('Failed to fetch'));
     const { result } = renderHook(() => useInterruptedRun(true));
     await waitFor(() => expect(result.current.run).not.toBeNull());
@@ -102,8 +95,6 @@ describe('useInterruptedRun — dismissing and resuming', () => {
   });
 
   it('keeps the offer on screen when the backend refuses the resume', async () => {
-    // 200 with `retomando:false` — another scrape got in first. Clearing the
-    // banner here would report a run that was never started as started.
     retomarScrape.mockResolvedValue({ retomando: false, mensaje: 'ya hay un scraping en curso' });
     const { result } = renderHook(() => useInterruptedRun(true));
     await waitFor(() => expect(result.current.run).not.toBeNull());

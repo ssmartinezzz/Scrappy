@@ -15,18 +15,6 @@ import java.util.function.IntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Odoo {@code website_sale} storefront (Macstation, Gentech). The listing is server-rendered at {@code /shop}
- * and {@code /shop/page/N}; {@code ?ppg=} is ignored, so the whole catalogue is paged. A page past the end repeats
- * the last one instead of coming back empty, so the crawl stops at the page the pagination links announce, or at the
- * first page with nothing new.
- *
- * <p>Two themes are read by one parser: a card is a {@code form.oe_product_cart}; the name comes from
- * {@code itemprop="name"@content} (Macstation's visible title is shortened), then the title span, then the form's
- * {@code aria-label}; the price from {@code itemprop="price"} (numeric) or the first {@code oe_currency_value}
- * outside a {@code <del>} (locale formatted: {@code 105.900,00} in es-AR, {@code 43,900.00} in en); the list price
- * from a visible {@code <del>}.
- */
 public class OdooPage extends StorePage implements CatalogPage {
 
     private static final int MAX_PAGINAS = 200;
@@ -39,7 +27,6 @@ public class OdooPage extends StorePage implements CatalogPage {
     private static final Pattern TITULO = Pattern.compile(
             "o_wsale_products_item_title[^>]*>.*?<span[^>]*>([^<]*)</span>", Pattern.DOTALL);
     private static final Pattern ARIA_DEL_FORM = Pattern.compile("^<form\\b[^>]*\\baria-label=\"([^\"]*)\"");
-    // The language prefix (/en, /es_AR) is dropped: the url the upsert keys on must not depend on the request locale.
     private static final Pattern ENLACE = Pattern.compile(
             "<a\\b[^>]*\\bhref=\"(?:/[a-z]{2}(?:_[A-Z]{2})?)?(/shop/(?!cart|page|category|checkout|wishlist)[^\"#?]+)[^\"]*\"");
     private static final Pattern IMAGEN = Pattern.compile("<img\\b[^>]*\\bsrc=\"([^\"]*/web/image/[^\"]*)\"");
@@ -47,11 +34,9 @@ public class OdooPage extends StorePage implements CatalogPage {
     private static final Pattern TACHADO = Pattern.compile("<del\\b([^>]*)>(.*?)</del>", Pattern.DOTALL);
     private static final Pattern MONTO_ODOO = Pattern.compile("oe_currency_value\"[^>]*>([^<]+)<");
     private static final Pattern ETIQUETAS = Pattern.compile("<[^>]+>");
-    // Macstation lists its card-payment discounts as products priced at $1.21 ("10% de descuento tarjeta de crédito").
     private static final Pattern DESCUENTO_COMO_PRODUCTO = Pattern.compile("(?iu)^\\d+\\s*% de descuento\\b");
     private static final Pattern PAGINA = Pattern.compile("/shop/page/(\\d+)");
 
-    /** {@code tarjetas} counts every card on the page, before the price band; {@code urls} are all their urls. */
     record Listado(List<Product> productos, int tarjetas, Set<String> urls) {}
 
     public OdooPage(Page page, int timeoutMs, String sitio, String baseUrl, double precioMin, double precioMax) {
@@ -65,7 +50,6 @@ public class OdooPage extends StorePage implements CatalogPage {
         return crawl(page.content(), this::texto);
     }
 
-    /** {@code htmlDe} fetches page N (N >= 2); the first page is the one already loaded. */
     List<Product> crawl(String primera, IntFunction<String> htmlDe) {
         String html = primera;
         int ultima = ultimaPagina(html);
@@ -86,7 +70,7 @@ public class OdooPage extends StorePage implements CatalogPage {
                 if (ultima > 0) registrarTruncamiento(p, new OdooPayloadException("la página " + p + " de " + ultima + " vino vacía"));
                 break;
             }
-            if (!vistas.addAll(l.urls())) break; // nothing new: the page repeats an earlier one
+            if (!vistas.addAll(l.urls())) break;
             result.addAll(l.productos());
             log.debug("[{}] Odoo p{}/{}: {} acumulados", sitio, p, ultima, result.size());
             if (p < ultima || ultima == 0) pausa();
@@ -102,13 +86,11 @@ public class OdooPage extends StorePage implements CatalogPage {
         return StringUtils.defaultString((String) page.evaluate(FETCH_TEXTO, "/shop/page/" + pagina));
     }
 
-    /** A card can reach {@code productos} twice only if a page repeats part of the previous one; first one wins. */
     private static List<Product> dedup(List<Product> productos) {
         Set<String> urls = new HashSet<>();
         return productos.stream().filter(p -> urls.add(p.url())).toList();
     }
 
-    /** 0 when the listing has no pagination links: the crawl then ends at the first page with nothing new. */
     static int ultimaPagina(String html) {
         int ultima = 0;
         Matcher m = PAGINA.matcher(StringUtils.defaultString(html));
@@ -181,7 +163,6 @@ public class OdooPage extends StorePage implements CatalogPage {
         return valor.find() ? monto(valor.group(1)) : null;
     }
 
-    /** A {@code <del>} hidden with {@code d-none} (Macstation keeps one on every card) is no discount. */
     private static Double precioAnterior(String card) {
         Matcher del = TACHADO.matcher(card);
         while (del.find()) {
@@ -192,10 +173,6 @@ public class OdooPage extends StorePage implements CatalogPage {
         return null;
     }
 
-    /**
-     * Reads a price in either locale: the last separator is the decimal one unless exactly three digits follow it
-     * ({@code 1.999}, {@code 43,900}); every other separator is a thousands one. Null when there is no digit.
-     */
     static Double monto(String raw) {
         String s = StringUtils.defaultString(raw).replaceAll("[^0-9.,]", "");
         if (!StringUtils.containsAny(s, "0123456789")) return null;
@@ -207,7 +184,6 @@ public class OdooPage extends StorePage implements CatalogPage {
         return Double.valueOf(decimales.isEmpty() ? entera : entera + "." + decimales);
     }
 
-    /** The grid serves a 256 px thumbnail on Macstation; the same endpoint answers a bigger size. */
     private static String imagen(String card, String baseUrl) {
         Matcher m = IMAGEN.matcher(card);
         if (!m.find()) return "";

@@ -1,13 +1,5 @@
 import { FINANCIACION_CONFIG } from '../financiacionConfig';
 
-// Compact financing-signal badge — sourced from the precompute embedded in
-// /api/data (senalFinanciacion). Structurally independent from SenalBadge/
-// BuySignal: separate component, separate config, never merged into the same
-// badge or value (spec: "Visually Independent Financing Badge").
-//
-// Renders even in the sin_preset_activo state (distinct from the buy-signal's
-// SenalBadge, which hides on sin_datos) — sin_preset_activo is actionable
-// ("configure a preset"), not just "no data yet".
 export default function FinanBadge({ finan, compact }) {
   if (!finan?.senal) return null;
   const cfg = FINANCIACION_CONFIG[finan.senal];

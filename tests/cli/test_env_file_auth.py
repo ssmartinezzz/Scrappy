@@ -1,26 +1,3 @@
-"""Tests for the authentication keys in `.env` generation (slice 2 of
-user-accounts-and-roles).
-
-The reconcile mechanism itself is generic and already covered by
-`test_env_file.py`. What is decided here is *what value each new key gets*,
-and the three keys get three different answers for three different reasons:
-
-- `AUTH_JWT_SECRET` and `CLI_SERVICE_ACCOUNT_PASSWORD` are **generated** per
-  installation. Nobody ever types either of them — the backend signs with one
-  and the CLI reads the other out of `.env` — so a placeholder would simply
-  survive forever, and a placeholder signing secret in a public repository is
-  the same as no signature at all.
-- `ADMIN_BOOTSTRAP_PASSWORD` stays a **placeholder**, because a human has to
-  choose it and then use it to log in. Generating one would leave the operator
-  with an account whose password lives only in a file they were never told to
-  read. The backend refuses to seed while that placeholder is still in place.
-
-The stickiness test is the one that matters most in practice: regenerating
-`.env` must NOT rotate an already-issued secret. The seeder never overwrites an
-existing password hash, so a rotated `CLI_SERVICE_ACCOUNT_PASSWORD` would leave
-the file and the database disagreeing, and every cronjob would start failing to
-authenticate with a correct-looking configuration.
-"""
 from __future__ import annotations
 
 import logging
@@ -69,7 +46,6 @@ def _write_example(tmp_path: Path) -> Path:
 
 
 def test_pre_existing_env_gains_the_auth_keys_without_disturbing_anything(tmp_path: Path):
-    """A `.env` written before this change gains all five keys, untouched otherwise."""
     example = _write_example(tmp_path)
     env_path = tmp_path / ".env"
     env_path.write_text(
@@ -125,7 +101,6 @@ def test_two_installations_do_not_share_a_secret(tmp_path: Path):
 
 
 def test_regenerating_does_not_rotate_an_already_issued_secret(tmp_path: Path):
-    """The trap: a rotated CLI password no longer matches the seeded hash."""
     example = _write_example(tmp_path)
     env_path = tmp_path / ".env"
     generate_env(example, env_path, COMPUTED)
@@ -144,7 +119,6 @@ def test_regenerating_does_not_rotate_an_already_issued_secret(tmp_path: Path):
 
 
 def test_regenerating_still_rewrites_ordinary_keys(tmp_path: Path):
-    """Stickiness is scoped to the generated secrets — force still forces the rest."""
     example = _write_example(tmp_path)
     env_path = tmp_path / ".env"
     env_path.write_text("DATABASE_USERNAME=el-viejo\n", encoding="utf-8")

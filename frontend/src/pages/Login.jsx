@@ -1,14 +1,3 @@
-// frontend-auth-ui, Phase 5. Ported from the shadcnblocks "login-1"
-// reference (Engram #917) to plain JSX (components.json: "tsx": false — no
-// TypeScript in this project) with the adaptations design D7 requires:
-//   - type="email" -> type="text" name="username": login identifies by
-//     username, never email — bootstrap and service accounts have no email
-//     (FRONTEND_AUTH_CONTRACT.md).
-//   - react-icons -> lucide-react (react-icons is not a project dependency).
-//   - Google OAuth button dropped entirely: there is no OAuth provider
-//     anywhere in ar.scraper.security, and rendering it disabled would still
-//     imply a flow that will never exist (spec: no functional OAuth
-//     affordance).
 import { BrandMark } from '../components/brand/Brand';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -37,9 +26,6 @@ export default function Login() {
     setSubmitting(false);
 
     if (!result.ok) {
-      // Every failure looks identical by design (spec: wrong password,
-      // unknown username, deactivated account, malformed body — same
-      // message). A network error is the one thing kept distinguishable.
       setError(result.networkError
         ? 'No se pudo contactar al servidor.'
         : 'Usuario o contraseña incorrectos.');
@@ -60,15 +46,6 @@ export default function Login() {
             <h1 className="text-3xl font-semibold text-t1">Iniciar sesión</h1>
           </div>
 
-          {/*
-            Two different questions, and they can be true at once: this banner
-            answers "why am I on the login screen" (the session bootstrap could
-            not reach the backend), while the form error below answers "why did
-            my submit just fail". With the backend down, both fire with the same
-            text — two `role="alert"` nodes saying one thing, which a screen
-            reader announces twice. The fresh one wins: once the user has tried
-            and been told, the arrival banner has nothing left to add.
-          */}
           {failureReason === 'network_error' && !error && (
             <p role="alert" className="text-sm text-danger text-center">
               No se pudo contactar al servidor.

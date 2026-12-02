@@ -12,13 +12,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for the {@code cantidadUnidades} component added to
- * {@link Product} as part of pack/combo pricing detection (PR 1).
- *
- * Covers: the canonical 17-arg constructor sets the field correctly,
- * every legacy overload defaults it to 1, and {@code esPack()} reflects it.
- */
 @Epic("Domain Model")
 @Feature("Product")
 @DisplayName("Product — cantidadUnidades / pack detection")
@@ -222,10 +215,6 @@ class ProductTest {
         assertThat(pack.esPack()).isTrue();
         assertThat(single.esPack()).isFalse();
     }
-
-    // ── precioOriginal is a Double: NULL is "no opinion", not a sentinel
-    //    string (D1/DD1). tieneDescuento() reflects that directly: a non-null
-    //    value means the original price parsed, nothing more. ────────────────
 
     @Test
     @DisplayName("tieneDescuento() es true cuando precioOriginal parseó a un Double")

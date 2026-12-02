@@ -1,25 +1,3 @@
-"""Rotation, the grace window, and reuse detection — against the real clock.
-
-``RefreshTokenService`` is a state machine whose most interesting transition is
-timed:
-
-    ACTIVE ──present──► rotate, issue successor
-    ROTATED ──present again──┬── within 10 s ──► replay the SAME successor
-                             └── after 10 s   ──► REUSE: burn the family
-
-The unit suite drives that machine with an injected ``Clock``. This module
-drives it with the real one, which is the only way to find out whether the
-window a browser client actually experiences behaves the way the fixed-clock
-tests say it does — the previous change's fixed clocks all landed on exact
-second boundaries and hid three genuine bugs.
-
-**On defeating the window.** ``GRACIA`` is a compile-time constant with no
-runtime override and no clock seam reachable over HTTP, so there is exactly one
-honest way to observe the post-grace branch: wait longer than the window. The
-one test that needs it sleeps ``GRACIA + 1`` seconds and says so. Writing it
-without the sleep would have meant asserting the *replay* branch and calling it
-reuse detection — a test that stays green after the detector is deleted.
-"""
 from __future__ import annotations
 
 import time
@@ -28,9 +6,6 @@ import pytest
 
 from tests.e2e.conftest import SEC_FETCH_SITE_REAL, Sesion, login
 
-# RefreshTokenService.GRACIA. Duplicated here because the Java constant is not
-# reachable from Python; if it changes there, this test starts sleeping too
-# little and fails loudly rather than silently sitting inside the window.
 GRACIA_SEGUNDOS = 10
 
 
@@ -61,17 +36,6 @@ def test_rotation_issues_a_fresh_pair(api, sesion, app_origin):
 
 
 def test_within_the_grace_window_the_same_successor_is_replayed(api, sesion, app_origin):
-    """The safety net for a client that fires two refreshes at once.
-
-    The proof that this is a *replay* and not a second rotation is that the
-    successor pair is byte-identical. A second rotation would mint a different
-    token, leave the first successor spent, and the client that received it
-    would trip reuse detection on its next refresh — the self-inflicted logout
-    the window exists to prevent.
-
-    Immediately after, with no sleep: staying inside the window is the point of
-    this row, and the next test is the one that leaves it.
-    """
     primera = _rotar(api, sesion.refresh_token, sesion.nonce, app_origin)
     assert primera.status == 200
 
@@ -90,17 +54,6 @@ def test_within_the_grace_window_the_same_successor_is_replayed(api, sesion, app
 
 @pytest.mark.slow
 def test_after_the_grace_window_reuse_burns_the_whole_family(api, sesion, app_origin):
-    """Real reuse detection, observed by outliving the window.
-
-    Sleeps ``GRACIA + 1`` seconds on purpose. There is no clock seam over HTTP,
-    so the alternative is not a faster test — it is a test that never leaves the
-    replay branch and therefore never exercises the detector at all.
-
-    Two things must be true afterwards, and the second is the one that matters:
-    the reused token is refused with ``sesion_invalidada``, *and* the perfectly
-    innocent successor is dead too. Revoking only the presented token would let
-    a thief who copied a token keep using the successor they were handed.
-    """
     rotacion = _rotar(api, sesion.refresh_token, sesion.nonce, app_origin)
     assert rotacion.status == 200
     sucesor = rotacion.cookies["refresh"].valor
@@ -127,13 +80,6 @@ def test_after_the_grace_window_reuse_burns_the_whole_family(api, sesion, app_or
 
 
 def test_logout_revokes_the_family_and_clears_the_cookie(api, sesion, app_origin):
-    """``DELETE /api/auth/refresh``, not ``/api/auth/logout``.
-
-    The cookie's ``Path`` is ``/api/auth/refresh``, so the browser attaches it
-    to no other route — and without the cookie the server cannot tell which
-    family to revoke. Logging out anywhere else would clear the browser's copy
-    and leave the session alive on the server.
-    """
     r = api.delete(
         "/api/auth/refresh",
         cookies=sesion.cookie(),
@@ -149,14 +95,6 @@ def test_logout_revokes_the_family_and_clears_the_cookie(api, sesion, app_origin
 
 
 def test_logout_has_no_bootstrap_carve_out(api, sesion, app_origin):
-    """A nonce-less DELETE must not close somebody's session.
-
-    The bootstrap carve-out is scoped to rotation: recovering your own session
-    after a reload is a need, logging another session out from a page that never
-    held a nonce is not. This asserts the session is still *alive* afterwards,
-    not merely that the call reported failure — a "false" return with the family
-    quietly revoked would be the actual bug.
-    """
     r = api.delete(
         "/api/auth/refresh",
         cookies=sesion.cookie(),

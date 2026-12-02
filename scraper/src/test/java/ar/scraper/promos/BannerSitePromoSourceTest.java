@@ -52,11 +52,9 @@ class BannerSitePromoSourceTest {
                 "Galicia|Visa|CUOTAS_SIN_INTERES|6|null",
                 "Galicia|Mastercard|CUOTAS_SIN_INTERES|6|null",
                 "Galicia|American Express|CUOTAS_SIN_INTERES|6|null");
-        // "12 sin interés con Macro (Visa, Mastercard y Amex)" is a Macro promo: no card-wide Amex 12 from it
         assertThat(r.promos()).extracting(SitePromoFixtures::resumen)
                 .doesNotContain("American Express|CUOTAS_SIN_INTERES|12|null", "Macro|CUOTAS_SIN_INTERES|12|null",
                         "Santander|CUOTAS_SIN_INTERES|6|null", "Modo|DESCUENTO|null|20.00");
-        // bare lines under a bank heading ("3 y 6 cuotas sin interés") name no medio: abstention, not "tarjeta"
         assertThat(r.promos()).extracting(SitePromoFixtures::resumen)
                 .doesNotContain("Tarjeta de crédito|CUOTAS_SIN_INTERES|12|null");
         assertThat(web.pedidos).containsExactly(
@@ -162,8 +160,6 @@ class BannerSitePromoSourceTest {
     @Test
     @DisplayName("a real store page that embeds an invisible reCAPTCHA or Cloudflare's script is read, not a block")
     void widgetsEnPaginaReal() {
-        // Rendered sporting.com.ar home, 2026-11-13: reCAPTCHA v3 for the newsletter form; Cloudflare
-        // also injects its challenge-platform script into ordinary pages.
         String widgets = "<script src=\"/cdn-cgi/challenge-platform/scripts/jsd/main.js\"></script>"
                 + "<div class=\"grecaptcha-badge\"><textarea id=\"g-recaptcha-response-100000\" "
                 + "name=\"g-recaptcha-response\" style=\"display:none\"></textarea></div>";

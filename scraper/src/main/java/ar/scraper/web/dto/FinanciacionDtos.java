@@ -27,7 +27,6 @@ public final class FinanciacionDtos {
         private boolean activo;
     }
 
-    /** With no price history only {@code senal} and {@code mensaje} are present. */
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class Recomendacion {

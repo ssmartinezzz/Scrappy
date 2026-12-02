@@ -34,8 +34,6 @@ public class ScrapeStatusView {
             }
         }
 
-        // `status` stays IDLE|RUNNING|DONE|ERROR (a cancelled run reports DONE) so the CLI contract
-        // in cli/core/rest.py does not gain an enum value.
         var rs = service.getRunState();
         if (rs != null) {
             b.run(new ScrapeDtos.RunInfo(rs.scrapeUuid().toString(), rs.startedAt().toString(),

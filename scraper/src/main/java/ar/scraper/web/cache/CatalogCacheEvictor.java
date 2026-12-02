@@ -13,7 +13,6 @@ import java.util.StringJoiner;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
-/** Empties every snapshot-derived cache, and the PC builder's memo, when the catalog readers are served changes. */
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class CatalogCacheEvictor {

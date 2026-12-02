@@ -7,8 +7,6 @@ from scrappy_mcp.client import ApiClient
 
 
 class FakeBackend:
-    """Minimal stand-in for the backend: issues tokens and records every request."""
-
     def __init__(self):
         self.requests: list[httpx.Request] = []
         self.logins = 0

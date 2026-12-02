@@ -10,7 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Names are real rows that were in Otros on the dev catalog (2026-11-25), from Dellorean, Gadnic, Netmak, Adam Elements, Xiaomi and others. */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("AccesorioDeTelefonoClassifier — only what would be Otros: phone chargers, power banks, holders and glass, and the families that look alike")

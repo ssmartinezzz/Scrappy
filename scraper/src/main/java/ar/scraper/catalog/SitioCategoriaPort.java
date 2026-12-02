@@ -11,10 +11,6 @@ public interface SitioCategoriaPort {
 
     Map<Integer, String> categoriaPorOrigen(String sitio);
 
-    /**
-     * The curated sub-category of each leaf of the site that has one, keyed like {@link #categoriaPorOrigen}. It is only ever
-     * read together with the leaf's category: a sub without a category is not a valid row (V144).
-     */
     default Map<Integer, String> subCategoriaPorOrigen(String sitio) {
         return Map.of();
     }

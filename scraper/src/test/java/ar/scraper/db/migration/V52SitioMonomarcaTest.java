@@ -32,17 +32,11 @@ class V52SitioMonomarcaTest extends PostgresTestBase {
             "freres", "fuark", "mmartinez", "monkyforce", "harvey", "bulks", "bullbenny", "batuk",
             "tussy", "foreverbstrd", "forever", "fursten", "barnes", "vcp", "eldon", "midway",
             "inpro", "flowin", "vayzenhome", "mrplacadeco", "ambiancedeco", "baesics",
-            // V86 / V87: own-label fashion stores
             "oneplaceworld", "burtonargentina", "kingofthekongo", "equus", "kevingston",
-            // V91
             "laspepas",
-            // V95
             "underarmour", "nike",
-            // V98
             "ayrun",
-            // V107
             "samsung",
-            // V126
             "gentech");
 
     private static final List<String> MULTIMARCA = List.of(
@@ -141,7 +135,6 @@ class V52SitioMonomarcaTest extends PostgresTestBase {
         }
     }
 
-    /** V52 is idempotent, so the real file can be replayed over rows inserted after it ran. */
     private static String migracion() throws IOException {
         try (InputStream in = Objects.requireNonNull(V52SitioMonomarcaTest.class
                 .getResourceAsStream("/db/migration/V52__sitio_monomarca.sql"))) {

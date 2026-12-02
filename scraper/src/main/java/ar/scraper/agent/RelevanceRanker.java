@@ -8,10 +8,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Campos: nombre (1.0), marca (2.0), categoria + subCategoria (1.5); k1 = 1.2, b = 0.75 con
- * normalización de largo por campo.
- */
 final class RelevanceRanker {
 
     private static final double K1 = 1.2;
@@ -25,10 +21,6 @@ final class RelevanceRanker {
     private static final double NIVEL_TYPO = 0.5;
     private static final int MIN_PREFIJO = 4;
 
-    /**
-     * score y máscara de términos matcheados, alineados con el orden de
-     * {@code snapshot.productos()}.
-     */
     record Scores(double[] score, int[] mask, int tokenCount) {}
 
     private record Posting(int doc, int campo, int tf) {}

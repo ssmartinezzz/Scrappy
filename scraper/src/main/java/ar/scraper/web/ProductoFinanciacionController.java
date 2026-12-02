@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.temporal.ChronoUnit;
 
-/** Installment plans of one product, fetched live from its store page (cached for minutes). */
 @RestController
 @RequestMapping("/api")
 public class ProductoFinanciacionController {

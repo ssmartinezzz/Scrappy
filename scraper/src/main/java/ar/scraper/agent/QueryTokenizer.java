@@ -7,19 +7,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * La MISMA normalización + stemming se aplica a la consulta y al texto de los productos, así el
- * plural de un lado matchea el singular del otro.
- */
 final class QueryTokenizer {
 
-    /** Palabra normalizada tal como la escribió el usuario, y su raíz (con la que se compara). */
     record Token(String word, String stem) {}
 
-    /**
-     * Palabras vacías de la CONSULTA (ya normalizadas: minúscula, sin acentos): función del español
-     * y relleno conversacional. Nunca colores, talles, géneros, unidades ni marcas.
-     */
     static final Set<String> STOPWORDS = Set.of(
             "de", "del", "la", "el", "los", "las", "un", "una", "unos", "unas", "con", "para", "por",
             "en", "y", "o", "a", "e", "que", "me", "mi", "al", "lo", "se",
@@ -35,7 +26,6 @@ final class QueryTokenizer {
 
     private QueryTokenizer() {}
 
-    /** Términos de contenido de una consulta: sin palabras vacías, con raíz. */
     static List<Token> contentTokens(String query) {
         List<Token> out = new ArrayList<>();
         for (String w : words(query, true)) {
@@ -44,10 +34,6 @@ final class QueryTokenizer {
         return out;
     }
 
-    /**
-     * "1 TB" da "1", "tb" y "1tb" (matchea la consulta "1 tb"), y "SA510 SATA" da "sa510", "sata" y
-     * "sa510sata" — un código de modelo seguido de una palabra no debe esconder la palabra.
-     */
     static List<String> terms(String text) {
         List<String> out = new ArrayList<>();
         List<String> sueltas = words(text, false);
@@ -58,7 +44,6 @@ final class QueryTokenizer {
         return out;
     }
 
-    /** Sólo palabras alfabéticas de 5+ letras; nunca toca las que llevan dígitos. */
     static String stem(String word) {
         int n = word.length();
         if (n < MIN_STEM_LEN || !word.endsWith("s")) return word;

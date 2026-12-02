@@ -1,8 +1,3 @@
-"""Plain fallback runner tests (task 2.2.1). Must pass without Textual
-installed — asserted directly by inspecting the module source for any
-`textual`/`rich` import (spec: native-cli-orchestration, "Graceful TUI
-Degradation").
-"""
 from __future__ import annotations
 
 import io
@@ -98,8 +93,6 @@ def _make_runner(tmp_path, in_text: str, **services) -> tuple[PlainRunner, _Fake
     return r, rest, processes, out
 
 
-# -- module-level import guard --------------------------------------------
-
 
 def test_module_has_zero_textual_or_rich_imports():
     source = inspect.getsource(runner_module)
@@ -108,8 +101,6 @@ def test_module_has_zero_textual_or_rich_imports():
     assert "import rich" not in source
     assert "from rich" not in source
 
-
-# -- action wiring ----------------------------------------------------------
 
 
 def test_status_action_calls_rest_status(tmp_path):
@@ -168,10 +159,7 @@ def _mark_built(tmp_path):
 
 
 def test_start_action_launches_backend_and_frontend(tmp_path):
-    # a real .env so we can assert its values reach the backend launch —
-    # the backend fails fast without DATABASE_URL, so this propagation is
-    # the "Start doesn't bring the backend up" regression guard.
-    _mark_built(tmp_path)  # already built -> no auto-build, just launch
+    _mark_built(tmp_path)
     (tmp_path / ".env").write_text(
         "DATABASE_URL=jdbc:postgresql://localhost:5432/scraper\nDATABASE_PASSWORD=\n",
         encoding="utf-8",
@@ -185,15 +173,13 @@ def test_start_action_launches_backend_and_frontend(tmp_path):
 
 
 def test_start_auto_builds_when_not_built(tmp_path, monkeypatch):
-    """Start compiles first when the jar/frontend build is missing, then
-    launches — the user shouldn't have to remember to Build first."""
     calls = {"build": 0}
 
     def fake_build(cfg, *a, **k):
         calls["build"] += 1
 
     monkeypatch.setattr(runner_module, "build_project", fake_build)
-    r, _, processes, out = _make_runner(tmp_path, "")  # nothing built in tmp_path
+    r, _, processes, out = _make_runner(tmp_path, "")
     r.dispatch("start")
 
     assert calls["build"] == 1
@@ -246,14 +232,9 @@ def test_rest_error_is_caught_and_printed_not_raised(tmp_path):
     assert "boom" in r.out.getvalue()
 
 
-# -- run() loop / non-tty stdin safety --------------------------------------
-
 
 def test_run_on_empty_piped_stdin_returns_immediately_without_hanging(tmp_path):
-    """Non-tty/piped stdin yields EOF on the first readline() -- the loop
-    must exit cleanly instead of blocking, matching `input()`'s EOFError
-    but without ever risking an uncaught exception."""
-    r, _, processes, out = _make_runner(tmp_path, "")  # empty StringIO == immediate EOF
+    r, _, processes, out = _make_runner(tmp_path, "")
     rc = r.run()
     assert rc == 0
     assert processes.shutdown_called is True
@@ -324,12 +305,6 @@ def test_module_level_run_forwards_force_env_flag(tmp_path, monkeypatch):
     assert calls == [True]
 
 
-# -- shared command registry -----------------------------------------------
-#
-# Both presenters read `core.commands`. These tests are what stops the plain
-# runner from silently accepting a different vocabulary than the registry
-# advertises — a menu that lists a verb dispatch does not handle is a lie.
-
 
 def test_menu_is_rendered_from_the_shared_command_registry(tmp_path):
     from cli.core.commands import COMMANDS
@@ -342,12 +317,11 @@ def test_menu_is_rendered_from_the_shared_command_registry(tmp_path):
 
 
 def test_every_registry_command_is_accepted_by_dispatch(tmp_path):
-    """No verb may be advertised and then rejected as unknown."""
     from cli.core.commands import COMMANDS
 
     for cmd in COMMANDS:
         if cmd.name == "quit":
-            continue  # covered separately: it returns False by design
+            continue
         r, _, _, out = _make_runner(tmp_path, "")
         r.dispatch(cmd.name)
         assert "Unknown command" not in out.getvalue(), f"{cmd.name} is advertised but unhandled"
@@ -433,11 +407,9 @@ def test_a_command_missing_its_arguments_prints_usage(tmp_path):
 
 
 def test_start_reports_a_service_that_died_immediately(tmp_path, monkeypatch):
-    """Same honesty fix as the console: redirected stdio removed the user's
-    only crash signal, so a dead child must be named, not reported as up."""
     monkeypatch.setattr("cli.plain.runner.is_built", lambda cfg: True)
     r, _, processes, out = _make_runner(tmp_path, "")
-    processes.alive = lambda: ["frontend"]  # backend died on boot
+    processes.alive = lambda: ["frontend"]
     r.dispatch("start")
     printed = out.getvalue().lower()
     assert "backend" in printed
@@ -451,8 +423,6 @@ def test_start_reports_success_when_both_services_survive(tmp_path, monkeypatch)
     r.dispatch("start")
     assert "started" in out.getvalue().lower()
 
-
-# -- LAN trust report + Docker pre-flight -----------------------------------
 
 
 def test_start_lan_prints_the_trust_report_computed_not_transcribed(tmp_path, monkeypatch):
@@ -509,8 +479,6 @@ def test_start_local_prints_no_trust_report(tmp_path):
     assert "docs/LAN_HTTPS_SETUP.md" not in printed
     assert "Ajustes" not in printed
 
-
-# -- watch --------------------------------------------------------------------
 
 
 class _FakeFollower:
@@ -571,10 +539,10 @@ def test_watch_prints_each_change_once_and_ends_when_the_run_leaves_running(tmp_
     start = {"status": "RUNNING", "mensaje": "",
              "progreso": _prog(_s("a", "en_curso"), _s("b", "esperando"))}
     follower = _FakeFollower(
-        _ev("scrape.progress", _prog(_s("a", "en_curso"), _s("b", "esperando"))),  # no change
+        _ev("scrape.progress", _prog(_s("a", "en_curso"), _s("b", "esperando"))),
         _ev("scrape.progress", _prog(_s("a", "done", 9, 2000), _s("b", "en_curso"))),
         _ev("scrape.status", {"status": "DONE", "mensaje": "fin"}),
-        _ev("scrape.progress", _prog(_s("zzz", "done"))),  # after the end: never read
+        _ev("scrape.progress", _prog(_s("zzz", "done"))),
     )
     r, _, out = _watch_runner(tmp_path, start, follower)
 
@@ -582,7 +550,7 @@ def test_watch_prints_each_change_once_and_ends_when_the_run_leaves_running(tmp_
 
     text = out.getvalue()
     live = text.split("Scrape terminó")[0]
-    assert live.count("en_curso") == 2  # a at start, b later; the repeat printed nothing
+    assert live.count("en_curso") == 2
     assert "9" in text and "2.0s" in text
     assert "terminó" in text and "DONE" in text
     assert "zzz" not in text
@@ -623,8 +591,6 @@ def test_scrape_watch_triggers_the_scrape_then_follows_it(tmp_path):
     assert ("status",) in rest.calls
     assert "terminó" in out.getvalue()
 
-
-# -- cloudflare notices ---------------------------------------------------------
 
 
 class _NoticeFollower:
@@ -702,8 +668,6 @@ def test_quitting_closes_the_notice_follower(tmp_path):
     r.run()
     assert follower.closed.is_set()
 
-
-# -- mail: SMTP setup and test mail -----------------------------------------
 
 _ENV_BASE = "DATABASE_URL=jdbc:postgresql://localhost:5432/scraper\n# keep\nSMTP_HOST=\nSMTP_PORT=587\n"
 

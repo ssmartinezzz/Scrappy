@@ -2,7 +2,6 @@ package ar.scraper.db.migration;
 
 import org.junit.jupiter.api.DisplayName;
 
-/** V131 (SQL) and HerramientaSubcategoryResolver (Java) write the same sub_categoria over real Herramienta Manual names plus edge cases. */
 @DisplayName("V131 — el SQL y el resolver Java coinciden")
 class V131HerramientaAgreementTest extends AbstractSubcategoryBackfillTest {
 

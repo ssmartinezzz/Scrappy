@@ -15,18 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * {@code V36} — the schema invariants of the three new lookups
- * ({@code marca_chip}, {@code chipset_tier}, {@code tipo_cooler}) and the
- * columns they back on {@code preferencia_armador} and
- * {@code producto_tech_specs}. Molde: {@link PreferenciaArmadorSchemaTest}
- * (V35).
- *
- * <p>Every negative case asserts the exact SQLState, never bare
- * {@code SQLException}: an insert against a column that does not exist yet
- * also throws {@code SQLException}, so the looser assertion would go green
- * before the migration is even written.</p>
- */
 @DisplayName("V36 migration — preferencias de armado schema constraints")
 class PreferenciasDeArmadoSchemaTest extends PostgresTestBase {
 
@@ -144,9 +132,6 @@ class PreferenciasDeArmadoSchemaTest extends PostgresTestBase {
         String url = "https://v36-schema.test/" + UUID.randomUUID();
         try (Connection c = dataSource().getConnection();
              Statement seed = c.createStatement()) {
-            // `sitio` is never truncated (seed data outside this test's own
-            // residue) but a raw INSERT INTO productos still needs a matching
-            // row — molde: UnownedRowTest/DeleteProductosGlobalGuardTest.
             seed.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                     + "VALUES ('Sitio', 'sitio', 'tiendanube', false, NULL, 'historico') "
                     + "ON CONFLICT DO NOTHING");

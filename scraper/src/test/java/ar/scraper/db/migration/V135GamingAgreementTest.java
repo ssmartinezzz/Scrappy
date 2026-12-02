@@ -22,12 +22,6 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * V135 (SQL) and CategoryClassifier / SubcategoryResolver (Java) agree on a stored row over real catalogue names: the category the
- * migration moves it to (Accesorio Gaming, Consola, Videojuego, Joystick, Gorra, Otros) or leaves it in, and the platform sub.
- * Only the transitions V135 owns are compared; a stored Videojuego that an older Java rule would reshuffle on the next
- * renormalizar is outside it (the test counts those instead of hiding them).
- */
 @DisplayName("V135 — el SQL y el clasificador Java coinciden sobre Accesorio Gaming y las subs de Consola, Videojuego y Joystick")
 class V135GamingAgreementTest extends PostgresTestBase {
 
@@ -37,7 +31,6 @@ class V135GamingAgreementTest extends PostgresTestBase {
     private static final Set<String> ORIGEN = Set.of("Otros", "Consola", "Videojuego", "Joystick", "Cable", "Almacenamiento", "Cooler",
             "Celular", "Auricular", "Webcam", "Red", "Fuente", "Organización", "Bolso", "Zapatilla Skate");
     private static final String NETWORKING = "Networking";
-    /** Red is a V135 source but V141 deleted it: the test puts the old row back inside its own transaction. Networking is V141's, never V135's. */
     private static final String CATEGORIA_VIEJA = "INSERT INTO categoria (nombre) VALUES ('Red') ON CONFLICT (nombre) DO NOTHING";
     private static final Set<String> GAMING = Set.of("Consola", "Videojuego", "Joystick");
     private static final Pattern FUERA = Pattern.compile("(?i)\\b(?:gorra|snapback|bottle|botella|pedalera de efectos|pedalera de multi efectos|footswitch)\\b");

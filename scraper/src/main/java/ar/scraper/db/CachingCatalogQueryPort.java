@@ -24,10 +24,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/**
- * {@code buscar()} is a pass-through: it varies per filter/page, so caching it would just be an
- * unbounded map.
- */
 @Repository
 @Primary
 class CachingCatalogQueryPort implements CatalogQueryPort {
@@ -86,9 +82,6 @@ class CachingCatalogQueryPort implements CatalogQueryPort {
         return conCache("resumen", desde, r -> r.total() == 0, () -> delegate.resumen(desde));
     }
 
-    /**
-     * La misma forma que devuelve {@code CatalogQueryRepository.facetas()} cuando la SQL falla.
-     */
     private static boolean esFallback(Facets f) {
         return f.talles().isEmpty() && f.generos().isEmpty() && f.categorias().isEmpty()
                 && f.marcas().isEmpty() && f.badges().isEmpty() && f.subCategorias().isEmpty()
@@ -120,7 +113,7 @@ class CachingCatalogQueryPort implements CatalogQueryPort {
         if (!owner) return (T) future.join();
         try {
             T result = compute.get();
-            future.complete(result); // unblocks waiters first, fallback or not
+            future.complete(result);
             if (esFallback.test(result)) {
                 synchronized (cache) {
                     cache.remove(key, new CacheEntry(version, future));

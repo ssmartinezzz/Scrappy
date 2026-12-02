@@ -90,16 +90,13 @@ class HerramientaSubcategoriaTest {
     @Test
     @DisplayName("what is not a hand tool, or not one of these families, keeps no sub")
     void sinSub() {
-        // a llave de paso or de luz, an adhesive or teflon tape, a wire brush, a bit set: another category, or no family here
         assertThat(subs.resolver("Llave de Paso Esférica 1/2 Bronce", HM)).isEmpty();
         assertThat(subs.resolver("Llave de Luz Doble Tecla Blanca", HM)).isEmpty();
         assertThat(subs.resolver("Cinta Teflón Sella Hilo Agua 1/2'' 10 m", HM)).isEmpty();
         assertThat(subs.resolver("Cepillo de Alambre Manual 18,5 Cm Silver Shadow", HM)).isEmpty();
         assertThat(subs.resolver("Juego de Mechas Y Puntas 100 Piezas Lusqtoff", HM)).isEmpty();
-        // a box that is not a toolbox, and a toy "dado"
         assertThat(subs.resolver("Caja de Inglete Plástica 35,5 Cm", HM)).isEmpty();
         assertThat(subs.resolver("Dados de Goma 6.5 Cm Multicolor Pet's Fun", HM)).isEmpty();
-        // a caulking gun with a battery and an air gun are not the manual one
         assertThat(subs.resolver("Pistola Calafatera 18V TESG 18/10 LI Einhell", HM)).isEmpty();
         assertThat(subs.resolver("Pistola Para Sopletear Pico Corto 16mm", HM)).isEmpty();
     }

@@ -17,17 +17,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * manual-classification-lock, Phase 5 (task 5.1).
- *
- * <p>{@link DatabaseService#cargarClasificacionBloqueada()} is the read-side
- * of the lock (design D3/D4 Data Flow) — a single per-run read
- * ({@code WHERE bloqueado_por IS NOT NULL}) that
- * {@code ResultAggregator.aplicarBloqueos} applies in memory, since the SQL
- * enforcement alone leaves the in-memory {@code lastResult} snapshot
- * (served by {@code GET /api/data}/{@code GET /api/mejores}) stale until a
- * restart.</p>
- */
 @Epic("Persistence")
 @Feature("Manual classification lock")
 @Story("Read-side lock map for the in-memory pipeline fix")

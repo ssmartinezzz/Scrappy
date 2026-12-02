@@ -3,10 +3,6 @@ package ar.scraper.catalog;
 import java.time.Instant;
 import java.util.List;
 
-/**
- * The 20 filters `/api/data` accepts, as one value object instead of an 18-argument method
- * signature.
- */
 public record CatalogFilter(
         List<String> talles,
         String genero,
@@ -31,7 +27,6 @@ public record CatalogFilter(
         Instant excluirSinStockDesde
 ) {
 
-    /** The 20-filter shape that predates the stock filter: no stock filtering. */
     public CatalogFilter(List<String> talles, String genero, List<String> categorias, String q, String sitio,
             List<String> marcas, String badge, String segment, String rubro, Boolean gymrat, Boolean pack,
             Double precioMin, Double precioMax, List<String> subCategorias, String fit, String estampado,
@@ -85,24 +80,18 @@ public record CatalogFilter(
                 rubro, gymrat, valor, precioMin, precioMax, subCategorias, fit, estampado, escote, colorDominante, excluirCategorias, deporte, excluirSinStockDesde);
     }
 
-    /** Categories to leave out; rows with no categoria always stay. */
     public CatalogFilter conExcluirCategorias(List<String> valores) {
         return new CatalogFilter(talles, genero, categorias, q, sitio, marcas, badge, segment,
                 rubro, gymrat, pack, precioMin, precioMax, subCategorias, fit, estampado, escote,
                 colorDominante, valores, deporte, excluirSinStockDesde);
     }
 
-    /** Exact sport code; null or blank means no filter. */
     public CatalogFilter conDeporte(String valor) {
         return new CatalogFilter(talles, genero, categorias, q, sitio, marcas, badge, segment,
                 rubro, gymrat, pack, precioMin, precioMax, subCategorias, fit, estampado, escote,
                 colorDominante, excluirCategorias, valor, excluirSinStockDesde);
     }
 
-    /**
-     * Leaves out rows confirmed sold out by a stock check taken at or after {@code corte}; unknown rows, and rows
-     * whose check is older than {@code corte} (stale, so unknown), stay. Null means no stock filter.
-     */
     public CatalogFilter conExcluirSinStock(Instant corte) {
         return new CatalogFilter(talles, genero, categorias, q, sitio, marcas, badge, segment,
                 rubro, gymrat, pack, precioMin, precioMax, subCategorias, fit, estampado, escote,

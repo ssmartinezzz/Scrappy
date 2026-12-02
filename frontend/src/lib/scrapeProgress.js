@@ -1,6 +1,5 @@
 const TERMINAL = new Set(['done', 'error', 'skipped']);
 
-/** Sites the run is finished with, out of the total. Follows the data: it can go down. */
 export function sitiosTerminados(progreso) {
   const total = progreso?.total ?? 0;
   if (!(total > 0)) return { terminados: 0, total: 0, pct: 0 };

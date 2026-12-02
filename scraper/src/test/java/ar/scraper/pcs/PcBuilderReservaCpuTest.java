@@ -9,7 +9,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Presupuesto 1M, no GPU, no gama: mother cuota 171 428, cpu cuota 285 714. */
 class PcBuilderReservaCpuTest {
 
     private static final double PRESUPUESTO = 1_000_000;

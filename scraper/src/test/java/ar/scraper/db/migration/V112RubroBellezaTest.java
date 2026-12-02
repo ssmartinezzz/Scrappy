@@ -82,7 +82,6 @@ class V112RubroBellezaTest extends PostgresTestBase {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
                 st.execute("SET CONSTRAINTS ALL IMMEDIATE");
-                // V138 replaced the rubro CHECK with a foreign key: its rollback restores the CHECK first.
                 st.execute(DocumentedRollback.sqlFor("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));

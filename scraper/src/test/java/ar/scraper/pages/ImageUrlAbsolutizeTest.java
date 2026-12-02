@@ -8,17 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * One owner for "turn whatever the markup put in {@code src} into something the
- * dashboard and the visual classifier can actually fetch" (CODE-6).
- *
- * <p>Before this class every reader re-implemented the join inline and each one
- * stopped at a different point: {@code QloudPage} and {@code TechStorePage}
- * handled only the protocol-relative {@code //host/...} form, so FullH4rd —
- * whose live markup serves {@code src="/img/productos/3/{slug}-0.jpg"} — stored
- * a root-relative path in {@code productos.imagen_url} for every row it ever
- * wrote. Measured live 2026-08-15.</p>
- */
 @Epic("Scraping Engine")
 @Feature("Tech stores")
 @Story("Listing image URLs are absolutized against the site base URL")

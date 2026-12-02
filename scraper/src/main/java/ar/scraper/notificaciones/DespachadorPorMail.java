@@ -40,7 +40,6 @@ public class DespachadorPorMail implements NotificacionDespachador {
         return mail.enviar(correos);
     }
 
-    /** Same recipient and same rows give the same key, whatever order the rows arrive in. */
     private static String clave(List<BajaReclamada> bajas) {
         String ids = bajas.stream().map(BajaReclamada::id).sorted().map(String::valueOf).collect(Collectors.joining(","));
         try {

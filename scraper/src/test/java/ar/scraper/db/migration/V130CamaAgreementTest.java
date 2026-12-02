@@ -2,7 +2,6 @@ package ar.scraper.db.migration;
 
 import org.junit.jupiter.api.DisplayName;
 
-/** V130 (SQL) and CamaSubcategoryResolver (Java) write the same sub_categoria over real Ropa de Cama and Colchón names plus edge cases. */
 @DisplayName("V130 — el SQL y el resolver Java coinciden")
 class V130CamaAgreementTest extends AbstractSubcategoryBackfillTest {
 

@@ -18,34 +18,6 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.concurrent.TimeUnit;
 
-/**
- * decouple-services-postgres, Batch 4, task 4.5.
- *
- * <p>Shared Postgres test seam for all DatabaseService-backed test classes.
- * Extend this class to get a ready {@link #dataSource()} with the Flyway
- * baseline applied and all tables truncated before each test.</p>
- *
- * <p><b>Dual mode, auto-selected once per JVM run</b>:</p>
- * <ol>
- *   <li><b>Testcontainers</b> (preferred — CI): used when a Docker daemon is
- *       reachable. Spins a {@code postgres:16-alpine} container.</li>
- *   <li><b>Portable-local</b> (no Docker, e.g. this sandbox / a dev machine
- *       without Docker Desktop): runs {@code initdb} + {@code pg_ctl start}
- *       against the binaries in {@code _tools/pgsql} (the same portable
- *       Postgres the installer provisions — see {@code INSTALAR_Y_CORRER.bat}
- *       / {@code Ejecutar_instalar.sh}) on a fresh temp datadir + an
- *       ephemeral free port, and tears it down via a JVM shutdown hook.</li>
- *   <li><b>Skip</b>: if neither is available, tests extending this class are
- *       skipped via {@link Assumptions#assumeTrue} with a clear message —
- *       this never hard-fails the whole suite.</li>
- * </ol>
- *
- * <p>{@code _tools/pgsql} is located relative to the process's working
- * directory (repo root, since the project is built with
- * {@code mvn -f scraper/pom.xml ...} from the repo root) by walking up
- * parent directories, or overridden via the {@code SCRAPER_TEST_PGSQL_HOME}
- * environment variable.</p>
- */
 public abstract class PostgresTestBase {
 
     private static final Logger LOG = LoggerFactory.getLogger(PostgresTestBase.class);
@@ -58,21 +30,6 @@ public abstract class PostgresTestBase {
         return sharedDataSource;
     }
 
-    /**
-     * The same database, behind a real connection pool. <b>Use this for any
-     * timing measurement.</b>
-     *
-     * <p>{@link #dataSource()} is a {@link SimpleDriverDataSource}, which opens a
-     * brand-new connection on every single call. That is fine for correctness
-     * tests and ruinous for measurement: this repo has a recorded case where the
-     * same two queries timed <b>31x slower</b> unpooled (13.5 ms) than through
-     * HikariCP (0.429 ms), which is what production actually uses. A number taken
-     * without the pool is not a slow number, it is a fictional one — it measures
-     * connection setup, and a conclusion drawn from it can be exactly backwards.</p>
-     *
-     * <p>It lives here rather than in each benchmark so the correct thing is the
-     * easy thing. Callers must close the returned pool.</p>
-     */
     protected static com.zaxxer.hikari.HikariDataSource pooledDataSource() {
         SimpleDriverDataSource simple = (SimpleDriverDataSource) sharedDataSource;
         com.zaxxer.hikari.HikariConfig cfg = new com.zaxxer.hikari.HikariConfig();
@@ -121,27 +78,14 @@ public abstract class PostgresTestBase {
             }
             unavailableReason = describeUnavailable(dockerFailure, null);
             skipOrFail(unavailableReason);
-            return null; // unreachable — skipOrFail always throws (assumeTrue(false) or requireDb hard failure)
+            return null;
         }
     }
 
-    /**
-     * manual-classification-lock, Phase 0 (task 0.3, anti-silent-skip guard).
-     *
-     * <p>Default {@code false} so contributors without Docker/portable-Postgres can still
-     * build locally; CI and this change's own verification set it {@code true} so a DB-backed
-     * test that cannot reach Postgres fails loudly instead of silently reporting
-     * {@code Skipped} inside a green build.</p>
-     */
     static boolean requireDb() {
         return "true".equalsIgnoreCase(System.getProperty("scraper.test.requireDb", "false"));
     }
 
-    /**
-     * Chains the Docker failure (previously swallowed silently at {@code catch (Throwable
-     * dockerFailure)}) and, when the portable-local fallback was also attempted, its failure
-     * too — instead of discarding the root cause.
-     */
     static String describeUnavailable(Throwable dockerFailure, Throwable portableFailure) {
         StringBuilder reason = new StringBuilder("Postgres test seam unavailable: Docker daemon check failed (")
                 .append(dockerFailure)
@@ -162,8 +106,6 @@ public abstract class PostgresTestBase {
         Assumptions.assumeTrue(false, reason);
     }
 
-    // ── Mode 1: Testcontainers ────────────────────────────────────────────
-
     private static DataSource startTestcontainers() {
         if (!DockerClientFactory.instance().isDockerAvailable()) {
             throw new IllegalStateException("Docker not available");
@@ -183,8 +125,6 @@ public abstract class PostgresTestBase {
         migrate(ds);
         return ds;
     }
-
-    // ── Mode 2: portable-local (initdb + pg_ctl against _tools/pgsql) ─────
 
     private static DataSource startPortableLocal(Path pgsqlHome) throws Exception {
         boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
@@ -211,7 +151,6 @@ public abstract class PostgresTestBase {
             try {
                 run(pgCtl.toString(), "-D", dataDir.toString(), "-w", "-m", "fast", "stop");
             } catch (Exception ignored) {
-                // best-effort teardown
             }
             deleteRecursive(dataDir);
         }));
@@ -255,11 +194,9 @@ public abstract class PostgresTestBase {
                 try {
                     Files.deleteIfExists(path);
                 } catch (IOException ignored) {
-                    // best-effort cleanup
                 }
             });
         } catch (IOException ignored) {
-            // best-effort cleanup
         }
     }
 
@@ -279,8 +216,6 @@ public abstract class PostgresTestBase {
         return null;
     }
 
-    // ── Shared helpers ──────────────────────────────────────────────────
-
     private static void migrate(DataSource ds) {
         Flyway.configure()
                 .dataSource(ds)
@@ -289,7 +224,6 @@ public abstract class PostgresTestBase {
                 .migrate();
     }
 
-    /** Wipes all tables between tests — cheap enough with a shared instance. */
     private static void truncateAll(DataSource ds) throws Exception {
         try (var c = ds.getConnection(); var st = c.createStatement()) {
             st.execute("""

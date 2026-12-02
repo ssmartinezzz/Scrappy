@@ -9,7 +9,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** TR3: names that read as a technology category and are not, with the negative next to each rule. Every name is a catalogue row. */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("Residues in tecnologia — category and sub-category over real names")

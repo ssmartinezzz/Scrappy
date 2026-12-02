@@ -1,9 +1,3 @@
-"""Non-interactive first-run setup: create `.env` and choose the admin account.
-
-Both run from `python -m cli --init-env` / `--set-admin USER`, so a caller
-without a terminal (the MCP `configurar_admin` tool, a script) can finish an
-install. The admin password is never printed: it lives in `.env` only.
-"""
 from __future__ import annotations
 
 import secrets
@@ -15,9 +9,6 @@ from cli.core.errors import EnvGenError
 
 MIN_PASSWORD_LENGTH = 12
 
-# Same rule as ar.scraper.security.Placeholders: the backend refuses to seed
-# an account whose password still carries an example value. Kept in step by
-# hand, like every copy of a fact (CONTRIBUTING DOC-1).
 _EXACT_PLACEHOLDERS = frozenset({
     "cambiame-por-una-password-real",
     "replace-me-with-random-too",
@@ -34,16 +25,10 @@ def is_placeholder(value: str) -> bool:
 
 
 def init_env(cfg: Config) -> None:
-    """Create `.env` if absent, or append the keys it is missing."""
     generate_env(cfg.repo_root / ".env.example", cfg.repo_root / ".env", compute_defaults(cfg))
 
 
 def set_admin(cfg: Config, username: str, password: Optional[str]) -> bool:
-    """Write the bootstrap admin into `.env`. Returns True when the password
-    was generated here (the caller asked for none).
-
-    Only the first boot uses it: the seeder never overwrites an existing
-    account, so after that this changes the file and not the login."""
     username = username.strip()
     if not username or any(c.isspace() for c in username):
         raise EnvGenError("usuario admin inválido", "Usá un nombre sin espacios, ej: admin")

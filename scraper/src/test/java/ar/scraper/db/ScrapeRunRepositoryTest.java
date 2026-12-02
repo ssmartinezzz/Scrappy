@@ -19,39 +19,18 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * scrape-run-persistence-and-resume, slice 1 (tasks 1.5-1.6).
- *
- * <p>The run row is the anchor for four later slices: its {@code started_at}
- * is the reader-isolation bound, its site rows are the authoritative site set,
- * and a row left RUNNING with no {@code finished_at} is the interruption
- * signal. These tests pin the parts the rest of the change reads.</p>
- *
- * <p><b>The clock test is the load-bearing one.</b> {@code productos.touched_at}
- * is written from {@code LocalDateTime.now().format("yyyy-MM-dd HH:mm:ss")}
- * ({@code ProductRepository:44}/{@code :71}), so every value in the column has
- * a zero fractional part even though the column holds microseconds. If
- * {@code started_at} kept sub-second precision, {@code touched_at >=
- * started_at} would silently exclude every row touched during the run's own
- * first second — and the soft-delete union built from that predicate would
- * then treat those products as absent and delete them. So the repository
- * truncates, and no caller can opt out.</p>
- */
 @Epic("Persistence")
 @Feature("Scrape run tracking")
 @Story("ScrapeRunRepository — create, per-site progress, finalize, boot-time interruption")
 @DisplayName("ScrapeRunRepository")
 class ScrapeRunRepositoryTest extends PostgresTestBase {
 
-    /** Seeded by V18, never truncated. */
     private static final String SITIO_CONOCIDO = "freres";
 
     private ScrapeRunRepository repo() {
         return TestTransactions.proxy(new ScrapeRunRepository(TestTransactions.aware(dataSource())),
                 TestTransactions.manager(dataSource()));
     }
-
-    // ── the clock ────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("started_at is truncated to the second, matching touched_at's resolution")
@@ -75,7 +54,6 @@ class ScrapeRunRepositoryTest extends PostgresTestBase {
                 List.of(SITIO_CONOCIDO));
         Instant startedAt = repo().startedAtDe(runId).orElseThrow();
 
-        // Exactly what sp_upsert_run writes: the same second, zero fraction.
         sembrarProducto("https://ejemplo.test/p1", "2026-08-25 10:00:00");
 
         assertThat(urlsTocadasDesde(startedAt))
@@ -100,8 +78,6 @@ class ScrapeRunRepositoryTest extends PostgresTestBase {
                     + "truncation must not widen the bound into the past")
                 .isEmpty();
     }
-
-    // ── creation ─────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("creating a run writes one PENDING site row per requested site")
@@ -131,9 +107,6 @@ class ScrapeRunRepositoryTest extends PostgresTestBase {
 
         long runId = repo().crear(UUID.randomUUID(), Instant.now(), null, null, List.of(nuevo));
 
-        // V23's FK only survives because sp_upsert_run seeds `sitio` before the
-        // product that references it. These rows are written at run START,
-        // before any scraping, so that seeding has not happened yet.
         assertThat(existeSitio(nuevo))
                 .as("without a get-or-create here, a brand-new site makes the run "
                     + "fail to start at all")
@@ -147,14 +120,8 @@ class ScrapeRunRepositoryTest extends PostgresTestBase {
         long runId = repo().crear(UUID.randomUUID(), Instant.now(), null, null,
                 List.of("Mi Tienda Nueva"));
 
-        // Normalized by the SAME SQL expression sp_upsert_run uses, not by a
-        // Java copy: SiteClassification.sitioKey() lowercases before filtering
-        // and the SQL filters before lowercasing, which diverge under a Turkish
-        // locale. One expression cannot disagree with itself.
         assertThat(sitiosConEstado(runId, "PENDING")).containsExactly("mitiendanueva");
     }
-
-    // ── per-site progress ────────────────────────────────────────────────────
 
     @Test
     @DisplayName("a site moves PENDING to RUNNING to DONE, carrying its product count")
@@ -183,18 +150,14 @@ class ScrapeRunRepositoryTest extends PostgresTestBase {
         assertThat(errorDelSitio(runId, SITIO_CONOCIDO)).isEqualTo("timeout tras 600s");
     }
 
-    // ── historical durations ─────────────────────────────────────────────────
-
     @Test
     @DisplayName("duracionesHistoricasMs is the median of the site's last 3 DONE runs")
     void historicalDurationIsTheMedianOfTheLastThreeDoneRuns() {
         Instant t0 = Instant.parse("2026-10-01T10:00:00Z");
-        // Oldest first; the 100s run falls outside the last 3 and must not count.
         sitioTerminado("freres", "DONE", t0, 100);
         sitioTerminado("freres", "DONE", t0.plus(1, ChronoUnit.DAYS), 10);
         sitioTerminado("freres", "DONE", t0.plus(2, ChronoUnit.DAYS), 30);
         sitioTerminado("freres", "DONE", t0.plus(3, ChronoUnit.DAYS), 20);
-        // Newer than all of them, but neither is a finished DONE measurement.
         sitioTerminado("freres", "ERROR", t0.plus(4, ChronoUnit.DAYS), 999);
         repo().marcarSitioTerminado(
                 repo().crear(UUID.randomUUID(), t0, null, null, List.of("freres")),
@@ -215,8 +178,6 @@ class ScrapeRunRepositoryTest extends PostgresTestBase {
 
         assertThat(duraciones).containsEntry("midway", 15_000L).doesNotContainKey("harvey");
     }
-
-    // ── last positive yield ──────────────────────────────────────────────────
 
     @Test
     @DisplayName("ultimoRendimientoPositivo skips zero, ERROR and unfinished rows and the excluded run")
@@ -251,8 +212,6 @@ class ScrapeRunRepositoryTest extends PostgresTestBase {
         repo().marcarSitioTerminado(runId, sitio, status, 1, null, inicio.plusSeconds(segundos));
     }
 
-    // ── finalization ─────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("finalizing sets the terminal status, the finish time and the count together")
     void finalizarClosesTheRun() throws Exception {
@@ -268,8 +227,6 @@ class ScrapeRunRepositoryTest extends PostgresTestBase {
                 .isNotNull();
         assertThat(productosDelRun(runId)).isEqualTo(1234);
     }
-
-    // ── boot-time interruption ───────────────────────────────────────────────
 
     @Test
     @DisplayName("a run left RUNNING by a dead process is marked INTERRUPTED at boot")
@@ -312,8 +269,6 @@ class ScrapeRunRepositoryTest extends PostgresTestBase {
         assertThat(estadoDelRun(completado)).isEqualTo("COMPLETED");
     }
 
-    // ── the reader bound's suppression (D6) ─────────────────────────────────
-
     @Test
     @DisplayName("a fresh install has no completed run, so the reader bound stays off")
     void frescoNoTieneCorridaCompletada() throws Exception {
@@ -354,15 +309,6 @@ class ScrapeRunRepositoryTest extends PostgresTestBase {
         assertThat(repo().existeCorridaCompletada()).isTrue();
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
-    /**
-     * The {@code +00} is not decoration. A zoneless literal cast to
-     * {@code timestamptz} is interpreted in the SESSION timezone, which here is
-     * -03 — so {@code '09:59:59'} would land at {@code 12:59:59Z} and sit
-     * comfortably after a 10:00Z bound. Both bound tests passed that way before
-     * this was pinned: green, and measuring nothing.
-     */
     private void sembrarProducto(String url, String touchedAtUtc) throws Exception {
         ejecutar("""
             INSERT INTO productos (url, sitio, nombre, precio, activo, touched_at, created_at)

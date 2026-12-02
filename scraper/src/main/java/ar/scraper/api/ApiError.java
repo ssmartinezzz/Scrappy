@@ -29,9 +29,6 @@ public class ApiError {
     public static class Detail {
         private String code;
         private String message;
-        /**
-         * Optional machine-readable context (e.g. the current state on a stale-write conflict).
-         */
         private Object details;
     }
 }

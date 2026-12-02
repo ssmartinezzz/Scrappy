@@ -8,25 +8,12 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link CategoryClassifier#normalizarCategoria(String, String)}.
- *
- * <p>Migrated verbatim from {@code NormalizerServiceTest} (Work Unit 5 of the
- * aggregator SOLID modularization) — same assertions, new collaborator.</p>
- */
 @Epic("Normalization")
 @Feature("Category")
 @DisplayName("CategoryClassifier — category classification from raw/nombre")
 class CategoryClassifierTest {
 
     private final CategoryClassifier classifier = new CategoryClassifier();
-
-    // ══════════════════════════════════════════════════════════════════
-    // KW_*_MODELO/GENERICO split (mejores-picks-fixes Issue 3): a bare
-    // generic term (e.g. "running", "training") must NOT, by itself,
-    // classify a product as a shoe. It must co-occur with a shoe-noun
-    // (esZapatilla) OR the name must match an unambiguous MODELO entry.
-    // ══════════════════════════════════════════════════════════════════
 
     @Test
     void bareRunningKeywordWithoutShoeNounIsNotClassifiedAsShoe() {
@@ -71,12 +58,6 @@ class CategoryClassifierTest {
         assertThat(classifier.normalizarCategoria(null, "New Balance 1080")).as("NB1080").isEqualTo("Zapatilla Running");
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // category-brand-quality-fixes — Phase 1 (RED): NormalizerService
-    // ══════════════════════════════════════════════════════════════════
-
-    // ── KW_OJOTA: bare "diapositiva"/"slide" tokens (Bug: slide sandals) ────
-
     @Test
     @DisplayName("Bare 'slide'/'diapositiva' tokens classify as Ojota")
     void clasificarOjotaSlideYDiapositiva() {
@@ -87,8 +68,6 @@ class CategoryClassifierTest {
         assertThat(classifier.normalizarCategoria(null, "Slide")).isEqualTo("Ojotas");
     }
 
-    // ── KW_BOTIN Tier A: unambiguous tokens still match unconditionally ─────
-
     @Test
     @DisplayName("Unambiguous Botin Tier-A tokens match without footwear context")
     void clasificarBotinTierAUnambiguousStillMatches() {
@@ -98,8 +77,6 @@ class CategoryClassifierTest {
         assertThat(classifier.normalizarCategoria(null, "Botines Predator")).isEqualTo("Botines");
         assertThat(classifier.normalizarCategoria(null, "Botines Ace 17 FG")).isEqualTo("Botines");
     }
-
-    // ── KW_BOTIN Tier B: ambiguous tokens require footwear context ─────────
 
     @Test
     @DisplayName("Ambiguous Botin Tier-B tokens do NOT match without footwear context")
@@ -121,12 +98,6 @@ class CategoryClassifierTest {
         assertThat(classifier.normalizarCategoria(null, "Botín de Fútbol Copa")).isEqualTo("Botines");
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // classifier-quality-fixes — category precision bugs
-    // ══════════════════════════════════════════════════════════════════
-
-    // ── Timberland: brand name must NOT classify clothing as Borcego ──
-
     @Test
     void timberlandRemeraNoEsBorcego() {
         Allure.parameter("raw", (String) null);
@@ -147,8 +118,6 @@ class CategoryClassifierTest {
         Allure.parameter("nombre", "Timberland Boot Hiking Hombre");
         assertThat(classifier.normalizarCategoria(null, "Timberland Boot Hiking Hombre")).isEqualTo("Borcego");
     }
-
-    // ── Puffer: broad keywords must not fire on non-jacket items ─────
 
     @Test
     void infladorNoEsPuffer() {
@@ -192,8 +161,6 @@ class CategoryClassifierTest {
         assertThat(classifier.normalizarCategoria(null, "Campera Acolchada Mujer Nike")).isEqualTo("Puffer");
     }
 
-    // ── Accesorios deportivos: muñequera, shaker ─────────────────────
-
     @Test
     void munecueraDezapatillasNoEsZapatilla() {
         Allure.parameter("raw", (String) null);
@@ -218,8 +185,6 @@ class CategoryClassifierTest {
                 .isEqualTo("Accesorio Deportivo");
     }
 
-    // ── Alimentos: comidas sin keywords previos caen bien ─────────────
-
     @Test
     void chiaPuddingEsAlimentos() {
         Allure.parameter("raw", (String) null);
@@ -236,8 +201,6 @@ class CategoryClassifierTest {
 
     @Test
     void mateEsUnColorNoUnaComida() {
-        // "mate" (matte) es un acabado en 5 de los 7 nombres del catálogo que lo
-        // dicen como palabra, y sin padear vive adentro de "Xigmatek"/"Ultimate".
         assertThat(classifier.normalizarCategoria(null, "Cinturon VCP Liam Negro Mate")).isEqualTo("Cinturón");
         assertThat(classifier.normalizarCategoria(null, "Filtro Antipolvo Xigmatek Magnetico 140x432mm"))
                 .isNotEqualTo("Alimentos");
@@ -249,15 +212,6 @@ class CategoryClassifierTest {
         Allure.parameter("nombre", "MRS TASTE BBQ Salsa Top Chef");
         assertThat(classifier.normalizarCategoria(null, "MRS TASTE BBQ Salsa Top Chef")).isNotEqualTo("Musculosa");
     }
-
-    // ══════════════════════════════════════════════════════════════════
-    // food-brand-tagging — marcas de alimento/suplemento y sustantivos
-    // culinarios inequívocos NO deben caer en el fallback "Indumentaria".
-    // Casos reales reportados por el product owner (gym sites que mezclan
-    // ropa + comida: Monkyforce, Fursten, Bulks, Fuark).
-    // ══════════════════════════════════════════════════════════════════
-
-    // ── Marca de alimento sin sustantivo de comida conocido ──────────
 
     @Test
     void smartDietPureDePalmitosEsAlimentos() {
@@ -289,8 +243,6 @@ class CategoryClassifierTest {
         assertThat(classifier.normalizarCategoria(null, "LA GANEXA")).isNotEqualTo("Indumentaria");
     }
 
-    // ── Sustantivo culinario inequívoco robado por keyword de ropa ────
-
     @Test
     void diablaCookieEsAlimentos() {
         Allure.parameter("raw", (String) null);
@@ -300,8 +252,6 @@ class CategoryClassifierTest {
 
     @Test
     void pancakeConTopNoEsMusculosa() {
-        // " top " matcheaba Musculosa antes de llegar al bloque de nutrición;
-        // el portón temprano ahora resuelve la subcategoría específica.
         Allure.parameter("raw", (String) null);
         Allure.parameter("nombre", "Pancake Protein Top");
         assertThat(classifier.normalizarCategoria(null, "Pancake Protein Top")).isEqualTo("Pancake Proteico");
@@ -314,18 +264,12 @@ class CategoryClassifierTest {
         assertThat(classifier.normalizarCategoria(null, "MR TASTE Maple Syrup Zero")).isEqualTo("Alimentos");
     }
 
-    // ── El portón NO debe robar indumentaria legítima (no-regresión) ──
-
     @Test
     void remeraConMaterialSigueSiendoRemera() {
-        // "mate" ⊂ "material": si el portón gateara con KW_COMIDA, esto caería
-        // en Alimentos. Debe seguir siendo Remera.
         Allure.parameter("raw", (String) null);
         Allure.parameter("nombre", "Remera Material Premium Nike");
         assertThat(classifier.normalizarCategoria(null, "Remera Material Premium Nike")).isEqualTo("Remera");
     }
-
-    // ── Suplemento subcategorías ──────────────────────────────────────
 
     @Test
     void creatinaMononhidratoEsCreatina() {
@@ -338,16 +282,9 @@ class CategoryClassifierTest {
     void wheyProteinEsProteina() {
         Allure.parameter("raw", (String) null);
         Allure.parameter("nombre", "Whey Protein Isolate 2kg Vanilla");
-        // V32 partió el bucket: un isolate ya no es el genérico, es su propia
-        // categoría. Ver CategoryClassifierProteinaTest para el split completo.
         assertThat(classifier.normalizarCategoria(null, "Whey Protein Isolate 2kg Vanilla"))
                 .isEqualTo("Proteína Isolada");
     }
-
-    // ── "tiene proteína" ≠ "es proteína" ──────────────────────────────
-    // KW_PROTEINA used to run before Gainer and Pre-Workout, and both of those
-    // advertise their protein content on the label. The generic protein token won,
-    // so a product whose identity was unambiguous got filed as "Proteína".
 
     @Test
     void massGainerEsGainerAunqueDeclareProteina() {
@@ -371,9 +308,6 @@ class CategoryClassifierTest {
 
     @Test
     void wheyConAminoacidosSigueSiendoProteina() {
-        // BCAA deliberately still runs AFTER KW_PROTEINA: "aminoacido" is a token whey
-        // labels use constantly ("aminoácidos esenciales"), so promoting BCAA the way
-        // Gainer and Pre-Workout were promoted would turn every whey into a BCAA.
         Allure.parameter("nombre", "Whey Protein con aminoácidos esenciales 1kg");
         assertThat(classifier.normalizarCategoria(null, "Whey Protein con aminoácidos esenciales 1kg"))
                 .isEqualTo("Proteína");
@@ -414,26 +348,15 @@ class CategoryClassifierTest {
         assertThat(classifier.normalizarCategoria(null, "Omega 3 Fish Oil 1000mg 90 softgels")).isEqualTo("Vitaminas");
     }
 
-    // ── Fallback peso/volumen: no-textil con indicador de peso ────────
-
     @Test
     void productoConPesoSinKeywordNoEsIndumentaria() {
-        // productos sin keyword conocido pero con indicador de peso → Alimentos, no Indumentaria
         Allure.parameter("raw", (String) null);
         Allure.parameter("nombre", "GRANGER Chia Pudding 300g");
         assertThat(classifier.normalizarCategoria(null, "GRANGER Chia Pudding 300g")).isNotEqualTo("Indumentaria");
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // suplementos-classification-fixes — waffle-knit garments must not be
-    // stolen by the nutrition gate (Bug A); GRANGER food brand must reach
-    // the nutrition path instead of falling back to Indumentaria (Bug B).
-    // ══════════════════════════════════════════════════════════════════
-
     @Test
     void poloWaffleKnitNoEsAlimentos() {
-        // "waffle" is a knit-fabric term on garments (waffle-knit polo/tee); it
-        // must NOT fire the nutrition gate and land the garment in a food category.
         Allure.parameter("raw", (String) null);
         Allure.parameter("nombre", "Royal Polo Waffle Heavyweight Black");
         assertThat(classifier.normalizarCategoria(null, "Royal Polo Waffle Heavyweight Black"))
@@ -442,8 +365,6 @@ class CategoryClassifierTest {
 
     @Test
     void waffleProteicoSigueSiendoComida() {
-        // Real protein waffles disambiguate via "proteico"/"protein" and must
-        // still classify as nutrition (regression guard for removing bare waffle).
         Allure.parameter("raw", (String) null);
         Allure.parameter("nombre", "Waffle Proteico Vainilla 500g");
         assertThat(classifier.normalizarCategoria(null, "Waffle Proteico Vainilla 500g"))
@@ -452,8 +373,6 @@ class CategoryClassifierTest {
 
     @Test
     void grangerBrandCupcakeEsAlimentos() {
-        // GRANGER is a curated food/supplement brand; any product carrying the
-        // brand must reach the nutrition path, not fall back to Indumentaria.
         Allure.parameter("raw", (String) null);
         Allure.parameter("nombre", "GRANGER Cupcake Vainilla");
         assertThat(classifier.normalizarCategoria(null, "GRANGER Cupcake Vainilla")).isEqualTo("Alimentos");
@@ -466,7 +385,6 @@ class CategoryClassifierTest {
         assertThat(classifier.normalizarCategoria(null, "GRANGER Omelette Natural")).isNotEqualTo("Indumentaria");
     }
 
-    // Ayrun names its biker shorts and its outfits without a garment noun.
     @Test
     void bikerSeamlessEsCalza() {
         assertThat(classifier.normalizarCategoria(null, "Biker seamless Fusion (Gris cemento)")).isEqualTo("Calza");
@@ -475,7 +393,6 @@ class CategoryClassifierTest {
 
     @Test
     void bikerConSustantivoDePrendaNoEsCalza() {
-        // negative: "biker" is a style word there, the garment noun wins
         assertThat(classifier.normalizarCategoria(null, "Campera Biker Cuero Negra")).isEqualTo("Campera");
         assertThat(classifier.normalizarCategoria(null, "Bikers Remera Oversize")).isEqualTo("Remera");
         assertThat(classifier.normalizarCategoria(null, "Crash Bandicoot Action Figures Biker Crash With Mask"))

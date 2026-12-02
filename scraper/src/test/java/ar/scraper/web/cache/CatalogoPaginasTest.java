@@ -30,10 +30,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * The page methods run against the REAL Spring proxy and cache manager: the ranking must be computed once per key, not
- * once per request. Every ranking load reads the snapshot exactly once, so the reads count the computations.
- */
 class CatalogoPaginasTest {
 
     private final AtomicInteger cargas = new AtomicInteger();

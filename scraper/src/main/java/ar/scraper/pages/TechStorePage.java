@@ -11,11 +11,6 @@ import org.slf4j.LoggerFactory;
 import java.util.*;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * COMPRAGAMER — Angular SPA, catalog read from its own static JSON feed
- * (static.compragamer.com/productos), not scraped from the DOM MAXIMUS — ASP.NET custom, URL:
- * /Productos/{category}.aspx.
- */
 public class TechStorePage extends StorePage implements CatalogPage {
 
     private static final Logger log = LoggerFactory.getLogger(TechStorePage.class);
@@ -43,8 +38,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
 
     private List<Product> scrapeCompraGamer() {
         try {
-            // Navegar al origin de la tienda primero: mismo UA/cookies/CORS que el resto de los
-            // scrapers, y consistente con cómo la propia SPA hace estos tres GETs.
             navigateTo(baseUrl + "/");
 
             String productos = fetchJson(CG_FEED_HOST + "/productos");
@@ -65,12 +58,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
         return (String) page.evaluate("(u) => fetch(u).then(r => r.text())", url);
     }
 
-    // POST /wfmWebSite2.aspx/wsNRW_Script (needs the session cookies a category-page navigation
-    // mints — a cookie-less call is REJECTED, see MaximusPayloadException/parseMaximusPayload)
-    // Producto: /Producto/{Slug}/ITEM={id}/maximus.aspx
-    // ═══════════════════════════════════════════════════════════════════════
-
-    /** Cosmetic slug segment — confirmed live that only `CAT=` routes, any text works. */
     private static final String MAXIMUS_SLUG_PLACEHOLDER = "categoria";
     private static final String MAXIMUS_IMAGE_PATH = "/Temp/App_WebSite/App_PictureFiles/Items/";
     private static final String MAXIMUS_IMAGE_SUFFIX = "_600.jpg";
@@ -79,7 +66,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
     private static final String MAXIMUS_SCRIPT_LABEL = "web.MAX.GetItemList4Search_v3_V6";
     private static final int MAXIMUS_MAX_PAGES = 30;
 
-    /** Fallback IDs measured live 2026-08-13 when nav discovery finds none — not exhaustive. */
     private static final List<Integer> MAXIMUS_FALLBACK_CATS =
             List.of(48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60);
 
@@ -100,18 +86,12 @@ public class TechStorePage extends StorePage implements CatalogPage {
         return result;
     }
 
-    /**
-     * A {@link MaximusPayloadException} from {@link #parseMaximusPayload} is NEVER caught here — it
-     * propagates through {@code scrapeMaximus}/{@code scrapeAll} into
-     * {@code BaseScraper.ejecutar}'s catch, landing in {@code ScrapeResult.error} instead of a
-     * silently empty result.
-     */
     List<Product> crawlMaximusCategory(int catId, Set<String> vistas) {
         List<Product> result = new ArrayList<>();
         for (int p = 1; p <= MAXIMUS_MAX_PAGES; p++) {
             String navUrl = baseUrl + "/Productos/" + MAXIMUS_SLUG_PLACEHOLDER + "/maximus.aspx?/CAT="
                     + catId + "/SCAT=-1/M=-1/OR=1/PAGE=" + p + "/";
-            navigateTo(navUrl); // mints ASP.NET_GBP_SessionId_*/GBP_<guid> cookies
+            navigateTo(navUrl);
 
             String responseText = fetchMaximusApiPage(catId, p);
             String d = extractD(responseText);
@@ -119,8 +99,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
             try {
                 maximusPage = parseMaximusPayload(d);
             } catch (MaximusPayloadException e) {
-                // WARN (not debug) — this is the R1 loud-failure contract: visible in error.log,
-                // not swallowed into an indistinguishable empty category.
                 log.warn("[{}] CAT={} p={}: Maximus payload gate/forma inesperada — {}", sitio, catId, p, e.getMessage());
                 throw e;
             }
@@ -173,9 +151,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
                             + "}).then(r => r.text())",
                     body);
         } catch (Exception e) {
-            // Un fallo de red/serialización acá NO es el session-gate — es una falla de transporte
-            // genérica, se trata como cualquier otro error de página (log + página vacía), no como
-            // MaximusPayloadException.
             log.debug("[{}] fetchMaximusApiPage error CAT={} p={}: {}", sitio, catId, pageNum, e.getMessage());
             return "";
         }
@@ -190,10 +165,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
         }
     }
 
-    /**
-     * {@code d} parses to a JSON object whose {@code data.items} is a (possibly empty) array ->
-     * real payload, never throws.
-     */
     static MaximusPage parseMaximusPayload(String d) {
         if (StringUtils.isBlank(d)) throw new MaximusPayloadException(prefixOf(d));
 
@@ -232,7 +203,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
 
         double precio = item.path("prli_price_original").asDouble(0);
         if (precio <= 0) {
-            // Fallback: prli_price_original ausente -> parsear el string AR-format.
             Optional<Double> parsed = parsePrecioTech(item.path("prli_price").asText(""));
             if (parsed.isEmpty()) return Optional.empty();
             precio = parsed.get();
@@ -248,8 +218,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
         String desc4link = item.path("item_desc4link").asText("");
         String url = baseUrl + "/Producto/" + desc4link + "/ITEM=" + itemId + "/maximus.aspx";
 
-        // La API no trae un campo de imagen, pero sí `item_code4web`, que es la clave con la que el
-        // propio sitio arma el <img> del listado.
         String itemCode = item.path("item_code4web").asText("").trim();
         String img = itemCode.isBlank()
                 ? ""
@@ -259,10 +227,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
                 ""));
     }
 
-    /**
-     * Navega a la home y descubre IDs de categoría vía nav; frozen list como fallback si la
-     * descubierta da 0.
-     */
     private List<Integer> discoverMaximusCategoryIds() {
         try {
             navigateTo(baseUrl + "/");
@@ -288,7 +252,7 @@ public class TechStorePage extends StorePage implements CatalogPage {
             try {
                 int id = Integer.parseInt(m.group(1));
                 if (id > 0) ids.add(id);
-            } catch (NumberFormatException ignored) { /* not a real id */ }
+            } catch (NumberFormatException ignored) { }
         }
         return List.copyOf(ids);
     }
@@ -328,8 +292,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
                                                 String marcas, String sitio, String baseUrl,
                                                 double precioMin, double precioMax) {
         Map<Integer, String> categorias = compraGamerLookup(categoriasSub);
-        // marcas is parsed for logging visibility only — id_marca is NEVER resolved into
-        // Product.marca:
         Map<Integer, String> marcasPorId = compraGamerLookup(marcas);
 
         List<Product> result = new ArrayList<>();
@@ -421,7 +383,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
                 enStockCompraGamer(item)));
     }
 
-    /** Either {@code vendible=0} or {@code stock<=0} is out; both present and positive is in; otherwise unknown. */
     private static Boolean enStockCompraGamer(JsonNode item) {
         JsonNode vendible = item.path("vendible");
         JsonNode stock = item.path("stock");
@@ -432,10 +393,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
         return hayVendible && hayStock ? Boolean.TRUE : null;
     }
 
-    /**
-     * The feed's {@code imagenes[].nombre} is the image KEY, not its URL — the bucket path has to
-     * be rebuilt around it.
-     */
     private static final String CG_IMAGE_PREFIX =
             "https://imagenes.compragamer.com/productos/compragamer_Imganen_general_";
     private static final String CG_IMAGE_SUFFIX = ".jpg";
@@ -474,9 +431,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
             return Optional.empty();
 
         String url  = n.path("url").asText("");
-        // FullH4rd sirve el src root-relative (/img/productos/{cat}/{slug}-0.jpg): sin absolutizar,
-        // la fila guarda un path pelado que no puede fetchear ni el dashboard ni el clasificador
-        // visual.
         String img  = ImageUrl.absolutize(n.path("img").asText(""), baseUrl);
 
         Double precioOrig = null;
@@ -491,7 +445,6 @@ public class TechStorePage extends StorePage implements CatalogPage {
 
     static Optional<Double> parsePrecioTech(String raw) {
         if (StringUtils.isBlank(raw)) return Optional.empty();
-        // Quitar todo excepto dígitos, puntos, comas
         String s = raw.replaceAll("[^0-9.,]", "").trim();
         if (s.isBlank()) return Optional.empty();
 

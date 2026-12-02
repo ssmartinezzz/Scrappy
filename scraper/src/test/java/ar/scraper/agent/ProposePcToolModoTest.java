@@ -32,7 +32,6 @@ class ProposePcToolModoTest {
                 .build();
     }
 
-    /** Same fixture as PcBuilderGastarTodoTest: with 1M, Ahorrar keeps the A620 and Gastar takes the X870. */
     private ProposePcTool tool() {
         List<Product> productos = List.of(
                 producto("Motherboard Gigabyte A620M H DDR5 AM5", 80_000, "Motherboard", A620),

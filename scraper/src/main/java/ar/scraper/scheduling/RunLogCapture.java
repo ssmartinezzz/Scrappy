@@ -1,6 +1,5 @@
 package ar.scraper.scheduling;
 
-/** Records the lines a logger emits while a cron run is in flight. */
 public interface RunLogCapture {
 
     Handle start(String loggerName);

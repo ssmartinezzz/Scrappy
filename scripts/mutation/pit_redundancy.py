@@ -1,16 +1,4 @@
 #!/usr/bin/env python3
-"""Redundancy candidates from a PIT full-matrix mutations.xml (stdlib only).
-
-Usage: pit_redundancy.py [--methods N] < mutations.xml > report.md
-
-Needs a run with fullMutationMatrix=true, otherwise killingTests holds one test
-per mutant and every number here is meaningless.
-
-Per test class: mutants it covers, mutants it kills, mutants ONLY it kills
-(unique). Classes with zero unique kills are candidates, NOT verdicts: the
-matrix only covers the mutated target, and a class that is redundant here may be
-the sole guard of another package.
-"""
 import argparse
 import re
 import sys
@@ -22,7 +10,6 @@ METHOD_RE = re.compile(r"\[method:([^\]]+)\]")
 
 
 def parse_test(raw):
-    """'pkg.Cls.[engine:..]/[class:pkg.Cls]/[method:m()]' -> (class, 'Cls#m()')."""
     c = CLASS_RE.search(raw)
     m = METHOD_RE.search(raw)
     cls = c.group(1) if c else raw.split(".[", 1)[0]
@@ -35,7 +22,7 @@ def split(text):
 
 def analyse(source):
     root = ET.parse(source).getroot()
-    mutants = []  # (killer_classes, killer_methods, cover_classes, cover_methods)
+    mutants = []
     statuses = defaultdict(int)
     for mu in root.iter("mutation"):
         statuses[mu.get("status")] += 1
@@ -47,7 +34,6 @@ def analyse(source):
 
 
 def tally(killers, covered):
-    """Per test: mutants covered, killed, and killed by no other test."""
     stats = defaultdict(lambda: {"cover": 0, "kill": 0, "uniq": 0})
     for kill_set, cover_set in zip(killers, covered):
         for t in cover_set:
@@ -104,7 +90,7 @@ def render(statuses, mutants, max_methods):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description="Redundancy candidates from a PIT full-matrix mutations.xml (stdlib only).")
     ap.add_argument("--methods", type=int, default=100, help="max methods to list")
     a = ap.parse_args()
     statuses, mutants = analyse(sys.stdin.buffer)

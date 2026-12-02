@@ -27,10 +27,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The exit the interrupted-run offer never had: until this it could only be
- * cleared by RESUMING, i.e. running a scrape nobody asked for.
- */
 @Epic("Scraping")
 @Feature("Resume")
 @Story("Discarding an interrupted run closes it without scraping")

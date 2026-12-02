@@ -9,7 +9,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The backoff between attempts is linear (base x attempt) and an interrupt is not swallowed. */
 class ScraperServiceRetryBackoffTest {
 
     @Test

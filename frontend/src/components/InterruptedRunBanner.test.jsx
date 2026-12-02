@@ -36,9 +36,6 @@ describe('InterruptedRunBanner — what it tells the operator', () => {
   });
 
   it('says the run only owes its final pass, and does not promise to re-scrape sites', () => {
-    // The forgotten case, and the one where re-scraping is pure wasted work:
-    // every site finished and the crash landed in the trailing ML/aggregation
-    // pass. Offering "2 sitios pendientes" here would be a lie about the cost.
     renderBanner({ run: { ...RUN, soloFaltaLaPasadaFinal: true, pendientes: [] } });
 
     expect(screen.getByRole('alert')).toHaveTextContent(/pasada final/i);
@@ -46,9 +43,6 @@ describe('InterruptedRunBanner — what it tells the operator', () => {
   });
 
   it('names the sites that left the registry instead of dropping them silently', () => {
-    // A site that disappeared from a run that owed it is exactly the kind of
-    // thing an operator needs told — the backend goes out of its way to
-    // report them (CorridaInterrumpida.salteados), so the UI must not eat it.
     renderBanner({ run: { ...RUN, salteados: ['huoky'] } });
 
     expect(screen.getByRole('alert')).toHaveTextContent(/huoky/);
@@ -88,9 +82,6 @@ describe('InterruptedRunBanner — the two actions', () => {
   it('locks both actions while the resume is in flight', () => {
     renderBanner({ busy: true });
 
-    // /retoma/ and not /retomar/: the resume button's own label is what `busy`
-    // changes ("Retomar" -> "Retomando..."), so matching the idle wording here
-    // would assert the button had vanished rather than that it is locked.
     expect(screen.getByRole('button', { name: /retoma/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /descartar/i })).toBeDisabled();
   });

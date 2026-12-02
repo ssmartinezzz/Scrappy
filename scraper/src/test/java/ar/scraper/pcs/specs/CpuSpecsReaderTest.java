@@ -21,8 +21,6 @@ class CpuSpecsReaderTest {
         assertThat(reader.categoria()).isEqualTo("CPU");
     }
 
-    // ── socket: the glued "S1700" and the model number when the name has no socket ──
-
     @Test
     void socketPegadoALaSLeeElNumero() {
         assertThat(leer("Micro Intel I5-14400F 4.7Ghz S1700").socket()).isEqualTo("LGA1700");
@@ -38,8 +36,6 @@ class CpuSpecsReaderTest {
         assertThat(leer("Procesador Intel Pentium Gold G6400").socket()).isEqualTo("LGA1200");
         assertThat(leer("Procesador Intel Xeon E5-2699 V3 Oem").socket()).isEqualTo("LGA2011-3");
     }
-
-    // ── ALTA: i9/i7, Ryzen 9/7, Ultra 9/7 ───────────────────────────────
 
     @Test
     void intelI9EsAlta() {
@@ -71,12 +67,8 @@ class CpuSpecsReaderTest {
         assertThat(leer("Procesador Intel Core Ultra 7 Socket 1851").gama()).isEqualTo(Gama.ALTA);
     }
 
-    // ── ALTA: X3D gana solo, sin importar la familia numerica ───────────
-
     @Test
     void x3dEsAltaAunqueLaFamiliaSeaRyzen5() {
-        // Un Ryzen 5 X3D no existe hoy en catalogo, pero la regla es "el
-        // sufijo gana solo" — no "Ryzen 7/9 con X3D".
         assertThat(leer("Procesador AMD Ryzen 5 5600X3D").gama()).isEqualTo(Gama.ALTA);
     }
 
@@ -84,8 +76,6 @@ class CpuSpecsReaderTest {
     void ryzen7800X3dEsAlta() {
         assertThat(leer("Procesador AMD Ryzen 7 7800X3D").gama()).isEqualTo(Gama.ALTA);
     }
-
-    // ── MEDIA: i5, Ryzen 5, Ultra 5 ──────────────────────────────────────
 
     @Test
     void intelI5EsMedia() {
@@ -101,8 +91,6 @@ class CpuSpecsReaderTest {
     void ultra5EsMedia() {
         assertThat(leer("Procesador Intel Core Ultra 5 245K").gama()).isEqualTo(Gama.MEDIA);
     }
-
-    // ── BAJA: i3, Ryzen 3, Ultra 3, Athlon, Celeron, Pentium ────────────
 
     @Test
     void intelI3EsBaja() {
@@ -134,13 +122,8 @@ class CpuSpecsReaderTest {
         assertThat(leer("Procesador Intel Pentium G6400").gama()).isEqualTo(Gama.BAJA);
     }
 
-    // ── DESCONOCIDA: nada matchea, incluido Xeon (servidor, no es esta escala) ─
-
     @Test
     void xeonEsDesconocida() {
-        // Xeon es de servidor y no mapea a esta escala de escritorio —
-        // dejarlo DESCONOCIDA en vez de forzarlo a un tier es la abstencion
-        // correcta (D2: no se puede afirmar una gama que la tabla no define).
         assertThat(leer("Procesador Intel Xeon E5-2670").gama()).isEqualTo(Gama.DESCONOCIDA);
     }
 
@@ -149,24 +132,16 @@ class CpuSpecsReaderTest {
         assertThat(leer("Procesador Generico Sin Modelo").gama()).isEqualTo(Gama.DESCONOCIDA);
     }
 
-    // ── el "/" del catalogo no rompe el parseo ───────────────────────────
-
     @Test
     void laBarraDeSCollerNoRompeElResto() {
-        // Forma real del catalogo, con el typo tal cual aparece.
         TechSpecs t = leer("Procesador AMD Ryzen 5 5600 S/coller Am4");
 
         assertThat(t.socket()).isEqualTo("AM4");
         assertThat(t.gama()).isEqualTo(Gama.MEDIA);
     }
 
-    // ── socket derivado: Athlon G/GE de escritorio -> AM4 (T12, pc-builder-homelab) ─
-
     @Test
     void athlon3000gSinSocketExplicitoSeDerivaAAm4() {
-        // Único CPU de escritorio activo sin socket legible en la dev DB
-        // (medido, 421 filas CPU / 38 sin socket): sin este fix, perdía el
-        // veto de ReglaSocket y se armaba sobre una mother AM5.
         assertThat(leer("Outlet Procesador Amd Athlon 3000g").socket()).isEqualTo("AM4");
     }
 
@@ -181,33 +156,21 @@ class CpuSpecsReaderTest {
 
     @Test
     void unSocketExplicitoLeGanaALaDerivacionDeAthlon() {
-        // Un socket explícito en el nombre siempre manda, aunque el modelo
-        // esté en la lista derivada.
         assertThat(leer("Procesador AMD Athlon 3000G AM4").socket()).isEqualTo("AM4");
     }
 
     @Test
     void athlonMovilNoSeDerivaSocket() {
-        // Athlon Silver/Gold móvil (sufijo "U", sin "G"/"GE" de escritorio)
-        // no tiene evidencia medida de socket — abstiene, no se inventa.
         assertThat(leer("Notebook Amd Athlon Silver 3050U").socket()).isEmpty();
     }
 
     @Test
     void xeonNoSeDerivaSocket() {
-        // Xeon es de servidor, fuera de la escala de escritorio (ver
-        // xeonEsDesconocida) — tampoco se le deriva socket. Este modelo no
-        // trae "v3"/"v4": la derivación de T17 (ver más abajo) no lo alcanza.
         assertThat(leer("Procesador Intel Xeon E5-2670").socket()).isEmpty();
     }
 
-    // ── socket derivado: Xeon E5 v3/v4 -> LGA2011-3 (T17, pc-builder-homelab) ─
-
     @Test
     void xeonE5V3SinSocketExplicitoSeDerivaALga20113() {
-        // Nombre real medido (T17, dev DB): sin esto, ReglaSocket abstiene y
-        // el Xeon gana el slot cpu de cualquier mother por ser el fallback
-        // "el más barato" — mismo defecto que el Athlon 3000G de T12.
         assertThat(leer("Procesador Intel Xeon  E5-2699 V3 Oem").socket()).isEqualTo("LGA2011-3");
     }
 
@@ -218,19 +181,13 @@ class CpuSpecsReaderTest {
 
     @Test
     void xeonE5SinV3NiV4NoSeDeriva() {
-        // Sin "v3"/"v4" no hay evidencia medida — sigue abstiniendo, como
-        // xeonNoSeDerivaSocket ya fija.
         assertThat(leer("Procesador Intel Xeon E5-2670 V2").socket()).isEmpty();
     }
 
     @Test
     void xeonSinE5NoSeDeriva() {
-        // Sólo la familia E5 tiene evidencia medida — un Xeon de otra
-        // familia (E3/E7/Silver/Gold/Platinum/W) sigue abstiniendo.
         assertThat(leer("Procesador Intel Xeon Gold 6248 V3").socket()).isEmpty();
     }
-
-    // ── abstencion por campo: CPU llena socket + gama + marcaChip + generacion ─
 
     @Test
     void cpuLlenaSocketGamaMarcaChipYGeneracionYAbstieneElResto() {
@@ -246,8 +203,6 @@ class CpuSpecsReaderTest {
         assertThat(t.certificacion()).isEqualTo(ar.scraper.pcs.Certificacion.NINGUNA);
     }
 
-    // ── marcaChip (T3b) ──────────────────────────────────────────────────
-
     @Test
     void marcaChipIntel() {
         assertThat(leer("Procesador Intel Core i5 14400F").marcaChip()).isEqualTo("INTEL");
@@ -262,8 +217,6 @@ class CpuSpecsReaderTest {
     void marcaChipVacioCuandoNoHayMarcaLegible() {
         assertThat(leer("Procesador Generico Sin Modelo").marcaChip()).isEmpty();
     }
-
-    // ── generacion (T3b) ─────────────────────────────────────────────────
 
     @Test
     void generacionRyzenEsElMilesDelModelo() {
@@ -287,8 +240,6 @@ class CpuSpecsReaderTest {
 
     @Test
     void generacionCoreUltraDoscientosEsQuince() {
-        // Arrow Lake ("200 series") viene despues de la 14a generacion —
-        // no hay un numero de generacion propio en el nombre del fabricante.
         assertThat(leer("Procesador Intel Core Ultra 9 285K").generacion()).isEqualTo(15);
     }
 
@@ -296,8 +247,6 @@ class CpuSpecsReaderTest {
     void generacionVaciaCuandoNoHayModeloLegible() {
         assertThat(leer("Procesador Generico Sin Modelo").generacion()).isZero();
     }
-
-    // ── nivel: el escalón de la familia, comparable entre marcas (D1) ────
 
     @Test
     void intelI9EsNivel9() {
@@ -331,8 +280,6 @@ class CpuSpecsReaderTest {
 
     @Test
     void athlonNoTieneNivelDeFamilia() {
-        // Athlon/Celeron/Pentium tienen gama BAJA pero no juegan en la escala
-        // 9/7/5/3: abstención, que el eje manda al final (D13).
         assertThat(leer("Outlet Procesador Amd Athlon 3000g").nivel()).isZero();
     }
 

@@ -1,16 +1,3 @@
-// The root-cause pin for cross-origin session persistence.
-//
-// Everything about session recovery — the bootstrap admission path, rotation,
-// the cross-tab Web Lock — starts from one premise: that the browser actually
-// KEPT the refresh cookie the login response set. That premise is invisible
-// same-origin (`vite dev`), where a cookie is stored no matter what
-// `credentials` says and no matter what CORS allows. Cross-origin it is a real,
-// separate requirement, and this spec is the one place it is checked directly
-// rather than inferred from a downstream symptom.
-//
-// Kept apart from session.spec.js on purpose: when this fails, the reload,
-// two-tab and back/forward specs fail too, and a reader needs one test whose
-// name says which of them is the cause and which are consequences.
 import { expect, test } from '@playwright/test';
 
 import { API_ORIGIN, login, readAccounts } from './helpers.js';

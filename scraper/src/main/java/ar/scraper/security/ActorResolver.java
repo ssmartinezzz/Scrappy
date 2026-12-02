@@ -8,10 +8,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * {@link #current()} never returns {@code null} and never returns blank, so an audit row can always
- * name somebody.
- */
 @Component
 public final class ActorResolver {
 
@@ -25,10 +21,6 @@ public final class ActorResolver {
         return auth.getName();
     }
 
-    /**
-     * {@link #current()} can sensibly answer {@code "local"} for system work, because an audit row
-     * saying "the system did it" is true and useful.
-     */
     public Optional<UUID> currentUsuarioId() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) {

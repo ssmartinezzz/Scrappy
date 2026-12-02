@@ -28,7 +28,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** A WAF that 403s Playwright's HTTP stack but lets the page's own fetch through (nike.com.ar). */
 @Epic("Scraping")
 @Feature("VTEX WAF fallback")
 @DisplayName("VtexPage — 403 on page.request() falls back to an in-page fetch")
@@ -72,7 +71,6 @@ class VtexPageWafFallbackTest {
         return m;
     }
 
-    /** Every in-page fetch is recorded by URL and answered by {@code respuesta}. */
     private void fetchResponde(Function<String, Map<String, Object>> respuesta) {
         when(page.evaluate(anyString(), any())).thenAnswer(inv -> {
             String url = inv.getArgument(1);

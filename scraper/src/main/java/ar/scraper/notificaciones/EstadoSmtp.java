@@ -1,6 +1,5 @@
 package ar.scraper.notificaciones;
 
-/** What a connection or test-mail attempt found, in words an operator can act on. Never an address or a secret. */
 public record EstadoSmtp(Nivel nivel, String mensaje, String pista) {
 
     public enum Nivel { OK, NO_CONFIGURADO, FALLO }

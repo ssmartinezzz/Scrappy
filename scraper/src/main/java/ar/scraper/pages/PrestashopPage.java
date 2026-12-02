@@ -11,11 +11,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * PrestaShop 1.7 storefront (Armytech). The listing answers JSON when asked with
- * {@code X-Requested-With: XMLHttpRequest}; {@code baseUrl} is the listing itself
- * ({@code .../2-productos}), whose root category holds the whole catalogue.
- */
 public class PrestashopPage extends StorePage implements CatalogPage {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -64,7 +59,6 @@ public class PrestashopPage extends StorePage implements CatalogPage {
             double precio = n.path("price_amount").asDouble(0);
             String nombre = n.path("name").asText("").trim();
             String url = n.path("url").asText("");
-            // price 0 = brand placeholder rows ("Marca - Intel"); precio.minimo is 0, so the band alone keeps them
             if (precio <= 0 || precio < precioMin || precio > precioMax || nombre.isEmpty() || url.isEmpty()) continue;
 
             double regular = n.path("regular_price_amount").asDouble(0);

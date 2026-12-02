@@ -1,6 +1,3 @@
-"""Test doubles shared by the TUI and plain-runner suites, which drive the
-same services through two presenters."""
-
 
 class FakeFlareSolverr:
     def __init__(self, line=None) -> None:
@@ -25,9 +22,6 @@ class FakeLanProxy:
 
 
 class QuietFollower:
-    """Default notice follower: tests that run `start` must not reach a real
-    EventFollower, which would retry against a fake rest in the background."""
-
     def events(self):
         return iter(())
 

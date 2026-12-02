@@ -19,10 +19,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * {@code outfit_feedback_item} (per-item likes and dislikes, scoped by estilo) and
- * {@code categoria_dismiss} (feed-wide "not interested").
- */
 @Repository
 class FeedbackRepository implements FeedbackPort {
 
@@ -56,10 +52,6 @@ class FeedbackRepository implements FeedbackPort {
         }
     }
 
-    /**
-     * Sin filtro por genero ni estilo — el filtrado por estilo lo hace el caller
-     * (FeedbackModels.build) según la superficie.
-     */
     @Override
     public List<OutfitItemRow> obtenerOutfitFeedback(UUID usuarioId) {
         List<OutfitItemRow> result = new ArrayList<>();
@@ -89,11 +81,6 @@ class FeedbackRepository implements FeedbackPort {
         }
     }
 
-    /**
-     * No toca las filas de otros estilos ni las del feed ("catalog") — el reset de gustos de cada
-     * superficie del builder es independiente. estilo null/blank → no-op (evita borrar todo por
-     * accidente; para eso está el overload sin argumentos).
-     */
     @Override
     public void limpiarOutfitFeedback(UUID usuarioId, String estilo) {
         if (StringUtils.isBlank(estilo)) return;
@@ -107,7 +94,6 @@ class FeedbackRepository implements FeedbackPort {
         }
     }
 
-    /** Idempotente: si la categoria ya está dismissed, no inserta una fila duplicada. */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void guardarCategoriaDismiss(UUID usuarioId, String categoria) {
@@ -133,7 +119,6 @@ class FeedbackRepository implements FeedbackPort {
         }
     }
 
-    /** Safe no-op si no existía. */
     @Override
     public void borrarCategoriaDismiss(UUID usuarioId, String categoria) {
         if (StringUtils.isBlank(categoria)) return;

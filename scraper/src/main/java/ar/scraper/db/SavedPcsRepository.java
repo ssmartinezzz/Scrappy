@@ -28,10 +28,6 @@ class SavedPcsRepository extends SavedBuildRepository implements SavedPcsPort {
         super(dataSource, "saved_pcs", "PC");
     }
 
-    /**
-     * Cabecera e ítems se escriben en UNA transacción: un build a medias —guardado pero sin picks—
-     * es peor que no haberlo guardado.
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int guardarPc(UUID usuarioId, String nombre, List<PcPick> picks, double presupuesto,
@@ -57,15 +53,10 @@ class SavedPcsRepository extends SavedBuildRepository implements SavedPcsPort {
         }, id -> insertarItems(id, picks));
     }
 
-    /**
-     * {@code null} and {@link Gama#DESCONOCIDA} both mean "no gama to record" —
-     * {@code saved_pcs.gama_id} is nullable, unlike {@code preferencia_armador.gama_id}.
-     */
     private static String gamaNombreOrNull(Gama gama) {
         return (gama == null || gama == Gama.DESCONOCIDA) ? null : GamaMapeo.nombreDeGama(gama);
     }
 
-    /** Un pick sin url se descarta — sin ella la fila no apunta a nada. */
     private void insertarItems(int pcId, List<PcPick> picks) {
         if (picks == null || picks.isEmpty()) return;
         List<PcPick> conUrl = picks.stream().filter(p -> StringUtils.isNotBlank(p.url())).toList();
@@ -105,8 +96,6 @@ class SavedPcsRepository extends SavedBuildRepository implements SavedPcsPort {
 
     @Override
     public List<Map<String, Object>> obtenerPcsGuardadas(UUID usuarioId) {
-        // Los ítems se cargan sólo para los PCs ya filtrados por dueño, así que heredan el
-        // scope del padre sin repetir el WHERE.
         return listar(usuarioId, """
                 SELECT sp.id, sp.nombre, sp.presupuesto, sp.con_gpu, sp.total_estimado, sp.created_at,
                        g.nombre AS gama_nombre
@@ -130,10 +119,6 @@ class SavedPcsRepository extends SavedBuildRepository implements SavedPcsPort {
                 this::cargarItems);
     }
 
-    /**
-     * Los ítems de TODOS los PCs en una sola consulta, mergeados por id — nunca una consulta por
-     * PC.
-     */
     private void cargarItems(List<Map<String, Object>> pcs) {
         Map<Integer, List<Map<String, Object>>> porPc = new LinkedHashMap<>();
         jdbc.query("""
@@ -162,9 +147,6 @@ class SavedPcsRepository extends SavedBuildRepository implements SavedPcsPort {
             item.put("specs", specs);
             double precioActual = rs.getDouble("precio_actual");
             item.put("precioActual", rs.wasNull() ? null : precioActual);
-            // Mismo motivo que en SavedOutfitsRepository: el handle corto es lo único que el
-            // cliente no puede derivar solo, y es lo que le permite al panel de detalle pedir
-            // la fila entera.
             item.put("key", rs.getString("producto_key"));
             porPc.computeIfAbsent(rs.getInt("pc_id"), k -> new ArrayList<>()).add(item);
         });

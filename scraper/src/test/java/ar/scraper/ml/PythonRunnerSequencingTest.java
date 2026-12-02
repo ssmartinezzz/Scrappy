@@ -11,21 +11,6 @@ import org.junit.jupiter.api.condition.OS;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for the pure decision seams backing
- * {@link PythonRunner#construirIndiceVisualEnBackground}, the T5.4
- * sequencing entrypoint that runs text re-training FIRST, then the
- * embeddings backfill, on ONE background thread — both phases reporting
- * into the SAME {@link TrainingStatus} object via a distinct
- * {@code phase} ("training" vs "embedding").
- *
- * <p>Mirrors the rest of this test class family: the actual subprocess
- * spawn/wait/timeout machinery isn't exercised here (no live Python
- * interpreter dependency) — only the pure decision logic the sequencing
- * entrypoint depends on: whether to skip a stale-but-recent text model,
- * and how a subprocess's stdout progress line maps onto the shared
- * {@link TrainingStatus}, tagged with the caller-supplied macro phase.</p>
- */
 @Epic("ML Pipeline")
 @Feature("Python Runner")
 @Story("Sequenced text-training + embeddings backfill (T5.4)")
@@ -33,8 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PythonRunnerSequencingTest {
 
     private final PythonRunner runner = new PythonRunner();
-
-    // ── debeSaltearEntrenamientoPorFrescura ──────────────────────────────────
 
     @Test
     void skipsWhenModelExistsAndRecentAndNotForced() {
@@ -65,8 +48,6 @@ class PythonRunnerSequencingTest {
         long veinticuatroHoras = 24L * 3600_000L;
         assertThat(runner.debeSaltearEntrenamientoPorFrescura(true, false, veinticuatroHoras)).isFalse();
     }
-
-    // ── parsearLineaProgreso ──────────────────────────────────────────────────
 
     @Test
     void parsesValidProgressLineTaggedWithMacroPhaseTraining() {
@@ -124,8 +105,6 @@ class PythonRunnerSequencingTest {
         assertThat(result).isEqualTo(previo);
     }
 
-    // ── extraerProcesadasDeLineaProgreso (RESI-002) ──────────────────────────
-
     @Test
     void extraerProcesadasParsesProcessedCountFromPerRowProgressLine() {
         String line = "{\"phase\":\"embedding\",\"pct\":25,\"msg\":\"5/20 — https://site.com/p\"}";
@@ -151,8 +130,6 @@ class PythonRunnerSequencingTest {
         assertThat(runner.extraerProcesadasDeLineaProgreso("{\"pct\": not-a-number")).isEqualTo(-1);
     }
 
-    // ── esBackfillDegradado (RESI-002) ───────────────────────────────────────
-
     @Test
     void backfillIsDegradedWhenEveryProcessedRowHadNoVisualSignal() {
         assertThat(runner.esBackfillDegradado(20, 20)).isTrue();
@@ -165,13 +142,9 @@ class PythonRunnerSequencingTest {
 
     @Test
     void backfillIsNotDegradedWhenNoRowsWereProcessed() {
-        // filasProcesadas == -1 (never observed a per-row progress line, e.g.
-        // "sin productos pendientes" run) must never be reported as degraded.
         assertThat(runner.esBackfillDegradado(-1, 0)).isFalse();
         assertThat(runner.esBackfillDegradado(0, 0)).isFalse();
     }
-
-    // ── debeResetearAIdleTrasSecuencia (RESI-003) ────────────────────────────
 
     @Test
     void resetsToIdleOnlyWhenBothPhasesSucceed() {
@@ -192,11 +165,6 @@ class PythonRunnerSequencingTest {
     void doesNotResetToIdleWhenBothPhasesFail() {
         assertThat(runner.debeResetearAIdleTrasSecuencia(false, false)).isFalse();
     }
-
-    // ── Phase methods write a durable error terminal status on failure (RESI-003) ──
-    // Uses a nonexistent "python" executable so ProcessBuilder.start() throws
-    // IOException immediately — deterministic and fast, no real interpreter
-    // needed, and exercises the REAL call sites (not just the pure seams above).
 
     private static final String PYTHON_INEXISTENTE = "this-python-executable-does-not-exist-xyz";
 
@@ -226,36 +194,6 @@ class PythonRunnerSequencingTest {
         assertThat(estado.msg()).contains("embedding");
     }
 
-    // ── FIXV-001: construirIndiceVisualEnBackground terminal-status contract ──
-    // (4R correction round, fix-delta escalation) — end-to-end coverage of the
-    // ENTRYPOINT itself via the new package-private synchronous seam
-    // ejecutarSecuenciaIndiceVisual (same logic the public async entrypoint
-    // delegates to, minus the virtual-thread wrapper + detectarPython() call,
-    // so a test can invoke it directly and assert on the final status without
-    // polling a background thread). A single controllable "python" stand-in —
-    // a tiny .bat that inspects argv[0] (the script path Java passes) and
-    // exits 0/1 depending on whether it's being invoked as ml_train.py
-    // (training) or ml_embeddings.py (backfill) — lets each of the 4
-    // training-x-backfill outcome combinations be forced deterministically,
-    // without a real Python interpreter or model weights.
-
-    /**
-     * Writes a batch-file "python" stand-in to {@code dir} that exits
-     * {@code trainExitCode} when invoked with an {@code ml_train.py} script
-     * path as its first argument (the training phase) and
-     * {@code backfillExitCode} when invoked with an {@code ml_embeddings.py}
-     * script path (the backfill phase) — matching exactly how
-     * {@link PythonRunner#ejecutarFaseEntrenamientoSecuenciada}/
-     * {@link PythonRunner#ejecutarFaseBackfillSecuenciada} build their
-     * subprocess command lines. Any other invocation (e.g. the
-     * {@code tieneCuda}/{@code tienePytorch} probes, argv[0] {@code -c})
-     * exits 0 with no output. Produces zero stdout in every case, so
-     * {@code esperarConDrain}'s read loops hit EOF immediately — fast,
-     * deterministic, no hang risk. The stand-in is a batch file, so the four
-     * tests that execute it are Windows-only ({@code @EnabledOnOs(WINDOWS)});
-     * on Linux the .bat cannot exec, which silently forces the both-phases-fail
-     * outcome and makes half the matrix pass for the wrong reason.
-     */
     private String escribirPythonFalso(java.nio.file.Path dir, int trainExitCode, int backfillExitCode)
             throws Exception {
         java.nio.file.Path script = dir.resolve("fake_python.bat");
@@ -294,10 +232,6 @@ class PythonRunnerSequencingTest {
                 false, false, 8, false, false);
 
         TrainingStatus estado = runner.getTrainingStatus();
-        // The core FIXV-001 bug: this status must NEVER be left running=true
-        // (permanently "in progress" for a poller) and must NEVER be plain
-        // idle (which would silently erase the training failure) — it must be
-        // a durable, non-running error/degraded terminal state.
         assertThat(estado.running()).isFalse();
         assertThat(estado.phase()).isNotEqualTo("idle");
         assertThat(estado.phase()).isEqualTo("error");
@@ -336,18 +270,6 @@ class PythonRunnerSequencingTest {
         assertThat(estado.phase()).isNotEqualTo("idle");
         assertThat(estado.phase()).isEqualTo("error");
     }
-
-    // ── T6.2b: re-entrancy guard for construirIndiceVisualEnBackground ──────
-    // (deferred WARNING from PR5's 4R review, obs #369 — "reentrancy guard for
-    // construirIndiceVisualEnBackground, do in PR6 when wiring /api/ml/entrenar,
-    // mirror MlController isTrainingRunning() guard"). MlController already
-    // rejects a second HTTP request when isTrainingRunning() is true, but that
-    // check happens on the HTTP thread BEFORE the virtual thread that actually
-    // flips trainingStatus to running=true ever starts running — a burst of
-    // near-simultaneous calls could both observe running=false and both launch
-    // a sequence. intentarReservarSecuenciaIndiceVisual() closes that window by
-    // making the reservation atomic (CAS) and synchronous, at the top of the
-    // public entrypoint, before any thread is spawned.
 
     @Test
     @DisplayName("guard reserves the slot from idle and flips trainingStatus synchronously")
@@ -395,20 +317,12 @@ class PythonRunnerSequencingTest {
         assertThat(runner.getTrainingStatus()).isEqualTo(antes);
     }
 
-    // ── RESI-002 ≡ RELY-001 (4R PR6 follow-up): the CAS result must be ──────
-    // observable by the caller. Before this fix the guard was void inside the
-    // entrypoint, so MlController could not distinguish "sequence launched"
-    // from "silently dropped" — a near-simultaneous double POST /api/ml/entrenar
-    // gave the loser a 200 "started" for a request that never ran.
-
     @Test
     @DisplayName("RESI-002: entrypoint returns the CAS result — winner true, immediate second caller false")
     void construirIndiceVisualDevuelveResultadoDelCas() {
-        // Seams overridden so the winner never spawns a real sequence thread
-        // (and never scans the real environment for a Python interpreter).
         PythonRunner sinHiloReal = new PythonRunner() {
             @Override String detectarPython() { return "python-fake"; }
-            @Override Thread lanzarHiloSecuencia(Runnable body) { return new Thread(body); } // nunca started
+            @Override Thread lanzarHiloSecuencia(Runnable body) { return new Thread(body); }
         };
 
         boolean ganador  = sinHiloReal.construirIndiceVisualEnBackground(false, false, 8, false);
@@ -416,14 +330,8 @@ class PythonRunnerSequencingTest {
 
         assertThat(ganador).isTrue();
         assertThat(perdedor).isFalse();
-        assertThat(sinHiloReal.isTrainingRunning()).isTrue(); // winner's reservation still held
+        assertThat(sinHiloReal.isTrainingRunning()).isTrue();
     }
-
-    // ── RESI-001 (4R PR6 follow-up, deterministic): the CAS reservation is ──
-    // taken BEFORE Thread.ofVirtual().start(). If starting the thread throws
-    // (e.g. resource exhaustion), the reservation must be released — otherwise
-    // running=true is stuck forever and POST /api/ml/entrenar answers 400/409
-    // until the JVM restarts.
 
     @Test
     @DisplayName("RESI-001: thread-start failure writes a durable error, releases the slot, and rethrows")
@@ -440,9 +348,8 @@ class PythonRunnerSequencingTest {
             .isInstanceOf(IllegalStateException.class);
 
         TrainingStatus estado = fallaAlLanzar.getTrainingStatus();
-        assertThat(estado.running()).isFalse();            // never stuck at running=true
-        assertThat(estado.phase()).isEqualTo("error");     // durable, observable via /api/ml/estado
-        // The slot must be recoverable: a retry can reserve again without a restart.
+        assertThat(estado.running()).isFalse();
+        assertThat(estado.phase()).isEqualTo("error");
         assertThat(fallaAlLanzar.intentarReservarSecuenciaIndiceVisual()).isTrue();
     }
 }

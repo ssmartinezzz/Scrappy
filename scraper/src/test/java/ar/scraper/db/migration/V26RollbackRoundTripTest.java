@@ -13,22 +13,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Same contract as the other {@code V*RollbackRoundTripTest}: an applied
- * migration is byte-frozen, so its rollback lives in {@code docs/DATABASE.md}
- * and this test runs <b>that exact block</b> against the real schema, inside a
- * transaction that always reverts.
- *
- * <p>{@code V26} is the first rollback in this change that is not total, and the
- * interesting case is the one the SQL has to handle rather than the columns it
- * drops. Restoring {@code PRIMARY KEY (url)} is impossible while two different
- * owners hold the same url, so the block de-duplicates first and keeps the
- * older row. A rollback that had merely been written and never executed would
- * look correct and fail exactly there, on the only dataset where it matters.</p>
- *
- * <p>{@code CODE-2}: {@code V49} hangs {@code notificacion_precio} off {@code usuario},
- * so its block runs first. Rollbacks compose in reverse order.</p>
- */
 @Epic("Persistence")
 @Feature("Account schema")
 @Story("V26 rollback restores favoritos' natural key after de-duplicating by url")
@@ -90,14 +74,12 @@ class V26RollbackRoundTripTest extends PostgresTestBase {
                 sembrarProducto(st, "https://site.com/rollback-propio");
                 st.execute("INSERT INTO usuario (username, password_hash) VALUES ('ana', 'x'), ('beto', 'x')");
 
-                // El caso que hace falla el rollback ingenuo: la misma url, dos dueños.
                 st.execute("INSERT INTO favoritos (url, sitio, nombre, usuario_id) "
                         + "SELECT 'https://site.com/rollback-compartido', 'Sitio', 'de ana', id "
                         + "FROM usuario WHERE username = 'ana'");
                 st.execute("INSERT INTO favoritos (url, sitio, nombre, usuario_id) "
                         + "SELECT 'https://site.com/rollback-compartido', 'Sitio', 'de beto', id "
                         + "FROM usuario WHERE username = 'beto'");
-                // Y una url que sólo tiene un dueño: no debe perderse nada de ella.
                 st.execute("INSERT INTO favoritos (url, sitio, nombre, usuario_id) "
                         + "SELECT 'https://site.com/rollback-propio', 'Sitio', 'solo de ana', id "
                         + "FROM usuario WHERE username = 'ana'");
@@ -124,8 +106,6 @@ class V26RollbackRoundTripTest extends PostgresTestBase {
             }
         }
     }
-
-    // ── helpers ──────────────────────────────────────────────────────────────
 
     private static void sembrarProducto(Statement st, String url) throws Exception {
         st.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "

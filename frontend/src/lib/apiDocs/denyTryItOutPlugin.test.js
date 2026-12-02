@@ -1,11 +1,3 @@
-// Pure-function test, no swagger-ui mount: `execute` is the actual
-// enforcement chokepoint.
-//
-// apidocs-public-filtered-document: the denied example moved from
-// `DELETE /api/db/productos` to `POST /api/auth/login`. The former is an
-// `x-access: ADMIN` operation, and the backend now strips those from the
-// served document, so it left the deny-list — a fixture naming an operation
-// the console can never render proves nothing about the plugin.
 import { describe, it, expect, vi } from 'vitest';
 import { denyTryItOutPlugin, reasonForProps } from './denyTryItOutPlugin';
 

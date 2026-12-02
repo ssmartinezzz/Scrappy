@@ -64,8 +64,6 @@ class TendenciasHistorialTest {
         comparador = new ComparadorController(service, db.preciosExternos(), new ar.scraper.web.cache.CatalogoDerivadoCache(service, grouping));
     }
 
-    // ── GET /api/tendencias ──────────────────────────────────────────────
-
     @Test
     void tendenciasReturns204WhenNoLastResult() {
         when(service.getLastResult()).thenReturn(null);
@@ -90,7 +88,7 @@ class TendenciasHistorialTest {
     void tendenciasReturns204WhenMlOutputHasNoUsableData() throws Exception {
         when(service.getLastResult()).thenReturn(mockResult(List.of()));
         ObjectNode empty = new ObjectMapper().createObjectNode();
-        empty.putObject("scores");  // empty scores object
+        empty.putObject("scores");
         empty.putObject("tendencias");
         when(aggregator.getLastMlOutput()).thenReturn(empty);
 
@@ -116,8 +114,6 @@ class TendenciasHistorialTest {
         assertThat(resp.getStatusCode().value()).isEqualTo(200);
         assertThat(Wire.data(resp).get("topCategoria").asText()).isEqualTo("Zapatilla");
     }
-
-    // ── GET /api/historial ───────────────────────────────────────────────
 
     @Test
     void historialReturns204WhenNoHistoryFound() {
@@ -159,8 +155,6 @@ class TendenciasHistorialTest {
         assertThat(body.has("min")).isFalse();
     }
 
-    // ── GET /api/grupos ──────────────────────────────────────────────────
-
     @Test
     void gruposReturns204WhenNoLastResult() {
         when(service.getLastResult()).thenReturn(null);
@@ -182,8 +176,6 @@ class TendenciasHistorialTest {
         assertThat(body.get("page").get("total").asInt()).isEqualTo(0);
         assertThat(body.get("data").isArray()).isTrue();
     }
-
-    // ── helpers ──────────────────────────────────────────────────────────
 
     private static Map<String, Object> punto(String fecha, double precio) {
         Map<String, Object> m = new HashMap<>();

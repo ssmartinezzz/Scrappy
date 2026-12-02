@@ -252,7 +252,6 @@ class V139RubroElectrodomesticosTest extends PostgresTestBase {
         });
     }
 
-    /** The rubro a row had before V139: a forced site's own, else the one its category had (hogar for an appliance, tecnologia for TV y Audio). */
     private static String rubroAntes(String clave, String rubroDeLaCategoria) {
         String forzado = FORZADOS.get(clave);
         boolean tvEnSitioForzado = TECNOLOGIA.equals(rubroDeLaCategoria) && forzado != null;
@@ -266,7 +265,6 @@ class V139RubroElectrodomesticosTest extends PostgresTestBase {
                 + url + "', '" + sitio + "', '" + nombre.replace("'", "''") + "', 1000, '" + categoria + "', '" + sub + "', '" + rubro + "', " + activo + ")");
     }
 
-    /** The leaves of Samsung's tree as V107 seeded them (the test base truncates {@code sitio_categoria}): spare parts mapped to Otros. */
     private static void sembrarHojas(Statement st) throws SQLException {
         st.execute("INSERT INTO sitio_categoria (sitio_key, origen_id, nombre, categoria) "
                 + "SELECT 'samsung', h, 'hoja ' || h, 'Otros' FROM unnest(ARRAY" + HOJAS_DE_REPUESTOS.replace('(', '[').replace(')', ']')

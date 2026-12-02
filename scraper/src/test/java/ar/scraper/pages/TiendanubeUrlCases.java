@@ -3,7 +3,6 @@ package ar.scraper.pages;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Input to expected output of the Tiendanube canonical URL, shared by the Java and the SQL checks. */
 public final class TiendanubeUrlCases {
 
     public static final Map<String, String> CASOS = new LinkedHashMap<>();

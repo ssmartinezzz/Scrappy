@@ -9,13 +9,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link PcBuilder}'s 6-arg {@code armar} overload with requested technical
- * preferences (D1-D3, pc-builder-deep-taxonomy T4b). The existing 4-arg and
- * 5-arg overloads (used by PcsEndpoints, propose_pc, PcBuilderTest and
- * PcBuilderGamaTest) must keep behaving exactly as before — pinned by
- * {@link #ningunaEsIdenticaAlOverloadDe5Args()}.
- */
 class PcBuilderPreferenciasTest {
 
     private final PcBuilder builder = new PcBuilder();

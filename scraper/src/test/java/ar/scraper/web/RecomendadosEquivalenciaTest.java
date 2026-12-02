@@ -34,11 +34,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * The served page of /api/recomendados against a verbatim copy of the algorithm as it was before the regroup, the
- * double key build and the per-product allocation were removed, over seeded random catalogs full of ties, repeated and
- * blank urls, null fields, likes, dislikes and dismissed categories.
- */
 class RecomendadosEquivalenciaTest {
 
     private static final String[] CATEGORIAS = {"Remera", "Buzo", "Zapatilla", "Pantalon", "", null, "Campera"};
@@ -151,7 +146,6 @@ class RecomendadosEquivalenciaTest {
 
     private record Pagina(List<ObjectNode> items, long total) {}
 
-    /** The algorithm as it was: regroup by category, then the rank that allocated a Puntuado and two keys per product. */
     private static final class Viejo {
 
         static Pagina pagina(List<Product> productos, OutfitService.FeedbackModel modelo, String genero,

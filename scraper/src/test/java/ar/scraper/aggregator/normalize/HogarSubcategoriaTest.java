@@ -143,20 +143,16 @@ class HogarSubcategoriaTest {
     @Test
     @DisplayName("a word that only starts like a leader or sits later in the name does not claim the row")
     void noReclamaLoQueNoEs() {
-        // "bajo" leads here but is not a bajo mesada, and "consumo" is a lighting term, not furniture
         assertThat(subs.resolver("Kit Bajo Cama Mosconi 81028", MU)).isEmpty();
         assertThat(subs.resolver("Bajo Consumo Estante Organizador", MU)).isEmpty();
-        // a video projector and a night-light projector are not a floodlight
         assertThat(subs.resolver("Proyector Epson Powerlite W49 3800 Ansi", IL)).isEmpty();
         assertThat(subs.resolver("Proyector XGIMI MoGo 4 Laser Coleccion", IL)).isEmpty();
         assertThat(subs.resolver("Proyector De Galaxia Astronauta Gadnic Luz Nocturna", IL)).isEmpty();
         assertThat(subs.resolver("Panel Led Matrix 35cm Programable Ojos Auto", IL)).isEmpty();
         assertThat(subs.resolver("Luz Led de Cultivo Indoor Gadnic Grow5 Colgante 24w", IL)).isEmpty();
-        // switches and outlets belong to the Llave de Luz category: a sub here would hide the misclassification
         assertThat(subs.resolver("Llave De Luz De Dos Teclas Diseno Moderno 10 A 250v", IL)).isEmpty();
         assertThat(subs.resolver("Tomacorriente Y Tecla 1 Canal Macroled Milan Blanco 10a", IL)).isEmpty();
         assertThat(subs.resolver("Interruptor Usb Y Usb-c Integrado Macroled Negro", IL)).isEmpty();
-        // a dining or coffee table, a wardrobe and a corner unit keep no sub: they have a category of their own
         assertThat(subs.resolver("Mesa Ratona Milenial Mesa De Centro Living", MU)).isEmpty();
         assertThat(subs.resolver("Placard Velvet 2 Puertas Corredizas 1,80 Mts", MU)).isEmpty();
         assertThat(subs.resolver("Esquinero Eco Lino Gris Oscuro Anubis Decoracion", MU)).isEmpty();
@@ -167,7 +163,6 @@ class HogarSubcategoriaTest {
     @Test
     @DisplayName("no sport sub leaks in, and blank or unknown input stays empty")
     void sinSubYVacio() {
-        // tier 2 would read "running" / "tenis" here; neither category takes a sport sub
         assertThat(subs.resolver("Lámpara Running Tenis Pro", IL)).isEmpty();
         assertThat(subs.resolver("Balanza Running Tenis Pro", MU)).isEmpty();
         assertThat(subs.resolver("", IL)).isEmpty();

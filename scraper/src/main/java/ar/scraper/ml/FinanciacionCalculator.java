@@ -2,10 +2,6 @@ package ar.scraper.ml;
 
 import ar.scraper.model.Product.SenalFinanciacion;
 
-/**
- * Mirrors {@link SenalCalculator}'s static-pure style: no Spring/DB dependencies, named threshold
- * constants, trivially unit-testable.
- */
 public final class FinanciacionCalculator {
 
     private static final double AHORRO_REAL_CONVIENE_CUOTAS = 5.0;

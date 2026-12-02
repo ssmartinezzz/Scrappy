@@ -19,7 +19,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Every change to what readers are served bumps the snapshot version and announces it. */
 class ScraperServiceSnapshotVersionTest {
 
     private static final String URL_A = "https://site.com/a";

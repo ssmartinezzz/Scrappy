@@ -10,7 +10,6 @@ import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** El fixture es una captura 403 real recortada: un challenge nunca es catálogo vacío. */
 @Epic("Scraping")
 @Feature("Cloudflare detection")
 @DisplayName("BasePage — detección de challenge de Cloudflare")

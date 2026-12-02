@@ -51,7 +51,6 @@ class SfccPageParseTest {
         assertThat(p.nombre()).isEqualTo("Ojotas Nike Victori One Slide");
         assertThat(p.url()).startsWith(BASE + "/").endsWith("/NICN9675-002.html");
         assertThat(p.imagenUrl()).startsWith("https://www.dexter.com.ar/dw/image/").contains("&sh=600").doesNotContain("&amp;");
-        // the tracking brand is not a seeded marca and breaks fk_productos_marca
         assertThat(p.marca()).isEmpty();
     }
 

@@ -17,11 +17,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Two shapes here are deliberate and both exist to remove a branch from the caller rather than to
- * save a query: Login never has to remember the second check, and forgetting it would be a revoked
- * account that still logs in.
- */
 @Repository
 public class UsuarioRepository {
 
@@ -33,7 +28,6 @@ public class UsuarioRepository {
         this.jdbc = new JdbcTemplate(dataSource);
     }
 
-    /** A row of {@code usuario}, without its roles. */
     public record Cuenta(UUID id,
                          String username,
                          String email,
@@ -41,11 +35,6 @@ public class UsuarioRepository {
                          boolean esServicio) {
     }
 
-    /**
-     * Thrown instead of logging and returning a wrong answer. Public constructor because the
-     * account-adjacent services outside this package — the reset flow, the session store — need to
-     * raise the same kind of failure.
-     */
     public static class DatabaseException extends RuntimeException {
         public DatabaseException(String message, Throwable cause) {
             super(message, cause);
@@ -114,7 +103,6 @@ public class UsuarioRepository {
         }
     }
 
-    /** Idempotent: granting a role the account already holds changes nothing. */
     public void asignarRol(String username, String rol) {
         try {
             jdbc.update("""
@@ -132,11 +120,6 @@ public class UsuarioRepository {
         }
     }
 
-    /**
-     * Deliberately not a DELETE: the row keeps the audit trail and the referential integrity of
-     * every grant and token that points at it, and re-enabling is a one-column update rather than a
-     * re-creation.
-     */
     public void desactivar(String username) {
         try {
             int filas = jdbc.update("UPDATE usuario SET activo = FALSE WHERE username = ?", username);
@@ -148,7 +131,6 @@ public class UsuarioRepository {
         }
     }
 
-    /** Reset looks accounts up by address; login never does. */
     public Optional<Cuenta> buscarActivaPorEmail(String email) {
         try {
             return jdbc.query("""
@@ -162,7 +144,6 @@ public class UsuarioRepository {
         }
     }
 
-    /** Joins the reset transaction when called inside one. The stamp is not bookkeeping. */
     public boolean cambiarPassword(UUID usuarioId, String passwordHash, java.time.Instant cuando) {
         try {
             return jdbc.update("UPDATE usuario SET password_hash = ?, password_changed_at = ? WHERE id = ?", ps -> {
@@ -175,12 +156,6 @@ public class UsuarioRepository {
         }
     }
 
-    /**
-     * Role and {@code password_changed_at} come back together because the filter needs both on
-     * every single request, and two round-trips for one decision is the kind of cost that later
-     * gets "optimised" into a cache — which is exactly what must not happen here, since a missed
-     * eviction would be a privilege escalation nobody sees.
-     */
     public Optional<Autorizacion> autorizacionDe(UUID usuarioId) {
         try {
             return jdbc.query("""
@@ -212,15 +187,10 @@ public class UsuarioRepository {
 
     public record Autorizacion(String username, List<String> roles, java.time.Instant passwordChangedAt) {}
 
-    /** Never carries the hash. */
     public record Ficha(UUID id, String username, String email, boolean activo,
                         boolean esServicio, List<String> roles) {}
 
 
-    /**
-     * Disabled ones are included on purpose: an admin looking for the person they locked out last
-     * week needs to find them in order to let them back in.
-     */
     public List<Ficha> listar() {
         Map<UUID, Ficha> porId = new java.util.LinkedHashMap<>();
         try {
@@ -247,7 +217,6 @@ public class UsuarioRepository {
         }
     }
 
-    /** The closed vocabulary, read from the table rather than hardcoded a second time. */
     public List<String> rolesValidos() {
         List<String> roles = new ArrayList<>();
         try {
@@ -260,11 +229,6 @@ public class UsuarioRepository {
         }
     }
 
-    /**
-     * Atomic because the halves are useless apart: a user with no role cannot authorize anything
-     * (the per-request lookup returns empty and reads as "disabled"), and a grant with no user is
-     * impossible.
-     */
     @Transactional(rollbackFor = Exception.class)
     public Optional<UUID> crearConRol(String username, String email, String passwordHash, String rol) {
         if (!rolesValidos().contains(rol)) {
@@ -276,11 +240,6 @@ public class UsuarioRepository {
         return Optional.of(sembrarCuenta(username, email, passwordHash, false, rol));
     }
 
-    /**
-     * A replacement rather than an addition: the matrix has two roles and ADMIN strictly contains
-     * VIEWER's reach, so "add VIEWER to an ADMIN" is never a meaningful request, while accidentally
-     * leaving the old grant in place would be a demotion that did not demote.
-     */
     @Transactional(rollbackFor = Exception.class)
     public boolean reemplazarRol(String username, String rol) {
         if (!rolesValidos().contains(rol)) {
@@ -335,11 +294,6 @@ public class UsuarioRepository {
 
     public enum ResultadoEmail { CAMBIADO, SIN_CAMBIO, TOMADO, ES_SERVICIO, NO_EXISTE }
 
-    /**
-     * The address is the password-reset channel, so a new one annuls the reset links already
-     * issued to the old one, in the same transaction. {@code email == null} clears it.
-     * The caller lowercases: {@code chk_usuario_email_lower} rejects anything else.
-     */
     @Transactional(rollbackFor = Exception.class)
     public ResultadoEmail cambiarEmail(String username, String email) {
         try {
@@ -390,10 +344,6 @@ public class UsuarioRepository {
     private static final List<String> TABLAS_CON_DUENO =
             List.of("favoritos", "saved_outfits", "outfit_feedback_item", "categoria_dismiss");
 
-    /**
-     * Seeds the bootstrap admin and the service account, then hands every ownerless row to the
-     * admin, all in one transaction.
-     */
     @Transactional(rollbackFor = Exception.class)
     public int sembrarAdministracion(String adminUsername, String hashAdmin,
                                      String servicioUsername, String hashServicio, String rol) {
@@ -435,11 +385,6 @@ public class UsuarioRepository {
         return id;
     }
 
-    /**
-     * Scoped to {@code usuario_id IS NULL}, which is what makes it both idempotent (a second run
-     * matches nothing) and safe to run while other accounts already own rows — it claims the
-     * unclaimed, never the owned.
-     */
     private int adoptarFilasSinDueno(UUID duenoId) {
         int adoptadas = 0;
         for (String tabla : TABLAS_CON_DUENO) {

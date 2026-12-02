@@ -6,10 +6,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Wire↔domain mapping for the six technical preferences (pc-builder-deep-
- * taxonomy D8/T5c) — molde: {@link GamaWireTest}.
- */
 class PreferenciasWireTest {
 
     @Test

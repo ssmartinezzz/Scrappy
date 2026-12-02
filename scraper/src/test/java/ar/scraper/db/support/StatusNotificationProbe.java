@@ -12,7 +12,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A raw LISTEN connection on the test database, outside any pool. */
 public final class StatusNotificationProbe implements AutoCloseable {
 
     public static final String CHANNEL = "status_events";
@@ -30,7 +29,6 @@ public final class StatusNotificationProbe implements AutoCloseable {
         this.pg = connection.unwrap(PGConnection.class);
     }
 
-    /** Payloads that arrive within {@code waitMs}, in order; empty when nothing does. */
     public List<String> drain(int waitMs) throws SQLException {
         List<String> payloads = new ArrayList<>();
         PGNotification[] batch = pg.getNotifications(waitMs);

@@ -1,7 +1,3 @@
-// swagger-ui-react is mocked: this proves our own wiring (spec, plugins,
-// requestInterceptor), not the third-party component's runtime behaviour.
-// The panel is a standalone page now, so it carries its own "volver" Link and
-// needs a router around it — it is no longer rendered inside AppLayout's.
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -71,8 +67,6 @@ describe('ApiDocsPanel', () => {
     expect(screen.queryByTestId('swagger-ui-stub')).not.toBeInTheDocument();
   });
 
-  // A full-viewport page outside AppLayout has no nav of its own: without this
-  // one link an ADMIN who opens the console is stranded on it.
   it('offers a single link back into the app, in every state', async () => {
     loadContract.mockResolvedValue({ openapi: '3.1.0', paths: {} });
 

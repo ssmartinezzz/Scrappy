@@ -24,22 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * The three catalog-wide counters {@code GET /api/data} and {@code GET /api/facets}
- * publish alongside the precomputed facets: the {@code rubros} histogram,
- * {@code gymratCount} and {@code packCount}.
- *
- * <p>Only {@code packCount} had any coverage, which made these unsafe to touch —
- * they were computed with three separate stream passes over the full catalog on
- * every single request, and nothing pinned their semantics. This class pins them
- * before that is collapsed into one pass.</p>
- *
- * <p>The load-bearing property is {@link
- * #losContadoresSonDelCatalogoCompletoNoDeLaPaginaFiltrada()}: these counters
- * deliberately ignore the active filters, because the UI uses them to decide
- * whether to even offer a filter pill. Computing them over the filtered result
- * would make pills vanish as soon as you used them.</p>
- */
 @Epic("REST API")
 @Feature("Filtros / Facets")
 @Story("Contadores globales del catálogo")
@@ -63,26 +47,15 @@ class CatalogoContadoresGlobalesTest extends ar.scraper.db.support.PostgresTestB
         config  = mock(ScraperConfig.class);
         db      = TestDatabaseServices.create(dataSource());
         IndiceService indiceService = mock(IndiceService.class);
-        // Every seeded product gets a real precio_historico row, so SenalEnricher
-        // always resolves a deflactor for it; this test doesn't care about senal.
         when(indiceService.deflactorParaRubro(
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(ar.scraper.indices.Deflactor.NEUTRO);
         controller = new CatalogoController(service, db.presets(), db.historial(), db.catalogQuery(), db.productos(), config, indiceService);
     }
 
-    /** @param unidades >1 makes it a pack. */
-    /**
-     * `/api/data` lee de la BASE desde `sql-catalog-filtering`, no del snapshot
-     * en memoria: sembrar es un upsert real. Stubbear el mock en vez de esto
-     * dejaría estos tests verificando que Mockito devuelve lo que se le dijo.
-     */
     private final java.util.List<Product> sembrados = new java.util.ArrayList<>();
 
     private void sembrar(Product... productos) {
-        // Acumulativo a propósito: upsertProductos hace soft-delete de todo lo
-        // que NO viene en el batch, así que sembrar dos veces desactivaría lo
-        // anterior. PostgresTestBase trunca entre tests.
         sembrados.addAll(java.util.List.of(productos));
         db.upsertProductos(java.util.List.copyOf(sembrados));
     }
@@ -122,15 +95,9 @@ class CatalogoContadoresGlobalesTest extends ar.scraper.db.support.PostgresTestB
         return Wire.data(resp).path("meta").path("facets");
     }
 
-    // ─── rubros ──────────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("rubros cuenta productos por rubro, con la clave en minúsculas")
     void rubrosCuentaPorRubroEnMinusculas() {
-        // "Indumentaria"/"TECNOLOGIA" ya no se pueden sembrar: el CHECK
-        // chk_productos_rubro_domain (V6) sólo admite los tres rubros en
-        // minúscula, así que la normalización de mayúsculas que este test
-        // vigilaba en el contador ahora la garantiza el esquema.
         publicar(producto("u/1", 100, "indumentaria", false, 1),
                  producto("u/2", 200, "indumentaria", false, 1),
                  producto("u/3", 300, "tecnologia", false, 1));
@@ -144,11 +111,6 @@ class CatalogoContadoresGlobalesTest extends ar.scraper.db.support.PostgresTestB
     @Test
     @DisplayName("un rubro en blanco ya no puede ni entrar al catálogo")
     void rubroEnBlancoNoEntra() {
-        // Este test verificaba que el histograma IGNORARA un rubro en blanco.
-        // Desde V6 (normalize-db-schema-fks-1nf) el escenario es imposible: el
-        // CHECK chk_productos_rubro_domain sólo admite los tres rubros del
-        // dominio o NULL, así que un '' ni siquiera se persiste. La defensa se
-        // movió del contador al esquema, que es donde tenía que estar.
         publicar(producto("u/1", 100, "indumentaria", false, 1));
         publicar(producto("u/2", 200, "", false, 1));
 
@@ -157,8 +119,6 @@ class CatalogoContadoresGlobalesTest extends ar.scraper.db.support.PostgresTestB
         assertThat(rubros.size()).isEqualTo(1);
         assertThat(rubros.path("indumentaria").asInt()).isEqualTo(1);
     }
-
-    // ─── gymratCount / packCount ─────────────────────────────────────────────
 
     @Test
     @DisplayName("gymratCount cuenta los productos marcados gymrat")
@@ -180,8 +140,6 @@ class CatalogoContadoresGlobalesTest extends ar.scraper.db.support.PostgresTestB
         assertThat(facetsDeData(null).path("packCount").asInt()).isEqualTo(2);
     }
 
-    // ─── The property that makes them "global" ───────────────────────────────
-
     @Test
     @DisplayName("los contadores son del catálogo completo, no de la página filtrada")
     void losContadoresSonDelCatalogoCompletoNoDeLaPaginaFiltrada() {
@@ -189,16 +147,12 @@ class CatalogoContadoresGlobalesTest extends ar.scraper.db.support.PostgresTestB
                  producto("u/2", 200, "indumentaria", true, 1),
                  producto("u/3", 300, "tecnologia", false, 1));
 
-        // Filtering down to `tecnologia` leaves a single non-gymrat, non-pack
-        // product — the counters must still describe the whole catalog.
         JsonNode facets = facetsDeData("tecnologia");
 
         assertThat(facets.path("gymratCount").asInt()).isEqualTo(2);
         assertThat(facets.path("packCount").asInt()).isEqualTo(1);
         assertThat(facets.path("rubros").path("indumentaria").asInt()).isEqualTo(2);
     }
-
-    // ─── /api/facets publishes the same counters ─────────────────────────────
 
     @Test
     @DisplayName("/api/facets publica gymratCount y packCount con los mismos valores que /api/data")

@@ -1,5 +1,3 @@
-"""Tests for cli.core.config — repo-root discovery & toolchain path
-resolution (tasks.md 1.1.1)."""
 from __future__ import annotations
 
 from pathlib import Path

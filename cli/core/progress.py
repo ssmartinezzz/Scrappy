@@ -1,9 +1,3 @@
-"""Scrape progress model and plain-text rendering (headless: no textual/rich).
-
-Fed with the payloads `cli.core.sse.EventFollower` yields, it mirrors what the
-frontend reducer keeps. The percentage is only ever finished sites over total
-sites: no timers, no caps, so it can go down when a new run starts.
-"""
 from __future__ import annotations
 
 import time
@@ -20,10 +14,10 @@ ERROR_WIDTH = 40
 class SiteRow:
     nombre: str
     estado: str
-    count: Optional[int]  # None until the site finishes; the backend sends 0 before
+    count: Optional[int]
     dur_ms: int
     error: Optional[str]
-    running_for: Optional[float]  # seconds since this view first saw it en_curso
+    running_for: Optional[float]
 
 
 class ScrapeView:
@@ -136,8 +130,6 @@ def summary_line(view: ScrapeView, now: Optional[datetime] = None) -> str:
 
 
 def site_line(row: SiteRow, live: bool = True) -> str:
-    """One row. `live=False` omits the since-first-seen label, which differs on
-    every render and would make a log-style printer repeat the row."""
     if row.dur_ms > 0:
         dur = _duration(row.dur_ms / 1000)
     elif live and row.estado == "en_curso" and row.running_for is not None:
@@ -159,7 +151,6 @@ def render_lines(view: ScrapeView, now: Optional[datetime] = None) -> list[str]:
 
 
 def cloudflare_line(payload: Any) -> str:
-    """One console line for a `scrape.cloudflare` event; missing fields are skipped."""
     data = payload if isinstance(payload, dict) else {}
     sitio = data.get("sitio")
     if not sitio:
@@ -173,10 +164,6 @@ def cloudflare_line(payload: Any) -> str:
 
 
 class ChangeLog:
-    """Log-style output: each call returns only the lines that changed since
-    the previous one, so a piped `watch` is a readable transcript instead of a
-    repeated table."""
-
     def __init__(self) -> None:
         self._summary: Optional[tuple] = None
         self._rows: dict[str, tuple] = {}

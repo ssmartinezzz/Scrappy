@@ -2,13 +2,6 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.regex.Pattern;
 
-/**
- * Health devices and supplies: thermometers, blood-pressure monitors, oximeters, nebulizers, body scales, massagers, heat pads,
- * adult diapers, condoms, orthopedic insoles, posture correctors, first-aid items. Knee, ankle and wrist supports stay
- * {@code Accesorio Deportivo}: they are sold as sport protection. It runs before the appliance family, so a bathroom
- * scale is {@code Salud} while a kitchen or precision scale stays an appliance; a name is health when it LEADS with the device
- * (or, for a scale, says it weighs people). Oral care, shaving and repellents are not here: they are personal care or the home.
- */
 final class SaludClassifier implements FamiliaClassifier {
 
     static final String CATEGORIA = "Salud";

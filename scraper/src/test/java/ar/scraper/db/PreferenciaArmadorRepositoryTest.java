@@ -17,7 +17,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V35 — {@code preferencia_armador}: one row per user, upserted. */
 class PreferenciaArmadorRepositoryTest extends PostgresTestBase {
 
     private PreferenciaArmadorPort repository;
@@ -105,8 +104,6 @@ class PreferenciaArmadorRepositoryTest extends PostgresTestBase {
                 .satisfies(p -> assertThat(p.gama()).isEqualTo(Gama.BAJA));
     }
 
-    // ── pc-builder-deep-taxonomy T5b: preferencias técnicas ──────────────────
-
     @Test
     void unaPreferenciaSinPedirNadaTecnicoRoundTripeaANinguna() {
         UUID usuario = UsuarioDePrueba.yo(dataSource());
@@ -146,12 +143,6 @@ class PreferenciaArmadorRepositoryTest extends PostgresTestBase {
                 .satisfies(p -> assertThat(p.preferencias()).isEqualTo(nuevas));
     }
 
-    /**
-     * {@code FALSE} and {@code null} are the same "not requested" state (D2)
-     * on {@code ramDual}/{@code wifi} — the columns are {@code NOT NULL
-     * DEFAULT false}, so a saved {@code FALSE} loads back as {@code null},
-     * never re-inventing a distinction the domain says doesn't exist.
-     */
     @Test
     void ramDualYWifiEnFalseCargComoNoPedidos() {
         UUID usuario = UsuarioDePrueba.yo(dataSource());
@@ -166,8 +157,6 @@ class PreferenciaArmadorRepositoryTest extends PostgresTestBase {
                     assertThat(p.preferencias().wifi()).isNull();
                 });
     }
-
-    // ── pc-builder-homelab T6: uso ────────────────────────────────────────
 
     @Test
     void unaPreferenciaSinUsoRoundTripeaComoGaming() {

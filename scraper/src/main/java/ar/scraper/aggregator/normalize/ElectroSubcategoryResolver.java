@@ -2,12 +2,6 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.Map;
 
-/**
- * Sub-category of a small appliance or a TV / audio product, read from the LEADING noun of the name: "Soporte para Smart TV" is a
- * Soporte and "Accesorio para cafetera" an Accesorio y Repuesto, never a Cafetera. The first rule that fires wins; a name no rule
- * claims keeps {@code ""}. {@code VOCABULARIO} is the text V128 backfills from (rows {@code cat|sub|leaders|any|veto}, words padded
- * with spaces); {@code V128ElectroTvAudioAgreementTest} fails if the two drift.
- */
 final class ElectroSubcategoryResolver {
 
     private static final String PEQUENO_ELECTRO = "Pequeño Electrodoméstico";
@@ -42,7 +36,6 @@ final class ElectroSubcategoryResolver {
         "tv|Equipo de Música| minicomponente , microcomponente , sistema audio , sistema de audio , equipo de musica , home theater ;" +
         "tv|Parlante| parlante , parlantes , parlanteportatil , parl.port , parl.portatil , bafle , bafles , altavoz , altavoces , bocina , bocinas , speaker , speakers , subwoofer , torre , tower , sistema portatil , sistema portable , sistema de sonido , monitores , par de monitores , jbl , beats ";
 
-    // V128 skips the common sale words plus the brands and pack words that never name the product.
     static final LeadingNounRules REGLAS = new LeadingNounRules(VOCABULARIO,
         Map.of(PEQUENO_ELECTRO, "pe", TV_Y_AUDIO, "tv"), "philips|ga[.]ma|gama|italy|professional");
 }

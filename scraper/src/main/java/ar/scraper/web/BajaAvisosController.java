@@ -21,15 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Clock;
 import java.time.Duration;
 
-/**
- * Public by necessity: the person clicking holds no session. The signed token is the whole
- * credential, and what it can do is turn one flag off, which is why a forged or unknown token gets
- * the very same answer as a real one.
- *
- * <p>{@code GET} only serves a page with a button, because mail scanners and link previews fetch
- * every URL in a message; {@code POST} is what changes state, and is what a mail provider's
- * one-click button sends (RFC 8058).
- */
 @RestController
 @RequestMapping("/api/notificaciones/baja")
 public class BajaAvisosController {
@@ -82,11 +73,6 @@ public class BajaAvisosController {
                 .body(PAGINA);
     }
 
-    /**
-     * Per source IP, before anything else: the route is public and a forged request costs a signature
-     * check. A mail provider's one-click POSTs come from a few shared IPs, hence a ceiling well above a
-     * person's use rather than a tight one.
-     */
     private void limitar(HttpServletRequest request) {
         if (!pedidos.registrar(request.getRemoteAddr(), PEDIDOS_POR_MINUTO_Y_POR_IP)) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "demasiados_pedidos", "Demasiados pedidos. Probá de nuevo en un minuto.")

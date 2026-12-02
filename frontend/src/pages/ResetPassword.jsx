@@ -1,10 +1,3 @@
-// frontend-auth-ui, Phase 6 (design D7 / spec frontend-password-reset).
-// The token arrives as `…/reset-password#token=…` — the URL FRAGMENT, never
-// the query string — and MUST be stripped via history.replaceState before
-// ANY network call whatsoever, or it leaks via Referer to every third-party
-// resource the page loads. That strip happens synchronously on mount, well
-// before the confirm submit can fire the only network call this screen ever
-// makes. See ResetPassword.test.jsx for the ordering pin.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -46,8 +39,6 @@ export default function ResetPassword() {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  // Strip the fragment before this component does anything else — including
-  // before it can ever reach the confirm submit's network call.
   useEffect(() => {
     const t = readTokenFromFragment();
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -84,16 +75,10 @@ export default function ResetPassword() {
     setSubmitting(false);
 
     if (!res.ok) {
-      // The backend deliberately does NOT distinguish an unknown, expired, or
-      // already-used token from a too-short password — all collapse to the
-      // same 400 reseteo_invalido (docs/API_REFERENCE.md: "No se distinguen").
-      // This screen must not invent a distinction the backend refuses to give.
       setError('El enlace no sirve, ya fue usado o venció. Pedí uno nuevo.');
       return;
     }
 
-    // A successful reset closes every session of that user server-side —
-    // never auto-login here, always send them back to /login.
     setSuccess(true);
   }
 

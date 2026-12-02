@@ -5,10 +5,6 @@ import java.util.Map;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Antes de esto {@code PcBuilder} era greedy: cada slot veía TODO el restante y, como el precio es
- * sólo desempate, se llevaba el mejor candidato que entrara.
- */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CuotasDePresupuesto {
 
@@ -38,11 +34,6 @@ public final class CuotasDePresupuesto {
         return para(slots, Uso.GAMING);
     }
 
-    /**
-     * Un slot fuera de la tabla toma la share media de los que sí están, en vez de cero: un slot
-     * nuevo que nadie agregó acá debe recibir algo de plata, no quedar condenado al fallback del
-     * más barato en todo armado con presupuesto.
-     */
     public static CuotasDePresupuesto para(List<SlotDeArmado> slots, Uso uso) {
         Map<String, Double> shares = uso == Uso.HOMELAB ? SHARES_HOMELAB : SHARES_GAMING;
         double media = shares.values().stream().mapToDouble(Double::doubleValue).average().orElse(0);

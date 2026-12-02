@@ -9,7 +9,6 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 
-/** Budget-aware outfit builder: the MCKP solver and its greedy fallback. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class OutfitBudgetBuilder {
 
@@ -24,11 +23,6 @@ class OutfitBudgetBuilder {
                 Set.of(), false);
     }
 
-    /**
-     * Assembles the globally-optimal product combination for the requested category set within a
-     * hard budget ceiling using the Multi-Choice Knapsack Problem (MCKP) algorithm, or the greedy
-     * fallback when {@code greedy=true}.
-     */
     OutfitService.OutfitBuilderResult armarPorCategorias(
             List<Product> productos, List<String> categorias,
             double presupuesto, String genero, OutfitService.FeedbackModel feedback,
@@ -37,10 +31,6 @@ class OutfitBudgetBuilder {
                 feedback, excluirUrls, greedy, List.of());
     }
 
-    /**
-     * Like the 7-arg overload but accepts a list of products to lock into their resolved sub-slots
-     * before the optimizer runs.
-     */
     OutfitService.OutfitBuilderResult armarPorCategorias(
             List<Product> productos, List<String> categorias,
             double presupuesto, String genero, OutfitService.FeedbackModel feedback,
@@ -73,7 +63,6 @@ class OutfitBudgetBuilder {
         }
         List<String> slotOrder = new ArrayList<>(catsBySlot.keySet());
 
-        // Pin pre-processing — lock requested products into their sub-slots.
         Map<String, Product> pinnedBySlot = new LinkedHashMap<>();
         for (Product pin : pinned) {
             if (pin == null) continue;
@@ -136,8 +125,6 @@ class OutfitBudgetBuilder {
 
             List<Scored> sortedRaw = puntuarYOrdenar(rawPool, objetivoPorSlot, boostLikes);
 
-            // Take top-60 by score, shuffle to 30, filter by price — no re-sort after shuffle so
-            // each regen sees a different candidate set (variety).
             List<Scored> top60 = new ArrayList<>(sortedRaw.subList(0, Math.min(60, sortedRaw.size())));
             Collections.shuffle(top60, ThreadLocalRandom.current());
             List<Scored> filteredPool = new ArrayList<>(BUILDER_POOL_K);
@@ -188,10 +175,6 @@ class OutfitBudgetBuilder {
         return mergePinned(open, pinnedBySlot, slotOrder, presupuesto);
     }
 
-    /**
-     * Merges pinned slot picks with the open-slot result, ordering by the original slot order so
-     * pinned and freshly-chosen items interleave naturally.
-     */
     private OutfitService.OutfitBuilderResult mergePinned(
             OutfitService.OutfitBuilderResult open, Map<String, Product> pinnedBySlot,
             List<String> originalSlotOrder, double presupuestoOriginal) {
@@ -238,8 +221,6 @@ class OutfitBudgetBuilder {
         }
 
         for (Product p : productos) {
-            // A null categoria simply never resolves — same outcome as the old
-            // slotCats.contains(null), which was always false.
             String slot = slotDeCategoria.get(p.categoria());
             if (slot == null) continue;
             if (!OutfitRules.generoElegible(p, genero)) continue;
@@ -252,7 +233,6 @@ class OutfitBudgetBuilder {
         return pools;
     }
 
-    /** Scores each candidate once, then sorts descending — stable, so ties keep catalog order. */
     private List<Scored> puntuarYOrdenar(List<Product> pool, double objetivoPorSlot,
                                          Map<String, Integer> boostLikeCount) {
         double mitadBanda = Math.max(objetivoPorSlot * OutfitRules.PRICE_BAND_PCT, 1.0);
@@ -268,11 +248,6 @@ class OutfitBudgetBuilder {
         return scored;
     }
 
-    /**
-     * Greedy outfit assembler: for each category in order, picks the affordable candidate with the
-     * highest contribution — its {@link #puntuarYOrdenar} score scaled by visual coherence and
-     * brand diversity against what is already placed.
-     */
     private OutfitService.OutfitBuilderResult armarGreedy(
             Map<String, List<Product>> pools, List<String> slotOrder, double presupuesto,
             String genero, double objetivoPorSlot, Map<String, Integer> boostLikeCount) {
@@ -284,11 +259,9 @@ class OutfitBudgetBuilder {
         for (String slot : slotOrder) {
             List<Scored> sorted = puntuarYOrdenar(pools.get(slot), objetivoPorSlot, boostLikeCount);
 
-            // Without this the greedy is deterministic and always returns the identical outfit.
             List<Scored> pool = new ArrayList<>(sorted.subList(0, Math.min(30, sorted.size())));
             Collections.shuffle(pool, ThreadLocalRandom.current());
 
-            // Budget stays the hard constraint — coherence only reorders what already fits.
             final double remaining = presupuesto - runningTotal;
             Product mejor = null;
             double mejorAporte = -1.0;
@@ -330,20 +303,13 @@ class OutfitBudgetBuilder {
         return total;
     }
 
-    /** If this upper bound cannot beat the current best solution, the branch is pruned. */
     private static final class MckpSolver {
         private final List<List<Scored>> pools;
         private final List<String>       slotOrder;
         private final double             presupuesto;
         private final double[]           maxScorePerCat;
-        /** Suffix sums of maxScorePerCat, so the upper bound is a lookup, not a loop. */
         private final double[]           maxScoreDesde;
 
-        /**
-         * The partial assignment, mutated in step with the recursion instead of rebuilt per node —
-         * this map is read on every candidate of every branch, so allocating one would undo the
-         * point of caching the scores.
-         */
         private final Map<String, Product> elegidos = new LinkedHashMap<>();
 
         Scored[] best;
@@ -385,8 +351,6 @@ class OutfitBudgetBuilder {
             String slot = slotOrder.get(idx);
             for (Scored s : pools.get(idx)) {
                 if (s.producto().precio() > remaining) continue;
-                // Scored BEFORE the candidate joins the partial assignment — it must not be
-                // compared against itself.
                 double aporte = aporte(s, slot);
                 current[idx] = s;
                 elegidos.put(slot, s.producto());
@@ -396,10 +360,6 @@ class OutfitBudgetBuilder {
             current[idx] = null;
         }
 
-        /**
-         * Any future term added here must keep that property: a factor that could exceed 1.0 would
-         * silently start pruning the optimum.
-         */
         private double aporte(Scored s, String slot) {
             double factor = VisualCoherence.coherencia(slot, s.producto(), elegidos)
                     * OutfitRules.diversidadDeMarca(s.producto(), elegidos);

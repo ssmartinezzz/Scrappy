@@ -50,7 +50,6 @@ public class DbAdminController {
         }
     }
 
-    // Persistence is PostgreSQL, not a scraper.db file: the file export/import is retired.
     @GetMapping("/db/export")
     public ResponseEntity<ApiResponse<Void>> exportDb() {
         throw new ApiException(HttpStatus.GONE, "recurso_eliminado",

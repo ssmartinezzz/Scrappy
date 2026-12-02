@@ -37,8 +37,6 @@ class ReglaTipoCoolerPedidoTest {
 
     @Test
     void laAbstencionVetaCuandoSePidioTipo() {
-        // D2. Acá además saca del pool a la pasta térmica y a los fans de
-        // gabinete, que son justo lo que abstiene en esta categoría.
         assertThat(new ReglaTipoCoolerPedido(TipoCooler.AIRE)
                 .permite(conTipo(TipoCooler.DESCONOCIDO), contexto)).isFalse();
     }

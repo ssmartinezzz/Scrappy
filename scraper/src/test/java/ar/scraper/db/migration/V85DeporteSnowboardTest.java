@@ -14,7 +14,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Replays V85's own SQL over seeded rows. Names are modelled on Burton / DC rows (2026-11-10). */
 @DisplayName("V85 — deporte 'snowboard': row, backfill of unsported and natacion rows, rollback")
 class V85DeporteSnowboardTest extends PostgresTestBase {
 

@@ -8,10 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Run 40 (2026-10-02, POSIX install): {@code ml_train.py} died on {@code import numpy} because the
- * interpreter found was the system python3, which nobody had given the ML libraries.
- */
 @Epic("ML")
 @Feature("Training")
 @Story("Training is skipped, visibly, when the interpreter lacks its libraries")

@@ -31,12 +31,6 @@ import ar.scraper.api.ApiException;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for the lower-bound clamping of the {@code page} query param on
- * {@code GET /api/data}. Mirrors {@code CatalogoPrecioRangeTest}'s
- * convention: {@code CatalogoController} is a plain {@code @RestController} POJO
- * instantiated directly with Mockito-mocked collaborators.
- */
 @DisplayName("CatalogoController — /api/data keyset mode (cursor), page mode untouched")
 class CatalogoKeysetCursorTest extends ar.scraper.db.support.PostgresTestBase {
 

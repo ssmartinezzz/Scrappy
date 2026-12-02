@@ -4,8 +4,6 @@ import { MultiSelectTags } from './ui/multi-select-tags';
 import { MoneyInput } from './ui/money-input';
 import { cn } from '@/lib/utils';
 
-// Orden real en que se compone un outfit (de torso a calzado, accesorio al final) —
-// el índice no es decorativo, refleja la secuencia con la que te vestís.
 const SLOT_ORDER = [
   { key: 'torso',          label: 'Torso' },
   { key: 'torso-base',     label: 'Base' },
@@ -20,7 +18,6 @@ const SLOT_ORDER = [
 const SLOT_LABELS = Object.fromEntries(SLOT_ORDER.map(s => [s.key, s.label]));
 const SLOT_INDEX  = Object.fromEntries(SLOT_ORDER.map((s, i) => [s.key, i + 1]));
 
-// ─── OutfitCard ──────────────────────────────────────────────────────────────
 function OutfitCard({ outfit, onReroll, onFeedback, onSwapSlot, rerolling, sentSlots, removedSlots, onRemoveSlot }) {
   const slots = (outfit.slots || []).filter(s => !removedSlots?.has(s.slot));
 
@@ -87,7 +84,6 @@ function OutfitCard({ outfit, onReroll, onFeedback, onSwapSlot, rerolling, sentS
   );
 }
 
-// ─── SuplementosCombo ─────────────────────────────────────────────────────────
 function SuplementosCombo({ items, removedSupls, onRemoveSupl }) {
   if (!items || items.length === 0) return null;
   const visibleItems = items.filter((_, i) => !removedSupls?.has(i));
@@ -135,7 +131,6 @@ function SuplementosCombo({ items, removedSupls, onRemoveSupl }) {
   );
 }
 
-// ─── Placeholder tab (Casual / Formal) ────────────────────────────────────────
 function PlaceholderTab({ label }) {
   return (
     <div style={{ color:'var(--t4)', textAlign:'center', padding:'3rem', fontSize:'.85rem' }}>
@@ -144,7 +139,6 @@ function PlaceholderTab({ label }) {
   );
 }
 
-// ─── OutfitPanel taxonomy ─────────────────────────────────────────────────────
 const BUILDER_GROUPS = [
   {
     key: 'torso', label: 'Torso',
@@ -168,41 +162,26 @@ const BUILDER_GROUPS = [
   },
 ];
 
-// BUILDER_GROUPS in the shape MultiSelectTags speaks. Derived rather than a second
-// hand-written list: the taxonomy above stays the single owner, so a category added
-// there shows up in the picker without a matching edit here.
-//
-// The picker relies on tags being unique across ALL groups — it drives framer-motion's
-// shared-element animation with `layoutId={tag}`, which needs each tag mounted in
-// exactly one place. Duplicating a category across two groups would break that
-// silently, as a chip that refuses to animate.
 const PICKER_GROUPS = BUILDER_GROUPS.map(g => ({ label: g.label, tags: g.cats }));
 
-// Default gym categories pre-selected on mount (UOB-03, UOB-05)
 const GYM_DEFAULT_CATS = new Set([
-  'Remera', 'Buzo', 'Musculosa', 'Top Deportivo', 'Campera',                   // torso
-  'Short', 'Calza', 'Jogging', 'Pantalón',                                     // piernas
+  'Remera', 'Buzo', 'Musculosa', 'Top Deportivo', 'Campera',
+  'Short', 'Calza', 'Jogging', 'Pantalón',
   'Zapatilla', 'Zapatilla Running', 'Zapatilla Entrenamiento',
-  'Zapatilla Urbana', 'Sneaker',                                                // calzado
+  'Zapatilla Urbana', 'Sneaker',
 ]);
 
-// Default casual categories pre-selected on mount. Broad on purpose — the user
-// wants "casi todo" available as casual. The backend gate (estilo=casual) keeps
-// only non-gymrat apparel for torso/piernas; calzado is category-driven.
 const CASUAL_DEFAULT_CATS = new Set([
-  'Remera', 'Buzo', 'Campera', 'Sweater', 'Camisa', 'Chomba', 'Musculosa', 'Top', 'Top Deportivo', // torso
-  'Jean', 'Pantalón', 'Bermuda', 'Short', 'Jogging', 'Baggy',                  // piernas
-  'Zapatilla', 'Zapatilla Urbana', 'Zapatilla Skate', 'Sneaker',               // calzado
+  'Remera', 'Buzo', 'Campera', 'Sweater', 'Camisa', 'Chomba', 'Musculosa', 'Top', 'Top Deportivo',
+  'Jean', 'Pantalón', 'Bermuda', 'Short', 'Jogging', 'Baggy',
+  'Zapatilla', 'Zapatilla Urbana', 'Zapatilla Skate', 'Sneaker',
 ]);
 
-// Per-style configuration: default category selection + the estilo sent to the
-// builder endpoint. Keeps the gym panel byte-for-byte behavior under 'gym'.
 const STYLE_CONFIG = {
   gym:    { defaultCats: GYM_DEFAULT_CATS,    estilo: 'gym' },
   casual: { defaultCats: CASUAL_DEFAULT_CATS, estilo: 'casual' },
 };
 
-// No-fit messaging (UOB-11)
 function buildNoFitMessage(result, budget) {
   if (result.minimoBudgetNecesario != null) {
     const gap = result.minimoBudgetNecesario - budget;
@@ -234,10 +213,6 @@ function NoFitNotice({ budget, message, onRetry, disabled }) {
   );
 }
 
-// ─── OutfitPanel ──────────────────────────────────────────────────────────────
-// Unified outfit component that replaces GymTab + BuilderTab.
-// Renders gender tabs, an editable category picker, budget inputs, and a
-// live outfit result card with re-roll variety logic (MCKP → greedy after 10).
 function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, onSaveOutfit }) {
   const styleConfig = STYLE_CONFIG[style] || STYLE_CONFIG.gym;
   const presupuestoId = `presupuesto-outfit-${style}`;
@@ -256,7 +231,6 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
   const [greedyExcluded, setGreedyExcluded]     = useState([]);
   const [resetting, setResetting]               = useState(false);
 
-  // Core load function — called on mount and on re-roll
   const load = useCallback(async (excluir = [], isGreedy = false, pinUrls = []) => {
     setLoading(true);
     setError(null);
@@ -275,7 +249,6 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
         setError('No hay catálogo cargado. Ejecutá un scraping primero.');
         setResult(null);
       } else if ((data.slots || []).length === 0 && excluir.length > 0) {
-        // Catalog exhausted due to accumulated exclusions — reset and retry fresh.
         setGreedyExcluded([]);
         setCurrentOutfitUrls([]);
         setAttemptCount(0);
@@ -292,10 +265,8 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
     }
   }, [selectedCats, presupuesto, genero, styleConfig.estilo]);
 
-  // Auto-generate on mount with gym defaults (UOB-05)
   useEffect(() => { load([], false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Re-roll: attempts 1–10 use MCKP+excluir; >10 switch to greedy (UOB-07)
   function handleReroll() {
     const next = attemptCount + 1;
     setAttemptCount(next);
@@ -304,9 +275,6 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
       setGreedyToast(true);
       setTimeout(() => setGreedyToast(false), 3500);
     }
-    // Always accumulate excluded URLs across re-rolls (both MCKP and greedy)
-    // so the same outfit can't cycle back — replacing-only caused A→B→A→B loops
-    // even with MCKP shuffle when the affordable pool is small.
     const accumulated = [...new Set([...greedyExcluded, ...currentOutfitUrls])];
     setGreedyExcluded(accumulated);
     load(accumulated, next > 10);
@@ -323,7 +291,6 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
     load([], false);
   }
 
-  // Gender tab switch: reset counter and exclusions (UOB-07)
   function handleGeneroChange(g) {
     setGenero(g);
     setAttemptCount(0);
@@ -331,7 +298,6 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
     setGreedyExcluded([]);
   }
 
-  // Category toggle: reset counter and exclusions (UOB-04, UOB-07)
   function toggleCat(cat) {
     setSelectedCats(prev => {
       const next = new Set(prev);
@@ -343,7 +309,6 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
     setGreedyExcluded([]);
   }
 
-  // Budget change: reset counter and exclusions (UOB-07)
   function handlePresupuestoChange(v) {
     setPresupuesto(v);
     setAttemptCount(0);
@@ -414,22 +379,8 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
         </div>
       )}
 
-      {/* Form — same language as the supplements builder: design tokens instead of
-          inline styles, one card per decision, and a picker that scrolls inside its
-          own card rather than stretching the page.
-
-          The four groups used to be collapsible accordions, which traded one problem
-          for another: collapsed, you could not see what was selected without opening
-          each group; expanded, 43 chips pushed the budget, the button and the outfit
-          itself below the fold. The scrolling card with a pinned "Seleccionados" row
-          answers both — the summary is always visible and the page never grows.
-
-          Not carried over: the commented-out "presupuesto suplementos" input. It was
-          dead markup behind dead state — /api/outfits/builder still has no supplement
-          budget to send it to, and SuplementosPanel is where that decision lives now. */}
       <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
 
-        {/* Gender tabs — Hombre / Mujer only (UOB-02) */}
         <div className="flex flex-wrap items-center gap-[8px]">
           <span className="text-[.72rem] font-semibold text-t4">Género:</span>
           {['hombre', 'mujer'].map(g => (
@@ -463,15 +414,10 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
           </button>
         </div>
 
-        {/* Category picker (UOB-04) */}
         <div className="rounded-card bg-s1 px-[20px] py-[20px] sm:px-[24px]">
           <p className="mb-[14px] text-[.85rem] font-semibold text-t2">
             ¿Qué prendas querés en el outfit?
           </p>
-          {/* bg-s1 on the picker and not only on the card: the pinned header uses
-              `bg-inherit`, which inherits the COMPUTED colour of its parent — without
-              a background of its own on this root it resolves to transparent and the
-              chips scroll visibly underneath it. */}
           <MultiSelectTags
             data-testid="cat-picker"
             groups={PICKER_GROUPS}
@@ -482,7 +428,6 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
           />
         </div>
 
-        {/* Budget + generate (UOB-08, UOB-09) */}
         <div className="flex flex-wrap items-end gap-[12px]">
           <div className="min-w-[200px] flex-1">
             <label
@@ -514,33 +459,28 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
         </div>
       </div>
 
-      {/* Re-roll counter indicator */}
       {attemptCount > 0 && (
         <div style={{ fontSize:'.7rem', color:'var(--t4)' }}>
           Intento {attemptCount}{attemptCount > 10 ? ' · modo greedy activo' : ''}
         </div>
       )}
 
-      {/* Loading state */}
       {loading && (
         <div style={{ color:'var(--t4)', textAlign:'center', padding:'3rem', fontSize:'.85rem' }}>
           Generando outfit...
         </div>
       )}
 
-      {/* Error state */}
       {!loading && error && (
         <div style={{ color:'var(--t4)', textAlign:'center', padding:'3rem', fontSize:'.85rem' }}>
           {error}
         </div>
       )}
 
-      {/* No-fit state (UOB-11) */}
       {!loading && !error && isNoFit && (
         <NoFitNotice budget={budget} message={noFitMessage} onRetry={handleReroll} disabled={loading} />
       )}
 
-      {/* Success state */}
       {!loading && !error && hasSlots && (
         <>
           {result.partial && (
@@ -587,13 +527,11 @@ function OutfitPanel({ style = 'gym', favoritos, onAddFavorito, savedOutfits, on
   );
 }
 
-// ─── OutfitsPanel principal ────────────────────────────────────────────────────
 export default function OutfitsPanel({ favoritos = [], onAddFavorito, savedOutfits = [], onSaveOutfit }) {
-  const [tab, setTab] = useState('outfit'); // outfit | casual | formal
+  const [tab, setTab] = useState('outfit');
 
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
-      {/* Sub-tab bar — always visible at top; content scrolls below */}
       <div style={{
         display:'flex', borderBottom:'1px solid var(--bd)',
         background:'var(--s1)', flexShrink:0,

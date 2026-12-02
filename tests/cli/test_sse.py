@@ -1,5 +1,3 @@
-"""Tests for cli.core.sse — the SSE wire parser and the reconnecting follower
-over `GET /api/events` (backend: EventsController / StatusEventJson)."""
 from __future__ import annotations
 
 import io
@@ -18,7 +16,6 @@ def _lines(text: str) -> io.BytesIO:
 
 
 def _sse(*events: tuple[str, object]) -> list[bytes]:
-    """A wire-format stream: one `event:`/`data:` block per entry."""
     out: list[bytes] = []
     for name, data in events:
         out.append(f"event: {name}\n".encode())
@@ -26,8 +23,6 @@ def _sse(*events: tuple[str, object]) -> list[bytes]:
         out.append(b"\n")
     return out
 
-
-# -- parser -----------------------------------------------------------------
 
 
 def test_parser_dispatches_an_event_on_the_blank_line():
@@ -67,8 +62,6 @@ def test_parser_decodes_utf8_and_ignores_unknown_fields():
 
     assert events == [SseEvent("a", "Móvil")]
 
-
-# -- RestClient.open_stream ---------------------------------------------------
 
 
 class _Resp:
@@ -124,12 +117,8 @@ def test_open_stream_relogs_in_once_on_a_401():
     assert calls.count("http://x/api/auth/login") == 2
 
 
-# -- follower -----------------------------------------------------------------
-
 
 class _FakeRest:
-    """`open_stream` plays a script: a list of byte lines, or an exception."""
-
     def __init__(self, *script, status=None):
         self.script = list(script)
         self.opened = 0
@@ -214,7 +203,7 @@ def test_follower_reconnects_with_backoff_and_resyncs_status():
     third = next(gen)
 
     assert first.name == "reconnecting" and first.data["attempt"] == 1
-    assert second.name == "status"  # status re-read before reopening
+    assert second.name == "status"
     assert third.name == "scrape.status"
     assert sleeps == [1.0]
     assert rest.opened == 2

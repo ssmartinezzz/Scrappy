@@ -4,11 +4,6 @@ import org.springframework.http.ResponseCookie;
 
 import java.time.Duration;
 
-/**
- * The one cookie this API has, and the reasoning for every flag on it. Everything else in this
- * backend is a bearer header, deliberately: a header is never attached automatically, so no
- * cross-site page can make the browser send it.
- */
 public final class RefreshCookie {
 
     public static final String NOMBRE = "refresh";
@@ -21,7 +16,6 @@ public final class RefreshCookie {
         return base(rawToken).maxAge(vida).build();
     }
 
-    /** Same name and path, zero age — anything else leaves the cookie in place. */
     public static ResponseCookie limpiar() {
         return base("").maxAge(0).build();
     }

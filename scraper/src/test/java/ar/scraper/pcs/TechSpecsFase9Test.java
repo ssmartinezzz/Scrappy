@@ -6,11 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link TechSpecs} — fase 9 (pc-builder-fine-grained-prefs T1) agrega
- * {@code tamanioGabinete} y {@code radiadorMm}. Los dos abstienen igual que
- * el resto del record: {@code DESCONOCIDO} y {@code 0}.
- */
 @DisplayName("TechSpecs — tamanioGabinete + radiadorMm (fase 9 T1)")
 class TechSpecsFase9Test {
 
@@ -35,8 +30,6 @@ class TechSpecsFase9Test {
 
     @Test
     void laFormaDe18ArgsDeFase8DefaulteaLosDosNuevosAAbstencion() {
-        // Forma canonical de pc-builder-top-tier T1 (18 args): todo caller
-        // existente sigue compilando sin tocarse — CODE-2.
         TechSpecs t = TechSpecs.builder()
                 .socket("AM5")
                 .ddr("DDR5")

@@ -9,10 +9,6 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Optional;
 
-/**
- * Decides which destinations the scraper may reach. The caller must connect to the address returned
- * by {@link #resolvePermitted}, never re-resolve the name, otherwise DNS rebinding defeats the check.
- */
 public final class OutboundAddressPolicy {
 
     @FunctionalInterface

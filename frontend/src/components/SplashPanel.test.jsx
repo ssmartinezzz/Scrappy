@@ -38,10 +38,6 @@ describe('SplashPanel — an unreachable backend stops the screen claiming progr
   it('replaces the progress with an explicit message once the backend stops answering', () => {
     renderSplash({ scrapeStatus: 'RUNNING', backendUnreachable: true });
 
-    // The last thing the backend said is still RUNNING — that field mirrors the
-    // backend's own ScraperStatus and this component does not get to invent a
-    // value for it. What must change is what the user is told: a progress bar
-    // that keeps advancing on a dead backend is a screen that lies.
     expect(screen.getByText(/no se pudo contactar/i)).toBeInTheDocument();
     expect(screen.queryByText('Scrapeando entreno')).not.toBeInTheDocument();
   });
@@ -67,8 +63,6 @@ describe('SplashPanel — el botón de lanzar dice sólo qué hace', () => {
 
 describe('SplashPanel — /splash siempre tiene salida al catálogo (breadcrumb)', () => {
   it('ofrece el breadcrumb cuando hay catálogo, aunque no haya corrida ni conteo', () => {
-    // El caso que no tenía salida: catálogo cargado, nada corriendo, y
-    // totalProds en 0 — que es como queda en reposo.
     renderSplash({ scrapeStatus: 'DONE', tieneData: true, totalProds: 0 });
 
     expect(screen.getByRole('navigation', { name: /migas de pan/i })).toBeInTheDocument();
@@ -85,7 +79,6 @@ describe('SplashPanel — /splash siempre tiene salida al catálogo (breadcrumb)
     expect(onGoToApp).toHaveBeenCalled();
   });
 
-  // Sin catálogo no hay a dónde volver: el link mandaría a una pantalla vacía.
   it('no lo ofrece cuando todavía no hay catálogo', () => {
     renderSplash({ scrapeStatus: 'IDLE', tieneData: false });
 

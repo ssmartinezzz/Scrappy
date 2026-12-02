@@ -7,10 +7,6 @@ import com.microsoft.playwright.Response;
 import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.WaitUntilState;
 
-/**
- * The site's own Playwright page as a {@link PaginaWeb}: it already sits behind the egress proxy and
- * carries the Cloudflare clearance, so the promo read needs no second HTTP client and no new egress path.
- */
 final class PlaywrightPaginaWeb implements PaginaWeb {
 
     private static final int ASENTAR_MAX_MS = 5_000;
@@ -38,7 +34,6 @@ final class PlaywrightPaginaWeb implements PaginaWeb {
             page.waitForLoadState(LoadState.NETWORKIDLE,
                     new Page.WaitForLoadStateOptions().setTimeout(Math.min(ASENTAR_MAX_MS, timeoutMs)));
         } catch (RuntimeException e) {
-            // best effort: a page that never idles still has its server-rendered banners
         }
         return page.content();
     }

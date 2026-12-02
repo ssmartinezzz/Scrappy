@@ -18,15 +18,6 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * {@code V35} (T5) — the schema invariants of the six lookups and
- * {@code producto_tech_specs}. Molde: {@code PreferenciaArmadorSchemaTest}.
- *
- * <p>Every negative case asserts the exact SQLState, never bare
- * {@code SQLException}: an insert against a table that does not exist yet
- * also throws {@code SQLException}, so the looser assertion would go green
- * before the migration is even written.</p>
- */
 @DisplayName("V35 migration — producto_tech_specs and its six lookups, schema constraints")
 class ProductoTechSpecsSchemaTest extends PostgresTestBase {
 
@@ -129,8 +120,6 @@ class ProductoTechSpecsSchemaTest extends PostgresTestBase {
         String url = "https://tech-specs-schema.test/" + slug;
         try (Connection c = dataSource().getConnection()) {
             try (Statement seed = c.createStatement()) {
-                // `sitio` is never truncated, so without this the insert only passed
-                // when another test class happened to leave a 'Sitio' row behind.
                 seed.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                         + "VALUES ('Sitio', 'sitio', 'tiendanube', false, NULL, 'historico') "
                         + "ON CONFLICT DO NOTHING");

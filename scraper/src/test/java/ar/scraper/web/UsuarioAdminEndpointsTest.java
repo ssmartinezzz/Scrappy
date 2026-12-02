@@ -24,20 +24,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 9 — account administration.
- *
- * <p>Authorization is <b>not</b> tested here, and that is deliberate rather than
- * an omission: it lives entirely in {@code ApiRoutePolicy}'s ADMIN row for
- * {@code /api/usuarios/**} and is exercised by the filter-chain tests. Asserting
- * it a second time from a class that constructs the endpoint directly would prove
- * nothing about the chain, which is the thing that actually decides.</p>
- *
- * <p>What is tested here is the behaviour behind that rule — including the guard
- * the spec does not ask for and that the feature is unsafe without: the last
- * active ADMIN cannot be removed. Without it, one call leaves an application
- * nobody can administer, recoverable only by direct SQL.</p>
- */
 @Epic("Security")
 @Feature("User administration")
 @Story("List, create, change role and deactivate — ADMIN only, backend only")
@@ -60,7 +46,6 @@ class UsuarioAdminEndpointsTest extends PostgresTestBase {
         endpoints = new UsuarioAdminEndpoints(usuarios, hasher, new ActorResolver(), sesiones);
         SujetoDePrueba.entrar(dataSource(), "ADMIN");
 
-        // A second ADMIN so the last-admin guard is not tripped by every test.
         usuarios.crear("jefa", null, hasher.hash("x"), false);
         usuarios.asignarRol("jefa", "ADMIN");
     }
@@ -69,8 +54,6 @@ class UsuarioAdminEndpointsTest extends PostgresTestBase {
     void limpiarContexto() {
         SujetoDePrueba.salir();
     }
-
-    // ── create ───────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("creating with a valid role hashes the password and grants the role")
@@ -131,8 +114,6 @@ class UsuarioAdminEndpointsTest extends PostgresTestBase {
         assertThat(crear("ana", null, "una-password-larga", null).getStatusCode().value()).isEqualTo(400);
     }
 
-    // ── list ─────────────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("the listing includes disabled accounts and never a password hash")
     void theListingShowsEverybodyAndNoSecrets() {
@@ -149,8 +130,6 @@ class UsuarioAdminEndpointsTest extends PostgresTestBase {
                         + "to the admin who has to undo it")
                 .contains("\"ana\"");
     }
-
-    // ── change role ──────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("changing a role replaces it instead of accumulating grants")
@@ -176,8 +155,6 @@ class UsuarioAdminEndpointsTest extends PostgresTestBase {
                 .isEqualTo(404);
         assertThat(usuarios.rolesDe("ana")).containsExactly("VIEWER");
     }
-
-    // ── deactivate ───────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("deactivating sets activo=FALSE and never deletes the row")
@@ -227,12 +204,9 @@ class UsuarioAdminEndpointsTest extends PostgresTestBase {
         assertThat(Wire.answer(() -> endpoints.desactivar("nadie")).getStatusCode().value()).isEqualTo(404);
     }
 
-    // ── the guard the spec does not ask for ──────────────────────────────────
-
     @Test
     @DisplayName("the last active ADMIN cannot be deactivated")
     void theLastAdminCannotBeDeactivated() {
-        // 'jefa' from setUp is the only other ADMIN — remove her first.
         Wire.answer(() -> endpoints.desactivar("jefa"));
         String soloAdmin = soloAdminRestante();
 
@@ -266,8 +240,6 @@ class UsuarioAdminEndpointsTest extends PostgresTestBase {
                 .as("the guard protects the last one, not the feature")
                 .isEqualTo(200);
     }
-
-    // ── email ────────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("an admin sets an account's email, lowercased, with no password asked")
@@ -353,8 +325,6 @@ class UsuarioAdminEndpointsTest extends PostgresTestBase {
         assertThat(usuarios.buscarActivaPorUsername("turca").orElseThrow().email()).isEqualTo("info@example.com");
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
     private ResponseEntity<?> crear(String username, String email, String password, String rol) {
         java.util.Map<String, String> body = new java.util.HashMap<>();
         body.put("username", username);
@@ -368,7 +338,6 @@ class UsuarioAdminEndpointsTest extends PostgresTestBase {
         return Wire.answer(() -> endpoints.crear(body));
     }
 
-    /** The test's own subject is the remaining ADMIN once 'jefa' is out. */
     private String soloAdminRestante() {
         return usuarios.listar().stream()
                 .filter(f -> f.activo() && f.roles().contains("ADMIN"))

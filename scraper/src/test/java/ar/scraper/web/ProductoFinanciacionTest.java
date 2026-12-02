@@ -34,7 +34,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** {@code GET /api/producto/{key}/financiacion}: live fetch, host guard, error mapping, cache and in-flight guard. */
 @Epic("REST API")
 @Feature("Catálogo")
 @DisplayName("ProductoFinanciacionController — GET /api/producto/{key}/financiacion")

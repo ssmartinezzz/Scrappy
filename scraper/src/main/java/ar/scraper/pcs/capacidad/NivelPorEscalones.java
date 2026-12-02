@@ -3,7 +3,6 @@ package ar.scraper.pcs.capacidad;
 import java.util.List;
 import java.util.Optional;
 
-/** A level made of closed {@code [min, max]} ranges of its spec ({@link #valor}); subclasses only declare the ranges. */
 abstract class NivelPorEscalones implements NivelCapacidad {
 
     record Escalon(Cubeta cubeta, int min, int max) {

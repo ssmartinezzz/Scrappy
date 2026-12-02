@@ -14,9 +14,6 @@ import { canonicalFromSlug, slugify } from '../lib/cat';
 const INITIAL_BATCH = 9;
 const BATCH_STEP     = 9;
 
-// Rubro entry step: every real rubro of the vocabulary (RUBROS minus its
-// neutral '' = Todos, which stays reachable from the tab bar inside the
-// gallery). HSL triples, not finished colors — see ui/rubro-card.jsx.
 const RUBRO_THEME = {
   indumentaria: '14 62% 47%',
   tecnologia:   '222 40% 30%',
@@ -34,22 +31,16 @@ const RUBRO_THEME = {
 };
 const RUBROS_ENTRADA = RUBROS.filter(r => r.key);
 
-// Gymrat is a boolean filter, not a rubro: this key only indexes
-// the local cache/state and is never sent as the `rubro` param.
 const GYMRAT = 'gymrat';
 const GYMRAT_ENTRADA = { key: GYMRAT, icon: '🏋', label: 'Gymrat' };
 const ENTRADAS = [...RUBROS_ENTRADA, GYMRAT_ENTRADA];
 
 const GENEROS = [{ key: 'hombre', label: 'Hombre' }, { key: 'mujer', label: 'Mujer' }];
 
-// Gymrat's entry summary is every gender (key 'gymrat'); its gallery is one gender (key 'gymrat:hombre').
 const claveCache = (rubro, genero) => (rubro === GYMRAT && genero ? `${GYMRAT}:${genero}` : rubro);
 
-// The URL is the panel's state: /picks · /picks/<rubro> · /picks/<rubro>/<categoria>[/<sub>[/<capacidad>]] · /picks/gymrat/<genero>[/<categoria>].
-// The neutral rubro '' is spelled `todos`. A first segment that is no rubro is an old /picks/<categoria> link.
 const TODOS = 'todos';
 const RUBRO_KEYS_ENTRADA = new Set(RUBROS_ENTRADA.map(r => r.key));
-// A rubro key that was renamed: /picks/perfumeria/... links saved before the rename move to /picks/belleza/....
 const RUBROS_RENOMBRADOS = { perfumeria: 'belleza' };
 
 function leerRuta(resto) {
@@ -67,7 +58,6 @@ function leerRuta(resto) {
   return { rubro: undefined, legado: primero };
 }
 
-// `capacidad` is a bucket slug as the server names it; it only makes sense under a sub.
 function rutaDe(rubro, genero, categoria, sub, capacidad) {
   const partes = ['/picks', rubro === '' ? TODOS : rubro];
   if (rubro === GYMRAT && (genero || categoria)) partes.push(genero || GENEROS[0].key);
@@ -82,7 +72,6 @@ const cargarPicks = (key, genero) => {
   return fetchMejores('', genero ? { gymrat: true, genero } : { gymrat: true });
 };
 
-// ─── Banner de categoría (shadcn-style CategoryCard — image top, content below) ─
 function CategoryBanner({ cat, onClick }) {
   const pick1 = cat.picks?.[0];
   const img   = cat.imgCat || pick1?.img || '';
@@ -107,7 +96,6 @@ function CategoryBanner({ cat, onClick }) {
   );
 }
 
-// ─── Search bar (sticky, live filter) ────────────────────────────────────────
 function CategorySearchBar({ value, onChange }) {
   return (
     <input
@@ -120,7 +108,6 @@ function CategorySearchBar({ value, onChange }) {
   );
 }
 
-/** Cover image + counters a rubro card shows, derived from its own picks. */
 function resumenRubro(cats) {
   const lista = cats || [];
   const conImagen = lista.find(c => c.imgCat || c.picks?.[0]?.img);
@@ -131,7 +118,6 @@ function resumenRubro(cats) {
   };
 }
 
-// ─── Rubro carousel: the /picks entry, one step before the full gallery ──────
 function RubroCarousel({ byRubro, cargando, onSelect }) {
   return (
     <div className="picks-immersive">
@@ -167,7 +153,6 @@ function RubroCarousel({ byRubro, cargando, onSelect }) {
   );
 }
 
-// ─── Gallery: hero + grid + search, con reveal progresivo ────────────────────
 function PicksGallery({ cats, busq, onSelectCat, subtitulo = 'Un producto por categoría' }) {
   const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH);
   const sentinelRef = useRef(null);
@@ -179,14 +164,12 @@ function PicksGallery({ cats, busq, onSelectCat, subtitulo = 'Un producto por ca
     ).sort((a, b) => a.categoria.localeCompare(b.categoria, 'es', { sensitivity: 'base' }))
   ), [cats, busq]);
 
-  // Reset reveal cursor whenever the filtered set changes (new search query)
   useEffect(() => {
     setVisibleCount(INITIAL_BATCH);
   }, [filtered]);
 
   const visible = filtered.slice(0, visibleCount);
 
-  // Sentinel observer — grows visibleCount, no-ops once everything is revealed
   useEffect(() => {
     if (visibleCount >= filtered.length) return;
     const el = sentinelRef.current;
@@ -233,13 +216,11 @@ function PicksGallery({ cats, busq, onSelectCat, subtitulo = 'Un producto por ca
   );
 }
 
-// ─── Data: every rubro summary + the cats of the open rubro, cached per key ──
 function usePicksPorRubro(clave, rubro, genero) {
   const [byRubro, setByRubro] = useState({});
   const [resumenListo, setResumenListo] = useState(false);
   const pedidos = useRef(new Set());
 
-  // Entry step needs every rubro at once (cover image + counters per card).
   useEffect(() => {
     let cancelled = false;
     Promise.all(ENTRADAS.map(r =>
@@ -249,7 +230,6 @@ function usePicksPorRubro(clave, rubro, genero) {
       setByRubro(prev => ({ ...Object.fromEntries(pares), ...prev }));
       setResumenListo(true);
     }).catch(() => {
-      // Unreachable backend: the entry cards stay in their loading state; a reload retries.
     });
     return () => { cancelled = true; };
   }, []);
@@ -260,14 +240,12 @@ function usePicksPorRubro(clave, rubro, genero) {
     cargarPicks(rubro, rubro === GYMRAT ? genero : '').then(d => {
       setByRubro(prev => ({ ...prev, [clave]: Array.isArray(d) ? d : [] }));
     }).catch(() => {
-      // Unreachable backend: keep the loading state for this rubro; a reload retries.
     }).finally(() => pedidos.current.delete(clave));
   }, [clave, rubro, genero, byRubro]);
 
   return { byRubro, resumenListo };
 }
 
-// An old /picks/<categoria> link: find the rubro that owns it and move to its real path.
 function useRedireccionLegado(legado, resumenListo, byRubro) {
   const navigate = useNavigate();
   const destino = useMemo(() => {
@@ -281,7 +259,6 @@ function useRedireccionLegado(legado, resumenListo, byRubro) {
   return destino;
 }
 
-// Picks › Rubro (› genero for gymrat): each segment is the route the user would walk back to.
 function migasDe(rubro, generoRuta, navigate) {
   const migas = [{ label: 'Picks', onClick: () => navigate('/picks') }];
   if (rubro === GYMRAT) {
@@ -300,9 +277,6 @@ const pickFiltersDe = (rubro, genero) => (rubro === GYMRAT
   ? { rubro: '', gymrat: true, genero }
   : { rubro: rubro || '', gymrat: false, genero: '' });
 
-// /picks/<rubro>/<categoria>: the detail, or a loading / not-found message while the slug cannot be resolved.
-// A sub slug that matches no chip of the category (or a category with no chips) is dropped by replacing the URL
-// with the category's own, so the address always says what is shown.
 function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, onNavegar, migas, onBack, onProductClick }) {
   const subChips = cat ? subChipsDe(rubro, cat.categoria) : undefined;
   const chip = subSlug ? chipPorSlug(subChips, subSlug) : undefined;
@@ -342,11 +316,7 @@ function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, onNa
   );
 }
 
-// ─── PicksPanel ───────────────────────────────────────────────────────────────
 export default function PicksPanel({ onProductClick }) {
-  // rubro === null is the carousel step; a string (including '' = Todos) is the gallery for that rubro, and a
-  // category slug on top opens its detail. All of it comes from the URL. Cats are cached per rubro so stepping
-  // back and forth costs no request — App.jsx mounts this under ONE `picks/*` route so the cache survives.
   const { '*': resto } = useParams();
   const navigate = useNavigate();
   const { rubro, genero: generoRuta, catSlug, subSlug, capSlug, legado, renombrado } = leerRuta(resto);
@@ -395,8 +365,6 @@ export default function PicksPanel({ onProductClick }) {
 
   return (
     <div className="picks-panel">
-      {/* Rubro tabs — stays outside the immersive theme so it reads as
-          dashboard chrome, not part of the editorial gallery surface */}
       <div className="picks-rubro-bar">
         <button onClick={() => navigate('/picks')} className="picks-rubro-back"
           aria-label="Volver a los rubros">← Rubros</button>

@@ -1,6 +1,3 @@
-// Deactivates the VIEWER this run created. Best-effort: a teardown that throws
-// would mask the suite's own result, and a leftover deactivated account is
-// inert — it cannot log in and it owns nothing.
 import fs from 'node:fs';
 
 import { ACCOUNTS_FILE, API_ORIGIN, apiLogin, readAccounts } from './accounts.js';

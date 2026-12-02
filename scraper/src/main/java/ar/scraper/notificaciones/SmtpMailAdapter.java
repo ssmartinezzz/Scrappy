@@ -21,11 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
-/**
- * Active whenever {@code SMTP_HOST} is set; no further flag. Port 465 is implicit TLS (SMTPS);
- * any other port speaks plain SMTP and upgrades with STARTTLS. With {@code starttlsObligatorio}
- * a server that does not offer it is refused before AUTH, so credentials never cross in clear.
- */
 public class SmtpMailAdapter implements MailPort {
 
     private static final String TIMEOUT_MS = "15000";
@@ -105,7 +100,6 @@ public class SmtpMailAdapter implements MailPort {
         }
     }
 
-    /** One connection for the whole batch: {@code send(MimeMessage...)} opens the transport once. */
     @Override
     public Map<String, Entrega> enviar(List<CorreoDirigido> correos) {
         Map<String, Entrega> resultado = new LinkedHashMap<>();
@@ -155,7 +149,6 @@ public class SmtpMailAdapter implements MailPort {
         return mensaje;
     }
 
-    /** {@code saveChanges} regenerates the Message-ID unless the message overrides how it is made. */
     private MimeMessage conIdentidad(String id) {
         return new MimeMessage(sender.getSession()) {
             @Override
@@ -170,10 +163,6 @@ public class SmtpMailAdapter implements MailPort {
         return "<notif-" + clave + "@" + StringUtils.defaultIfBlank(dominio, "localhost") + ">";
     }
 
-    /**
-     * Only a 5xx about a recipient or the message is permanent. A 5xx about the sender or the
-     * credentials (530, 534, 535) is the operator's to fix and the rows must survive until then.
-     */
     private static Entrega clasificar(Exception causa) {
         String descripcion = descripcion(causa);
         for (Throwable t = causa; t != null; t = siguiente(t)) {

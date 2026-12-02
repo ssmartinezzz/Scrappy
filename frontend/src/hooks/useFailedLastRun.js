@@ -5,16 +5,14 @@ import { clasificarFallidos } from '../lib/blockedSites';
 
 const CLAVE_OCULTA = 'failedLastRun.dismissedUuid';
 
-// Storage can throw (private mode, blocked site data): the banner then just shows again.
 function uuidOculto() {
   try { return localStorage.getItem(CLAVE_OCULTA); } catch { return null; }
 }
 
 function recordarOculto(uuid) {
-  try { localStorage.setItem(CLAVE_OCULTA, uuid); } catch { /* not persisted */ }
+  try { localStorage.setItem(CLAVE_OCULTA, uuid); } catch { }
 }
 
-// An ADMIN-only, local offer: dismissing it never changes the historical run.
 export function useFailedLastRun(enabled) {
   const [run, setRun] = useState(null);
   const [busy, setBusy] = useState(false);

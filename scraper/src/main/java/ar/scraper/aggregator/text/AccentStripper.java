@@ -1,19 +1,9 @@
 package ar.scraper.aggregator.text;
 
-/**
- * Shared accent-normalization regex chain (ADR-4). Callers are responsible for lower-casing their
- * input first, matching the pre-extraction call sites (the regex patterns only target lowercase
- * accented characters).
- */
 public final class AccentStripper {
 
     private AccentStripper() {}
 
-    /**
-     * No es una función de borde — la usan diez clases, entre ellas el normalizador que corre sobre
-     * cada producto de cada scrape y el agrupador que corre sobre el catálogo entero en cada
-     * request a {@code /api/grupos}.
-     */
     public static String strip(String s) {
         int n = s.length();
 
@@ -31,7 +21,6 @@ public final class AccentStripper {
         return sb.toString();
     }
 
-    /** {@code '\0'} nunca es destino de un reemplazo. */
     private static final char SIN_MAPEO = '\0';
 
     private static char sinAcento(char c) {

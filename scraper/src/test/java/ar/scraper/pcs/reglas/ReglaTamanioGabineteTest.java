@@ -37,8 +37,6 @@ class ReglaTamanioGabineteTest {
 
     @Test
     void laAbstencionVetaCuandoSePidioTamanio() {
-        // D2, y acá es CARO: 576 de 622 gabinetes del catálogo abstienen
-        // (medido 2026-09-22). Es el precio de que "mid-tower" signifique algo.
         assertThat(new ReglaTamanioGabinete(TamanioGabinete.MID)
                 .permite(conTamanio(TamanioGabinete.DESCONOCIDO), contexto)).isFalse();
     }

@@ -16,11 +16,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * GET /api/buscar-externo persists its results into the shared precios_externos cache keyed by a
- * caller-supplied url. Any authenticated user could therefore write cache rows for an arbitrary
- * url. Persistence is gated to real, active catalog products.
- */
 @Epic("Security")
 @Feature("External price cache")
 @Story("precios_externos is only written for active catalog products")

@@ -27,7 +27,6 @@ public class ShopifyPage extends StorePage implements CatalogPage {
                 String body = (String) page.evaluate("document.body.innerText");
                 if (body == null) throw new IllegalStateException("respuesta vacía, no es un catálogo");
 
-                // An empty array is a real empty store; a 2xx body without the key is not a catalog.
                 JsonNode products = MAPPER.readTree(body).path("products");
                 if (!products.isArray()) throw new IllegalStateException("la respuesta no es un catálogo de productos");
                 if (products.isEmpty()) break;
@@ -71,10 +70,6 @@ public class ShopifyPage extends StorePage implements CatalogPage {
         } catch (Exception e) { return Optional.empty(); }
     }
 
-    /**
-     * The variant that sets the price: the cheapest one in stock (a sold-out variants[0] must not price a
-     * product another variant can still sell), or variants[0] when none is explicitly available.
-     */
     private JsonNode variantePrecio(JsonNode variants) {
         JsonNode elegida = variants.get(0);
         double mejor = Double.MAX_VALUE;
@@ -86,7 +81,6 @@ public class ShopifyPage extends StorePage implements CatalogPage {
         return elegida;
     }
 
-    /** Any variant available: in stock. Every variant explicitly unavailable: sold out. Otherwise unknown. */
     private static Boolean enStock(JsonNode variants) {
         boolean todasConFlag = true;
         for (JsonNode var : variants) {
@@ -119,7 +113,6 @@ public class ShopifyPage extends StorePage implements CatalogPage {
         }
         if (!seen.isEmpty()) return new ArrayList<>(seen);
 
-        // Estrategia 3: fallback — primer elemento del primer option[] visible
         if (options.isArray() && !options.isEmpty()) {
             JsonNode firstOpt = options.get(0);
             JsonNode vals = firstOpt.path("values");

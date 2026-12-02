@@ -9,25 +9,14 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Gaming rules read over the name's alphanumeric tokens ("Joy-Con (L/R)" is " joy con l r "), so a platform glued to punctuation
- * ("(Nintendo Switch)", "-PS4") still counts. {@link GamingClassifier} decides the category with them and
- * {@code SubcategoryResolver} the sub. V135 repeats every regex below as the same text over the same tokens
- * ({@code V135GamingAgreementTest} runs both over real names), so a change here needs the same change there.
- */
 final class GamingReglas {
 
     private GamingReglas() {}
 
-    /** Every platform or handheld a name can mention (the broad list: a case "for Switch" is an accessory). */
     static final String PLATAFORMA = " (?:ps1|ps2|ps3|ps4|ps5|psp|ps vita|psvita|ps vr|ps vr2|psvr|psvr2|playstation|xbox|nintendo|switch"
             + "|joy con|joycon|dualsense|dualshock|steam deck|rog ally|legion go|msi claw|3ds|2ds|dsi|nds|wii|game boy|gameboy"
             + "|gamecube|game cube|n64|snes|nes|famicom|sega|dreamcast|saturn|master system|atari|retro bit|retrobit|ns2|sw2) ";
 
-    /**
-     * What is sold for a console or a controller. The strong nouns are accessories whatever the title looks like; the weak ones
-     * ("Spirit Camera - Nintendo 3DS", "Original Cover") also name games, so a title that ends in a platform tag is a game.
-     */
     static final String ACCESORIO_FUERTE = "funda|fundas|estuche|estuches|case|cases|carrying|travel bag|travel case|hard shell|pouch"
             + "|protector|protectores|protection|grip|grips|dock|docking station|soporte|soportes|carcasa|skin|skins|adapter"
             + "|adaptador|converter|conversor|cargador|charger|cable|cables|battery|bateria|tempered glass|vidrio templado"
@@ -40,10 +29,8 @@ final class GamingReglas {
     static final String ACCESORIO = " (?:" + ACCESORIO_FUERTE + "|" + ACCESORIO_DEBIL + ") ";
     private static final String ACCESORIO_SOLO_FUERTE = " (?:" + ACCESORIO_FUERTE + ") ";
 
-    /** A title that says it is a game whatever noun it carries ("Original Cover", a Limited Run edition). */
     static final String PISTA_DE_JUEGO = " (?:original cover|first print cover|cover reversible|reversible cover|limited run|pouch de regalo) ";
 
-    /** Accessories that carry a controller word ("Joy-Con Charging Grip") and are still accessories. */
     static final String ACCESORIO_DE_CONTROL = " (?:charging grip|charge grip|comfort grip|charge stand|charge station|charging station"
             + "|charging case|usb adapter|wireless adapter|battery pack) ";
 
@@ -52,17 +39,14 @@ final class GamingReglas {
             + "|fight stick";
     static final String CONTROL = " (?:" + CONTROL_ALT + ") ";
 
-    /** Not about a console although a platform word is there: a network or HDMI switch, a power strip, a keyboard, a notebook, merchandise. */
     static final String AJENO = " (?:kvm|gigabit|poe|ethernet|rj45|administrable|sfp|tp link|tplink|router|modem|cat5e|cat6|dimmer"
             + "|interruptor|domotica|hdmi switch|switch hdmi|usb hub|hub usb|keycap|keycaps|mecanico|teclado|keyboard|cuaderno|notebook"
             + "|notebooks|maceta|macetas|zapatilla|multiplicador|figure|figures|figura|figuras|collectible|collectibles|diorama"
             + "|playset|toy|slot car|cricut|cooler master) ";
 
-    /** Over the name with its punctuation kept: a title that ends in " - Nintendo Switch" is a game even if it says "case". */
     static final String JUEGO_AL_FINAL = " - (?:(?:nintendo|sony|microsoft) )?(?:switch 2|switch|ps5|ps4|ps3|ps2|ps1|playstation [1-5]"
             + "|playstation vita|ps vita|psvita|3ds|2ds|ds|wii u|wii|xbox one|xbox 360|xbox series x|xbox series s|gamecube|n64)\\)? $";
 
-    /** The platform words a game title uses (no bare "nintendo" or "sega": that is a brand, and sells merchandise). */
     static final String PLATAFORMA_DE_JUEGO = " (?:nintendo switch|switch 2|ps5|ps4|ps3|ps2|ps1|playstation [1-5]|playstation4|playstation5"
             + "|playstation vita|ps vita|psvita|psp|nintendo 3ds|3ds|2ds|nintendo ds|wii u|wii|xbox one|xbox 360|xbox series x"
             + "|xbox series s|gamecube|game boy advance|famicom|ns2) ";
@@ -70,23 +54,18 @@ final class GamingReglas {
     static final String CONTROL_DE_PLATAFORMA = " (?:controller|controllers|gamepad|joypad|joy pad|joy con|joycon|dualsense|dualshock"
             + "|horipad|pro controller|split pad|controles|mando|mandos|joystick|joysticks|jostick|joystck|controlador|controladores) ";
 
-    /** Peripherals and merchandise that name a platform without being a game or a controller: the fallback rules skip them. */
     static final String PERIFERICO = " (?:headset|headsets|auricular|auriculares|headphone|headphones|volante|wheel|pedalera|pedal|pedales"
             + "|bolso|mochila|llavero|keychain|hanger|sticker|sleeve|paladone|mantel|vaso|taza|mug|fanatec|motor base|cockpit|sensor"
             + "|teclado|keyboard|mouse|monitor|hdmi|ssd|disco duro|hdd|pantalla|silla|capturadora|capture card|parlante|lampara|lamp"
             + "|microsd|sd card|power stick|memoria|bateria|battery) ";
 
-    /** Racing gear sold for a console (a wheel base, a wheel with pedals). */
     static final String VOLANTE = " (?:motor base|volante|pedalera|racing wheel) ";
 
-    /** A bundle of game and controller is sold as a game. */
     static final String PAQUETE = " bundle ";
 
-    /** Not gaming whatever the platform says: clothing, drinkware and music gear that happen to carry a console name. */
     static final String FUERA_DE_GAMING = " (?:gorra|snapback|bottle|botella|pedalera de efectos|pedalera de multi efectos|footswitch"
             + "|escritorio|impresora 3d) ";
 
-    /** A console named at the start of the name (a sale prefix is not skipped: V135 reads the same start). */
     static final String CONSOLA_AL_INICIO = "^ (?:consola|console) (?:de juegos |portable |portatil |digital |sony |nintendo )*"
             + "(?:retro|r36s|legion go|steam deck|rog ally|family|game stick|emuladora|emulador|playstation|ps5|ps4|xbox|switch"
             + "|nintendo 64|nintendo switch) "
@@ -113,7 +92,6 @@ final class GamingReglas {
     private static final Pattern P_PAQUETE = Pattern.compile(PAQUETE);
     private static final Pattern P_SWITCH_AL_FINAL = Pattern.compile(" switch $");
 
-    /** " a b c " from an accent-stripped name; upper-case ASCII letters are folded, the rest of the input is not touched. */
     static String tokens(String normalizado) {
         StringBuilder sb = new StringBuilder(normalizado.length() + 2).append(' ');
         for (int i = 0; i < normalizado.length(); i++) {
@@ -126,7 +104,6 @@ final class GamingReglas {
         return sb.toString();
     }
 
-    /** First word of every platform phrase: without one of them no platform rule can match, and the regexes are skipped. */
     private static final Set<String> PRIMERA_PALABRA_DE_PLATAFORMA = Stream.of(PLATAFORMA, PLATAFORMA_DE_JUEGO)
             .flatMap(regex -> Stream.of(regex.substring(" (?:".length(), regex.length() - ") ".length()).split("\\|")))
             .map(frase -> frase.split(" ")[0])
@@ -156,13 +133,11 @@ final class GamingReglas {
         return P_CONSOLA_AL_INICIO.matcher(tokens).lookingAt();
     }
 
-    /** A controller that the older keyword rules did not place: a controller word and a platform, not sold as a bundle with a game. */
     static boolean esControl(String tokens) {
         return P_CONTROL_DE_PLATAFORMA.matcher(tokens).find() && P_PLATAFORMA.matcher(tokens).find()
                 && !P_PAQUETE.matcher(tokens).find() && !P_AJENO.matcher(tokens).find() && !P_PERIFERICO.matcher(tokens).find();
     }
 
-    /** Racing gear that names a platform. */
     static boolean esVolante(String tokens) {
         return P_VOLANTE.matcher(tokens).find() && P_PLATAFORMA.matcher(tokens).find() && !P_AJENO.matcher(tokens).find();
     }
@@ -178,10 +153,8 @@ final class GamingReglas {
         }
     }
 
-    /** First rule that matches wins; the order is the priority. V135 lists the same rows with the same regexes. */
     static final String[][] SUBS_CONSOLA = {
         {"pc portátil", " (?:steam deck|rog ally|legion go|msi claw|ayaneo|ayn odin|onexplayer|gpd win) "},
-        // Sticks and plug-and-play boxes first: Powkiddy also sells a TV stick (Y6).
         {"emulador tv", " (?:game stick|gamestick|tv stick|emuladora|retroplay|retro play|k8|x8 pro) "},
         {"emulador portátil", "^(?!.* (?:switch|swithc|steam deck) )(?:.* (?:powkiddy|anbernic|miyoo|retroid|trimui|r36s|rebak|retroboy) "
                 + "|(?=.* portatil ).* (?:retro|sup|[0-9]+ bits?|[0-9]+ juegos|[0-9]+ en 1) )"},
@@ -232,7 +205,6 @@ final class GamingReglas {
         return SUBS.containsKey(categoria);
     }
 
-    /** {@code ""} when no rule matches: an unnamed platform stays empty, never a guess. */
     static String sub(String categoria, String nombre) {
         String t = tokens(" " + AccentStripper.strip(nombre.toLowerCase()) + " ");
         for (Regla r : SUBS.get(categoria)) {

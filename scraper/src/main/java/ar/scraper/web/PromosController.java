@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Current payment promos of the stores: interest-free installments, discounts and surcharges per medio. */
 @RestController
 @RequestMapping("/api")
 public class PromosController {
@@ -26,10 +25,6 @@ public class PromosController {
         this.promos = promos;
     }
 
-    /**
-     * Zero-based pages like {@code /api/data}; {@code size} is clamped to 1..200. {@code medio} is a canonical medio
-     * name and matches the medio OR the card network the promo requires.
-     */
     @GetMapping("/promos")
     public ResponseEntity<ApiResponse<List<PromoDtos.Promo>>> listar(
             @RequestParam(required = false) String sitio,

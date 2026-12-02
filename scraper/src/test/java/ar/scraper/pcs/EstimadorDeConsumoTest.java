@@ -8,8 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("EstimadorDeConsumo — watts floor + minimum certification by requested gama")
 class EstimadorDeConsumoTest {
 
-    // ── sin gama pedida: tiene que seguir dando EXACTAMENTE 450/650 ──────
-
     @Test
     @DisplayName("no gama requested (null) keeps the pre-existing 450W floor without a GPU")
     void sinGamaPedidaPisoEs450SinGpu() {
@@ -28,8 +26,6 @@ class EstimadorDeConsumoTest {
         assertThat(EstimadorDeConsumo.certificacionMinima(null)).isEqualTo(Certificacion.NINGUNA);
     }
 
-    // ── BAJA/ECONOMICA: mismos numeros que "sin gama pedida" ─────────────
-
     @Test
     void bajaPisoEs450SinGpuY650ConGpu() {
         assertThat(EstimadorDeConsumo.wattsMinimos(Gama.BAJA, false)).isEqualTo(450);
@@ -41,8 +37,6 @@ class EstimadorDeConsumoTest {
         assertThat(EstimadorDeConsumo.certificacionMinima(Gama.BAJA)).isEqualTo(Certificacion.NINGUNA);
     }
 
-    // ── MEDIA: 550/750, BRONZE ────────────────────────────────────────────
-
     @Test
     void mediaPisoEs550SinGpuY750ConGpu() {
         assertThat(EstimadorDeConsumo.wattsMinimos(Gama.MEDIA, false)).isEqualTo(550);
@@ -53,8 +47,6 @@ class EstimadorDeConsumoTest {
     void mediaExigeBronze() {
         assertThat(EstimadorDeConsumo.certificacionMinima(Gama.MEDIA)).isEqualTo(Certificacion.BRONZE);
     }
-
-    // ── ALTA: 750/1000, GOLD ──────────────────────────────────────────────
 
     @Test
     void altaPisoEs750SinGpuY1000ConGpu() {

@@ -29,13 +29,8 @@ import java.util.function.Supplier;
 
 public final class BaseScraper {
 
-    /** Only used when the browser reports no parsable version; never the normal path. */
     private static final String FALLBACK_CHROME_MAJOR = "150";
 
-    /**
-     * Chrome's reduced UA, built from the browser actually launched: a UA that disagrees with the
-     * build's client hints (version or OS) is itself a bot signal for Cloudflare.
-     */
     static String userAgentPorDefecto(String browserVersion, String osName) {
         String major = StringUtils.defaultIfBlank(StringUtils.substringBefore(
                 StringUtils.trimToEmpty(browserVersion), "."), "");
@@ -64,11 +59,6 @@ public final class BaseScraper {
             window.chrome = { runtime: {} };
             """;
 
-    /**
-     * {@code imagesEnabled=false} is the load-bearing one: the scraper stores the image URL and
-     * never reads a single image byte, yet fetching them anyway accounted for 9.5 MB of the 12.7 MB
-     * transferred on a measured Tiendanube listing page.
-     */
     static List<String> launchArgs() {
         return List.of("--no-sandbox",
                        "--disable-dev-shm-usage",
@@ -76,10 +66,6 @@ public final class BaseScraper {
                        "--blink-settings=imagesEnabled=false");
     }
 
-    /**
-     * Chromium goes through the egress proxy because {@code page.route} never sees the later hops of a
-     * redirect chain; the proxy is the only place that can refuse an internal destination on every hop.
-     */
     static BrowserType.LaunchOptions launchOptions(boolean headless, String proxyServer) {
         return new BrowserType.LaunchOptions()
                 .setHeadless(headless)
@@ -87,7 +73,6 @@ public final class BaseScraper {
                 .setProxy(new Proxy(proxyServer));
     }
 
-    /** Aborts requests that can never contribute to a product record. */
     static void aplicarBloqueosDeRed(Page page) {
         page.route("**/*.{woff,woff2,ttf,otf}", r -> r.abort());
         page.route("**/analytics**", r -> r.abort());
@@ -97,10 +82,8 @@ public final class BaseScraper {
 
     private static final Logger log = LoggerFactory.getLogger(BaseScraper.class);
 
-    /** Tope de refrescos de clearance por run: evita loops si el challenge no cede. */
     static final int MAX_REFRESCOS_CLOUDFLARE = 3;
 
-    /** A solve takes 12-24 s alone, so the 30 s page timeout left no margin (run 48 timed out). */
     static final int FLARESOLVERR_TIMEOUT_MS = 60_000;
 
     private static final int MAX_DETALLE = 80;
@@ -200,11 +183,6 @@ public final class BaseScraper {
         }
     }
 
-    /**
-     * A dead Chromium is the one failure worth a fresh attempt; it is signalled by exception because
-     * the retry only fires on those. A run cancel closes the browser the same way, but the retry
-     * predicate already refuses to retry once the run is cancelled.
-     */
     static boolean esCaidaDelNavegador(Throwable e) {
         if (!(e instanceof PlaywrightException)) return false;
         String msg = StringUtils.defaultString(e.getMessage());
@@ -214,7 +192,6 @@ public final class BaseScraper {
                 || StringUtils.containsIgnoreCase(msg, "browser has disconnected");
     }
 
-    /** One solve per run: the clearance cookie + UA that solved it are replayed on our own context. */
     private FlareSolverrClient.Ticket resolverCloudflareSiHaceFalta(boolean requiereCloudflare) {
         if (!requiereCloudflare) return null;
         String url = config.getFlareSolverrUrl();
@@ -231,7 +208,6 @@ public final class BaseScraper {
         return ticket;
     }
 
-    /** Seam para re-resolver a mitad de run: reusa el clearance solo si sirve para el UA ya armado. */
     private boolean refrescar(BrowserContext ctx) {
         return refrescarCloudflare(ctx, cloudflareUserAgent);
     }
@@ -256,7 +232,6 @@ public final class BaseScraper {
             return false;
         }
         if (!uaArmado.equals(userAgentDe(ticket))) {
-            // Playwright no permite cambiar el UA de un contexto vivo: reintentar no serviría.
             log.warn("[{}] el UA del ticket no coincide con el del contexto; no se refresca", sitio);
             avisar(Estado.BLOQUEADA, "el UA del clearance nuevo no coincide");
             return false;
@@ -276,7 +251,6 @@ public final class BaseScraper {
         return solverFactory.apply(url).resolver(pageContext.baseUrl(), FLARESOLVERR_TIMEOUT_MS);
     }
 
-    /** UA efectivo del contexto: el del ticket si vino, si no el default. */
     private String userAgentDe(FlareSolverrClient.Ticket cloudflare) {
         return cloudflare != null && StringUtils.isNotBlank(cloudflare.userAgent())
                 ? cloudflare.userAgent()
@@ -290,7 +264,6 @@ public final class BaseScraper {
                 .setLocale("es-AR");
     }
 
-    /** Replays the cf_clearance/__cf_bm cookies FlareSolverr earned; nothing else is carried over. */
     private void aplicarCookiesCloudflare(BrowserContext ctx, FlareSolverrClient.Ticket cloudflare) {
         final String host = hostDe(pageContext.baseUrl());
         if (StringUtils.isBlank(host)) {
@@ -334,7 +307,6 @@ public final class BaseScraper {
                 promos);
     }
 
-    /** Once per run, after the products; whatever goes wrong here must not cost the products. */
     private PromosDelSitio leerPromosDelSitio(Page page) {
         try {
             PromosDelSitio leidas = promosDelSitio.leer(origen(pageContext.baseUrl()),
@@ -346,7 +318,6 @@ public final class BaseScraper {
         }
     }
 
-    /** The store's home: catalog urls such as {@code /productos/} are not where banners live. */
     static String origen(String url) {
         URI uri = URI.create(url);
         return uri.getScheme() + "://" + uri.getAuthority();

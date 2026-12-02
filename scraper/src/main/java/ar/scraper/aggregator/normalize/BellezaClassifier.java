@@ -1,10 +1,5 @@
 package ar.scraper.aggregator.normalize;
 
-/**
- * Maquillaje, Cuidado de la Piel and Cuidado del Cabello. Runs before NonTextileGuard (which vetoes "crema", "gel",
- * "shampoo" and "protector solar" on purpose for garments), so every rule here starts from KW_BELLEZA_VETO.
- * Perfume and Desodorante stay with AccesoriosClassifier: a row that names a fragrance is not claimed here.
- */
 final class BellezaClassifier implements FamiliaClassifier {
 
     @Override

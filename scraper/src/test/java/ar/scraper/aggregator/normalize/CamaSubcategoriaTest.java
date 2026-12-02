@@ -108,17 +108,14 @@ class CamaSubcategoriaTest {
     void sinTamanoNiColchon() {
         assertThat(subs.resolver("Colchon Inducol Cardiel", CO)).isEmpty();
         assertThat(subs.resolver("Colchon de Espuma Inducol Infantil 60X120", CO)).isEmpty();
-        // protector, bed, base and pet bed sit in the Colchón category by mistake: they have no size sub
         assertThat(subs.resolver("Protector De Colchón Impermeable 2 Plazas", CO)).isEmpty();
         assertThat(subs.resolver("Cama Pet Bed Springwall Colchón De Resortes Perros 76x100", CO)).isEmpty();
         assertThat(subs.resolver("Base Sommier 140Cm Dielfe", CO)).isEmpty();
-        // a bath poncho, a robe, a cushion, a sleeping bag and a filling are not bedding sub-types
         assertThat(subs.resolver("Poncho de Toalla Toy Story Buzz Lightyear", RC)).isEmpty();
         assertThat(subs.resolver("Bata Flannel Hello Kitty", RC)).isEmpty();
         assertThat(subs.resolver("Almohadón Plush Cushion con Forma Sonic", RC)).isEmpty();
         assertThat(subs.resolver("Bolsa de Dormir Stitch", RC)).isEmpty();
         assertThat(subs.resolver("Relleno de Acolchado 4 Estaciones", RC)).isEmpty();
-        // a chair cover is not bedding, and "juego" needs sábanas or cama after it
         assertThat(subs.resolver("Pack x6 Fundas de Silla Tusor Algodón Pesado", RC)).isEmpty();
         assertThat(subs.resolver("Juego de Mesa Cartas", RC)).isEmpty();
     }

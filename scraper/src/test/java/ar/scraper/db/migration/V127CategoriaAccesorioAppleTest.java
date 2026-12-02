@@ -63,7 +63,6 @@ class V127CategoriaAccesorioAppleTest extends PostgresTestBase {
                 fila(st, "forzado", "Entreno", "Funda para iPad 10ma Gen", "Otros", "suplementos");
                 fila(st, "bloqueado", "Macstation", "Funda para iPad mini", "Otros", "tecnologia");
                 st.executeUpdate("UPDATE productos SET bloqueado_por = 'qa', bloqueado_at = now() WHERE url = 'https://x.test/bloqueado'");
-                // stay where they are
                 fila(st, "iphone", "Macstation", "Funda con MagSafe de Apple para iPhone 16 Pro", "Celular", "tecnologia");
                 fila(st, "ambos", "Macstation", "Cargador Funda para iPhone y iPad", "Otros", "tecnologia");
                 fila(st, "generica", "Oncity", "Funda Universal para Notebook 15.6 Pulgadas", "Otros", "tecnologia");
@@ -99,8 +98,6 @@ class V127CategoriaAccesorioAppleTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
-                // V138 moved the rubro CHECKs to foreign keys and the categories are referenced: its rollback goes first,
-                // before any row is written (a pending catalog_version trigger blocks the ALTER).
                 st.execute(DocumentedRollback.sqlFor("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));

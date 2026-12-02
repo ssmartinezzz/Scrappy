@@ -3,10 +3,6 @@ package ar.scraper.pcs;
 import java.util.Comparator;
 import java.util.Map;
 
-/**
- * Wired into {@link CriterioPorEjesTecnicos}, which always appends precio asc then url asc after
- * whichever of these runs — price is a tiebreak here, never the objective.
- */
 public final class EjesTecnicos {
 
     private EjesTecnicos() {
@@ -20,7 +16,6 @@ public final class EjesTecnicos {
         return mother(gamaPedida, mejorCpuPorSocket, CPU);
     }
 
-    /** The platform follows the CPU: a board ranks by the best CPU its socket can take, before its own axes. */
     public static Comparator<TechSpecs> mother(Gama gamaPedida, Map<String, TechSpecs> mejorCpuPorSocket,
             Comparator<TechSpecs> ejeCpu) {
         return Comparator.<TechSpecs, TechSpecs>comparing(specs -> mejorCpuPorSocket.get(specs.socket()),
@@ -36,7 +31,6 @@ public final class EjesTecnicos {
                     .thenComparingInt(specs -> masEsMejor(specs.nivel()))
                     .thenComparingInt(specs -> masEsMejor(anioCpu(specs.marcaChip(), specs.generacion())));
 
-    /** {@link #CPU} ranks Blender render throughput, where an X3D loses to its own non-X3D twin. */
     public static final Comparator<TechSpecs> CPU_GAMING =
             Comparator.<TechSpecs>comparingInt(specs -> gamaRank(specs.gama()))
                     .thenComparingInt(specs -> masEsMejor(specs.rendimientoGaming()))
@@ -56,7 +50,6 @@ public final class EjesTecnicos {
                     .thenComparingInt(specs -> masEsMejor(specs.velocidadMhz()))
                     .thenComparingInt(specs -> masEsMejor(specs.capacidadGb()));
 
-    /** Sin ejes: un gabinete más grande no es "mejor" — sólo precio decide. */
     public static final Comparator<TechSpecs> GABINETE = (a, b) -> 0;
 
     public static final Comparator<TechSpecs> COOLER =
@@ -69,11 +62,6 @@ public final class EjesTecnicos {
             Comparator.<TechSpecs>comparingInt(specs -> -specs.certificacion().ordinal())
                     .thenComparingInt(specs -> masEsMejor(specs.watts()));
 
-    /**
-     * En GPU el año va ANTES que el nivel, al revés que en {@link #CPU}: el escalón de modelo no
-     * sobrevive a cinco años de proceso — una RX 6900 XT (x90 de 2020) no es comparable con una RTX
-     * 5080 (x80 de 2025), y con el nivel primero le ganaba.
-     */
     public static final Comparator<TechSpecs> GPU =
             Comparator.<TechSpecs>comparingInt(specs -> gamaRank(specs.gama()))
                     .thenComparingInt(specs -> masEsMejor(specs.rendimiento()))
@@ -89,20 +77,11 @@ public final class EjesTecnicos {
             Comparator.<TechSpecs>comparingInt(specs -> masEsMejor(specs.capacidadGb()))
                     .thenComparing(RAM);
 
-    /**
-     * El slot {@code datos} no es el disco de sistema: es el volumen a granel, y ahí GB/$ gana — al
-     * revés que {@link #ALMACENAMIENTO}, que prioriza tecnología porque arma el disco de arranque.
-     */
     public static final Comparator<TechSpecs> ALMACENAMIENTO_DATOS =
             Comparator.<TechSpecs>comparingInt(specs -> tecnologiaConocidaRank(specs.tipoAlmacenamiento()))
                     .thenComparingInt(specs -> masEsMejor(specs.capacidadGb()))
                     .thenComparingInt(specs -> tipoAlmacenamientoRankDatos(specs.tipoAlmacenamiento()));
 
-    /**
-     * Mismo molde que {@link #CPU} pero sin año/generación: un mini PC barebone no siempre declara
-     * el año del chip, y lo que de verdad distingue dos mini PCs del mismo nivel es cuánta RAM
-     * trae.
-     */
     public static final Comparator<TechSpecs> MINI_PC =
             Comparator.<TechSpecs>comparingInt(specs -> gamaRank(specs.gama()))
                     .thenComparingInt(specs -> masEsMejor(specs.nivel()))
@@ -170,10 +149,6 @@ public final class EjesTecnicos {
         };
     }
 
-    /**
-     * {@code generacion} normalizada a año de lanzamiento, ramificando por marca — sin eso no es
-     * una magnitud, son dos.
-     */
     private static int anioCpu(String marcaChip, int generacion) {
         if ("AMD".equals(marcaChip)) {
             return switch (generacion) {
@@ -208,13 +183,11 @@ public final class EjesTecnicos {
         return 0;
     }
 
-    /** Nanoseconds to the first word, CL·2000/MHz, in ps to stay integral; abstention last. */
     private static int latenciaPs(TechSpecs specs) {
         if (specs.latenciaCl() == 0 || specs.velocidadMhz() == 0) return Integer.MAX_VALUE;
         return specs.latenciaCl() * 2_000_000 / specs.velocidadMhz();
     }
 
-    /** "Más es mejor" para un entero >= 0, con 0 (abstención) siempre al final, nunca primero. */
     private static int masEsMejor(int valor) {
         return valor == 0 ? Integer.MAX_VALUE : -valor;
     }

@@ -1,9 +1,5 @@
 package ar.scraper.agent;
 
-/**
- * Thrown when the chat provider cannot produce a usable response — an HTTP status &gt;= 400, a
- * connect/timeout exception, or an unparseable/empty response body.
- */
 public class ProviderUnavailableException extends RuntimeException {
 
     public enum Reason {

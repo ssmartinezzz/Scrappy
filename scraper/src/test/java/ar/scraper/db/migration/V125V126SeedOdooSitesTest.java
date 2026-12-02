@@ -10,7 +10,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The platform value is pinned by V124PlatformOdooTest; the per-site seed sync by SitioSeedSyncTest. */
 @DisplayName("V125 / V126 — Macstation and Gentech: odoo seeds, contained rollbacks")
 class V125V126SeedOdooSitesTest extends PostgresTestBase {
 

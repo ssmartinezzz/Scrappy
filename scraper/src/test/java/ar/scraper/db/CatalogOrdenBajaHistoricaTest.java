@@ -30,9 +30,9 @@ class CatalogOrdenBajaHistoricaTest extends PostgresTestBase {
 
         JdbcTemplate jdbc = new JdbcTemplate(dataSource());
         jdbc.update("DELETE FROM precio_historico");
-        historia(jdbc, "https://s.com/a-cayo-poco", 1000, 900);      // -10%
-        historia(jdbc, "https://s.com/b-cayo-mucho", 1000, 100);     // -90%, cheaper in pesos too
-        historia(jdbc, "https://s.com/d-plano", 500, 500);           // 0%
+        historia(jdbc, "https://s.com/a-cayo-poco", 1000, 900);
+        historia(jdbc, "https://s.com/b-cayo-mucho", 1000, 100);
+        historia(jdbc, "https://s.com/d-plano", 500, 500);
     }
 
     @Test

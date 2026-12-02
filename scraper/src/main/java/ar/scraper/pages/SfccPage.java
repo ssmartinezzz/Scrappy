@@ -20,30 +20,13 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Salesforce Commerce Cloud (Demandware) storefront: Dexter and Moov. The grid controller
- * {@code Search-UpdateGrid} answers bare product tiles, so the whole catalogue is one paged listing of the
- * {@code root} category ({@code sz} tiles per request, a page past the end is empty). The controller path carries
- * the SFCC site id ({@code Sites-Dexter-Site}), read from the home page instead of configured per site.
- *
- * <p>A tile has no category, but its tracking payload ({@code productGtmData}) lists up to five category ids, mixed
- * with campaign ones ({@code cyberweek}, {@code marcas-nike}). The taxonomy ones read
- * {@code <hombre|mujer|categorias-infantil-nino|-nina>-<calzado|indumentaria|accesorios>[-<hoja>]}: the leaf
- * ({@code calzado-zapatillas}) is the site category, the gender prefix is the gender. A product listed under both
- * adult genders is unisex. About 7% of the tiles lose their taxonomy id to the five-id cut and keep an empty leaf.
- *
- * <p>The tree origin ids are a hash of the leaf key, stable across runs because {@link String#hashCode()} is
- * specified.
- */
 public class SfccPage extends StorePage implements CatalogPage, ArbolDeCategorias {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int POR_PAGINA = 100;
     private static final int MAX_PAGINAS = 200;
     private static final int PAUSA_MS = 300;
-    // Paging the default relevance order lost ~20 of 9,940 tiles to rank shuffles between requests; price is stable.
     private static final String ORDEN = "lowest-price";
-    // 2% slack: the count is read in a separate request and a product can go out of stock between the two.
     private static final double TOLERANCIA = 0.98;
     private static final String FETCH_TEXTO = "(u) => fetch(u).then(r => r.ok ? r.text() : '')";
     private static final String MARCADOR_TARJETA = "<div class=\"product\" data-pid=\"";
@@ -62,10 +45,8 @@ public class SfccPage extends StorePage implements CatalogPage, ArbolDeCategoria
     private static final String[] CLAVES_CATEGORIA = {
             "item_category", "item_category2", "item_category3", "item_category4", "item_category5"};
 
-    /** {@code tarjetas} counts every tile on the page, before the price band. */
     record Listado(List<Tile> tiles, int tarjetas) {}
 
-    /** A parsed tile: the product plus the taxonomy leaf it was listed under, null when the five ids had none. */
     record Tile(String pid, Product producto, String hoja, Set<String> generos) {}
 
     private final Map<String, String> tipoDeHoja = new LinkedHashMap<>();
@@ -109,7 +90,6 @@ public class SfccPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return result;
     }
 
-    /** The same master can be listed twice when the grid shifts between two requests: first one wins. */
     void acumular(Listado l, Set<String> vistos, List<Product> result) {
         for (Tile t : l.tiles()) {
             if (!vistos.add(t.pid())) continue;
@@ -128,7 +108,6 @@ public class SfccPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return m.group(1);
     }
 
-    /** 0 when the count is missing: the completeness check is skipped, the crawl itself does not depend on it. */
     static int total(String html) {
         Matcher m = TOTAL.matcher(StringUtils.defaultString(html));
         return m.find() ? Integer.parseInt(m.group(1)) : 0;
@@ -159,7 +138,6 @@ public class SfccPage extends StorePage implements CatalogPage, ArbolDeCategoria
         Matcher venta = VENTA.matcher(card);
         if (!pid.find() || !enlace.find() || !venta.find()) return Optional.empty();
         String nombre = HtmlUtils.htmlUnescape(enlace.group(2)).trim();
-        // a price range tile lists its lowest price first
         double precio = Double.parseDouble(venta.group(1));
         if (nombre.isEmpty() || precio <= 0 || precio < precioMin || precio > precioMax) return Optional.empty();
 
@@ -185,7 +163,6 @@ public class SfccPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return Optional.of(new Tile(pid.group(1), producto, hoja, generos));
     }
 
-    /** The first taxonomy id wins the leaf; every taxonomy id contributes its gender. Null leaf when none matches. */
     private static String taxonomia(String card, Set<String> generos) {
         Matcher gtm = GTM.matcher(card);
         if (!gtm.find()) return null;

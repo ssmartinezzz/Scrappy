@@ -8,10 +8,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * {@code normalizarTalle} never called {@code capitalize} (it upper-cases and strips
- * non-alphanumeric characters directly), so there is nothing to move from that utility here.
- */
 @Component
 public class SizeNormalizer {
 

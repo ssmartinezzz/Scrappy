@@ -22,25 +22,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-/**
- * {@code GET /api/buscar-externo} — query cleaning and MercadoLibre slug
- * construction, which had no coverage at all.
- *
- * <p>Both are exercised without touching the network: the endpoint only calls
- * MercadoLibre when {@code sitio} is exactly {@code "mercadolibre"}, yet it
- * always returns {@code queryUsada} (the output of the private
- * {@code limpiarQueryBusqueda}) and {@code searchUrl} (the accent-stripped
- * slug). Passing any other {@code sitio} turns the endpoint into a pure
- * function over those two.</p>
- *
- * <p>These were written to make three changes safe: replacing the inline
- * six-{@code replaceAll} accent chain with {@link
- * ar.scraper.aggregator.text.AccentStripper} — the ADR-4 unification that had
- * missed this call site — hoisting the eleven per-call compiled regexes to
- * constants, and reusing a single {@code HttpClient} instead of building one
- * per request (measured: 5.2 ms and one extra live thread, every call, before
- * any network I/O).</p>
- */
 @Epic("REST API")
 @Feature("Comparador multi-sitio")
 @Story("Búsqueda externa")
@@ -56,7 +37,6 @@ class ComparadorBuscarExternoTest {
                 new CatalogoDerivadoCache(service, mock(GroupingService.class)));
     }
 
-    /** Runs the endpoint on the no-network path and returns its body. */
     private JsonNode responder(String q) {
         ResponseEntity<?> resp = endpoints.buscarExterno(q, null, "otro-sitio", null);
         return Wire.data(resp);
@@ -65,12 +45,9 @@ class ComparadorBuscarExternoTest {
     private String queryUsada(String q)  { return responder(q).path("queryUsada").asText(); }
     private String searchUrl(String q)   { return responder(q).path("searchUrl").asText(); }
 
-    /** The slug portion of searchUrl, i.e. everything after the ML listing host. */
     private String slug(String q) {
         return searchUrl(q).replace("https://listado.mercadolibre.com.ar/", "");
     }
-
-    // ─── Slug: the accent chain being swapped ────────────────────────────────
 
     @Test
     @DisplayName("el slug baja los acentos a su vocal base")
@@ -83,10 +60,6 @@ class ComparadorBuscarExternoTest {
     @Test
     @DisplayName("una palabra que empieza con letra de talle seguida de acento queda entera")
     void noSeComeLaPrimeraLetraDePalabrasAcentuadas() {
-        // Los bordes de palabra tienen que ser conscientes de Unicode. Con el \b
-        // por defecto de Java (\w = [a-zA-Z0-9_]) las vocales acentuadas no son
-        // caracteres de palabra, así que en "Móvil" había un borde entre la M y
-        // la ó: la M pasaba por talle suelto y el filtro se la llevaba.
         assertThat(queryUsada("Móvil")).isEqualTo("Móvil");
         assertThat(queryUsada("Lápiz")).isEqualTo("Lápiz");
         assertThat(queryUsada("Sábana")).isEqualTo("Sábana");
@@ -96,21 +69,15 @@ class ComparadorBuscarExternoTest {
     @Test
     @DisplayName("tampoco se come un color que es prefijo de una palabra acentuada")
     void noSeComeUnColorPrefijoDePalabraAcentuada() {
-        // Mismo defecto en el filtro de colores: "azulón" tenía un borde entre
-        // la l y la ó, así que "azul" matcheaba y quedaba "ón".
         assertThat(queryUsada("Campera Azulón")).isEqualTo("Campera Azulón");
     }
 
     @Test
     @DisplayName("los talles sueltos de verdad se siguen sacando")
     void losTallesSueltosDeVerdadSeSiguenSacando() {
-        // El arreglo no puede volver inofensivo al filtro: una letra que SÍ está
-        // suelta tiene que seguir desapareciendo.
         assertThat(queryUsada("Remera Oversize M")).isEqualTo("Remera Oversize");
         assertThat(queryUsada("Buzo Frisado S")).isEqualTo("Buzo Frisado");
         assertThat(queryUsada("Campera Puffer XL")).isEqualTo("Campera Puffer");
-        // Y una palabra que empieza con esa letra pero sigue con ASCII tampoco
-        // se toca, que ya era el comportamiento correcto.
         assertThat(queryUsada("Mochila Urbana")).isEqualTo("Mochila Urbana");
     }
 
@@ -128,8 +95,6 @@ class ComparadorBuscarExternoTest {
         assertThat(searchUrl("Nike Air Force"))
                 .startsWith("https://listado.mercadolibre.com.ar/");
     }
-
-    // ─── Query cleaning ──────────────────────────────────────────────────────
 
     @Test
     @DisplayName("quita talles, sueltos y con etiqueta")
@@ -179,7 +144,6 @@ class ComparadorBuscarExternoTest {
     @Test
     @DisplayName("si la limpieza deja todo vacío, cae al nombre original recortado")
     void siQuedaVacioCaeAlNombreOriginal() {
-        // Solo color + talle: la limpieza se lleva todo.
         assertThat(queryUsada("negro XL")).isNotBlank();
     }
 
@@ -199,8 +163,6 @@ class ComparadorBuscarExternoTest {
         assertThat(body.has("queryUsada")).isTrue();
         assertThat(body.has("resultados")).isTrue();
     }
-
-    // ─── Shared cache is ADMIN-only ──────────────────────────────────────────
 
     @Test
     @DisplayName("un viewer no escribe el cache compartido aunque haya resultados")

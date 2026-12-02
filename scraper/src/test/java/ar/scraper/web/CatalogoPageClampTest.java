@@ -29,12 +29,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for the lower-bound clamping of the {@code page} query param on
- * {@code GET /api/data}. Mirrors {@code CatalogoPrecioRangeTest}'s
- * convention: {@code CatalogoController} is a plain {@code @RestController} POJO
- * instantiated directly with Mockito-mocked collaborators.
- */
 @Epic("REST API")
 @Feature("Filtros / Facets")
 @Story("Page clamp")
@@ -66,17 +60,9 @@ class CatalogoPageClampTest extends ar.scraper.db.support.PostgresTestBase {
         controller = new CatalogoController(service, db.presets(), db.historial(), db.catalogQuery(), db.productos(), config, indiceService);
     }
 
-    /**
-     * `/api/data` lee de la BASE desde `sql-catalog-filtering`, no del snapshot
-     * en memoria: sembrar es un upsert real. Stubbear el mock en vez de esto
-     * dejaría estos tests verificando que Mockito devuelve lo que se le dijo.
-     */
     private final java.util.List<Product> sembrados = new java.util.ArrayList<>();
 
     private void sembrar(Product... productos) {
-        // Acumulativo a propósito: upsertProductos hace soft-delete de todo lo
-        // que NO viene en el batch, así que sembrar dos veces desactivaría lo
-        // anterior. PostgresTestBase trunca entre tests.
         sembrados.addAll(java.util.List.of(productos));
         db.upsertProductos(java.util.List.copyOf(sembrados));
     }
@@ -173,12 +159,6 @@ class CatalogoPageClampTest extends ar.scraper.db.support.PostgresTestBase {
         assertThat(Wire.page(resp).path("number").asInt()).isEqualTo(2);
     }
 
-    /**
-     * Regression guard for the multiplication overflow class of bug: a huge
-     * {@code page} value must not wrap {@code (page - 1) * size} into a
-     * negative {@code int} and crash {@code subList}. The offset is widened
-     * to {@code long} before being clamped down to {@code total}.
-     */
     @Test
     void integerMaxValuePageDoesNotOverflowAndReturnsEmptyLastPage() {
         Product a = producto("https://site.com/f", 1000);

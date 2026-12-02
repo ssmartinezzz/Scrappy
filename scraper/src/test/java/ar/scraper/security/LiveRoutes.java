@@ -10,16 +10,6 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The live route scanner, shared by {@link RouteCoverageTest} and
- * {@code OpenApiRouteCoverageTest} (`openapi-swagger-docs`).
- *
- * <p>Extracted verbatim rather than duplicated (`design.md` ADR-2): knowledge
- * of how Spring mappings are declared would otherwise live in two places, and
- * a scanner blind spot fixed in one copy would silently stop requiring a live
- * route to be documented in the other — the fail-open direction. Precedent:
- * {@code DocumentedRollback}'s javadoc was extracted for the same reason.</p>
- */
 final class LiveRoutes {
 
     private LiveRoutes() {
@@ -27,7 +17,6 @@ final class LiveRoutes {
 
     record Ruta(HttpMethod metodo, String path) {}
 
-    /** Reads the real {@code @*Mapping} annotations off every controller. */
     static List<Ruta> todas() {
         List<Ruta> rutas = new ArrayList<>();
         var scanner = new ClassPathScanningCandidateComponentProvider(false);
@@ -62,7 +51,6 @@ final class LiveRoutes {
         return rutas;
     }
 
-    /** {@code /api/producto/{key}} → {@code /api/producto/x}, so a matcher can be asked. */
     static String concretar(String path) {
         String concreto = path.replaceAll("\\{[^}]+}", "x");
         return concreto.isEmpty() ? "/" : concreto;

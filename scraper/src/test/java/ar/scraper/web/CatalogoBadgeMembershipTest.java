@@ -25,15 +25,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * badges-oportunidades-revamp T3.4/T3.6: {@code /api/data?badge=} must
- * filter by SET MEMBERSHIP (a product matches if the requested badge is
- * anywhere in its badge set, not only when it's the principal badge), and
- * {@code /api/facets} must count a product once PER badge it holds.
- * Mirrors {@code CatalogoPageClampTest}'s convention: {@code
- * CatalogoController} is a plain {@code @RestController} POJO instantiated
- * directly with Mockito-mocked collaborators.
- */
 @Epic("REST API")
 @Feature("Filtros / Facets")
 @Story("Multi-badge membership")
@@ -85,10 +76,6 @@ class CatalogoBadgeMembershipTest extends ar.scraper.db.support.PostgresTestBase
 
     private final java.util.List<Product> sembrados = new java.util.ArrayList<>();
 
-    /**
-     * `/api/data` lee de la BASE desde `sql-catalog-filtering`. Acumulativo
-     * porque upsertProductos hace soft-delete de lo que no viene en el batch.
-     */
     @Step("Seed the catalog with the given products")
     private void resultFor(Product... productos) {
         sembrados.addAll(List.of(productos));

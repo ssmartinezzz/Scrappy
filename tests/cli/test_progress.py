@@ -1,5 +1,3 @@
-"""Tests for cli.core.progress — the scrape view model built from the `/api/status`
-and `/api/events` payloads, and its plain-text rendering."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -39,7 +37,7 @@ def test_percent_is_terminal_sites_over_total_not_time():
     clock = _Clock()
     view = _running(_progreso(_site("a", "done", 5), _site("b", "error"), _site("c", "en_curso"),
                               _site("d", "esperando"), total=4), clock)
-    clock.t += 3600  # an hour passes: the number must not move
+    clock.t += 3600
 
     assert view.percent == 50
     assert view.terminal == 2 and view.total == 4
@@ -157,8 +155,6 @@ def test_render_lines_without_progreso_says_what_the_status_is():
 
     assert render_lines(view) == ["IDLE · ocioso"]
 
-
-# -- cloudflare notice ----------------------------------------------------------
 
 
 def test_cloudflare_line_names_the_site_state_and_detail():

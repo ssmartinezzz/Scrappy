@@ -1,14 +1,3 @@
-// A controllable stand-in for GET /api/events, for specs about what the UI DOES with pushed
-// events rather than about the wire.
-//
-// It wraps `window.fetch` instead of using `route.fulfill`: fulfill sends one finished body, so
-// the stream "ends" at once and the client reconnects after its backoff, which makes every
-// assertion race the reconnect. Here the stream stays open until the spec pushes, drops or
-// refuses it — the same shape as the real endpoint. Every other request goes to the real network.
-//
-// The wire format, the parser and the reconnect loop are the app's own code: only the server is
-// replaced. The real endpoint is exercised end to end by event-stream.spec.js.
-
 export const SNAPSHOT_IDLE = {
   status: { status: 'IDLE', mensaje: '', progreso: null, tieneData: true, total: 10 },
   ml: { hasTextModel: false, hasImageModel: false, training: { running: false, phase: 'idle', pct: 0, msg: '', startedAt: '' } },
@@ -27,10 +16,9 @@ export async function instalarElStreamFalso(context) {
       snapshot: initial,
       opened: () => opened,
       push: (name, data) => controller?.enqueue(frame(name, data)),
-      // What a killed backend does to an open connection, then to every retry.
       cortar: () => {
         refusing = true;
-        try { controller?.error(new TypeError('network error')); } catch { /* already closed */ }
+        try { controller?.error(new TypeError('network error')); } catch { }
         controller = null;
       },
       restaurar: () => { refusing = false; },
@@ -45,7 +33,7 @@ export async function instalarElStreamFalso(context) {
         start(c) {
           controller = c;
           c.enqueue(frame('snapshot', window.__sse.snapshot));
-          init?.signal?.addEventListener('abort', () => { try { c.close(); } catch { /* closed */ } });
+          init?.signal?.addEventListener('abort', () => { try { c.close(); } catch { } });
         },
       });
       return Promise.resolve(new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }));

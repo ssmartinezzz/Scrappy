@@ -10,10 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Every name below is a real title from dellorean.com.ar, except the "must not move" controls,
- * which are plausible titles from other sites that share a keyword with it.
- */
 @Epic("Normalization")
 @Feature("Category classification")
 @Story("Dellorean: collectible statues, cameras and camera accessories")

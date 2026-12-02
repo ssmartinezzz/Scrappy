@@ -42,7 +42,6 @@ public class VaypolPage extends StorePage implements CatalogPage {
 
                 List<Product> pagina = extraerDeNextData(base);
 
-                // Estrategia 2: fallback links scraping si Next data no disponible
                 if (pagina.isEmpty()) {
                     pagina = extraerDeLinks(base);
                     log.debug("[{}] p{}: links fallback → {} productos", sitio, p, pagina.size());
@@ -87,14 +86,12 @@ public class VaypolPage extends StorePage implements CatalogPage {
         return result;
     }
 
-    /** NO usa Playwright — solo GET HTTP simple, el meta-og:image está en los primeros 2KB. */
     private static final int    IMG_THREADS       = 6;
-    private static final int    IMG_DELAY_MS      = 300;  // between requests per thread
+    private static final int    IMG_DELAY_MS      = 300;
     private static final int    IMG_RETRIES       = 2;
     private static final int    IMG_RETRY_WAIT_MS = 1500;
     private static final int    IMG_REQ_TIMEOUT_S = 20;
 
-    /** Product URLs are scraped, so the redirects this client follows must go through the egress proxy. */
     static java.net.http.HttpClient imageClient(java.net.InetSocketAddress proxy) {
         return java.net.http.HttpClient.newBuilder()
                 .connectTimeout(java.time.Duration.ofSeconds(8))
@@ -136,7 +133,7 @@ public class VaypolPage extends StorePage implements CatalogPage {
         try {
             java.util.concurrent.CompletableFuture
                     .allOf(tasks.toArray(new java.util.concurrent.CompletableFuture[0]))
-                    .get(); // no global timeout — let every request finish
+                    .get();
         } catch (Exception ignored) {}
         executor.shutdown();
 
@@ -219,10 +216,6 @@ public class VaypolPage extends StorePage implements CatalogPage {
         return null;
     }
 
-    /**
-     * Extrae og:image del HTML sin regex — string search pura. Solo procesa los primeros 4KB donde
-     * está el <head>.
-     */
     private String extraerOgImage(String html) {
         if (StringUtils.isBlank(html)) return "";
         String head = html.substring(0, Math.min(html.length(), 5000));
@@ -304,8 +297,6 @@ public class VaypolPage extends StorePage implements CatalogPage {
             }
         }
 
-        // Si no encontramos el array buscando por path conocido, buscar recursivamente cualquier
-        // array de objetos con campo "slug" o "name"
         return buscarProductsRecursivo(root, 0);
     }
 
@@ -336,16 +327,12 @@ public class VaypolPage extends StorePage implements CatalogPage {
             if (slug.isBlank()) slug = sinSufijoDeVariante(p.path("url").asText(""), p.path("id").asText(""));
             String url  = slug.isBlank() ? "" : base + "/" + slug;
 
-            // La versión anterior no lo miraba: escaneaba el JSON entero por URLs del CDN y las
-            // repartía POR ÍNDICE.
             String img = "";
             JsonNode dummies = p.path("dummy_images");
             if (dummies.isArray() && !dummies.isEmpty()) {
                 img = dummies.get(0).path("url").asText("");
             }
             if (img.isBlank()) {
-                // Cada rama sólo puede RELLENAR. El override del CDN nunca sobrevivía a esta línea,
-                // y por eso el 100% de los productos salía sin foto y caía al fetch individual.
                 JsonNode imgNode = p.path("image");
                 if (imgNode.isTextual()) {
                     img = imgNode.asText("");
@@ -428,12 +415,6 @@ public class VaypolPage extends StorePage implements CatalogPage {
         }
     }
 
-    // Links fallback (sin imágenes reales) ─────────────────
-
-    /**
-     * Sin este mapa, cada producto sale con imagen vacía y termina en el fetch individual de
-     * og:image — 1896 requests, 22 minutos.
-     */
     private Map<String, String> imagenesPorSlug() {
         try {
             String raw = (String) page.evaluate(
@@ -461,7 +442,6 @@ public class VaypolPage extends StorePage implements CatalogPage {
         }
     }
 
-    /** Último segmento de la URL, sin query ni barra final — el slug del producto. */
     private static String slugDeUrl(String url) {
         String s = url;
         int q = s.indexOf('?');
@@ -569,10 +549,6 @@ public class VaypolPage extends StorePage implements CatalogPage {
             "})()";
     }
 
-    /**
-     * The payload's {@code url} is {@code <slug>-<id>-<variant>}; the card links to
-     * {@code /<slug>-<id>}, and that is the URL every stored product already has.
-     */
     private static String sinSufijoDeVariante(String url, String id) {
         if (StringUtils.isAnyBlank(url, id)) return url;
         int k = url.lastIndexOf("-" + id + "-");

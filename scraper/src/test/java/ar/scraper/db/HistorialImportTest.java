@@ -34,7 +34,6 @@ class HistorialImportTest extends PostgresTestBase {
                 .rubro("indumentaria").gymrat(false).marcaPremium(false)
                 .senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY)
                 .cantidadUnidades(1).build()));
-        // el upsert deja el punto de hoy; los tests parten de una tabla de historial vacía
         new org.springframework.jdbc.core.JdbcTemplate(dataSource()).update("DELETE FROM precio_historico");
     }
 

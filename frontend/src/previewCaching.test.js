@@ -4,8 +4,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { preview } from 'vite';
 
-// Runs the real `vite preview` (what the portable and POSIX installs serve) with
-// this project's vite.config.js over a throwaway dist.
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 describe('vite preview caching headers', () => {

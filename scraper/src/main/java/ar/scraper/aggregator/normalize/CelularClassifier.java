@@ -2,14 +2,9 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.regex.Pattern;
 
-/**
- * Teléfonos y lo que se vende para ellos. Un accesorio sólo es Celular si el nombre lo ata a un teléfono
- * ("Funda Magsafe para iPhone 16"); un cargador, un cable o unos auriculares genéricos siguen en su categoría.
- */
 final class CelularClassifier implements FamiliaClassifier {
 
     private static final Pattern TIE_GALAXY = Pattern.compile(" galaxy [asmzf]\\d{1,3}\\b| galaxy z ");
-    // Cases sold "para 15 Pro Max" without saying iPhone (Speck, Case-Mate): the model numbers 11-17 with a suffix.
     private static final Pattern PARA_MODELO_IPHONE = Pattern.compile(" para (?:el )?1[1-7] ?(?:pro|plus|max|mini|air)\\b");
     private static final Pattern GALAXY_BOOK = Pattern.compile(" galaxy book ?\\d");
     private static final Pattern MODELO_GALAXY = Pattern.compile(

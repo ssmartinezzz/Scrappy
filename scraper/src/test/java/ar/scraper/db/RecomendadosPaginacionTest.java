@@ -28,34 +28,6 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * {@code GET /api/recomendados} paginates from page <b>1</b>, and a page number
- * below that must not take the endpoint down with it.
- *
- * <p><b>The bug this pins.</b> The slice was computed as
- * {@code Math.min((page - 1) * size, total)}. That clamps the TOP of the range
- * and nothing clamps the bottom, so {@code page=0} produced {@code desde = -24}
- * and {@code subList(-24, 0)} threw {@code IndexOutOfBoundsException} — an
- * uncaught HTTP 500, stack trace and all, from a query parameter.
- *
- * <p><b>Why clamp and not 400.</b> {@code page} is documented as 1-based in
- * {@code docs/openapi.yaml}, so {@code page=0} is out of contract either way.
- * But {@code /api/data} takes the same out-of-contract {@code page=0} and
- * answers with the first page; two endpoints reading the same parameter must
- * not disagree about what an invalid value means, and of the two behaviours the
- * one that already ships is the one that does not crash.
- *
- * <p>{@code size} carries the mirror image of the same defect: {@code hasta =
- * desde + size} with a non-positive {@code size} lands below {@code desde}, and
- * {@code subList(0, -1)} throws just the same. Both are clamped.
- *
- * <p>Found by {@code tests/perf/}, which asked for {@code page=0} because it
- * copied the 0-based convention of {@code /api/data}. No unit test had ever
- * passed this endpoint anything but a valid page.
- *
- * <p>Lives in {@code ar.scraper.db} like its sibling recomendados tests: the
- * endpoint reads feedback and dismiss state from a real database.
- */
 @Epic("REST API")
 @Feature("Mejores Picks / Recomendados")
 @Story("Recomendados pagination bounds")
@@ -88,7 +60,6 @@ class RecomendadosPaginacionTest extends PostgresTestBase {
                 .build();
     }
 
-    /** Thirty products: enough that page 1 of 24 is full and page 2 is partial. */
     private void catalogoDeTreinta() {
         List<Product> productos = new ArrayList<>();
         for (int i = 0; i < 30; i++) {
@@ -127,8 +98,6 @@ class RecomendadosPaginacionTest extends PostgresTestBase {
 
         ResponseEntity<?> resp = controller.recomendados(0, 24, null, null);
         assertThat(Wire.data(resp)).hasSize(24);
-        // El eco es la página que se SIRVIÓ, 0-based: devolver `number: 1` junto a la primera
-        // página le mentiría al cliente sobre dónde está.
         assertThat(Wire.page(resp).get("number").asInt()).isZero();
     }
 
@@ -157,8 +126,6 @@ class RecomendadosPaginacionTest extends PostgresTestBase {
     void sizeNoPositivoNoRevienta() {
         catalogoDeTreinta();
 
-        // `hasta = desde + size` con size negativo cae por debajo de `desde`, y
-        // subList(0, -1) tira igual que el índice negativo de arriba.
         assertThat(Wire.data(controller.recomendados(0, 0, null, null))).hasSize(1);
         assertThat(Wire.data(controller.recomendados(0, -1, null, null))).hasSize(1);
     }

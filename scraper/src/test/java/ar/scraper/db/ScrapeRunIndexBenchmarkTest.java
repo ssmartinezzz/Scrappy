@@ -24,37 +24,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * scrape-run-persistence-and-resume, slice 1 (tasks 1.9-1.11) — design D1's
- * measurement, which ships instead of an index.
- *
- * <p>Slice 4 will bound catalog reads with {@code touched_at < started_at}.
- * {@code productos.touched_at} is unindexed, and the obvious reflex is to index
- * it. D1 argues against: {@code sp_upsert_run} bumps {@code touched_at} on every
- * row of every run even when nothing changed, so an index costs ~20k updates ×
- * 26 sites of write-path maintenance; and the predicate is <b>low-selectivity by
- * construction</b> — it keeps most of the table and excludes only what the
- * current run re-touched — riding a scan that already happens under
- * {@code activo} plus eighteen filters and an {@code ORDER BY}/{@code LIMIT}.</p>
- *
- * <p>That is an argument, not a number, so this measures three arms rather than
- * asserting the conclusion. <b>The rule for adding the index is deliberately
- * conjunctive</b>: the bound must be more than 10% slower, AND the index must
- * recover it, AND the planner must actually choose it — read off the
- * {@code EXPLAIN}, never assumed. A btree the planner declines is pure
- * write-path tax.</p>
- *
- * <p><b>The pool is not optional.</b> This runs against
- * {@link PostgresTestBase#pooledDataSource()} because the unpooled test
- * datasource opens a connection per call and inflates DB timings ~31x in this
- * repo's own recorded measurement. A number taken without it measures connection
- * setup and can invert the conclusion.</p>
- *
- * <p>This test asserts the <b>soundness of the harness</b> and a non-pathological
- * bound, not a performance threshold: a wall-clock assertion on shared CI
- * hardware is a flake generator. The three numbers are logged and recorded in
- * {@code docs/DATABASE.md} regardless of which way they come out.</p>
- */
 @Epic("Persistence")
 @Feature("Reader isolation")
 @Story("D1 — measure the touched_at bound before indexing it")
@@ -68,7 +37,6 @@ class ScrapeRunIndexBenchmarkTest extends PostgresTestBase {
     private static final int WARMUP     = 50;
     private static final int MEDIDAS    = 200;
 
-    /** The bound: rows touched at or after this belong to the in-flight run. */
     private static final Instant CORTE = Instant.parse("2026-08-25T12:00:00Z");
 
     private HikariDataSource pool;
@@ -120,24 +88,17 @@ class ScrapeRunIndexBenchmarkTest extends PostgresTestBase {
                 decision(sobrecostoPct, elIndiceRecupera, planUsaIndice));
         LOG.info("EXPLAIN (ANALYZE, BUFFERS) con índice presente:\n{}", plan);
 
-        // Not a threshold on wall-clock — that flakes on shared hardware. This
-        // catches the shape of a genuine regression: a bound that turns a scan
-        // the query already does into something categorically worse.
         assertThat(conCota)
                 .as("the bound rides an existing scan; if it ever costs 3x, D1's "
                     + "premise is wrong and the decision must be revisited")
                 .isLessThan(sinCota * 3);
 
-        // The decision that shipped. If reality moves, this goes red and somebody
-        // re-reads the numbers instead of inheriting a stale conclusion.
         assertThat(sobrecostoPct > 10.0 && elIndiceRecupera && planUsaIndice)
                 .as("V29 ships WITHOUT an index on touched_at. All three conditions "
                     + "must hold to justify one; measured: +%s%%, recovers=%s, "
                     + "planner picks it=%s", fmt(sobrecostoPct), elIndiceRecupera, planUsaIndice)
                 .isFalse();
     }
-
-    // ── el trabajo ───────────────────────────────────────────────────────────
 
     private static final String SQL_SIN_COTA = """
         SELECT url, nombre, precio FROM productos

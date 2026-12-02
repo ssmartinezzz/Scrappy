@@ -2,7 +2,6 @@ package ar.scraper.db.migration;
 
 import org.junit.jupiter.api.DisplayName;
 
-/** V128 (SQL) and ElectroSubcategoryResolver (Java) write the same sub_categoria over 601 real names plus the edge cases of the rule. */
 @DisplayName("V128 — el SQL y el resolver Java coinciden")
 class V128ElectroTvAudioAgreementTest extends AbstractSubcategoryBackfillTest {
 

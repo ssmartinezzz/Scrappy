@@ -26,11 +26,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * RED→GREEN coverage for {@link ResultAggregator#renormalizarCatalogo()}'s
- * write reconciliation: the counters of what was written come from the urls the
- * single batch really updated, and a failed batch propagates instead of being counted.
- */
 @Epic("Aggregation & Grouping")
 @Feature("Renormalize catalog")
 @DisplayName("ResultAggregator — renormalizarCatalogo write-reconciliation (one batch)")
@@ -96,7 +91,6 @@ class ResultAggregatorRenormalizarTest {
     @Test
     @DisplayName("escrituras* reflect the urls the batch really updated, not the intended diff")
     void reconcilesIntendedVsApplied() {
-        // p1 updated; p2 not updated and not locked (the row is gone)
         when(productos.cargarProductos()).thenReturn(List.of(
                 producto("http://test.com/1", "Zapatilla"), producto("http://test.com/2", "Zapatilla")));
         when(normalizer.normalizar(anyList())).thenReturn(List.of(

@@ -20,13 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for {@link CronJobRunner} — replicates the {@code /api/scrape}
- * recipe for a single {@link CronJob}: RUNNING guard (skip), price/GPU-flag
- * restore in {@code finally} even on failure, and the happy path. Mockito
- * only, no Spring context (matches {@code FinanciacionControllerTest}
- * style).
- */
 @Epic("Cron Scheduling")
 @Feature("Job Execution")
 @Story("Runner")
@@ -80,12 +73,11 @@ class CronJobRunnerTest {
 
         runner.runJob(job());
 
-        // job's own range applied before the throw, then restored to prev values in finally
         verify(scrape).aplicarBandaDePrecio(1000.0, 50000.0);
         verify(scrape).aplicarBandaDePrecio(100.0, 200.0);
 
-        verify(scrape).usarGpu(false); // job.useGpu()==false, applied before the throw
-        verify(scrape).usarGpu(true);  // reset to default in finally
+        verify(scrape).usarGpu(false);
+        verify(scrape).usarGpu(true);
 
         verify(db).updateCronExecution(eq(99L), anyString(), eq("error"), any(), any(), anyInt());
         verify(db).touchLastRunAt(eq(1L), anyString());
@@ -95,8 +87,8 @@ class CronJobRunnerTest {
     @Test
     void runJobRecordsSuccessAndPassesSelectionAndForceRetrain() {
         when(scrape.estado())
-                .thenReturn(ScraperStatus.IDLE)   // guard check
-                .thenReturn(ScraperStatus.DONE);  // awaitTerminal + final check
+                .thenReturn(ScraperStatus.IDLE)
+                .thenReturn(ScraperStatus.DONE);
         when(db.insertCronExecution(anyLong(), anyString(), eq("running"), any())).thenReturn(5L);
         when(scrape.iniciar(any(), anyBoolean())).thenReturn(true);
 
@@ -106,8 +98,6 @@ class CronJobRunnerTest {
         verify(db).updateCronExecution(eq(5L), anyString(), eq("success"), any(), any(), anyInt());
         verify(db).pruneCronExecutions(eq(1L), eq(50));
     }
-
-    // ── isScraperBusy (used by CronJobService.triggerNow for run-now) ────────
 
     @Test
     void isScraperBusyReturnsTrueWhenRunning() {

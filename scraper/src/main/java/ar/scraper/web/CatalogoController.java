@@ -56,7 +56,6 @@ public class CatalogoController {
     private final PoliticaStock politicaStock;
     private final ar.scraper.catalog.PromoQueryPort promos;
 
-    /** Default stock policy (7 days, system clock): for callers that build the controller by hand. */
     public CatalogoController(ScraperService service,
                       ar.scraper.financiacion.PresetPort presets,
                       ar.scraper.catalog.HistorialPort historial,
@@ -67,7 +66,6 @@ public class CatalogoController {
         this(service, presets, historial, catalogQuery, productos, config, indiceService, PoliticaStock.porDefecto());
     }
 
-    /** No promos: for callers that build the controller by hand and do not care about them. */
     public CatalogoController(ScraperService service,
                       ar.scraper.financiacion.PresetPort presets,
                       ar.scraper.catalog.HistorialPort historial,
@@ -102,7 +100,6 @@ public class CatalogoController {
         this.financiacionEnricher = new ar.scraper.ml.FinanciacionEnricher(presets, indiceService);
     }
 
-    /** A sport code from the {@code deporte} domain, lower-cased; blank is no filter, a typo is a 400. */
     private static String deporteConocido(String valor) {
         if (StringUtils.isBlank(valor)) return null;
         String codigo = valor.trim().toLowerCase(Locale.ROOT);
@@ -113,7 +110,6 @@ public class CatalogoController {
         return codigo;
     }
 
-    /** {@code stock}: absent/blank/{@code todos} = flag only, {@code excluir_sin_stock} = drop confirmed sold-out rows. */
     private CatalogFilter conStock(CatalogFilter filtro, String stock) {
         if (StringUtils.isBlank(stock)) return filtro;
         return switch (stock.trim().toLowerCase(Locale.ROOT)) {
@@ -124,7 +120,6 @@ public class CatalogoController {
         };
     }
 
-    /** Page-number mode: the same read as {@link #data} with no cursor. */
     public ResponseEntity<ApiResponse<CatalogoDtos.Catalogo>> data(int page, int size, List<String> talle, String genero,
             List<String> categoria, String q, String sitio, List<String> marca, String badge, String segment,
             String rubro, Boolean gymrat, String orden, Boolean pack, Double precioMin, Double precioMax,
@@ -134,7 +129,6 @@ public class CatalogoController {
                 precioMin, precioMax, subCategoria, fit, estampado, escote, colorDominante, excluirCategoria, deporte, null, null);
     }
 
-    /** Keyset-aware read with no stock filter. */
     public ResponseEntity<ApiResponse<CatalogoDtos.Catalogo>> data(int page, int size, List<String> talle, String genero,
             List<String> categoria, String q, String sitio, List<String> marca, String badge, String segment,
             String rubro, Boolean gymrat, String orden, Boolean pack, Double precioMin, Double precioMax,
@@ -145,10 +139,6 @@ public class CatalogoController {
                 cursor, null);
     }
 
-    /**
-     * {@code cursor} switches to keyset mode (see {@link #dataPorCursor}); absent, {@code page} + {@code size} paginate
-     * with OFFSET as always.
-     */
     @GetMapping("/data")
     public ResponseEntity<ApiResponse<CatalogoDtos.Catalogo>> data(@RequestParam(defaultValue = "0")   int page,
             @RequestParam(defaultValue = "24")  int size,
@@ -182,8 +172,6 @@ public class CatalogoController {
         filtro = conStock(filtro, stock);
         if (cursor != null) return dataPorCursor(filtro, size, cursor, orden);
 
-        // Summary and page share one bound: an unbounded summary next to a bounded page would offer
-        // facets the page cannot satisfy.
         java.util.Optional<java.time.Instant> cota = service.cotaDeLectura();
 
         CatalogResumen resumen = catalogQuery.resumen(cota);
@@ -192,8 +180,6 @@ public class CatalogoController {
 
         CatalogPage paginaSql = catalogQuery.buscar(filtro, orden, numero + 1, size, cota);
 
-        // Price orders can continue by cursor: hand out the first cursor so a client switches from page numbers to
-        // keyset without a separate "first page" call. Other orders have no keyset, so no cursor.
         String siguiente = null;
         List<Product> filasSql = paginaSql.productos();
         if (CatalogCursor.admite(orden) && !filasSql.isEmpty()
@@ -204,11 +190,6 @@ public class CatalogoController {
         return responder(resumen, cota, filasSql, PageMeta.of(numero, size, paginaSql.total()), siguiente);
     }
 
-    /**
-     * Keyset mode of {@code /api/data}, selected by the presence of {@code cursor} (empty = from the start). Only
-     * {@code precio_asc} and {@code precio_desc} have a keyset; any other order, or a cursor that is not one
-     * {@code nextCursor} produced, is a 400. No OFFSET and no COUNT: {@code page.total} is -1.
-     */
     private ResponseEntity<ApiResponse<CatalogoDtos.Catalogo>> dataPorCursor(CatalogFilter filtro, int size,
             String cursor, String orden) {
         if (!CatalogCursor.admite(orden)) {
@@ -242,16 +223,13 @@ public class CatalogoController {
 
     private ResponseEntity<ApiResponse<CatalogoDtos.Catalogo>> responder(CatalogResumen resumen,
             java.util.Optional<java.time.Instant> cota, List<Product> filasSql, PageMeta page, String siguiente) {
-        // senal/finan are computed, not persisted: only for this page's products.
         List<Product> pagina = financiacionEnricher.enriquecer(senalEnricher.enriquecer(filasSql));
 
         String presetActivoLabel = presets.cargarPresetActivo()
                 .map(ar.scraper.financiacion.Preset::label).orElse("");
 
-        // Facets over the FULL dataset so filter pills do not vanish once used.
         Facets facets = catalogQuery.facetas(cota);
         AggregatedResult ultimaCorrida = service.getLastResult();
-        // Errors are last-run metadata; they do not exist before the first run.
         Map<String, String> errores = ultimaCorrida != null && !ultimaCorrida.erroresPorSitio().isEmpty()
                 ? ultimaCorrida.erroresPorSitio() : null;
 
@@ -261,7 +239,6 @@ public class CatalogoController {
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
                 CatalogoDtos.FacetsDto.of(facets, resumen.rubros(), resumen.gymrat(), resumen.packs()),
                 resumen.porSitio(), errores);
-        // One set-based read for the whole page, whatever its size.
         Map<String, List<PromoVigente>> promosPorUrl = promos.paraProductos(
                 pagina.stream().map(p -> new ProductoRef(p.url(), p.sitio())).toList());
         List<CatalogoDtos.ProductoRow> filas = pagina.stream()
@@ -271,11 +248,6 @@ public class CatalogoController {
         return ResponseEntity.ok(new ApiResponse<>(new CatalogoDtos.Catalogo(meta, filas, siguiente), page));
     }
 
-    /**
-     * Reads the DB, not the in-memory snapshot: the page is deep-linkable and a soft-deleted
-     * product must stay inspectable. Unlike {@code /api/historial} a product with no points is
-     * still a 200; 404 means it does not exist.
-     */
     @GetMapping("/producto/{key}")
     public ResponseEntity<ApiResponse<CatalogoDtos.ProductoDetalle>> productoDetalle(@PathVariable String key) {
         var encontrado = StringUtils.isBlank(key) ? java.util.Optional.<Product>empty()
@@ -295,8 +267,6 @@ public class CatalogoController {
                 prod, HistorialJson.construir(historial.cargarHistorial(url)), promosDelProducto)));
     }
 
-    // --------------------------------------------------------------- Facets sueltos (para cargar
-    // filtros sin productos) ---------------------------------------------------------------
     @GetMapping("/facets")
     public ResponseEntity<ApiResponse<CatalogoDtos.FacetsDto>> facets() {
         java.util.Optional<java.time.Instant> cota = service.cotaDeLectura();
@@ -308,8 +278,6 @@ public class CatalogoController {
                 catalogQuery.facetas(cota), null, resumen.gymrat(), resumen.packs())));
     }
 
-    // --------------------------------------------------------------- CSV — descarga todo sin
-    // filtrar ---------------------------------------------------------------
     @GetMapping("/csv")
     public ResponseEntity<String> csv() throws Exception {
         String content = service.generarCsv();

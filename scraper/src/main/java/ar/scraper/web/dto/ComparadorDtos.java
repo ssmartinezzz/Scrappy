@@ -34,13 +34,11 @@ public final class ComparadorDtos {
         private String img;
         private Double precioOrig;
         private String badge;
-        /** {@code en_stock} | {@code sin_stock} | {@code desconocido}, derived at read time. */
         private String stock;
         private String vistoEnStockAt;
         private String stockChequeadoAt;
     }
 
-    /** The same article in another store, with that store's price series ({@code puntos}, {@code min}...). */
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
     public static class Hermano {
         private String sitio;
@@ -48,7 +46,6 @@ public final class ComparadorDtos {
         private String key;
         private double precio;
         private String img;
-        /** {@code en_stock} | {@code sin_stock} | {@code desconocido}, derived at read time. */
         private String stock;
         private JsonNode historial;
     }

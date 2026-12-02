@@ -73,7 +73,6 @@ class PoliticaStockTest {
         assertThat(politica.candidatos(List.of(sin), true)).containsExactly(sin);
     }
 
-    /** A clock the test moves forward. */
     private static final class RelojMovil extends Clock {
         private Instant ahora;
         RelojMovil(Instant ahora) { this.ahora = ahora; }

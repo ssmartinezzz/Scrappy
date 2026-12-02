@@ -18,17 +18,11 @@ import java.util.Optional;
 import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Authorization therefore re-reads the role from the database on every request, and the token's
- * only job is to say who is asking. HS256, not RS256.
- */
 @Component
 public class TokenService {
 
-    /** See the class javadoc for why this is not configurable. */
     public static final Duration TTL = Duration.ofMinutes(15);
 
-    /** HS256's key must be at least as long as its digest, or the signature is weak. */
     private static final int MIN_SECRET_BYTES = 32;
 
     private final byte[] secreto;
@@ -65,8 +59,6 @@ public class TokenService {
             jwt.sign(new MACSigner(secreto));
             return jwt.serialize();
         } catch (Exception e) {
-            // Signing cannot fail on a valid key and a well-formed claims set, so reaching here
-            // means the process is misconfigured, not that a caller sent something bad.
             throw new IllegalStateException("no se pudo firmar el access token", e);
         }
     }
@@ -78,7 +70,6 @@ public class TokenService {
         try {
             SignedJWT jwt = SignedJWT.parse(token);
 
-            // The algorithm is asserted, never adopted from the header.
             if (!JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm())) {
                 return Optional.empty();
             }
@@ -95,10 +86,6 @@ public class TokenService {
         }
     }
 
-    /**
-     * "is this token ours" and "was it issued before the password changed" have different answers
-     * and different consequences.
-     */
     public Optional<Instant> emitidoEn(String token) {
         if (verificar(token).isEmpty()) {
             return Optional.empty();

@@ -23,10 +23,6 @@ public class ComparadorController {
     private static final org.slf4j.Logger LOG =
         org.slf4j.LoggerFactory.getLogger(ComparadorController.class);
 
-    /**
-     * One shared client: a per-request one cost 5.2 ms and a live thread each, and discarded the
-     * connection pool.
-     */
     private static final java.net.http.HttpClient HTTP = java.net.http.HttpClient.newBuilder()
         .connectTimeout(java.time.Duration.ofSeconds(8))
         .build();
@@ -44,7 +40,6 @@ public class ComparadorController {
     private final CatalogoDerivadoCache derivados;
     private final PoliticaStock politicaStock;
 
-    /** Default stock policy (7 days, system clock): for callers that build the controller by hand. */
     public ComparadorController(ScraperService service, ar.scraper.catalog.PreciosExternosPort preciosExternos,
                                 CatalogoDerivadoCache derivados) {
         this(service, preciosExternos, derivados, PoliticaStock.porDefecto());
@@ -66,7 +61,6 @@ public class ComparadorController {
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 
-    /** The shared external-price cache is written only by an ADMIN, so a viewer cannot poison it. */
     void persistirPreciosExternos(boolean admin, String url, String sitio,
             java.util.List<java.util.Map<String, Object>> persistir, boolean hayResultados) {
         if (admin && hayResultados && StringUtils.isNotBlank(url)) {
@@ -74,7 +68,6 @@ public class ComparadorController {
         }
     }
 
-    /** {@code page} is 0-based here (unlike /api/data and /api/recomendados). */
     public ResponseEntity<ApiResponse<List<ComparadorDtos.Grupo>>> grupos(String q, String sitio, String categoria,
             String rubro, int minSitios, int page, int size) {
         return grupos(q, sitio, categoria, rubro, minSitios, page, size, null);
@@ -93,8 +86,6 @@ public class ComparadorController {
 
         var grupos = derivados.grupos(GruposKey.de(service.snapshotVersion(), q, categoria, rubro, minSitios >= 2));
 
-        // Sold-out offers leave their group (flag by default, drop on request). The group is rebuilt so its
-        // cheapest price and saving describe offers someone can buy; one left with fewer sites than asked for goes.
         if (excluirSinStock(stock)) {
             int sitiosMinimos = minSitios >= 2 ? 2 : 1;
             grupos = grupos.stream()
@@ -103,9 +94,6 @@ public class ComparadorController {
                 .collect(java.util.stream.Collectors.toList());
         }
 
-        // Site filter runs AFTER grouping, unlike q/categoria/rubro: this endpoint compares one
-        // article across sites (minSitios=2), so trimming to one site first would empty every
-        // group. Before paging so `total` counts the filtered set.
         if (StringUtils.isNotBlank(sitio)) {
             grupos = grupos.stream()
                 .filter(g -> g.getProductos().stream()
@@ -135,7 +123,6 @@ public class ComparadorController {
         return ResponseEntity.ok(ApiResponse.page(items, PageMeta.of(page, size, total)));
     }
 
-    /** {@code stock}: absent/blank/{@code todos} = flag only; {@code excluir_sin_stock} = drop sold-out offers. */
     private static boolean excluirSinStock(String stock) {
         if (StringUtils.isBlank(stock)) return false;
         return switch (stock.trim().toLowerCase(java.util.Locale.ROOT)) {
@@ -158,8 +145,6 @@ public class ComparadorController {
             var results  = new ArrayList<ComparadorDtos.ResultadoExterno>();
             var persistir = new ArrayList<java.util.Map<String, Object>>();
 
-            // The searchUrl is always returned so the frontend can show the link;
-            // listado.mercadolibre.com.ar is the canonical AR URL and does not redirect.
             String mlSlug = SLUG_ESPACIOS.matcher(
                     SLUG_NO_PERMITIDO.matcher(
                             ar.scraper.aggregator.text.AccentStripper.strip(cleanQ.toLowerCase()))
@@ -210,17 +195,11 @@ public class ComparadorController {
         }
     }
 
-    /**
-     * UNICODE_CHARACTER_CLASS fixes a real bug: Java's default {@code \b} treats accented vowels as
-     * non-word characters, so in "Móvil" the "M" became a stray size token and was stripped
-     * ("Azulón" left "ón").
-     */
     private static final int FLAGS_LIMPIEZA =
         java.util.regex.Pattern.CASE_INSENSITIVE
         | java.util.regex.Pattern.UNICODE_CASE
         | java.util.regex.Pattern.UNICODE_CHARACTER_CLASS;
 
-    // Application order matters (sizes BEFORE colours).
     private static final java.util.regex.Pattern Q_TALLE_ETIQUETADO =
         java.util.regex.Pattern.compile("\\b(talle|talla|size)[:\\s]*\\S+", FLAGS_LIMPIEZA);
     private static final java.util.regex.Pattern Q_TALLE_SUELTO =

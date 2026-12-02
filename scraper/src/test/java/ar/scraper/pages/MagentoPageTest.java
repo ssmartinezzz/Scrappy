@@ -21,10 +21,6 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * MagentoPage over listing pages recorded from laspepas.com.ar on 2026-11-11 (the product grid of each page,
- * wrapped in a minimal document). The crawl loop is driven with in-memory pages, no browser.
- */
 @Epic("Scraping Engine")
 @Feature("Magento")
 @Story("Magento 2 listing HTML to Product mapping and the page crawl")
@@ -192,8 +188,6 @@ class MagentoPageTest {
     void pastTheEnd() {
         assertThat(MagentoPage.parseListado(fixture("pasado-el-final.html"), SITIO, MIN, MAX).tarjetas()).isZero();
     }
-
-    // ─── crawl ─────────────────────────────────────────────────────────────
 
     private static String card(String path, String slug, int precio) {
         return "<li class=\"item product product-item-info\"><a class=\"product-item-link\" href=\"https://laspepas.com.ar/ar/" + path + "/" + slug

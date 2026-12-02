@@ -12,10 +12,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * An {@link Error} (the real case: {@code OutOfMemoryError} in the final upsert) used to slip past
- * the run thread's {@code catch (Exception)}, leaving the status RUNNING and the splash stuck.
- */
 class ScraperServiceErrorEscapesRunThreadTest {
 
     private ScraperService serviceWhoseConfigThrows(Throwable t) {

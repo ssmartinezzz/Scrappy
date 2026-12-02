@@ -12,7 +12,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Fallback IPC source (INDEC, official series). */
 @Component
 class DatosGobIpcFuente implements FuenteIndicePort {
 

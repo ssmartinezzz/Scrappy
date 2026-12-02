@@ -19,7 +19,6 @@ public class DiagnosticoSmtp {
         return mail.probarConexion();
     }
 
-    /** Checks the connection first so a failure names its cause instead of a generic send error. */
     public EstadoSmtp enviarPrueba(String destino) {
         EstadoSmtp conexion = probar();
         if (!conexion.ok()) {

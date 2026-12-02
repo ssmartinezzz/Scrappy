@@ -25,10 +25,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Serves the checked-in OpenAPI contract ({@code docs/openapi.yaml}) to anyone, streamed from the
- * classpath — never a filesystem path relative to {@code docs/}, which does not exist in Docker.
- */
 @RestController
 public class OpenApiDocumentController {
 
@@ -42,10 +38,6 @@ public class OpenApiDocumentController {
 
     private static final String ACCESO_OCULTO = "ADMIN";
 
-    /**
-     * Volatile + a benign double computation under a race is enough: two threads would produce the
-     * same string.
-     */
     private volatile String documentoFiltrado;
 
     @GetMapping("/api/openapi.yaml")
@@ -77,10 +69,6 @@ public class OpenApiDocumentController {
         }
     }
 
-    /**
-     * A path left with no operation at all is dropped whole rather than served as an empty object:
-     * an empty path item still names the route, which is the very thing being withheld.
-     */
     @SuppressWarnings("unchecked")
     static String filtrar(String yamlCrudo) {
         Yaml lector = new Yaml(new SafeConstructor(new LoaderOptions()));
@@ -93,10 +81,6 @@ public class OpenApiDocumentController {
         if (documento.get("paths") instanceof Map<?, ?> paths) {
             Map<String, Object> conservados = filtrarPaths((Map<String, Object>) paths);
             documento.put("paths", conservados);
-            // A tag left with no operations still names a surface the reader cannot reach —
-            // `Usuarios`, `Cron`, `DB` and `LLM Agent` are entirely ADMIN. swagger-ui renders
-            // nothing for them, but the name alone is a hint, so they are dropped rather than
-            // served empty.
             if (documento.get("tags") instanceof List<?> tags) {
                 documento.put("tags", filtrarTags((List<Object>) tags, tagsEnUso(conservados)));
             }
@@ -149,7 +133,6 @@ public class OpenApiDocumentController {
         return enUso;
     }
 
-    /** Keeps only the declared tags that {@link #tagsEnUso} still references. */
     private static List<Object> filtrarTags(List<Object> declarados, Set<String> enUso) {
         List<Object> conservados = new ArrayList<>();
         for (Object tag : declarados) {
@@ -171,8 +154,6 @@ public class OpenApiDocumentController {
         DumperOptions opciones = new DumperOptions();
         opciones.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
         opciones.setSplitLines(false);
-        // Without this snakeyaml escapes every non-ASCII character into a numeric escape inside
-        // double quotes — still valid YAML, but this document is meant to be read.
         opciones.setAllowUnicode(true);
         return new Yaml(opciones);
     }

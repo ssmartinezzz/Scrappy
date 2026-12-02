@@ -85,7 +85,6 @@ class TaxonomiaGymratJuguetesTest {
         "Juguete Lego City Runner",
     })
     void legoEsSuPropiaCategoria(String nombre) {
-        // Through the tree path too: a site's "Juguete" leaf must not keep a LEGO set out of LEGO.
         assertThat(classifier.normalizarCategoria(null, nombre, "Juguete")).isEqualTo("LEGO");
     }
 

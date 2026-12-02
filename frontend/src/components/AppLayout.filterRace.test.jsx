@@ -1,5 +1,3 @@
-// A filter change while a catalog page is still loading: the grid must end up
-// with the new filter's rows, whichever answer arrives last.
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';

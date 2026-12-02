@@ -15,8 +15,6 @@ final class IndumentariaClassifier implements FamiliaClassifier {
         if (texto.contiene(GarmentTaxonomy.KW_BOMBACHA) && !texto.contiene(GarmentTaxonomy.KW_BOMBACHA_VETO))
             return "Bombacha";
         if (texto.contiene(GarmentTaxonomy.KW_CALZONCILLO)) return "Calzoncillos";
-        // "Ropa Interior Puma Sport Active Hombre": the generic noun leads, the gender picks the garment. A laundry bag
-        // or a clothes-line peg set that merely mentions it does not lead.
         if (texto.sinPrefijoDeVentaEmpiezaCon(GarmentTaxonomy.KW_ROPA_INTERIOR_LIDER)) {
             if (texto.contiene(" hombre ")) return "Calzoncillos";
             if (texto.contiene(" mujer ")) return "Bombacha";
@@ -25,7 +23,6 @@ final class IndumentariaClassifier implements FamiliaClassifier {
         if (texto.contiene(GarmentTaxonomy.KW_CORPINO))     return "Corpino";
         if (esMalla(texto)) return "Malla";
 
-        // A leading lower-body noun wins over a torso word that is only fabric or model ("Pantalón Rival Fleece").
         if (!texto.empiezaCon(GarmentTaxonomy.KW_PIERNAS_LIDER)) {
             if (texto.contiene(GarmentTaxonomy.KW_PUFFER))   return "Puffer";
             if (texto.contiene(GarmentTaxonomy.KW_PILOTO) && !texto.contiene(GarmentTaxonomy.KW_PILOTO_VETO)) return "Piloto";
@@ -72,11 +69,6 @@ final class IndumentariaClassifier implements FamiliaClassifier {
         return "";
     }
 
-    /**
-     * A bare "top": lingerie-style is a Corpino, a sport signal or sport brand a Top Deportivo, anything else a
-     * Top. The leading noun wins: "Top Under Armour Halo Run Tank" is a top, while "Tank Top" (the top is the
-     * tank's qualifier) stays a Musculosa, and "Top Cuello Alto" is a Remera.
-     */
     private static String clasificarTop(TextoClasificable texto) {
         if (!texto.contiene(GarmentTaxonomy.KW_TOP) || texto.contiene("top cuello")
                 || texto.contiene(GarmentTaxonomy.KW_TOP_VETO)) return "";

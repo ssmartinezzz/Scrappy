@@ -13,11 +13,6 @@ import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Pure, stateless, DB-agnostic — mirrors {@link OutfitService}'s style: no Spring deps, no caching,
- * deterministic per-request full-scan rank over the live in-memory catalog (same cost class as
- * {@code /api/mejores}).
- */
 public class RecommendationService {
 
     private static final int    BONUS_OFERTA_REAL_FLAG      = 25;
@@ -30,10 +25,6 @@ public class RecommendationService {
     private static final int    BOOST_LIKES_CAP      = 5;
     private static final double BOOST_MULTIPLIER_CAP = 1.75;
 
-    /**
-     * Empty/null input list returns an empty list (no error) — matches the cold-start scenario's
-     * "the call does not error" requirement.
-     */
     public List<Product> rank(List<Product> productos, OutfitService.FeedbackModel feedback) {
         return rankPagina(productos, feedback, 0, Integer.MAX_VALUE).productos();
     }
@@ -43,11 +34,6 @@ public class RecommendationService {
         return rankPagina(productos, feedback, desde, tamanio, false);
     }
 
-    /**
-     * {@code empateComoAgrupado} ranks a list as if it had first been grouped by category (categories in order of first
-     * appearance, each one keeping its own order) without building that list: a tie on score, scoreP and url, which only
-     * a repeated or blank url can produce, goes to the product whose category appeared first, then to the earlier one.
-     */
     public PaginaRankeada rankPagina(List<Product> productos, OutfitService.FeedbackModel feedback,
             int desde, int tamanio, boolean empateComoAgrupado) {
         if (productos == null) return new PaginaRankeada(List.of(), 0);
@@ -70,8 +56,6 @@ public class RecommendationService {
                 (int) Math.min(necesarios, productos.size() + 1L), orden.reversed());
         int total = 0;
         for (Product p : productos) {
-            // Hard veto (infantil, sport-specific) — runs FIRST, before pair/categoria exclude,
-            // regardless of caller, query params or relaxation fallback.
             if (!EligibilityPolicy.elegible(p)) continue;
             String clave = usaClave ? OutfitService.FeedbackModel.keyOf(p) : null;
             if (usaClave && exclude.contains(clave)) continue;
@@ -98,7 +82,6 @@ public class RecommendationService {
         return new PaginaRankeada(pagina, total);
     }
 
-    /** The comparison of the ranking order, on primitives, so a product that cannot enter allocates nothing. */
     private static boolean entraAntesQue(double scoreNegado, int scoreP, String url, Product p, int posicion,
             Puntuado peor, Desempate desempate) {
         int c = Double.compare(scoreNegado, peor.scoreNegado());
@@ -112,10 +95,6 @@ public class RecommendationService {
 
     private record Puntuado(Product producto, double scoreNegado, int scoreP, String url, int posicion) {}
 
-    /**
-     * Last key of the ranking: the position in the iterated list or, when the list stands for one grouped by category,
-     * the position in that grouping. The category order is read from the whole list the first time a tie needs it.
-     */
     private static final class Desempate {
         private final List<Product> productos;
         private final boolean agrupado;

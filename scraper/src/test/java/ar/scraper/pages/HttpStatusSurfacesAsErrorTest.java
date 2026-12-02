@@ -41,7 +41,6 @@ class HttpStatusSurfacesAsErrorTest {
         return r;
     }
 
-    /** Answers the given statuses in order, repeating the last one. */
     private static Page conRespuestas(Response... en) {
         Page page = mock(Page.class);
         int[] i = {0};
@@ -55,8 +54,6 @@ class HttpStatusSurfacesAsErrorTest {
         verify(page, atLeast(0)).waitForTimeout(c.capture());
         return c.getAllValues().stream().map(Double::longValue).toList();
     }
-
-    // ── Shopify ─────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("Shopify 403: no products and the cut reads HTTP 403")
@@ -150,8 +147,6 @@ class HttpStatusSurfacesAsErrorTest {
         assertThat(BasePage.ESPERA_429_TOTAL_MAX_MS).isLessThan(600_000L);
     }
 
-    // ── osCommerce ──────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("osCommerce: a category page answering 403 is reported, not read as an empty page")
     void osCommerceCategory403() {
@@ -214,8 +209,6 @@ class HttpStatusSurfacesAsErrorTest {
         assertThat(esperas(page)).startsWith(3_000L);
     }
 
-    // ── Tiendanube ──────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("Tiendanube: a catalog page answering 403 in the JS path is reported")
     void tiendanubeJs403() {
@@ -238,8 +231,6 @@ class HttpStatusSurfacesAsErrorTest {
         assertThat(org.assertj.core.api.Assertions.catchThrowable(
                 () -> base.navegarExigiendoOk(BASE + "/x", 1))).isInstanceOf(BasePage.RespuestaHttpException.class);
     }
-
-    // ── Cloudflare challenge mid-crawl ─────────────────────────────────────
 
     private static Response challenge() {
         Response r = mock(Response.class);

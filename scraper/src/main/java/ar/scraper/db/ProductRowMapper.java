@@ -10,13 +10,6 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * {@code marcaPremium} is resolved from {@link SiteRegistry#esPremium}, keyed by
- * {@link SiteClassification#sitioKey} of the row's own {@code sitio} value — a {@code HashMap}
- * lookup against a ~30-row in-memory map at the point the row is already being mapped, not a SQL
- * {@code LEFT JOIN} (measured at +28% on {@code cargarProductos()}, over the pre-committed 5%
- * threshold) and not a stored column anymore.
- */
 final class ProductRowMapper {
 
     static final String COLUMNAS =

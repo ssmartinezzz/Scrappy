@@ -2,7 +2,6 @@ package ar.scraper.pcs.capacidad;
 
 import java.util.List;
 
-/** Storage by nominal size: a 240/250/256 GB drive is the "250 GB" bucket, a 960/1024 GB one is "1 TB". */
 public final class NivelAlmacenamiento extends NivelPorEscalones {
 
     private static final List<Escalon> ESCALONES = List.of(

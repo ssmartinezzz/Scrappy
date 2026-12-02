@@ -15,7 +15,6 @@ const SLOT_LABELS = {
   fuente: 'Fuente',
   gpu: 'Placa de video',
   almacenamiento: 'Almacenamiento',
-  // pc-builder-homelab (D4/D6): reemplazan a `almacenamiento` cuando uso=homelab.
   sistema: 'Disco de sistema',
   datos: 'Disco de datos',
   minipc: 'Mini PC',
@@ -25,8 +24,6 @@ function slotLabel(slot) {
   return SLOT_LABELS[slot] ?? slot;
 }
 
-// '' es "sin filtro": el servidor arma sin gama, como antes de la fase 6. Los
-// otros tres son el vocabulario de cable de GamaWire, no el del enum Java.
 const GAMAS = [
   { value: '', label: 'Cualquiera' },
   { value: 'economica', label: 'Económica' },
@@ -34,27 +31,17 @@ const GAMAS = [
   { value: 'alta', label: 'Alta' },
 ];
 
-// pc-builder-homelab (D3). A diferencia de GAMAS, '' NO es "sin filtro": es
-// GAMING, el default real de siempre (Uso no tiene estado de abstención —
-// ver UsoWire). Mismo truco que gama para el cable: '' se omite del
-// querystring y de la preferencia guardada, así que el armado gamer de hoy
-// sigue byte a byte igual sin tocar nada.
 const USOS = [
   { value: '', label: 'Gaming' },
   { value: 'homelab', label: 'Homelab' },
-  // Atajo de UI: viaja como uso=homelab + tamanioGabinete=mini (D6).
   { value: 'minipc', label: 'Mini PC' },
 ];
 
-// '' es Ahorrar, el default de ModoPresupuestoWire: se omite del querystring.
-// No se persiste en la preferencia: es del pedido, no del perfil.
 const MODOS_PRESUPUESTO = [
   { value: '', label: 'Ahorrar' },
   { value: 'gastar', label: 'Gastar todo' },
 ];
 
-// Las cuatro listas de abajo son el vocabulario de cable de PreferenciasWire
-// (D8) — no los enums Java. '' es siempre "no pedida".
 const DDRS = [
   { value: '', label: 'Cualquiera' },
   { value: 'ddr4', label: 'DDR4' },
@@ -77,9 +64,6 @@ const TIPOS_ALMACENAMIENTO = [
   { value: 'hdd', label: 'HDD' },
 ];
 
-// Fase 9. Las dos primeras son vocabulario de cable de PreferenciasWire; las
-// dos últimas son PISOS en su propia unidad, y 0 es "no pedido" (el servidor
-// rechaza un 0 explícito a propósito).
 const TAMANIOS_GABINETE = [
   { value: '', label: 'Cualquiera' },
   { value: 'mini', label: 'Mini tower' },
@@ -91,8 +75,6 @@ const TIPOS_COOLER = [
   { value: 'liquido', label: 'Líquida' },
   { value: 'aire', label: 'Aire' },
 ];
-// 1 TB = 1024 GB: el parser normaliza TB a GB ×1024, así que el piso viaja
-// en GB y el chip sólo traduce la etiqueta.
 const CAPACIDADES = [
   { value: 0, label: 'Cualquiera' },
   { value: 240, label: '240 GB' },
@@ -100,7 +82,6 @@ const CAPACIDADES = [
   { value: 1024, label: '1 TB' },
   { value: 2048, label: '2 TB' },
 ];
-// Medido sobre el catálogo activo: los kits son de 8, 16, 32 o 64 GB.
 const RAM_MINIMA = [
   { value: 0, label: 'Cualquiera' },
   { value: 8, label: '8 GB' },
@@ -117,8 +98,6 @@ const WATTS = [
   { value: 1000, label: '1000 W' },
 ];
 
-// `excluir` viaja en la query string y Tomcat corta en 8 KB (request line + headers):
-// sin tope, ~6 clicks de Regenerar con 8 slots devolvían 400. 4 por slot ≈ 4 KB.
 const VISTOS_POR_SLOT = 4;
 
 const TIER_CHIPSET_LABEL = { 1: 'X/Z', 2: 'B', 3: 'A/H' };
@@ -135,8 +114,6 @@ function specsBasicos(specs, partes) {
 }
 
 function specsDeChip(specs, partes) {
-  // Una sola grafía por marca (no por slot): Intel es "gen N", todo lo demás
-  // (AMD, y cualquier GPU) es "serie N000".
   if (specs.generacion) {
     partes.push(specs.marcaChip === 'INTEL' ? `gen ${specs.generacion}` : `serie ${specs.generacion}000`);
   }
@@ -154,7 +131,6 @@ function specsFisicos(specs, partes) {
   }
 }
 
-/** Une solo los campos con dato — un clasificador que se abstiene deja "" / 0. */
 function resumenSpecs(specs) {
   if (!specs) return '';
   const partes = [];
@@ -214,7 +190,6 @@ export default function PcsPanel({ onSavePc } = {}) {
   const [presupuesto, setPresupuesto] = useState('');
   const [conGpu, setConGpu] = useState(false);
   const [gama, setGama] = useState('');
-  // '' = Gaming (default). Ver USOS.
   const [uso, setUso] = useState('');
   const [modo, setModo] = useState('');
   const [ddr, setDdr] = useState('');
@@ -228,24 +203,16 @@ export default function PcsPanel({ onSavePc } = {}) {
   const [capacidadMinimaGb, setCapacidadMinimaGb] = useState(0);
   const [wattsMinimos, setWattsMinimos] = useState(0);
   const [ramMinimaGb, setRamMinimaGb] = useState(0);
-  // Cotización del MISMO servicio que el badge del header (GET /api/indices,
-  // dólar oficial de indices-service). null = no hay dato: no se muestra la
-  // línea en dólares en vez de inventar una tasa — ver CLAUDE.md, "Un factor
-  // nunca viaja sin marcar".
   const [cotizacionUsd, setCotizacionUsd] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
   const [saving, setSaving] = useState(false);
-  // URLs ya mostradas, agrupadas por SLOT. El pick del servidor es determinístico
-  // a propósito, así que "Regenerar" tiene que decir qué vio para recibir el
-  // siguiente — mismo contrato que SuplementosPanel, pero por slot en vez de tipo.
   const [vistos, setVistos] = useState({});
   const reduceMotion = useReducedMotion();
   const esMiniPc = uso === 'minipc';
   const usoWire = esMiniPc ? 'homelab' : uso;
   const tamanioWire = esMiniPc ? 'mini' : tamanioGabinete;
-  // En Homelab, "Mini tower" colapsaría el armado en un mini PC: eso ahora es su propio chip.
   const tamaniosGabinete = uso === 'homelab' ? TAMANIOS_GABINETE.filter(t => t.value !== 'mini') : TAMANIOS_GABINETE;
 
   function elegirUso(nuevo) {
@@ -253,18 +220,12 @@ export default function PcsPanel({ onSavePc } = {}) {
     if (nuevo === 'homelab' && tamanioGabinete === 'mini') setTamanioGabinete('');
   }
 
-  // La preferencia guardada sólo precarga los controles: el armado sigue
-  // siendo un click explícito, y manda gama= por su cuenta.
   useEffect(() => {
     let vivo = true;
     fetchPcPreferencia()
       .then(pref => {
         if (!vivo || !pref) return;
         setGama(pref.gama ?? '');
-        // El backend siempre manda un uso concreto ("gaming"/"homelab") desde
-        // V39; una preferencia vieja (guardada antes de esa migración) puede
-        // no traer el campo — cualquier otra cosa que no sea "homelab" cae
-        // al default, igual que UsoWire.parse.
         const miniPc = pref.uso === 'homelab' && pref.tamanioGabinete === 'mini';
         let usoPref = '';
         if (miniPc) usoPref = 'minipc';
@@ -302,16 +263,9 @@ export default function PcsPanel({ onSavePc } = {}) {
     return () => { vivo = false; };
   }, []);
 
-  /**
-   * @param {boolean} acumulando  true desde "Regenerar": arrastra lo ya visto para
-   *   pedir el siguiente candidato. false desde "Generar": consulta nueva, se
-   *   empieza de cero para que el primer resultado sea siempre el mejor del catálogo.
-   */
   async function generar(acumulando = false) {
     setLoading(true);
     setError(null);
-    // El PUT exige gama, así que "Cualquiera" no persiste nada. Es best-effort:
-    // que falle guardar la preferencia no puede frenar el armado.
     if (!acumulando && gama) {
       savePcPreferencia({
         gama,
@@ -327,11 +281,7 @@ export default function PcsPanel({ onSavePc } = {}) {
         tipoCooler: tipoCooler || null,
         capacidadMinimaGb: capacidadMinimaGb || null,
         wattsMinimos: wattsMinimos || null,
-        // Sólo viaja cuando difiere del default: UsoWire.parse ya trata
-        // ausente/null como GAMING, así que omitir la clave en Gaming deja
-        // el payload de siempre byte a byte igual (D3).
         ...(usoWire === 'homelab' ? { uso: usoWire } : {}),
-        // Ausente y null se guardan igual (sin piso); omitirla deja el payload de siempre.
         ...(ramMinimaGb ? { ramMinimaGb } : {}),
         ...(modo === 'gastar' ? { gastarTodo: true } : {}),
       }).catch(() => {});
@@ -360,8 +310,6 @@ export default function PcsPanel({ onSavePc } = {}) {
       });
       setData(resp);
       const nuevos = resp?.picks ?? [];
-      // El servidor recicla el pool de UN slot cuando ese slot se queda sin
-      // candidatos frescos, así que el reinicio es por slot — no global.
       const siguientes = { ...previos };
       for (const p of nuevos) {
         if (!p.url) continue;
@@ -431,7 +379,6 @@ export default function PcsPanel({ onSavePc } = {}) {
         </fieldset>
 
         <div className="mb-[24px] flex flex-col gap-[14px]">
-          {/* Un mini PC trae CPU, RAM, fuente y gabinete: sólo gama y disco de datos filtran (D6). */}
           {!esMiniPc && (
             <>
               <ChipGroup label="Memoria" options={DDRS} value={ddr} onChange={setDdr} />
@@ -470,13 +417,6 @@ export default function PcsPanel({ onSavePc } = {}) {
                   value={tamanioGabinete}
                   onChange={setTamanioGabinete}
                 />
-                {/* El dato medido va en pantalla porque el resultado es
-                    contraintuitivo: sobre las filas ACTIVAS, 535 de 575 gabinetes
-                    no dicen su tamaño y pedirlo los descarta a todos (D2). Hoy
-                    "full tower" no tiene ni un candidato activo, así que la frase
-                    tiene que admitir que el slot puede quedar vacío — decir "muy
-                    pocas opciones" cuando el número real es cero sería mentir en
-                    el lugar donde se toma la decisión. */}
                 <p className="mt-[6px] text-[.72rem] text-t4">
                   Ojo: pocos gabinetes declaran su tamaño en el nombre. Pedirlo deja muy pocas opciones, y
                   puede dejar el slot vacío.

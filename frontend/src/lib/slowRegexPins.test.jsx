@@ -1,5 +1,3 @@
-// Pins what four regexes accept today, so rewriting them to a non-backtracking
-// form (Sonar S8786) cannot change a single match.
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 

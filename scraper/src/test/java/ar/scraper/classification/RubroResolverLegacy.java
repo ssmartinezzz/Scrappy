@@ -3,11 +3,6 @@ package ar.scraper.classification;
 import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * The rubro if-chain exactly as it was before the taxonomy moved into tables, kept as the oracle of
- * {@code RubroResolverEquivalenceTest}. Do not edit it: its whole value is that it is the old behaviour. The one line that
- * changed is {@code catEsHogar}: the appliances left {@code CATEGORIAS_HOGAR} (V139) and the old chain still counts them as home.
- */
 final class RubroResolverLegacy {
 
     private static final Map<String, String> RUBRO_POR_SUBCATEGORIA = Map.of(

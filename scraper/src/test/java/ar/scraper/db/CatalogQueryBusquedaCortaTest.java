@@ -35,7 +35,6 @@ class CatalogQueryBusquedaCortaTest extends PostgresTestBase {
                 .contains("idx_productos_marca_trgm");
     }
 
-    /** Plan of the repository's own predicate, forced generic: the planner cannot see the term's length. */
     private String planGenerico(String q) throws Exception {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);

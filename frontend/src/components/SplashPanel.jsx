@@ -45,7 +45,6 @@ function chipTextColor(sel, state, stateColor) {
   return state === 'idle' ? 'var(--p2)' : stateColor;
 }
 
-// `indeterminate` is a DOM property with no HTML attribute, hence the ref.
 function TriCheck({ state, onChange, label, disabled }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -114,20 +113,14 @@ export default function SplashPanel({
   const [selected,  setSelected]  = useState([]);
   const [precioMin, setPrecioMin] = useState(config?.precioMin || PRECIO_MIN_DEFAULT);
   const [precioMax, setPrecioMax] = useState(config?.precioMax || PRECIO_MAX_DEFAULT);
-  const [tab,          setTab]          = useState('launch'); // launch | config
+  const [tab,          setTab]          = useState('launch');
   const [forceRetrain, setForceRetrain] = useState(false);
   const [clearMsg,     setClearMsg]     = useState('');
   const [clearOk,      setClearOk]      = useState(null);
   const [q,            setQ]            = useState('');
   const [vista,        setVista]        = useState('todas');
   const [rubroFiltro,  setRubroFiltro]  = useState('');
-  const [abiertos,     setAbiertos]     = useState({}); // accordion overrides, mobile only
-  // `scrapeStatus` mirrors the backend's own ScraperStatus, so this component
-  // never invents a value for it: when the stream cannot reach the backend, the
-  // last thing it said is still RUNNING. What that costs us is the right to
-  // keep DISPLAYING progress — an advancing bar over a backend that stopped
-  // answering is a screen that lies, which is the bug this slice closes. The
-  // launch controls stay locked meanwhile: as far as anyone knows a run is live.
+  const [abiertos,     setAbiertos]     = useState({});
   const isRunning    = scrapeStatus === 'RUNNING';
   const showProgress = isRunning && !backendUnreachable;
   const { terminados, total, pct } = sitiosTerminados(progreso);
@@ -139,18 +132,15 @@ export default function SplashPanel({
       setSitios(all);
       setSelected(all.map(s => s.nombre));
     }).catch(() => {
-      // Unreachable backend: the site picker stays empty; the status banner already says so.
     });
   }, []);
 
   async function handleScrape() {
     if (selected.length === 0) return;
     onScrapeStart();
-    // Armed in `finally`: a rejected POST may still have started the run
-    // (2026-08-26 it did). The backend's status is the truth, not this response.
     try {
       await startScrape({ precioMin, precioMax, sitios: selected, forceRetrain });
-    } catch { /* the status read in onWatchRun reports what actually happened */ }
+    } catch { }
     finally {
       onWatchRun(() => onGoToApp());
     }
@@ -172,7 +162,6 @@ export default function SplashPanel({
     setTimeout(() => { setClearMsg(''); setClearOk(null); }, 5000);
   }
 
-  // Chip status
   const getSitioState = (nombre) => {
     if (!isRunning || !progreso?.sitios) return 'idle';
     const found = progreso.sitios.find(s => s.nombre === nombre);
@@ -185,7 +174,6 @@ export default function SplashPanel({
   const gruposVisibles = agruparPorRubro(visibles);
   const masGrande = todosGrupos.reduce((m, [r, items]) => (items.length > (m?.n ?? 0) ? { r, n: items.length } : m), null)?.r;
 
-  // Bulk actions act on the currently VISIBLE sites only (search, view and rubro filters apply).
   const nombresVisibles = visibles.map(s => s.nombre);
   const elegirVisibles = () => setSelected([...new Set([...selected, ...nombresVisibles])]);
   const quitarVisibles = () => setSelected(selected.filter(n => !nombresVisibles.includes(n)));
@@ -216,7 +204,6 @@ export default function SplashPanel({
   return (
     <div className="fixed inset-0 overflow-y-auto bg-bg">
 
-      {/* ── Topbar ─────────────────────────────────────────────── */}
       <header className="flex items-center justify-between gap-[12px] border-b border-border bg-s1 px-[16px] py-[12px] lg:px-8">
         <div className="flex min-w-0 items-center gap-[12px] lg:gap-[24px]">
           <div className="flex items-center gap-2.5">
@@ -225,9 +212,6 @@ export default function SplashPanel({
               Scrappy
             </h1>
           </div>
-          {/* Breadcrumb — la salida al catálogo, gateada sobre `tieneData`
-              ("hay algo a lo que volver"), no sobre la cantidad de productos
-              ni el estado de la corrida. */}
           {tieneData && (
             <nav aria-label="Migas de pan">
               <ol className="flex items-center gap-[4px] text-[.78rem] text-t4">
@@ -271,7 +255,6 @@ export default function SplashPanel({
       {tab === 'launch' && (
         <div className="mx-auto flex flex-col lg:grid max-w-[1440px] gap-[16px] p-[16px] pb-28 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-[24px] lg:p-8">
 
-          {/* ── Left column: price, summary, launch ──────────────── */}
           <aside className="flex min-w-0 flex-col gap-[16px] lg:sticky lg:top-[24px] lg:rounded-card lg:border lg:border-border lg:bg-s1 lg:p-[20px]">
             <div>
               <div className="mb-1.5 text-[.65rem] font-bold uppercase tracking-[.1em] text-t4">
@@ -323,7 +306,6 @@ export default function SplashPanel({
               </p>
             )}
 
-            {/* Progress bar */}
             {showProgress && (
               <div className="flex flex-col gap-1.5">
                 <div className="mb-0.5 flex justify-between text-[.7rem] text-t4">
@@ -347,7 +329,6 @@ export default function SplashPanel({
               </div>
             )}
 
-            {/* Launch — one element: pinned to the bottom on mobile, inline in the card on desktop */}
             <div className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-[7px] border-t border-border bg-s1 p-[12px] lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0">
               <button onClick={handleScrape} disabled={isRunning || selected.length === 0}
                 className={cn(
@@ -366,7 +347,6 @@ export default function SplashPanel({
             </div>
           </aside>
 
-          {/* ── Right column: toolbar + rubro cards ──────────────── */}
           <main className="flex min-w-0 flex-col gap-[16px]">
             <div className="flex flex-wrap items-center gap-[12px] lg:rounded-card lg:border lg:border-border lg:bg-s1 lg:p-[16px]">
               <input
@@ -496,12 +476,10 @@ export default function SplashPanel({
         </div>
       )}
 
-      {/* ── CONFIG ─────────────────────────────────────────────── */}
       {tab === 'config' && (
         <div className="mx-auto w-full max-w-[720px] p-[16px] lg:p-8">
   <div className="flex flex-col gap-[16px]">
 
-            {/* DB */}
             <div className="rounded-card border border-border bg-s2 p-[16px]">
               <div className="mb-[4px] text-[.75rem] font-bold text-t1">
                 💾 Base de datos
@@ -532,7 +510,6 @@ export default function SplashPanel({
               </div>
             </div>
 
-            {/* Precio */}
             <div>
               <div className="mb-1.5 text-[.65rem] font-bold uppercase tracking-[.1em] text-t4">
                 Rango de precio por defecto (ARS)
@@ -549,7 +526,6 @@ export default function SplashPanel({
             </div>
 
 
-            {/* ML Training */}
             <div className="rounded-card border border-border bg-s2 p-[16px]">
               <div className="mb-[4px] text-[.75rem] font-bold text-t1">
                 🤖 Modelo ML personalizado
@@ -562,7 +538,6 @@ export default function SplashPanel({
               <MlStatusPanel/>
             </div>
 
-            {/* Info */}
             <div className="border-t border-s3 pt-2.5">
               {[
                 ['🌐 API', 'localhost:3000 (VITE_API_BASE_URL)'],

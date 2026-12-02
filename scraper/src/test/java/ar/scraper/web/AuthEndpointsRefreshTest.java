@@ -23,36 +23,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 4 — {@code POST}/{@code DELETE
- * /api/auth/refresh}, with the CSRF nonce.
- *
- * <h3>Why the refresh endpoint needs CSRF protection and nothing else does</h3>
- *
- * <p>Every other route in this API authenticates with a bearer header, and a
- * header is never attached automatically — a page on another origin simply
- * cannot make the browser send one. The refresh endpoint is the single place
- * that carries an <b>ambient</b> credential: the browser attaches the cookie on
- * its own, whether or not the page asking for it is ours.</p>
- *
- * <p>{@code SameSite=Strict} is the first line and is not enough here, for a
- * reason specific to this application: <b>same-site determination ignores the
- * port</b>. Anything served from any other port on {@code localhost} — a dev
- * server, another project, something a developer ran once — is same-site with
- * this backend, and the cookie would be attached for it. The double-submit
- * nonce closes exactly that gap, because it travels in a header the attacking
- * page cannot set.</p>
- *
- * <h3>The ordering test is the important one</h3>
- *
- * <p>{@link #aForgedNonceLeavesTheRefreshTokenIntact} asserts that a rejected
- * request leaves the presented token <b>still usable</b>. Verify the nonce after
- * consuming the token and the endpoint still "rejects" the attack — but it has
- * already burnt the real client's token, so the client's next legitimate refresh
- * trips reuse detection and the user is logged out. That turns a blocked attack
- * into a successful denial of service, which is most of what the attacker
- * wanted. The rejection is not the property worth testing; the intact token is.</p>
- */
 @Epic("Security")
 @Feature("Refresh tokens")
 @Story("POST/DELETE /api/auth/refresh, nonce-protected")
@@ -81,8 +51,6 @@ class AuthEndpointsRefreshTest extends PostgresTestBase {
         ana = usuarios.buscarActivaPorUsername("ana").orElseThrow().id();
     }
 
-    // ── 4.8 · the happy path ─────────────────────────────────────────────────
-
     @Test
     @DisplayName("a valid cookie plus the right nonce rotates and returns a fresh pair")
     void aValidRefreshRotates() {
@@ -109,8 +77,6 @@ class AuthEndpointsRefreshTest extends PostgresTestBase {
         String valor = cookie.substring(cookie.indexOf('=') + 1, cookie.indexOf(';'));
         assertThat(Wire.body(resp).toString()).doesNotContain(valor);
     }
-
-    // ── 4.10 · the ordering property ─────────────────────────────────────────
 
     @Test
     @DisplayName("a forged nonce is rejected 403 AND leaves the refresh token usable")
@@ -142,15 +108,12 @@ class AuthEndpointsRefreshTest extends PostgresTestBase {
         assertThat(Wire.answer(() -> endpoints.refresh(null, "cualquiera")).getStatusCode().value()).isEqualTo(401);
     }
 
-    // ── reuse, seen from the endpoint ────────────────────────────────────────
-
     @Test
     @DisplayName("a token reused past the grace window returns 401 and clears the cookie")
     void reuseIsAnsweredWithACleanSlate() throws Exception {
         RefreshTokenService.Sesion sesion = sesiones.abrir(ana);
         Wire.answer(() -> endpoints.refresh(sesion.refreshToken(), sesion.csrfNonce()));
 
-        // Age the row past the grace window without sleeping.
         envejecerRotacion();
 
         ResponseEntity<?> resp = Wire.answer(() -> endpoints.refresh(sesion.refreshToken(), sesion.csrfNonce()));
@@ -161,8 +124,6 @@ class AuthEndpointsRefreshTest extends PostgresTestBase {
                         + "can only ever fail from here on")
                 .contains("Max-Age=0");
     }
-
-    // ── 4.13 · logout ────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("logout revokes the family and clears the cookie with a matching name and path")
@@ -208,23 +169,18 @@ class AuthEndpointsRefreshTest extends PostgresTestBase {
         assertThat(cookieDe(resp)).contains("Max-Age=0");
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
     private static String cookieDe(ResponseEntity<?> resp) {
         String cookie = resp.getHeaders().getFirst("Set-Cookie");
         assertThat(cookie).as("la respuesta trae Set-Cookie").isNotNull();
         return cookie;
     }
 
-    /** Pushes every rotation far enough into the past that the grace window has closed. */
     private void envejecerRotacion() throws Exception {
         try (java.sql.Connection c = dataSource().getConnection();
              java.sql.Statement st = c.createStatement()) {
             st.execute("UPDATE refresh_token SET rotated_at = rotated_at - interval '1 hour' "
                     + "WHERE rotated_at IS NOT NULL");
         }
-        // The replay cache is in-memory and keyed by the spent token, so a new
-        // service instance is what "the window has closed" looks like from here.
         sesiones = new RefreshTokenService(
                 TestRepositories.refreshTokens(dataSource()), tokens, Clock.systemUTC());
         endpoints = new AuthEndpoints(usuarios, new PasswordHasher(), tokens, sesiones, null);

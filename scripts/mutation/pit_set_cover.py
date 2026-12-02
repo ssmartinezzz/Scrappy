@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""Greedy (optionally time-weighted) set cover over a PIT full mutation matrix.
-
-Finds a small set of test classes that still kills every killed mutant; the rest
-are candidates for removal. Overlap is not uselessness: review before deleting.
-
-Usage: pit_set_cover.py [--times] < mutations.xml
-With --times, each class is weighted by its run time from
-scraper/target/surefire-reports, so the kept set minimises total time instead
-of class count. Stdlib only.
-"""
 import collections
 import glob
 import os

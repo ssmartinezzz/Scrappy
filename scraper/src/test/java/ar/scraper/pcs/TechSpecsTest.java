@@ -7,12 +7,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link TechSpecs} — T3a adds marcaChip/generacion/tierChipset/modulos/wifi.
- * {@code wifi} is the one field where {@code false} is an assertion, not
- * abstención (D2 exception) — everything else here follows the same
- * abstention-last convention as the rest of the record.
- */
 @DisplayName("TechSpecs — marcaChip/generacion/tierChipset/modulos/wifi (pc-builder-deep-taxonomy T3a)")
 class TechSpecsTest {
 
@@ -48,8 +42,6 @@ class TechSpecsTest {
 
     @Test
     void elevenArgCompatConstructorDefaultsTheFiveNewFieldsToAbstencion() {
-        // Forma pre-T3a (11 args, canonical antes de este cambio): todo
-        // caller existente sigue compilando sin tocarse — CODE-2.
         TechSpecs t = TechSpecs.builder()
                 .socket("AM4")
                 .ddr("DDR4")

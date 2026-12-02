@@ -1,13 +1,3 @@
-"""Non-interactive text driver over the SAME headless `core/` the Textual
-TUI drives (`cli/tui/app.py`). This module has ZERO `textual`/`rich`
-imports — that is what lets `cli/__main__.py` fall back to it even when
-Textual can't be imported at all, and what makes it safe to run under
-`NO_COLOR`/`TERM=dumb`/piped stdout (spec: native-cli-orchestration,
-"Graceful TUI Degradation").
-
-Emits plain text only — no ANSI escape codes, no `rich` markup — so it is
-`NO_COLOR`-safe by construction rather than by a runtime check.
-"""
 from __future__ import annotations
 
 import getpass
@@ -33,13 +23,8 @@ from cli.core.progress import ChangeLog, ScrapeView, render_lines
 from cli.core.rest import RestClient, build_rest_client
 from cli.core.sse import EventFollower
 
-# Grace period before believing a just-launched service, mirroring the
-# console's STARTUP_GRACE_SECONDS. Kept local so this module stays free
-# of any import from cli/tui/ (the degradation contract).
 STARTUP_GRACE_SECONDS = 1.5
 
-# Rendered from `core.commands`, the same registry the console autocompletes
-# from — so the menu can never advertise a verb dispatch does not handle.
 MENU = (
     "Fashion Scraper -- plain mode (non-interactive terminal detected)\n"
     + menu_text()
@@ -50,9 +35,6 @@ MAX_RECHAZOS_SEGUIDOS = smtp_setup.MAX_RECHAZOS_SEGUIDOS
 
 
 def _default_secret_reader(in_: TextIO) -> Callable[[str], Optional[str]]:
-    """No-echo input on a real terminal; a plain line read on a pipe, where
-    there is no terminal to echo to (and where tests feed the answers)."""
-
     def read(prompt: str) -> Optional[str]:
         if in_ is sys.stdin and in_.isatty():
             return getpass.getpass(prompt)
@@ -95,9 +77,6 @@ def cmd_del_sitio(rest: RestClient, nombre: str) -> str:
 
 
 def cmd_logs(cfg: Config, service: Optional[str] = None, count: Optional[str] = None) -> str:
-    """Tail of a service's log file. The services never write to this
-    terminal (see `core.processes` stdio containment) — this is how their
-    output is read back."""
     resolved = logs.resolve_service(service)
     lines = logs.tail(
         logs.service_log_path(cfg, resolved),
@@ -119,15 +98,6 @@ def cmd_open_dashboard(
 
 
 class PlainRunner:
-    """Menu dispatcher: reads one command per line, drives `core/` only.
-
-    Reading via `self.in_.readline()` (never `input()`) means EOF on a
-    piped/non-tty stdin returns `""` immediately instead of raising —
-    the runner exits its loop cleanly rather than hanging or crashing
-    (spec scenario "Piped output falls back to plain text ... does not
-    crash or hang waiting for terminal input").
-    """
-
     def __init__(
         self,
         cfg: Config,
@@ -159,18 +129,12 @@ class PlainRunner:
         self.in_ = in_
         self.secret_reader = secret_reader or _default_secret_reader(in_)
         self.opener = opener
-        # Set by `start`. `open` follows it instead of APP_OPEN_URL, which
-        # records whatever the .env was last frozen at, not this run.
         self.active_origins: Optional[Origins] = None
 
     def _print(self, text: str) -> None:
         print(text, file=self.out)
 
     def _watch(self) -> None:
-        """Follow the running scrape and print what changes, until it leaves
-        RUNNING. The initial `/api/status` read decides "nothing to watch"; a
-        run that ends between that read and the stream opening still ends the
-        loop, because the stream's first event is a snapshot."""
         view = ScrapeView()
         view.apply("status", self.rest.status())
         if not view.running:
@@ -218,7 +182,6 @@ class PlainRunner:
         self._print(smtp_setup.RESTART_NOTE)
 
     def _mail_answer(self, question) -> Optional[str]:
-        """The reply to one wizard question, or None when the user cancels or input ends."""
         self._print(question.text + (f" [{question.default}]" if question.default else ""))
         if question.secret:
             return self.secret_reader(f"{question.text}: ")
@@ -240,9 +203,6 @@ class PlainRunner:
         return parse_env(self.cfg.repo_root / ".env")
 
     def dispatch(self, line: str) -> bool:
-        """Handle a single command line. Returns `False` when the runner
-        should stop (quit); never raises — every action's failure is
-        caught and printed so a bad command can't crash the process."""
         command = line.strip()
         if not command:
             return True
@@ -268,7 +228,6 @@ class PlainRunner:
                     self._print("jar/frontend ausente o desactualizado — compilando primero…")
                     build_project(self.cfg)
                 env = self._env()
-                # After the build: apply_mode writes into frontend/dist.
                 startup = apply_mode(self.cfg, mode, env, proxy=self.lan_proxy)
                 self.active_origins = startup.origins
                 self._print(f"modo {mode} — API en {startup.origins.backend}")
@@ -283,10 +242,6 @@ class PlainRunner:
                 )
                 self.processes.launch_frontend(self.cfg, env=env)
                 self.notices.start()
-                # A service that dies on boot (bad DATABASE_URL, port taken)
-                # used to be visible because its output landed on the
-                # terminal. Now that it is redirected, saying so here is the
-                # only honest signal left. Same contract as the console.
                 time.sleep(STARTUP_GRACE_SECONDS)
                 dead = [n for n in ("backend", "frontend") if n not in self.processes.alive()]
                 if dead:
@@ -326,8 +281,6 @@ class PlainRunner:
             elif name == "help":
                 self._print(MENU)
             elif name == "clear":
-                # No screen to clear in a non-interactive stream; a rule is
-                # the honest equivalent and keeps the verb from being a lie.
                 self._print("-" * 60)
             elif name == "add-site":
                 if len(args) < 2:
@@ -342,7 +295,7 @@ class PlainRunner:
                     self._print(cmd_del_sitio(self.rest, args[0]))
         except CliError as exc:
             self._print(f"Error: {exc.message}")
-        except Exception as exc:  # noqa: BLE001 - plain mode must never crash the process
+        except Exception as exc:  # noqa: BLE001
             self._print(f"Error: {exc}")
         return True
 
@@ -351,7 +304,7 @@ class PlainRunner:
         try:
             while True:
                 line = self.in_.readline()
-                if line == "":  # EOF: piped/non-tty stdin, never hang
+                if line == "":
                     break
                 if not self.dispatch(line):
                     break
@@ -364,8 +317,6 @@ class PlainRunner:
 
 
 def run(cfg: Config, force_env: bool = False, **kwargs) -> int:
-    """Entry point called by `cli/__main__.py` when capability detection
-    routes to the plain fallback (or Textual is not importable)."""
     if force_env:
         generate_env(
             cfg.repo_root / ".env.example",

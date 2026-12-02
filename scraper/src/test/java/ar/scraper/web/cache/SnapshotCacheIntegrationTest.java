@@ -22,7 +22,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** A real {@link ScraperService} publishing through a real context: a mutation must reach the caches. */
 class SnapshotCacheIntegrationTest {
 
     private static final String URL_A = "https://site.com/a";

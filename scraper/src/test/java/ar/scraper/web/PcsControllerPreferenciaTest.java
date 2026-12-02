@@ -26,13 +26,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-/**
- * {@code GET}/{@code PUT /api/pcs/preferencia} (pc-builder-gama T6): the
- * builder preference {@code /pcs} preloads from. Same wiring shape as
- * {@link PcsControllerSavedTest} — the port is mocked, no Postgres needed
- * here (the real round trip through Postgres lives in
- * {@code PreferenciaArmadorRepositoryTest}).
- */
 @Epic("REST API")
 @Feature("PCs")
 @Story("Builder preference")
@@ -57,8 +50,6 @@ class PcsControllerPreferenciaTest {
         SujetoDePrueba.entrar("ADMIN");
         controller = new PcsController(service, new ar.scraper.pcs.PcBuilder(), db.pcsGuardadas(), db.preferenciaArmador(), new ar.scraper.security.ActorResolver());
     }
-
-    // ── GET /api/pcs/preferencia ────────────────────────────────────────────
 
     @Test
     void getReturns204WhenNoPreferenceSaved() {
@@ -95,8 +86,6 @@ class PcsControllerPreferenciaTest {
         assertThat(body.get("presupuesto").isNull()).isTrue();
         assertThat(body.get("conGpu").asBoolean()).isFalse();
     }
-
-    // ── PUT /api/pcs/preferencia ────────────────────────────────────────────
 
     @Test
     void putValidPayloadPersistsAndReturns200() {
@@ -136,8 +125,6 @@ class PcsControllerPreferenciaTest {
         assertThat(e.code()).isEqualTo("solicitud_invalida");
         verifyNoInteractions(preferenciaArmador);
     }
-
-    // ── preferencias técnicas (pc-builder-deep-taxonomy T5c) ──────────────
 
     @Test
     void getReturns200WithTechnicalPreferencesInTheJson() {
@@ -211,8 +198,6 @@ class PcsControllerPreferenciaTest {
         assertThat(e.getMessage()).contains("tipoAlmacenamiento");
         verifyNoInteractions(preferenciaArmador);
     }
-
-    // ── uso (pc-builder-homelab T6) ─────────────────────────────────────
 
     @Test
     void getReturns200WithUsoInTheJson() {

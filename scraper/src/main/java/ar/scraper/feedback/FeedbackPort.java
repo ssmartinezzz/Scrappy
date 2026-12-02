@@ -4,11 +4,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Las dos superficies que la leen —el armador de outfits y el feed "Para ti"— la consultan juntas
- * en cada request, así que partirla en dos puertos habría duplicado el consumidor sin separar
- * ningún ciclo de vida.
- */
 public interface FeedbackPort {
 
     void guardarOutfitFeedbackItem(UUID usuarioId, String genero, String slot, String url,

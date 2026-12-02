@@ -23,7 +23,6 @@ import {
   fetchUltimaCorridaFallida,
 } from '@/api';
 
-/** Last URL that was passed to fetch(). */
 function calledUrl() {
   return new URL(global.fetch.mock.calls.at(-1)[0], 'http://localhost');
 }
@@ -32,12 +31,10 @@ function jsonResponse(body, init = {}) {
   return { ok: true, status: 200, json: async () => body, ...init };
 }
 
-/** A success response in the API envelope: `{ data, page? }`. */
 function envelope(data, page) {
   return jsonResponse(page ? { data, page } : { data });
 }
 
-/** An error response in the API envelope: `{ error: { code, message } }`. */
 function errorResponse(status, code, message = '', details) {
   return {
     ok: false,
@@ -57,9 +54,6 @@ afterEach(() => {
 });
 
 describe('BASE resolution from import.meta.env', () => {
-  // These stub the env explicitly rather than reading whatever the developer's
-  // shell exports. VITE_API_BASE_URL is genuinely set on some machines here,
-  // which would otherwise make the relative-path case pass or fail by accident.
   it('stays relative when VITE_API_BASE_URL is unset so the dev proxy keeps working', async () => {
     vi.stubEnv('VITE_API_BASE_URL', '');
     vi.resetModules();
@@ -81,8 +75,6 @@ describe('BASE resolution from import.meta.env', () => {
       .toMatch(/^https:\/\/api\.example\.test\/api\/data/);
   });
 
-  // Runtime override: the bundle is built once and the launcher decides which
-  // backend it talks to, so a single dist/ serves local, LAN and a deploy.
   it('prefers the runtime origin over the baked-in one', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'https://baked.example.test');
     window.__API_BASE__ = 'https://runtime.example.test';
@@ -95,7 +87,6 @@ describe('BASE resolution from import.meta.env', () => {
       .toMatch(/^https:\/\/runtime\.example\.test\/api\/data/);
   });
 
-  // An unreplaced placeholder must not become a literal request host.
   it('falls back to the baked-in origin when the runtime one is blank', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'https://baked.example.test');
     window.__API_BASE__ = '';
@@ -183,8 +174,6 @@ describe('fetchSuplementosTipos', () => {
     ['a body with no tipos array', envelope({})],
     ['a tipos field that is not an array', envelope({ tipos: 'Proteína' })],
   ])('returns [] for %s rather than throwing', async (_label, response) => {
-    // The selector renders from this list, so a malformed body must degrade to an empty
-    // selector instead of taking the whole panel down.
     global.fetch = vi.fn().mockResolvedValue(response);
 
     await expect(fetchSuplementosTipos()).resolves.toEqual([]);
@@ -573,9 +562,6 @@ describe('interrupted run: reading the offer and taking it (slice 6)', () => {
   });
 
   it('resolves null instead of throwing when the offer cannot be read', async () => {
-    // A VIEWER gets 403 here and an expired token gets 401. Neither is an
-    // interrupted run, and neither may take the screen down: the banner is an
-    // additive notice on top of a page that has its own job.
     const { fetchInterrumpida } = await import('@/api');
     global.fetch.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
 
@@ -594,9 +580,6 @@ describe('interrupted run: reading the offer and taking it (slice 6)', () => {
   });
 
   it('reports a refused resume as retomando:false, never as a silent success', async () => {
-    // The backend answers 200 with `retomando:false` when another scrape got
-    // in first. Reading only r.ok would navigate to a progress screen for a
-    // run that was never started.
     const { retomarScrape } = await import('@/api');
     global.fetch.mockResolvedValue(envelope({ retomando: false, mensaje: 'ya hay un scraping en curso' }));
 

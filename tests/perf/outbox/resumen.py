@@ -1,4 +1,3 @@
-"""Resume abba.out: mediana, p95 (nearest-rank) y delta de la mediana contra la primera variante."""
 import math
 import statistics
 import sys

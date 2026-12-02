@@ -1,37 +1,10 @@
 #!/usr/bin/env python3
-"""
-Fashion Scraper ML Trainer
---------------------------
-Entrena modelos de clasificación usando los productos del DB como dataset.
-
-Fase 1 — Text classifier (TF-IDF + SGDClassifier log_loss): ~40 seg
-
-Fase 2 — Image classifier: REMOVIDA (PR4, spec "ml-training-removal").
-`--images` es ahora un no-op que avisa y sigue sin entrenar nada — la
-clasificación de imagen es zero-shot vía ml_embeddings.py
-(Marqo-FashionSigLIP), no requiere entrenamiento propio. Ver
-ml_pipeline.py's stage 1b.
-
-Uso:
-  python ml_train.py [--images] [--epochs N]
-
-Batch 2 (decouple-services-postgres, design D4/D5): ya no toma un `db_path`
-posicional — se conecta a Postgres vía `DATABASE_URL` (env var, seteada por
-PythonRunner.java en el subproceso) y guarda los modelos entrenados bajo
-`SCRAPER_MODELS_ROOT` (env var; fallback local `_models`).
-
-Output JSON:
-  { "status": "ok", "text": {...metrics}, "image": {"status": "no-op", ...} }
-"""
 
 import sys, os, json, pickle, re
-# UTF-8 se fuerza via PYTHONIOENCODING=utf-8 en el ProcessBuilder de Java
 from pathlib import Path
 from collections import Counter
 from datetime import datetime
 import numpy as np
-
-# ─── Helpers ──────────────────────────────────────────────────────────────────
 
 def log(msg):
     print(f"[TRAIN] {msg}", file=sys.stderr, flush=True)
@@ -39,14 +12,11 @@ def log(msg):
 def progress(phase, pct, msg=""):
     print(json.dumps({"phase": phase, "pct": pct, "msg": msg}), flush=True)
 
-# ─── Normalización de texto ───────────────────────────────────────────────────
-
 ACCENT = str.maketrans("áàäéèëíìïóòöúùüñÁÉÍÓÚÑ","aaaeeeiiiooouuunAEIOUN")
 
 def normalize_text(s):
     if not s: return ""
     s = str(s).lower().translate(ACCENT).strip()
-    # Quitar talle/color/género para que el modelo aprenda el producto base
     s = re.sub(r'\b(talle|talla|size|t\.?)\s*[\w.,/]+', '', s)
     s = re.sub(r'\b(xs|xxs|s\b|m\b|l\b|xl|xxl|xxxl)\b', '', s)
     s = re.sub(r'\b(negro|blanco|azul|rojo|verde|gris|beige|naranja|rosa|dorado)\b', '', s)
@@ -54,14 +24,7 @@ def normalize_text(s):
     s = re.sub(r'\s+', ' ', s).strip()
     return s
 
-# ─── Cargar datos del DB ──────────────────────────────────────────────────────
-
 def load_dataset():
-    """Carga el dataset de entrenamiento desde Postgres vía `DATABASE_URL`.
-
-    Batch 2 (design D4): reemplaza el `sqlite3.connect(db_path)` original —
-    ya no toma un `db_path` posicional, se conecta directo a la env var.
-    """
     import psycopg2
 
     dsn = os.environ.get("DATABASE_URL")
@@ -83,8 +46,6 @@ def load_dataset():
     conn.close()
     log(f"Registros cargados del DB: {len(rows)}")
     return rows
-
-# ─── Merge de categorías pequeñas ────────────────────────────────────────────
 
 ZAPATILLA_RUNNING = "zapatilla running"
 ZAPATILLA_URBANA = "zapatilla urbana"
@@ -117,7 +78,6 @@ CAT_PARENTS = {
     "mochila":                 "Accesorios",
     "gorra":                   "Accesorios",
     "medias":                  "Accesorios",
-    # Nuevas categorías
     "borcego":                 "Calzado",
     "sandalia":                "Ojotas",
     "mocasin":                 "Calzado",
@@ -161,71 +121,51 @@ CAT_PARENTS = {
     "perfume":                 "Accesorios",
 }
 
-MIN_SAMPLES = 12  # menos de esto → merge al padre
+MIN_SAMPLES = 12
 
-# Reglas de corrección de etiquetas erróneas en datos de entrenamiento
 LABEL_CORRECTIONS = [
-    # Ojotas mal etiquetadas como zapatilla
     (["ojota","sandalia","sandal","chancleta","birkenstock","crocs","havaianas",
       "reef","ipanema","kenner","chinelo","rasteira","flip flop","slide","zueco","clog"],
      ["zapatilla",ZAPATILLA_URBANA,ZAPATILLA_RUNNING,"zapatilla entrenamiento",
       "remera","indumentaria","indumentaria superior"], "Ojotas"),
-    # Botines mal etiquetados como zapatilla o remera
     (["botin","botín","chimpun","cleats","futbol","football","taco "],
      ["zapatilla",ZAPATILLA_URBANA,"remera","indumentaria"], "Botines"),
-    # Remeras mal etiquetadas como zapatilla (el caso más común)
     (["remera","camiseta","tee ","t-shirt","musculosa","tank"],
      ["zapatilla",ZAPATILLA_URBANA,ZAPATILLA_RUNNING,"botines","ojotas"], "Remera"),
-    # Camperas mal etiquetadas como zapatilla
     (["campera","jacket","puffer","anorak","parca","corta viento"],
      ["zapatilla",ZAPATILLA_URBANA,"remera"], "Campera"),
-    # Baggy confundido con jean/jogging
     (["baggy","wide leg","pierna ancha","cargo"],
      ["jean","jogging","pantalón","pantalon"], "Baggy"),
-    # Borcego / ankle boot (no es zapatilla)
     (["borcego","borcegos","dr martens","martens","timberland","lug sole","chunky boot"],
      ["zapatilla",ZAPATILLA_URBANA,ZAPATILLA_RUNNING,"remera","indumentaria"], "Borcego"),
-    # Sandalia (no es ojota ni zapatilla)
     (["sandalia de tiras","sandalia con tiras","sandalia plana","sandalia taco","tiras cruzadas"],
      ["ojotas","zapatilla",ZAPATILLA_URBANA], "Sandalia"),
-    # Chomba / polo shirt
     (["chomba","polo shirt","pique polo","rugby shirt","lacoste polo","fred perry polo"],
      ["remera","indumentaria","camisa"], "Chomba"),
-    # Casaca de fútbol
     (["casaca","camiseta de futbol","camiseta futbol","jersey futbol","camiseta seleccion",
       "camiseta nba","jersey nba","kit futbol"],
      ["remera","indumentaria","campera"], "Casaca"),
-    # Chaleco
     (["chaleco","gilet","chaleco de abrigo","chaleco polar","chaleco inflable"],
      ["campera","remera","indumentaria"], "Chaleco"),
-    # Saco / Blazer
     (["blazer","saco de vestir","americana","sport coat","saco formal"],
      ["campera","remera","indumentaria"], "Saco"),
-    # Vestido
     (["vestido","dress ","vestido largo","vestido corto","vestido de noche"],
      ["remera","pollera","indumentaria"], "Vestido"),
-    # Bermuda (no es short genérico)
     (["bermuda","bermudas","short largo","short 3/4","walk short"],
      ["pantalon","short","jogging","indumentaria"], "Bermuda"),
-    # Malla / bikini
     (["bikini","malla","traje de bano","swimsuit","one piece","tankini"],
      ["remera","musculosa","indumentaria"], "Malla"),
-    # Riñonera (no es mochila)
     (["rinonera","riñonera","fanny pack","waist bag","hip bag","belt bag"],
      ["mochila","accesorio"], "Riñonera"),
-    # Billetera
     (["billetera","wallet","tarjetero","card holder","portamonedas"],
      ["mochila","accesorio"], "Billetera"),
-    # Cinturón
     (["cinturon","cinturón","belt ","leather belt","cinto "],
      ["accesorio","indumentaria"], "Cinturón"),
-    # Gorro (beanie) vs Gorra (cap)
     (["gorro lana","gorro tejido","beanie","knit hat","pompom hat"],
      ["gorra","accesorio"], "Gorro"),
 ]
 
 def corregir_etiqueta(nombre, cat):
-    """Corrige etiquetas de entrenamiento incorrectas según reglas léxicas."""
     nombre_l = nombre.lower()
     for palabras, cats_incorrectas, cat_correcta in LABEL_CORRECTIONS:
         if cat in cats_incorrectas or cat.lower() in cats_incorrectas:
@@ -234,7 +174,6 @@ def corregir_etiqueta(nombre, cat):
     return cat
 
 def clean_labels(rows):
-    """Normaliza labels, corrige errores y hace merge de categorías pequeñas."""
     data = []
     correcciones = 0
     for nombre, cat, rubro, marca in rows:
@@ -252,7 +191,6 @@ def clean_labels(rows):
     for nombre, cat_orig, cat_norm, rubro in data:
         n = normalize_text(nombre)
         if not n: continue
-        # Decidir label final
         if cat_counts[cat_norm] >= MIN_SAMPLES:
             label = cat_orig
         else:
@@ -260,14 +198,12 @@ def clean_labels(rows):
             if parent_key:
                 label = parent_key
             else:
-                label = cat_orig  # usar igualmente aunque sea pequeño
+                label = cat_orig
         cleaned.append((n, label, rubro))
 
     log(f"Dataset limpio: {len(cleaned)} ejemplos, "
         f"{len(set(l for _,l,_ in cleaned))} categorías")
     return cleaned
-
-# ─── Fase 1: Text Classifier (TF-IDF + SGD) ──────────────────────────────────
 
 def guardar_coeficientes_por_columna(clf):
     clf.coef_ = np.asfortranarray(clf.coef_)
@@ -286,22 +222,18 @@ def train_text_model(cleaned, models_dir):
     texts  = [t for t,_,_ in cleaned]
     labels = [l for _,l,_ in cleaned]
 
-    # Encodear labels
     le = LabelEncoder()
     y  = le.fit_transform(labels)
-    # Convertir np.str_ a str puro (numpy 2.0 devuelve np.str_)
     le.classes_ = np.array([str(cls) for cls in le.classes_])
     num_classes = len(le.classes_)
     log(f"Clases ({num_classes}): {list(le.classes_[:15])}...")
 
-    # Filtrar clases con muy pocos ejemplos para el split estratificado
     class_counts = Counter(y)
     valid_mask   = np.array([class_counts[yi] >= 2 for yi in y])
     texts_v  = [t for t, ok in zip(texts, valid_mask) if ok]
     y_v      = y[valid_mask]
     progress("text", 15, f"{len(texts_v)} ejemplos después de filtrar")
 
-    # Split 80/20 estratificado
     try:
         sss = StratifiedShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
         train_idx, test_idx = next(sss.split(texts_v, y_v))
@@ -317,16 +249,13 @@ def train_text_model(cleaned, models_dir):
     log(f"Train: {len(X_train)}, Test: {len(X_test)}")
     progress("text", 25, f"Split: {len(X_train)} train / {len(X_test)} test")
 
-    # Pipeline TF-IDF (character n-grams) + SGDClassifier
-    # Character n-grams capturan morfología española mejor que word-level
-    # Rango (2,5): "zapati", "apatil", "patill", "atilla" → reconoce "zapatilla" incluso con typos
     pipe = Pipeline([
         ('tfidf', TfidfVectorizer(
-            analyzer    = 'char_wb',   # character n-grams with word boundaries
+            analyzer    = 'char_wb',
             ngram_range = (2, 5),
             max_features= 80_000,
             min_df      = 2,
-            sublinear_tf= True,        # log(1+tf) reduce dominancia de palabras muy frecuentes
+            sublinear_tf= True,
             strip_accents='unicode',
         )),
         ('clf', SGDClassifier(
@@ -346,8 +275,6 @@ def train_text_model(cleaned, models_dir):
     accuracy = accuracy_score(y_test, y_pred)
     log(f"Accuracy en test: {accuracy*100:.1f}% ({int(accuracy*len(X_test))}/{len(X_test)} correctas)")
 
-    # Reporte por categoría
-    # Solo reportar clases que aparecen en test (evita mismatch si alguna tiene n<2)
     from sklearn.utils.multiclass import unique_labels
     present_idx   = sorted(unique_labels(y_test, y_pred))
     present_names = [str(le.classes_[i]) for i in present_idx]
@@ -359,14 +286,12 @@ def train_text_model(cleaned, models_dir):
     )
     log(f"\n{report_str}")
 
-    # Guardar modelo
     model_path = models_dir / "text_classifier.pkl"
     le_path    = models_dir / "label_encoder.pkl"
     with open(model_path, 'wb') as f: pickle.dump(pipe, f, protocol=4)
     with open(le_path, 'wb') as f:    pickle.dump(le,   f, protocol=4)
     progress("text", 95, f"Modelo guardado → {model_path}")
 
-    # Guardar también metadatos
     meta = {
         "accuracy": round(accuracy, 4),
         "num_classes": num_classes,
@@ -382,8 +307,6 @@ def train_text_model(cleaned, models_dir):
     return meta
 
 
-# ─── Main ─────────────────────────────────────────────────────────────────────
-
 def main():
     do_images = "--images" in sys.argv
     epochs    = int(next((sys.argv[i+1] for i, a in enumerate(sys.argv)
@@ -395,7 +318,6 @@ def main():
     log(f"Models dir: {models_dir}")
     log(f"Image training: {do_images}, epochs: {epochs}")
 
-    # Cargar y limpiar dataset
     rows = load_dataset()
     if len(rows) < 50:
         out = {"status": "error", "reason": "pocas_muestras", "n": len(rows)}
@@ -405,7 +327,6 @@ def main():
 
     results = {"status": "ok", "n_samples": len(cleaned)}
 
-    # Fase 1: Text
     progress("text", 0, "Iniciando clasificador de texto...")
     try:
         text_meta = train_text_model(cleaned, models_dir)
@@ -414,12 +335,6 @@ def main():
         log(f"Error en text model: {e}")
         results["text"] = {"status": "error", "reason": str(e)}
 
-    # Fase 2: Image — REMOVIDA (PR4, spec "ml-training-removal", design
-    # decision #7). El clasificador de imagen bespoke (MobileNetV3/
-    # EfficientNet) fue reemplazado por ml_embeddings.py (Marqo-
-    # FashionSigLIP zero-shot, sin entrenamiento propio) — ver
-    # ml_pipeline.py stage 1b. `--images` queda como no-op: avisa y sigue,
-    # nunca rompe la corrida ni afecta la Fase 1 de texto.
     if do_images:
         log("no-op, image training removed — ver ml_embeddings.py backfill "
             "para clasificacion visual zero-shot")
@@ -431,7 +346,6 @@ def main():
 
     results["models_dir"] = str(models_dir)
 
-    # ── Resumen unificado final ───────────────────────────────────────────────
     print("\n" + "="*60, file=sys.stderr)
     print("  ENTRENAMIENTO ML COMPLETADO", file=sys.stderr)
     print("="*60, file=sys.stderr)
@@ -444,7 +358,6 @@ def main():
         print(f"  Texto  : {acc:.1f}% accuracy | {n_cls} categorias | {n_train} ejemplos",
               file=sys.stderr)
 
-    # Without --images there is no image phase at all, so nothing to report.
     img = results.get("image")
     if isinstance(img, dict):
         if img.get("status") == "no-op":
@@ -463,7 +376,6 @@ def main():
     print(f"  Modelos: {models_dir}", file=sys.stderr)
     print("="*60 + "\n", file=sys.stderr)
 
-    # JSON unificado — SIEMPRE la ultima linea de stdout para facil parseo en Java
     print(json.dumps(results, ensure_ascii=False))
 
 if __name__ == "__main__":

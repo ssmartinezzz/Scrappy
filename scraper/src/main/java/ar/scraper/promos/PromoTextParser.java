@@ -20,17 +20,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * The single owner of Spanish promo text -> {@link PromoFinanciacion}. Deterministic and regex-based.
- * It abstains rather than guess: a percentage with no payment medium, a coupon, shipping, or
- * "6 cuotas de $X" (installments of an amount, not stated interest-free) produce nothing.
- *
- * <p>Rules worth knowing: installments count only in 2..36; each event takes the media named after
- * it up to the next event (else the ones before it); installments without a named medium are
- * "Tarjeta de crédito"; a bank or wallet followed by a parenthesised network list ("Macro (Visa y
- * Mastercard)") yields one bank+network promo per network, never a card-wide one; vigencia is read from the whole text and its year defaults to the reference
- * year (a date already past is never rolled forward; only an end date earlier than its start is).
- */
 public final class PromoTextParser {
 
     private static final int CUOTAS_MIN = 2;
@@ -135,10 +124,8 @@ public final class PromoTextParser {
         }
     }
 
-    /** A medio and, when the promo is that medio's AND one card network's only, the network. */
     private record Par(MedioPago medio, MedioPago red) {}
 
-    /** {@code omitio}: the window named a network of a bank we do not know, so it must not become card-wide. */
     private record Resolucion(List<Par> pares, boolean omitio) {
         boolean vacia() {
             return pares.isEmpty() && !omitio;
@@ -166,13 +153,6 @@ public final class PromoTextParser {
         return utiles;
     }
 
-    /**
-     * Media named in one window. A network list in parentheses right after a bank / wallet belongs to
-     * it ("Macro (Visa, Mastercard y American Express)" is Macro+Visa, Macro+Mastercard, Macro+Amex).
-     * After an owner we cannot resolve ("Banco del Sol (Mastercard)") the networks are dropped: the bank
-     * is unknown, and filing the line card-wide would claim every Mastercard qualifies (CODE-5).
-     * With no owner at all ("12 cuotas sin interés (Visa y Mastercard)") the networks are the media.
-     */
     private static Resolucion resolver(String ventana) {
         List<MediosDePago.Mencion> menciones = MediosDePago.mencionesEn(ventana);
         boolean[] consumida = new boolean[menciones.size()];
@@ -205,7 +185,6 @@ public final class PromoTextParser {
         return new Resolucion(List.copyOf(pares), omitio);
     }
 
-    /** The bank / wallet / gateway mention that ends right where the parenthesis opens, or -1. */
     private static int duenoDe(List<MediosDePago.Mencion> menciones, String antes) {
         int fin = StringUtils.stripEnd(antes, null).length();
         for (int k = 0; k < menciones.size(); k++) {
@@ -217,7 +196,6 @@ public final class PromoTextParser {
         return -1;
     }
 
-    /** True when what precedes the parenthesis names no owner: nothing, a connector, or a generic medio. */
     private static boolean sinDueno(List<MediosDePago.Mencion> menciones, String antes) {
         String recortado = StringUtils.stripEnd(antes, null);
         if (recortado.isBlank()) return true;
@@ -227,7 +205,6 @@ public final class PromoTextParser {
         return menciones.stream().anyMatch(m -> m.medio().tipo() == TipoMedio.MEDIO && m.fin() == recortado.length());
     }
 
-    /** {desde, hasta}, either possibly null. */
     private static LocalDate[] vigencia(String texto, LocalDate ref) {
         Matcher m = DEL_AL.matcher(texto);
         if (m.find()) {

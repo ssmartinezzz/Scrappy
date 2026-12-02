@@ -1,5 +1,3 @@
-"""Tests for cli.core.builder — build orchestration & the VITE_API_BASE_URL
-build-time export ordering hazard (tasks.md 1.4.1-1.4.2)."""
 from __future__ import annotations
 
 import os
@@ -29,12 +27,6 @@ def _fake_jar(repo_root: Path) -> None:
 
 
 def _bare_project(tmp_path: Path) -> None:
-    """Mirrors the REAL repo's root/frontend `.env.example` split (verify.md
-    CRITICAL-1): the root template does NOT declare `VITE_API_BASE_URL` as
-    an active key (it lives only in `frontend/.env.example`, per D6) — only
-    a commented-out reference plus an unrelated active key. Using a
-    synthetic single-file schema here would silently mask the real bug this
-    correction closes."""
     (tmp_path / "scraper").mkdir()
     frontend_dir = tmp_path / "frontend"
     frontend_dir.mkdir()
@@ -47,8 +39,6 @@ def _bare_project(tmp_path: Path) -> None:
 
 
 def test_vite_api_base_url_present_in_env_before_npm_run_build(tmp_path: Path):
-    """1.4.1 — VITE_API_BASE_URL is present in the env dict passed to the
-    `npm run build` subprocess, proving the export happens before build."""
     _bare_project(tmp_path)
     cfg = _cfg(tmp_path)
     _fake_jar(tmp_path)
@@ -65,11 +55,6 @@ def test_vite_api_base_url_present_in_env_before_npm_run_build(tmp_path: Path):
 
 
 def test_build_sequence_runs_in_exact_order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """1.4.2 — generate_env(root) -> generate_env(frontend) -> parse .env
-    (root) -> parse .env (frontend) -> npm install -> npm run build ->
-    mvn clean package -> jar copy, in that exact order. Two templates are
-    generated/parsed (root + frontend, see CRITICAL-1 correction) before any
-    subprocess runs."""
     _bare_project(tmp_path)
     cfg = _cfg(tmp_path)
     _fake_jar(tmp_path)
@@ -102,8 +87,6 @@ def test_build_sequence_runs_in_exact_order(tmp_path: Path, monkeypatch: pytest.
 def test_build_raises_typed_error_when_jar_artifact_missing(tmp_path: Path):
     _bare_project(tmp_path)
     cfg = _cfg(tmp_path)
-    # no fake jar created — mvn "succeeded" per the fake runner, but never
-    # actually produced the artifact
 
     def fake_runner(cmd, *, cwd, env):
         return None
@@ -114,14 +97,10 @@ def test_build_raises_typed_error_when_jar_artifact_missing(tmp_path: Path):
         builder.build_project(cfg, runner=fake_runner)
 
 
-# -- vendored toolchain resolution with PATH fallback -------------------
-# (regression for "build fails: No such file or directory: .../_tools/node/
-#  bin/npm" on POSIX, where the installer assumes a system Node/Maven)
-
 
 def test_npm_cmd_prefers_vendored_when_present(tmp_path: Path):
     cfg = _cfg(tmp_path)
-    npm = tmp_path / "_tools" / "node" / "bin" / "npm"  # POSIX layout (CI is Linux)
+    npm = tmp_path / "_tools" / "node" / "bin" / "npm"
     npm.parent.mkdir(parents=True)
     npm.write_text("#!/bin/sh\n", encoding="utf-8")
 
@@ -129,7 +108,7 @@ def test_npm_cmd_prefers_vendored_when_present(tmp_path: Path):
 
 
 def test_npm_cmd_falls_back_to_path_when_vendored_absent(tmp_path: Path):
-    cfg = _cfg(tmp_path)  # no _tools/node provisioned (the POSIX system-tools case)
+    cfg = _cfg(tmp_path)
 
     assert builder._npm_cmd(cfg) == "npm"
 
@@ -150,9 +129,6 @@ def test_mvn_cmd_falls_back_to_path_when_vendored_absent(tmp_path: Path):
 
 
 def test_mvn_package_skips_tests(tmp_path: Path):
-    """The install flow must not run the backend suite: it needs Docker /
-    a local Postgres and a Mockito-compatible JDK, none of which an end
-    user installing the app is required to have. CI runs the tests."""
     _bare_project(tmp_path)
     cfg = _cfg(tmp_path)
     _fake_jar(tmp_path)
@@ -178,14 +154,12 @@ def test_is_built_true_when_jar_and_dist_present(tmp_path: Path):
 
 def test_is_built_false_when_jar_missing(tmp_path: Path):
     (tmp_path / "frontend").mkdir()
-    (tmp_path / "frontend" / "dist").mkdir()  # dist present, jar absent
+    (tmp_path / "frontend" / "dist").mkdir()
 
     assert builder.is_built(_cfg(tmp_path)) is False
 
 
 def _built_project(root: Path, *, build_time: float = 1000.0) -> None:
-    """A built tree: jar and dist stamped `build_time`, one source file of each
-    kind older than that."""
     files = {
         root / "scraper" / "scraper.jar": "jar",
         root / "scraper" / "pom.xml": "<project/>",

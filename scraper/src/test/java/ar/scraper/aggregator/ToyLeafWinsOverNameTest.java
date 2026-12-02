@@ -43,7 +43,6 @@ class ToyLeafWinsOverNameTest {
                         "vtex", false, null, "db", false, "juguetes"),
                 "easy", new SiteRegistry.Sitio("Easy", "easy", "vtex", false, null, "db", false, "construccion")));
         SitioCategoriaPort arbol = mock(SitioCategoriaPort.class);
-        // HOJA_SIN_MAPEAR is absent on purpose: an unmapped leaf has no curated category.
         Map<Integer, String> hojas = Map.of(HOJA_JUGUETE, "Juguete", HOJA_NO_JUGUETE, "Mochila");
         when(arbol.categoriaPorOrigen("Elmundodeljuguete")).thenReturn(hojas);
         when(arbol.categoriaPorOrigen("Easy")).thenReturn(hojas);
@@ -59,7 +58,6 @@ class ToyLeafWinsOverNameTest {
     }
 
     private String nombreAmbiguo(String nombre) {
-        // Guard: the name alone must classify as something other than a toy, or the test proves nothing.
         return new CategoryClassifier().normalizarCategoria(null, nombre);
     }
 

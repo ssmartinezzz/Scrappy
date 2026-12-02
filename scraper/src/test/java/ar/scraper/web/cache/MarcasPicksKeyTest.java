@@ -11,7 +11,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** A pick carries the product's short handle, so the detail panel can hydrate it and link to /historial/{key}. */
 class MarcasPicksKeyTest {
 
     private static Product perfume(String url) {

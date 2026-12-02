@@ -9,7 +9,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Swim shorts are Malla, not Short or Calzoncillos. Names are real dev rows unless noted (2026-11-10). */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("CategoryClassifier — swim shorts and trunks are Malla")

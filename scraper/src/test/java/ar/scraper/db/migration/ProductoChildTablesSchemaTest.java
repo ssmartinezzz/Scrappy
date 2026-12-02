@@ -18,20 +18,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * normalize-db-schema-fks-1nf, slice B (V7).
- *
- * <p>Structural contract of the two multi-value child tables that replace
- * {@code productos.talles} (JSON-in-TEXT) and {@code productos.ml_badge}
- * (CSV): both are keyed {@code (url, posicion)} so order is modelled
- * explicitly — {@code ml_badge} was documented "comma-delimited,
- * principal-first" and {@code badges().get(0)} is the principal badge, so a
- * set with no ordinal would silently lose that (design D3).</p>
- *
- * <p>The two legacy columns MUST be gone: leaving them in place would create
- * two sources of truth for the same fact, which is the 1NF violation this
- * slice exists to remove.</p>
- */
 @Epic("Persistence")
 @Feature("Multi-value normalization")
 @Story("producto_talle / producto_badge structure — V7")
@@ -87,8 +73,6 @@ class ProductoChildTablesSchemaTest extends PostgresTestBase {
         assertThat(contar("producto_talle", url)).isZero();
         assertThat(contar("producto_badge", url)).isZero();
     }
-
-    // ─── helpers ───────────────────────────────────────────────────────────
 
     private ar.scraper.model.Product producto(String url, List<String> talles, List<String> badges) {
         ar.scraper.model.Product.MlScore ml = new ar.scraper.model.Product.MlScore(

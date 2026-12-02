@@ -14,32 +14,11 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 7 — the policy table cannot shadow itself.
- *
- * <p>First match wins, so a rule placed above a more specific one silently takes
- * its place. Two shapes of that mistake matter here and they fail in <b>opposite
- * directions</b>, which is why they need different kinds of test.</p>
- *
- * <p>The {@code /api/ml/**} shape fails <b>closed</b>: a legitimate VIEWER gets
- * a 403 on a read. Annoying, visible, reported within a day. Ordering fixes it,
- * and an ordering test catches it.</p>
- *
- * <p>The {@code GET /api/db/export} shape fails <b>open</b>: a general
- * "GET means VIEWER" rule would make a full database export readable by every
- * account. Silent, and nobody reports it. <b>Ordering cannot fix that one</b> —
- * only never writing such a row can — so it is asserted as a structural property
- * rather than as an instance. A test that only checked {@code /api/db/export}
- * itself would pass while the same heuristic reappeared under a different
- * pattern.</p>
- */
 @Epic("Security")
 @Feature("Authorization matrix")
 @Story("No rule shadows a later one, and the forbidden heuristic cannot come back")
 @DisplayName("ApiRoutePolicy — shadowing")
 class RoutePolicyShadowingTest {
-
-    // ── case 1 · the carve-outs are actually consulted ───────────────────────
 
     @Test
     @DisplayName("GET /api/ml/estado and /resultado resolve to AUTHENTICATED, not ADMIN")
@@ -60,8 +39,6 @@ class RoutePolicyShadowingTest {
         assertThat(ApiRoutePolicy.resolver(HttpMethod.POST, "/api/ml/renormalizar")).isEqualTo(Access.ADMIN);
     }
 
-    // ── case 2 · the ADMIN read ──────────────────────────────────────────────
-
     @Test
     @DisplayName("GET /api/db/export resolves to ADMIN despite being a GET")
     void theExportIsAdminEvenThoughItIsARead() {
@@ -69,8 +46,6 @@ class RoutePolicyShadowingTest {
                 .as("a bulk-exfiltration path is not a benign read")
                 .isEqualTo(Access.ADMIN);
     }
-
-    // ── case 3 · the forbidden heuristic, as a property ──────────────────────
 
     @Test
     @DisplayName("no GET-only row matches both /api/db/export and /api/data")
@@ -98,8 +73,6 @@ class RoutePolicyShadowingTest {
                 .isEmpty();
     }
 
-    // ── the generic sweep ────────────────────────────────────────────────────
-
     @Test
     @DisplayName("no earlier row subsumes a later one")
     void noEarlierRowSubsumesALaterOne() {
@@ -110,18 +83,9 @@ class RoutePolicyShadowingTest {
             for (int j = i + 1; j < ApiRoutePolicy.TABLE.size(); j++) {
                 RoutePolicy posterior = ApiRoutePolicy.TABLE.get(j);
                 if (anterior.access() == posterior.access()) {
-                    continue;   // same verdict — shadowing changes nothing
+                    continue;
                 }
                 if (esPreflight(anterior)) {
-                    // The ONE deliberate exception, carved out by identity rather
-                    // than by loosening the rule. `OPTIONS /**` does sit above the
-                    // ADMIN rows and does win for OPTIONS — that is required, not
-                    // accidental: a CORS preflight carries no Authorization header
-                    // by definition, so gating it makes every cross-origin request
-                    // fail before the real one is ever sent. It shadows nothing
-                    // that matters because a preflight never reaches a handler;
-                    // Spring answers it from the CORS configuration and stops.
-                    // Covered on its own by preflightIsPermittedButReachesNoHandler.
                     continue;
                 }
                 if (!metodosSeCruzan(anterior, posterior)) {
@@ -146,21 +110,16 @@ class RoutePolicyShadowingTest {
     @Test
     @DisplayName("the table is not empty — a vacuous sweep proves nothing")
     void theSweepIsNotVacuous() {
-        // The classic way a guard like this rots: the collection it iterates
-        // becomes empty and every assertion above passes for free.
         assertThat(ApiRoutePolicy.TABLE).hasSizeGreaterThan(20);
     }
 
     @Test
     @DisplayName("preflight is permitted everywhere, including on ADMIN paths")
     void preflightIsPermittedButReachesNoHandler() {
-        // The carve-out the sweep skips, asserted on its own so it is a decision
-        // with a test rather than a hole with a comment.
         assertThat(ApiRoutePolicy.resolver(HttpMethod.OPTIONS, "/api/usuarios")).isEqualTo(Access.PERMIT);
         assertThat(ApiRoutePolicy.resolver(HttpMethod.OPTIONS, "/api/db/export")).isEqualTo(Access.PERMIT);
         assertThat(ApiRoutePolicy.resolver(HttpMethod.OPTIONS, "/api/scrape")).isEqualTo(Access.PERMIT);
 
-        // …and permitting OPTIONS grants nothing on the real verbs.
         assertThat(ApiRoutePolicy.resolver(HttpMethod.GET, "/api/db/export")).isEqualTo(Access.ADMIN);
         assertThat(ApiRoutePolicy.resolver(HttpMethod.POST, "/api/scrape")).isEqualTo(Access.ADMIN);
         assertThat(ApiRoutePolicy.resolver(HttpMethod.GET, "/api/usuarios")).isEqualTo(Access.ADMIN);
@@ -177,8 +136,6 @@ class RoutePolicyShadowingTest {
                 .isEqualTo(1);
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
     private static boolean esPreflight(RoutePolicy fila) {
         return fila.methods().equals(java.util.Set.of(HttpMethod.OPTIONS))
                 && fila.patterns().equals(List.of("/**"))
@@ -192,7 +149,6 @@ class RoutePolicyShadowingTest {
         return a.methods().stream().anyMatch(b.methods()::contains);
     }
 
-    /** Turns a pattern into a concrete path a matcher can be asked about. */
     private static String concretar(String patron) {
         return patron.replace("/**", "/x").replaceAll("\\{[^}]+}", "x");
     }

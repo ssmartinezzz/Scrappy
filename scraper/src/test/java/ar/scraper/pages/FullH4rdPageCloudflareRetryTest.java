@@ -17,10 +17,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * El challenge puede reaparecer a mitad de un crawl largo (clearance vencido). El page debe
- * pedir un clearance fresco y reintentar la MISMA página, en vez de perder el run entero.
- */
 @Epic("Scraping Engine")
 @Feature("Cloudflare")
 @DisplayName("FullH4rdPage — re-solve del challenge a mitad de run")

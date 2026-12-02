@@ -7,12 +7,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link GabineteSpecsReader} — el form factor es de la fase 1; el tamaño de
- * torre es de la fase 9 (D1: son dos ejes distintos, no uno).
- *
- * <p>Todos los nombres de abajo son filas reales de la dev DB (2026-09-22).</p>
- */
 @DisplayName("GabineteSpecsReader — form factor (fase 1) + tamaño de torre (fase 9)")
 class GabineteSpecsReaderTest {
 
@@ -26,8 +20,6 @@ class GabineteSpecsReaderTest {
     void categoriaEsGabinete() {
         assertThat(reader.categoria()).isEqualTo("Gabinete");
     }
-
-    // ── form factor: sin cambios respecto de la fase 1 ───────────────────
 
     @Test
     void leeFormFactorEatx() {
@@ -44,8 +36,6 @@ class GabineteSpecsReaderTest {
     void abstieneElFormFactorCuandoElNombreNoLoDice() {
         assertThat(leer("Gabinete Thermaltake Versa H16 TG Argb Snow White").formFactor()).isEmpty();
     }
-
-    // ── tamaño de torre: fase 9 ──────────────────────────────────────────
 
     @Test
     void leeMidTower() {
@@ -69,26 +59,20 @@ class GabineteSpecsReaderTest {
 
     @Test
     void unFullQueNoEsDeTorreNoEsUnFullTower() {
-        // "Full Modular" es la fuente, no el gabinete — el par de tokens
-        // adyacentes es la única lectura segura, igual que el "m"+"2" de
-        // AlmacenamientoSpecsReader. Acá el nombre SÍ dice mid-tower.
         assertThat(leer("Gabinete Corsair Frame 4000d Mid-tower Tg Full Modular White").tamanioGabinete())
                 .isEqualTo(TamanioGabinete.MID);
-        // Y acá "Full" está solo: abstención, no FULL.
         assertThat(leer("Gabinete Gamemax Infinity Plus Full TG Vidrio Templado").tamanioGabinete())
                 .isEqualTo(TamanioGabinete.DESCONOCIDO);
     }
 
     @Test
     void abstieneElTamanioCuandoElNombreNoLoDice() {
-        // 576 de 622 filas del catálogo caen acá (medido 2026-09-22).
         assertThat(leer("Gabinete Adata XPG Invader X BTF Black").tamanioGabinete())
                 .isEqualTo(TamanioGabinete.DESCONOCIDO);
     }
 
     @Test
     void elFormFactorYElTamanioSonIndependientes() {
-        // D1: un mismo nombre puede declarar los dos, uno, o ninguno.
         TechSpecs t = leer("GABINETE CORSAIR ICUE 7000X RGB TG FULL-TOWER ATX WHITE");
         assertThat(t.formFactor()).isEqualTo("ATX");
         assertThat(t.tamanioGabinete()).isEqualTo(TamanioGabinete.FULL);

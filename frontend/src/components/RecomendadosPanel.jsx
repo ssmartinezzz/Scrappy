@@ -4,9 +4,6 @@ import ProductCard from './ProductCard';
 
 const PAGE_SIZE = 24;
 
-// Per-card like/dislike + "no me interesa esta categoría" row — mirrors
-// OutfitsPanel's outfit-fb-btn styling (like/dislike pair), plus an extra
-// category-wide dismiss action specific to this feed (design.md Decision 1).
 function FeedbackRow({ product: p, sent, onFeedback, onDismissCategoria }) {
   if (sent) {
     return <div className="recomendados-fb-sent">Guardado</div>;

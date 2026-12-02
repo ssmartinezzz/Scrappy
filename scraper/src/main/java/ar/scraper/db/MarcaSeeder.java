@@ -12,13 +12,6 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 
-/**
- * {@code @Order(HIGHEST_PRECEDENCE)}: runs before anything else Spring schedules as a runner, so a
- * brand added to {@code MARCAS} is always seeded before a scrape can reach {@code sp_upsert_run} —
- * the FK's own failure mode, if the seed lagged, is the project's signature silent one: a rejected
- * INSERT inside {@code ProductRepository}'s swallowed-error path reads as {@code "0 nuevos"}, never
- * as an error.
- */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class MarcaSeeder implements ApplicationRunner {

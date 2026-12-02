@@ -125,13 +125,6 @@ function PresetRow({ preset, onActivar, onEliminar, onGuardarEdicion, canEdit })
           <span style={{ fontStyle:'italic', marginLeft:6 }}>(asumido por vos)</span>
         </div>
       </div>
-      {/* frontend-auth-ui Phase 7 audit finding: every mutation on this row
-          (activar/editar/eliminar) hits an ADMIN row in ApiRoutePolicy.TABLE
-          (POST/PUT/DELETE /api/financiacion/presets/**), but the GET this
-          component renders is AUTHENTICATED — a VIEWER is entitled to SEE
-          which preset is active, just not to change it. Hiding the whole
-          page would have hidden that legitimate read too (the symmetric
-          error), so only the mutation controls are gated here. */}
       {canEdit && (
         <div style={{ display:'flex', gap:4 }}>
           {!preset.activo && (
@@ -173,8 +166,6 @@ export default function FinanPanel() {
     try {
       data = await fetchFinanciacionPresets();
     } catch {
-      // Unreachable backend: keep whatever is on screen (and the loading state, if
-      // nothing was ever read); the next action re-reads.
       return;
     }
     if (data) {

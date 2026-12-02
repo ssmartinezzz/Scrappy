@@ -4,8 +4,6 @@ import { formatFecha } from '../lib/fechas';
 import { ImageWithFallback } from './ui/image-with-fallback';
 import { fmt } from '../api';
 
-// Same ShoppingBag treatment as ui/category-card.jsx / ui/outfit-collage.jsx /
-// FavoritosPanel.jsx: missing image -> placeholder icon, never a hidden <img>.
 function ImgFallbackIcon({ size = 20 }) {
   return <ShoppingBag aria-hidden="true" size={size} className="text-t4" strokeWidth={1.5} />;
 }
@@ -43,7 +41,6 @@ export default function SavedOutfitCard({ outfit, onDelete, onRename, onOpenDeta
       border:'1.5px solid var(--bd)',
       display:'flex', flexDirection:'column', gap:8,
     }}>
-      {/* Name + expand toggle + price + delete */}
       <div
         onClick={() => !editing && setExpanded(p => !p)}
         style={{ display:'flex', alignItems:'center', gap:8, cursor: editing ? 'default' : 'pointer' }}>
@@ -86,8 +83,6 @@ export default function SavedOutfitCard({ outfit, onDelete, onRename, onOpenDeta
           }}>✕</button>
       </div>
 
-      {/* Collapsed: small thumbnails (ImageWithFallback: missing/broken image
-          -> placeholder icon, never a silently-skipped or hidden <img>) */}
       {!expanded && slots.length > 0 && (
         <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
           {slots.map(s => (
@@ -105,7 +100,6 @@ export default function SavedOutfitCard({ outfit, onDelete, onRename, onOpenDeta
         </div>
       )}
 
-      {/* Expanded: full slot list */}
       {expanded && slots.length > 0 && (
         <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
           {slots.map(s => (
@@ -152,7 +146,6 @@ export default function SavedOutfitCard({ outfit, onDelete, onRename, onOpenDeta
         </div>
       )}
 
-      {/* Date */}
       {dateStr && (
         <div style={{ fontSize:'.65rem', color:'var(--t4)' }}>{dateStr}</div>
       )}

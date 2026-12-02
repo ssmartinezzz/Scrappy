@@ -16,13 +16,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for the financing-preset CRUD methods added to
- * {@link DatabaseService}. Runs against a real Postgres instance via
- * {@link PostgresTestBase} (Testcontainers or portable-local
- * {@code _tools/pgsql}) — migrated from the SQLite-era {@code initEn(path)}
- * test seam per decouple-services-postgres Batch 4 task 4.6.
- */
 @Epic("Persistence")
 @Feature("Presets / Pack Pricing / Category Dismiss")
 @Story("Presets")
@@ -39,10 +32,6 @@ class DatabaseServicePresetTest extends PostgresTestBase {
     @Step("Open Postgres-backed DatabaseService and run its @PostConstruct seed")
     private void abrirBaseDeDatosTemporal() {
         db = TestDatabaseServices.create(dataSource());
-        // DatabaseService.init() (@PostConstruct: seeds the illustrative default
-        // preset) only runs automatically when Spring manages the bean. Tests
-        // construct it directly via `new`, so invoke the same package-private
-        // lifecycle hook explicitly to reproduce real startup behavior.
         db.init();
     }
 
@@ -69,7 +58,7 @@ class DatabaseServicePresetTest extends PostgresTestBase {
 
         assertThat(id).isPositive();
         List<Preset> presets = db.listarPresets();
-        assertThat(presets).hasSize(2); // seeded default + new one
+        assertThat(presets).hasSize(2);
 
         Preset created = presets.stream().filter(p -> p.id() == id).findFirst().orElseThrow();
         assertThat(created.label()).isEqualTo("12 cuotas / 25% recargo");
@@ -107,7 +96,6 @@ class DatabaseServicePresetTest extends PostgresTestBase {
                 .filter(p -> p.id() == original.id()).findFirst().orElseThrow();
         assertThat(originalAfter.activo()).isFalse();
 
-        // Exactly one active preset across the whole table.
         long activeCount = db.listarPresets().stream().filter(Preset::activo).count();
         assertThat(activeCount).isEqualTo(1);
     }
@@ -250,10 +238,6 @@ class DatabaseServicePresetTest extends PostgresTestBase {
         boolean result = db.editarPreset(nonExistentId, "x", 10.0, 5);
         assertThat(result).isFalse();
 
-        // editarPreset must resolve (commit or rollback) its own transaction on the
-        // not-found branch instead of relying on the next write's refrescarSnapshot()
-        // to silently discard a dangling one — a subsequent write on the same shared
-        // conn must succeed and be visible right away.
         int newId = db.crearPreset("Post edit-miss", 15.0, 6);
         assertThat(newId).isPositive();
         assertThat(db.listarPresets()).anyMatch(p -> p.id() == newId);
@@ -277,8 +261,6 @@ class DatabaseServicePresetTest extends PostgresTestBase {
 
     @Test
     void listarPresetsOrdersByIdWhenCreatedAtCollides() {
-        // Inserts in quick succession share the same second-precision created_at,
-        // so the secondary `id` sort key is what guarantees deterministic order.
         int idA = db.crearPreset("Preset A", 10.0, 3);
         int idB = db.crearPreset("Preset B", 20.0, 6);
         int idC = db.crearPreset("Preset C", 30.0, 9);

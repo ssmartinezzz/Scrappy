@@ -60,7 +60,6 @@ class PythonRunnerProductosStreamTest {
     @TempDir
     Path dir;
 
-    /** The scoring files live in the temp dir, so no other test class sharing the cwd can touch them. */
     private PythonRunner runnerCon(HistorialParaMl h) {
         return new PythonRunner(ar.scraper.scrape.StatusEvents.NONE, h) {
             @Override Path directorioDeTrabajo() { return dir; }
@@ -80,7 +79,6 @@ class PythonRunnerProductosStreamTest {
         else System.setProperty("PYTHON_EXE", pythonExeAntes);
     }
 
-    /** A Python that records the input it was given and fails, so the output file is never touched. */
     private void pythonQueFalla() throws Exception {
         Path script = dir.resolve("fake_python.sh");
         Files.writeString(script, "#!/bin/sh\n[ \"$1\" = \"-c\" ] && { echo no; exit 0; }\n"

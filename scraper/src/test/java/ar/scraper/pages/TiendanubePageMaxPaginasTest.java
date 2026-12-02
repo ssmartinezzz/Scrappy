@@ -10,26 +10,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Plumbing tests for the page cap that bounds {@code scrapeJs}'s pagination
- * loop (add-morashop-and-fix-entreno-pagination, D1).
- *
- * <p>What is actually at risk here is the WIRING, not the arithmetic. The loop
- * bound itself is one token; the way this breaks in practice is a value that
- * never reaches the page because a constructor in the chain dropped it. So
- * these tests assert that the cap arrives, and that the pre-existing
- * constructors still compile and still mean the default.
- *
- * <p>Why the default is 60 rather than the old 25: entreno's catalogue is 53
- * pages of 12 products and page 54 returns zero, so the old ceiling truncated
- * it at roughly half. The cap stays a safety belt — the real terminator is the
- * unchanged two-consecutive-empty-pages check inside {@code scrapeJs}, which
- * fires on entreno because Tiendanube serves an empty page past the end rather
- * than repeating the last one the way osCommerce does.
- *
- * <p>No browser: every constructor here takes a {@code null} Page, the same
- * shape {@link TiendanubeNombreSelectorTest} uses.
- */
 @Epic("Scraping Engine")
 @Feature("TiendaNube Parsing")
 @Story("Pagination cap")

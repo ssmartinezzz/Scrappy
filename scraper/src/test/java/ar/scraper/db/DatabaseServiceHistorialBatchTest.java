@@ -17,23 +17,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link DatabaseService#getHistorialPrecios(List)} — the batch price-history
- * load behind {@code SenalEnricher}, against a real Postgres.
- *
- * <p>It had unit coverage only through mocks, which cannot see the query
- * shape. That matters here: the original built {@code WHERE url IN (?,?,…)}
- * with one bind parameter per URL, which has two consequences a mock hides
- * entirely — the SQL text changes with every distinct batch size (so Postgres
- * never reuses a prepared plan), and the whole call collapses once the batch
- * crosses the wire protocol's 65535-parameter ceiling. The exception was
- * swallowed by the surrounding catch, so it degraded to "no product has any
- * price history" without a single failure surfacing.</p>
- *
- * <p>{@link #lotesMasGrandesQueElLimiteDeParametrosSiguenFuncionando()} is the
- * one that pins the fix: it fails on the parameter-per-URL shape and passes on
- * {@code = ANY(?)}, which binds a single array regardless of batch size.</p>
- */
 @Epic("Persistence")
 @Feature("Batch price-history load")
 @Story("getHistorialPrecios(List)")
@@ -69,8 +52,6 @@ class DatabaseServiceHistorialBatchTest extends PostgresTestBase {
                 .build();
     }
 
-    // ─── Contract ────────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("carga el historial de varias URLs en una sola llamada")
     void cargaElHistorialDeVariasUrls() {
@@ -100,7 +81,6 @@ class DatabaseServiceHistorialBatchTest extends PostgresTestBase {
     @Test
     @DisplayName("el historial de cada URL viene ordenado por fecha ascendente")
     void elHistorialVieneOrdenadoPorFecha() {
-        // Two runs at different prices on different days -> two history rows.
         db.upsertProductos(List.of(producto("https://site.com/a", 100.0)));
         insertarHistorial("https://site.com/a", "2026-01-05", 300.0);
         insertarHistorial("https://site.com/a", "2026-01-02", 200.0);
@@ -142,17 +122,11 @@ class DatabaseServiceHistorialBatchTest extends PostgresTestBase {
         assertThat(db.getHistorialPrecios((List<String>) null)).isEmpty();
     }
 
-    // ─── The ceiling ─────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("un lote mayor al límite de 65535 parámetros sigue devolviendo el historial")
     void lotesMasGrandesQueElLimiteDeParametrosSiguenFuncionando() {
         db.upsertProductos(List.of(producto("https://site.com/real", 100.0)));
 
-        // One real URL plus enough padding to blow past the wire protocol's
-        // int16 parameter count. With one placeholder per URL the driver
-        // refuses the statement outright and the swallowed exception turns
-        // into "this catalog has no price history at all".
         List<String> urls = new ArrayList<>();
         urls.add("https://site.com/real");
         for (int i = 0; i < 70_000; i++) urls.add("https://site.com/relleno/" + i);
@@ -170,8 +144,6 @@ class DatabaseServiceHistorialBatchTest extends PostgresTestBase {
     void lotesDeDistintoTamanoSonConsistentes() {
         db.upsertProductos(List.of(producto("https://site.com/a", 100.0)));
 
-        // Same answer whether the batch has 1, 10 or 1000 URLs — the query
-        // shape must not be a function of the batch size.
         for (int tamano : new int[]{1, 10, 1000}) {
             List<String> urls = new ArrayList<>(List.of("https://site.com/a"));
             for (int i = 1; i < tamano; i++) urls.add("https://site.com/x" + i);
@@ -182,19 +154,6 @@ class DatabaseServiceHistorialBatchTest extends PostgresTestBase {
         }
     }
 
-    // ─── Helpers ─────────────────────────────────────────────────────────────
-
-    /**
-     * Inserts a history row directly — upsert only records one row per day.
-     *
-     * <p>normalize-db-schema-fks-1nf, slice A.2 (V5): {@code fecha} is bound as
-     * {@link java.time.LocalDate}, not {@link String} — the column is
-     * {@code DATE} as of V5, and {@code ps.setString} binds a varchar-typed
-     * parameter Postgres refuses to assign into a {@code date} column
-     * ("column is of type date but expression is of type character
-     * varying"). A schema-driven fixture adjustment, not an assertion
-     * change — same accepted pattern as A.1's collateral fixture fix.</p>
-     */
     private void insertarHistorial(String url, String fecha, double precio) {
         try (var c = dataSource().getConnection();
              var ps = c.prepareStatement(

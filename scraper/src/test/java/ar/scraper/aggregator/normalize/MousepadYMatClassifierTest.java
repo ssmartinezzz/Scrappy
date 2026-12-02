@@ -10,7 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Every name comes from the catalogue. The classifier decides the category, MousepadReglas and EscritorioReglas the sub. */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("Mousepad y Mat and Escritorio Motorizado — category and sub-category over real names")

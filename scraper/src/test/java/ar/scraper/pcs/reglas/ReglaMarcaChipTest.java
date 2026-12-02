@@ -53,7 +53,6 @@ class ReglaMarcaChipTest {
     @DisplayName("a mother candidate's marcaChip is already derived from socket by the reader — matches transparently")
     void motherUsaLaMarcaDerivadaDelSocket() {
         ReglaMarcaChip regla = new ReglaMarcaChip("AMD");
-        // AM5 -> marcaChip("AMD"), as MotherboardSpecsReader already derives (T3b).
         TechSpecs mother = TechSpecs.builder().socket("AM5").marcaChip("AMD").build();
 
         assertThat(regla.permite(mother, contexto)).isTrue();

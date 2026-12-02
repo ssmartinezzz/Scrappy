@@ -1,9 +1,3 @@
-// ABM de cuentas — la UI que `UsuarioAdminEndpoints` dice explícitamente que no
-// traía ("Backend only, deliberately"). Toda la superficie /api/usuarios/** es
-// ADMIN en ApiRoutePolicy.TABLE; el gate de ruta vive en App.jsx.
-//
-// Tabla shadcn + TanStack, el mismo patrón que CronjobsPage: los primitivos ya
-// están portados a JSX en ./ui, así que no hay nada que instalar.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
@@ -33,14 +27,10 @@ import {
 } from './ui/table';
 import { usePagination } from './hooks/use-pagination';
 
-// El vocabulario lo siembra V1 (`INSERT INTO rol VALUES ('ADMIN'),('VIEWER')`)
-// y el backend valida contra la tabla. Si alguna vez se agrega un rol, esta
-// lista queda corta y el select deja de ofrecerlo — el backend lo aceptaría.
 const ROLES = ['ADMIN', 'VIEWER'];
 
-const MIN_PASSWORD = 8;   // UsuarioAdminEndpoints.MIN_PASSWORD
+const MIN_PASSWORD = 8;
 
-/** El rol que mostramos es el primero; hoy una cuenta tiene exactamente uno. */
 function rolDe(u) {
   return u.roles?.[0] || '—';
 }
@@ -103,7 +93,6 @@ function EmailEditable({ usuario, ejecutar, deshabilitado }) {
   );
 }
 
-// Static column defs: `ejecutar` and the in-flight username reach the cells through `table.options.meta`.
 const COLUMNS = [
   {
     id: 'username',
@@ -225,10 +214,10 @@ function HeaderContent({ header }) {
 export default function UsuariosAdminPanel() {
   const [usuarios, setUsuarios] = useState(null);
   const [error, setError]       = useState('');
-  const [aviso, setAviso]       = useState(null);   // { ok, texto }
-  const [ocupado, setOcupado]   = useState('');     // username en vuelo, o 'nuevo'
+  const [aviso, setAviso]       = useState(null);
+  const [ocupado, setOcupado]   = useState('');
   const [creando, setCreando]   = useState(false);
-  const [aDesactivar, setADesactivar] = useState('');   // username pendiente de confirmar
+  const [aDesactivar, setADesactivar] = useState('');
   const [form, setForm]         = useState({ username: '', password: '', email: '', role: 'VIEWER' });
 
   const [busqueda, setBusqueda]         = useState('');
@@ -238,8 +227,6 @@ export default function UsuariosAdminPanel() {
 
   const cargar = useCallback(async () => {
     setError('');
-    // `fetchUsuarios` da null tanto si el backend contestó mal como si no
-    // contestó — para esta pantalla las dos cosas significan lo mismo.
     const lista = await fetchUsuarios().catch(() => null);
     if (!lista) { setError('No pude leer las cuentas.'); return; }
     setUsuarios(lista);
@@ -247,9 +234,6 @@ export default function UsuariosAdminPanel() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
-  // Toda mutación termina igual: mostrar el mensaje del backend y recargar.
-  // El 409 `ultimo_admin` se muestra tal cual viene — explica por qué se negó
-  // y qué hacer antes de reintentar, y reescribirlo acá sería perder eso.
   const ejecutar = useCallback(async (clave, accion, exito) => {
     setOcupado(clave);
     setAviso(null);
@@ -264,9 +248,6 @@ export default function UsuariosAdminPanel() {
     }
   }, [cargar]);
 
-  // Las inactivas quedan FUERA salvo que se pidan. Desactivar no borra, así
-  // que la lista sólo crece: mostrarlas siempre hace que la pantalla se llene
-  // con cuentas que ya no operan y entierre las que sí.
   const filtradas = useMemo(() => {
     if (!usuarios) return [];
     const q = busqueda.trim().toLowerCase();
@@ -313,9 +294,6 @@ export default function UsuariosAdminPanel() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-2 py-3">
-      {/* En mobile los botones se van a una fila propia y se reparten el
-          ancho. Antes iban en la misma fila que el título con `gap-1`, así que
-          en pantallas angostas se apretaban contra el borde. */}
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-eyebrow text-t3">Administración</p>
@@ -393,7 +371,6 @@ export default function UsuariosAdminPanel() {
         </form>
       )}
 
-      {/* Buscador + filtro de estado */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative min-w-[240px] flex-1 sm:min-w-0 sm:max-w-xs">
           <Search
@@ -480,7 +457,6 @@ export default function UsuariosAdminPanel() {
             </Table>
           </div>
 
-          {/* Paginación — sólo cuando se la gana, igual que CronjobsPage. */}
           {table.getPageCount() > 1 && (
             <div className="mt-3 flex items-center justify-between gap-3 max-sm:flex-col">
               <p aria-live="polite" className="flex-1 whitespace-nowrap text-sm text-t4">

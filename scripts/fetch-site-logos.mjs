@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// Downloads each store's own logo for every site in config.properties that has none, so adding a
-// site never needs a hand-edited logo map. Only the stores' own homepages are contacted.
-//
-//   node scripts/fetch-site-logos.mjs            fetch the missing logos
-//   node scripts/fetch-site-logos.mjs --check    list the missing ones, exit 1 if any (no network)
-//   node scripts/fetch-site-logos.mjs --only a,b refetch those keys even if they have a logo
-//
-// Saves frontend/public/brand-logos/<key>.<ext>, adds a README row, and regenerates
-// frontend/src/lib/brandLogos.generated.js (the file the frontend resolves `<key>` through).
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,15 +10,12 @@ const README = resolve(LOGOS, 'README.md');
 const MANIFIESTO = resolve(RAIZ, 'frontend/src/lib/brandLogos.generated.js');
 
 const IMAGENES = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif', '.ico', '.avif']);
-const MAX_LADO_OK = 120;        // a wordmark 120+ wide is a real logo even when it is short
-const MIN_LADO = 64;            // below this a favicon is a blur at chip size; take it only if nothing bigger exists
+const MAX_LADO_OK = 120;
+const MIN_LADO = 64;
 const MAX_BYTES = 3 * 1024 * 1024;
 const NO_ES_LOGO = /whatsapp|facebook|instagram|twitter|tiktok|youtube|pinterest|pre-header|payment|medios|mercadopago|visa|mastercard/;
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 
-// ── manifest ────────────────────────────────────────────────────────────────
-
-/** `under-armour.svg` is looked up as "under armour": same normalisation as brandLogos.js `clave`. */
 function archivosDeLogos() {
   return readdirSync(LOGOS).filter(f => IMAGENES.has(extname(f).toLowerCase())).sort((a, b) => a.localeCompare(b));
 }
@@ -43,8 +31,6 @@ function regenerarManifiesto() {
   writeFileSync(MANIFIESTO, texto);
 }
 
-// ── sites ───────────────────────────────────────────────────────────────────
-
 function sitiosDeConfig() {
   const sitios = {};
   for (const linea of readFileSync(CONFIG, 'utf8').split('\n')) {
@@ -55,18 +41,14 @@ function sitiosDeConfig() {
 }
 
 async function cargarLado() {
-  // Imported after the manifest is regenerated, so a logo dropped in by hand counts as present.
   const url = `${new URL('../frontend/src/lib/', import.meta.url)}`;
   const { brandLogoFile, SITIO_LOGO_MARCA } = await import(`${url}brandLogos.js?${Date.now()}`);
   const { LABELS } = await import(`${url}sitios.js?${Date.now()}`);
   return { brandLogoFile, SITIO_LOGO_MARCA, LABELS };
 }
 
-// ── HTML ────────────────────────────────────────────────────────────────────
-
 const ES_NOMBRE = /[\w:-]/;
 
-/** End index (exclusive) of the value that starts at `i`, and where its text begins. */
 function finDelValor(etiqueta, i) {
   const comilla = etiqueta[i];
   if (comilla === '"' || comilla === "'") {
@@ -78,7 +60,6 @@ function finDelValor(etiqueta, i) {
   return { desde: i, fin };
 }
 
-/** Reads `name=value` pairs left to right in one pass; a regex here backtracks on long tags. */
 function atributos(etiqueta) {
   const attrs = {};
   let i = 0;
@@ -110,8 +91,6 @@ function prioridadDeImg(pistas, clave) {
   return 1.5;
 }
 
-// The store's own header logo: an <img> that calls itself a logo, outside the footer. One that
-// names the store beats a generic one (a marketplace page also carries its sub-brands' logos).
 function deImgs(html, clave, agregar) {
   const cabecera = html.split(/<footer\b/i)[0];
   for (const [etiqueta] of cabecera.matchAll(/<img\b[^>]*>/gi)) {
@@ -131,12 +110,11 @@ function deMetas(html, agregar) {
   }
 }
 
-/** Candidate URLs in the order worth trying: [prioridad, lado declarado] ascending / descending. */
 function candidatos(html, base, clave) {
   const lista = [];
   const agregar = (href, prioridad, lado = 0) => {
     if (!href || href.startsWith('data:')) return;
-    try { lista.push({ url: new URL(href.trim(), base).href, prioridad, lado }); } catch { /* bad href */ }
+    try { lista.push({ url: new URL(href.trim(), base).href, prioridad, lado }); } catch { }
   };
   deLinks(html, agregar);
   deImgs(html, clave, agregar);
@@ -148,8 +126,6 @@ function candidatos(html, base, clave) {
     .filter(c => !vistos.has(c.url) && vistos.add(c.url))
     .sort((a, b) => a.prioridad - b.prioridad || b.lado - a.lado);
 }
-
-// ── image bytes ─────────────────────────────────────────────────────────────
 
 function leerJpeg(buf) {
   for (let i = 2; i + 9 < buf.length;) {
@@ -176,7 +152,6 @@ function leerIco(buf) {
   return { ext: '.ico', w: lado, h: lado };
 }
 
-/** `{ ext, w, h }` from the magic bytes, or null when it is not an image we keep. w/h 0 = vector/unknown. */
 function leerImagen(buf) {
   const ascii = (a, b) => buf.subarray(a, b).toString('latin1');
   if (ascii(1, 4) === 'PNG') return { ext: '.png', w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
@@ -196,8 +171,6 @@ async function descargar(url, accept, limite = MAX_BYTES) {
   return { buf, url: r.url };
 }
 
-// ── one site ────────────────────────────────────────────────────────────────
-
 async function logoDe(clave, urlConfig) {
   const inicio = new URL('/', urlConfig).href;
   let lista;
@@ -205,7 +178,6 @@ async function logoDe(clave, urlConfig) {
     const { buf, url: final } = await descargar(inicio, 'text/html,*/*', 12 * MAX_BYTES);
     lista = candidatos(buf.toString('utf8'), final, clave);
   } catch (e) {
-    // A WAF in front of the page often leaves the static icon paths open.
     lista = ['/apple-touch-icon.png', '/favicon.ico'].map(p => ({ url: new URL(p, inicio).href }));
     console.log(`  (${clave}: homepage ${e.message}, trying the standard icon paths)`);
   }
@@ -243,8 +215,6 @@ function anotarReadme(etiqueta, archivo, origen) {
   writeFileSync(README, lineas.join('\n'));
 }
 
-// ── main ────────────────────────────────────────────────────────────────────
-
 async function main() {
   const args = process.argv.slice(2);
   const check = args.includes('--check');
@@ -280,7 +250,6 @@ async function main() {
       console.log(`  FAIL  ${k.padEnd(18)} ${e.message}`);
     }
   };
-  // Four workers drain one queue: a site at a time each, so no store sees more than one request at once.
   const trabajador = async () => {
     const k = cola.shift();
     if (!k) return;

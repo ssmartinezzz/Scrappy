@@ -13,21 +13,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * scrape-run-persistence-and-resume, slice 3 — cancelling must not open browsers.
- *
- * <p>Each site task runs inside {@code withRetry(..., 3, 2000)}. Every attempt
- * builds a fresh {@code Playwright}, which is a real browser process. The
- * cancellation design has surviving browsers closed from the outside, and that
- * close makes the blocking call in flight throw — which the retry loop reads as
- * "attempt failed, try again". So a cancellation would spawn up to two more
- * browsers per site: <b>cancelling would open browsers instead of closing
- * them</b>, and the more sites were running, the worse it gets.</p>
- *
- * <p>The flag therefore has to be consulted inside the retry decision, not only
- * in the loop that waits for results. Found by measurement, not by reading the
- * task list — no task covers it.</p>
- */
 @Epic("Scraping")
 @Feature("Cancellation")
 @Story("withRetry stops retrying once the run is cancelled")
@@ -46,7 +31,7 @@ class ScraperServiceCancelRetryTest {
 
         ScrapeResult r = ScraperService.withRetry(() -> {
             intentos.incrementAndGet();
-            cancelado.set(true);   // lo que hace cerrar el browser desde afuera
+            cancelado.set(true);
             return falla();
         }, 3, 0, cancelado::get);
 
@@ -83,8 +68,6 @@ class ScraperServiceCancelRetryTest {
             return falla();
         }, 3, 0, () -> false);
 
-        // The contrast that makes the first test mean something: if the retries
-        // were simply gone, "it stopped retrying" would be free.
         assertThat(intentos).as("three attempts, like the existing 3-arg overload").hasValue(3);
         assertThat(r.error()).isNotBlank();
     }

@@ -13,13 +13,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for the {@code VisualAttrs} nested record added to
- * {@link Product} as part of fashion image classification (PR1). Mirrors
- * the existing {@code MlScore} EMPTY-constant pattern: image-derived
- * attributes (fit/estampado/escote/color) are additive and fill-only —
- * this PR only wires the model/DB shape, nothing computes real values yet.
- */
 @Epic("Domain Model")
 @Feature("Product")
 @DisplayName("Product — VisualAttrs (image classification attributes)")

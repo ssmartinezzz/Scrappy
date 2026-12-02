@@ -10,7 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Names are real rows scraped on 2026-11-19 from Samsung, Naldo, Cetrogar and Prestigio. */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("Celular — phones, phone-bound accessories and the generic tech that must stay where it is")

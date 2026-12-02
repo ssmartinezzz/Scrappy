@@ -23,31 +23,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 4 — refresh-token rotation and its reuse
- * detector.
- *
- * <p>Rotation is what makes a fourteen-day credential tolerable: each refresh
- * burns the token that was presented, so a stolen one is only useful until its
- * rightful owner next refreshes. The detector is the other half — the moment a
- * token is presented twice, one of the two presenters is not the owner, and
- * since we cannot tell which, the safe move is to invalidate the whole family
- * and make both re-authenticate.</p>
- *
- * <p><b>The grace window is the awkward part, and it is awkward for a concrete
- * reason.</b> A client firing several requests at once gets several 401s and
- * may refresh more than once with the same token — tripping our own detector
- * against ourselves and logging the user out for being fast. The design's answer
- * is to replay the successor pair for ten seconds instead of crying theft. That
- * cannot be reconstructed from the database: tokens are stored hashed, so the
- * successor's raw value no longer exists anywhere once it has been handed out.
- * It therefore lives in a short-lived in-memory cache, which also means it is
- * per-instance — acceptable here because this application is single-instance by
- * construction, and stated rather than discovered later.</p>
- *
- * <p><b>Ten seconds is a proposal, not a measurement.</b> It cannot be measured
- * without a browser client, and none exists yet.</p>
- */
 @Epic("Security")
 @Feature("Refresh tokens")
 @Story("Rotation, reuse detection, and the grace window")
@@ -73,8 +48,6 @@ class RefreshTokenRotationTest extends PostgresTestBase {
         usuarios.crear("usuario", null, "$argon2id$x", false);
         usuario = usuarios.buscarActivaPorUsername("usuario").orElseThrow().id();
     }
-
-    // ── 4.1 · a valid token rotates ──────────────────────────────────────────
 
     @Test
     @DisplayName("a valid unused token rotates: new pair, same family, old one marked rotated")
@@ -106,8 +79,6 @@ class RefreshTokenRotationTest extends PostgresTestBase {
         assertThat(ok.sesion().csrfNonce()).isNotEqualTo(inicial.csrfNonce());
     }
 
-    // ── 4.2 · never stored in the clear ──────────────────────────────────────
-
     @Test
     @DisplayName("no row ever holds a raw token")
     void tokensAreOnlyEverStoredHashed() throws Exception {
@@ -121,8 +92,6 @@ class RefreshTokenRotationTest extends PostgresTestBase {
                 .doesNotContain(inicial.refreshToken());
         assertThat(hashes).allSatisfy(h -> assertThat(h).matches("[0-9a-f]{64}"));
     }
-
-    // ── 4.4 · reuse, and the grace window ────────────────────────────────────
 
     @Test
     @DisplayName("reuse past the grace window invalidates the whole family")
@@ -163,44 +132,23 @@ class RefreshTokenRotationTest extends PostgresTestBase {
                 .isEqualTo(primera.sesion().refreshToken());
     }
 
-    // ── the grace cache is per family, not global ────────────────────────────
-    //
-    // Both of these were red before the fix: the reuse branch cleared the cache
-    // with `replays.keySet().removeIf(hash -> true)` and `cerrar` called
-    // `replays.clear()`, so ANY user's reuse detection or logout evicted every
-    // other family's cached successor. The victim then presented a
-    // rotated-but-in-grace token, found no replay, fell into the theft branch,
-    // and was signed out of all their devices — for something a stranger did.
-
     @Test
     @DisplayName("one user's reuse detection does not burn an unrelated user's in-grace session")
     void reuseDetectionIsScopedToItsOwnFamily() {
         usuarios.crear("otro", null, "$argon2id$y", false);
         UUID otroUsuario = usuarios.buscarActivaPorUsername("otro").orElseThrow().id();
 
-        // ORDER MATTERS, and getting it wrong makes this test vacuous. The first
-        // version cached the second account's replay AFTER the wipe, so the wipe
-        // could not possibly have touched it — and the test passed with the bug
-        // still in place. The entry has to exist BEFORE the incident and still be
-        // inside its own grace window when it is presented.
-
-        // Account one rotates, then ages past its grace window. Nothing belonging
-        // to account two exists yet, so this advance cannot expire anything of its.
         RefreshTokenService.Sesion unoInicial = service.abrir(usuario);
         service.rotar(unoInicial.refreshToken(), unoInicial.csrfNonce());
         reloj.avanzar(RefreshTokenService.GRACIA.plusSeconds(1));
 
-        // NOW account two rotates: its successor is cached, valid for ten seconds.
         RefreshTokenService.Sesion dosInicial = service.abrir(otroUsuario);
         RefreshTokenService.Rotada dosPrimera = (RefreshTokenService.Rotada)
                 service.rotar(dosInicial.refreshToken(), dosInicial.csrfNonce());
 
-        // Account one, unrelated to account two, trips reuse detection on its own family.
         assertThat(service.rotar(unoInicial.refreshToken(), unoInicial.csrfNonce()))
                 .isInstanceOf(RefreshTokenService.ReusoDetectado.class);
 
-        // Account two presents its spent token, still inside its own window. The
-        // other account's incident must be invisible to it.
         reloj.avanzar(java.time.Duration.ofSeconds(2));
         RefreshTokenService.Resultado dosSegunda =
                 service.rotar(dosInicial.refreshToken(), dosInicial.csrfNonce());
@@ -225,7 +173,6 @@ class RefreshTokenRotationTest extends PostgresTestBase {
         RefreshTokenService.Rotada dosPrimera = (RefreshTokenService.Rotada)
                 service.rotar(dosInicial.refreshToken(), dosInicial.csrfNonce());
 
-        // Account one logs out — one family revoked, deliberately, by its own owner.
         RefreshTokenService.Sesion unoInicial = service.abrir(usuario);
         assertThat(service.cerrar(unoInicial.refreshToken(), unoInicial.csrfNonce())).isTrue();
 
@@ -253,8 +200,6 @@ class RefreshTokenRotationTest extends PostgresTestBase {
         assertThat(contarFilas()).isEqualTo(filasAntes);
     }
 
-    // ── expiry is not theft ──────────────────────────────────────────────────
-
     @Test
     @DisplayName("an expired token is rejected without touching the family")
     void expiryIsNotTheft() throws Exception {
@@ -275,8 +220,6 @@ class RefreshTokenRotationTest extends PostgresTestBase {
         assertThat(service.rotar("un-token-que-nunca-existio", "nonce"))
                 .isInstanceOf(RefreshTokenService.Rechazada.class);
     }
-
-    // ── logout ───────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("closing a session revokes the whole family")
@@ -303,8 +246,6 @@ class RefreshTokenRotationTest extends PostgresTestBase {
                         + "a credential lying around for nothing")
                 .isEmpty();
     }
-
-    // ── frontend-auth-ui, Phase 2 · bootstrapAdmitido ────────────────────────
 
     @Test
     @DisplayName("2.1 — bootstrapAdmitido=true admits a nonce-less refresh when the row has a stored nonce")
@@ -363,8 +304,6 @@ class RefreshTokenRotationTest extends PostgresTestBase {
                 .isInstanceOf(RefreshTokenService.Rotada.class);
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
     private void limpiarNonceAlmacenado(String rawToken) throws Exception {
         try (Connection c = dataSource().getConnection();
              Statement st = c.createStatement()) {
@@ -416,7 +355,6 @@ class RefreshTokenRotationTest extends PostgresTestBase {
         }
     }
 
-    /** A clock the test moves by hand — sleeping for ten seconds is not a test. */
     static final class MutableClock extends Clock {
         private Instant ahora;
 

@@ -1,9 +1,3 @@
-"""Tests for cli.core.commands — the single command vocabulary shared by
-both presenters (Textual console + plain runner).
-
-The registry is the reason `help`, the autocomplete list and the plain
-menu can never drift apart: they are three renderings of one table.
-"""
 from __future__ import annotations
 
 from cli.core.commands import COMMANDS, complete, find, help_lines, menu_text
@@ -56,8 +50,6 @@ def test_complete_returns_empty_for_a_prefix_that_matches_nothing():
 
 
 def test_complete_never_matches_mid_word():
-    """Prefix completion only — typing 'rape' must not offer 'scrape',
-    otherwise the ghost text would rewrite what the user already typed."""
     assert "scrape" not in complete("rape")
 
 
@@ -67,8 +59,6 @@ def test_aliases_resolve_to_their_canonical_command():
 
 
 def test_aliases_are_not_offered_as_completions():
-    """Aliases exist for muscle memory, but the suggester should teach the
-    canonical name rather than the shorthand."""
     assert "q" not in complete("")
     assert "exit" not in complete("")
 
@@ -95,8 +85,6 @@ def test_menu_text_lists_every_command():
 
 
 def test_help_names_the_aliases_a_command_actually_accepts():
-    """`find()` accepts them, so a help that hides them is withholding what the
-    CLI already does. Completions still teach the canonical name only."""
     fila = next(l for l in help_lines() if l.startswith("start "))
     assert "(alias: up)" in fila
 
@@ -110,8 +98,6 @@ def test_help_leaves_alias_less_commands_untouched():
 
 
 def test_the_canonical_name_still_leads_the_usage_column():
-    """The alias goes in the help text, never into the usage column: the name
-    the suggester teaches has to be the first thing read."""
     for cmd in COMMANDS:
         assert "alias" not in cmd.usage
 

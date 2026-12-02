@@ -20,14 +20,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * scrape-run-persistence-and-resume, slice 4 — the in-memory half.
- *
- * <p>The rule the whole slice turns on: a reader is isolated from the SCRAPE,
- * not from their own actions. The progressive rebuild is held back; a manual
- * soft-delete, an agent reclassification, a financing preset and a catalogue
- * wipe all reach the served snapshot at once.</p>
- */
 @Epic("Persistence")
 @Feature("Scrape run tracking")
 @Story("Reader isolation — the in-memory snapshot")
@@ -70,7 +62,6 @@ class ScraperServiceSnapshotIsolationTest {
                 ResultAggregator.calcularFacets(lista), 1000, 1000);
     }
 
-    /** @param yaHuboCorrida whether a COMPLETED run exists — D6's suppression switch. */
     private ScraperService servicio(boolean yaHuboCorrida) throws Exception {
         scrapeRun = Mockito.mock(ScrapeRunPort.class);
         aggregator = Mockito.mock(ResultAggregator.class);
@@ -92,8 +83,6 @@ class ScraperServiceSnapshotIsolationTest {
         service.abrirRun(List.of(new ScraperConfig.SiteConfig("Sitio", "https://site.com", "indumentaria")));
     }
 
-    // ── freezing ─────────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("sin corrida abierta se sirve el catálogo vivo")
     void sinCorridaSeSirveElVivo() throws Exception {
@@ -111,7 +100,6 @@ class ScraperServiceSnapshotIsolationTest {
         service.setLastResultParaTest(catalogo(producto(VIEJO, "Camisa")));
 
         abrir(service);
-        // Lo que hace fromDBParcial cuando termina un sitio, sitio por sitio.
         service.setLastResultParaTest(catalogo(producto(FRESCO, "Remera")));
 
         assertThat(service.getLastResult().productos()).extracting(Product::url)
@@ -162,8 +150,6 @@ class ScraperServiceSnapshotIsolationTest {
         assertThat(service.getLastResult().productos()).extracting(Product::url)
                 .containsExactly(FRESCO);
     }
-
-    // ── the four write paths a user triggers mid-run ─────────────────────────
 
     @Test
     @DisplayName("un soft-delete manual llega al snapshot servido")
@@ -224,8 +210,6 @@ class ScraperServiceSnapshotIsolationTest {
                     + "sigue viendo un catálogo que ya no existe en ningún lado")
                 .isNull();
     }
-
-    // ── the SQL bound (D6) ───────────────────────────────────────────────────
 
     @Test
     @DisplayName("sin corrida abierta no hay cota: se sirve todo")

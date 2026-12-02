@@ -2,12 +2,6 @@ package ar.scraper.notificaciones;
 
 import java.time.Duration;
 
-/**
- * @param lote          recipients (mails) claimed per batch, not rows: a recipient brings all their drops
- * @param maxPorMinuto  cap on mails per rolling minute for this process; 0 means no cap
- * @param retencion     how long delivered or given-up rows are kept
- * @param cadaPurga     minimum time between two retention purges
- */
 public record RelayConfig(int lote, int maxIntentos, Duration lease, Duration backoffBase,
                           int maxPorMinuto, Duration retencion, Duration cadaPurga) {
 

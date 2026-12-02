@@ -2,7 +2,6 @@ package ar.scraper.db.migration;
 
 import org.junit.jupiter.api.DisplayName;
 
-/** V132 (SQL) and BicicletaSubcategoryResolver (Java) write the same sub_categoria over real Bicicleta names plus edge cases. */
 @DisplayName("V132 — el SQL y el resolver Java coinciden")
 class V132BicicletaAgreementTest extends AbstractSubcategoryBackfillTest {
 

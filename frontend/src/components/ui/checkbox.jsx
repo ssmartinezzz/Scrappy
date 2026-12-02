@@ -1,5 +1,3 @@
-// originui/shadcn Checkbox primitive — ported to JSX + project tokens
-// (input -> bd2, ring -> primary). Requires @radix-ui/react-checkbox.
 import * as React from 'react';
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import { cn } from '@/lib/utils';

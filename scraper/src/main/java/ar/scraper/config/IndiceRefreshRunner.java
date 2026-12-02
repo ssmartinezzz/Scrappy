@@ -7,7 +7,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 
-// ApplicationRunner, not @PostConstruct:
 @Component
 @RequiredArgsConstructor
 public class IndiceRefreshRunner implements ApplicationRunner {

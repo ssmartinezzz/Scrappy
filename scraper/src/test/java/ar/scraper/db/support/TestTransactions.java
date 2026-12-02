@@ -14,12 +14,6 @@ import javax.sql.DataSource;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 
-/**
- * {@code @Transactional} only works on a bean Spring proxies. Tests that build an adapter
- * with {@code new} get no proxy, and the annotation is silently inert. Wrapping here gives
- * the same boundary production has: a {@link DataSourceTransactionManager} on the raw data
- * source, repositories reading connections through a {@link TransactionAwareDataSourceProxy}.
- */
 public final class TestTransactions {
 
     private TestTransactions() {}
@@ -32,7 +26,6 @@ public final class TestTransactions {
         return new TransactionAwareDataSourceProxy(raw);
     }
 
-    /** Returns {@code target} itself when nothing on it is transactional. */
     @SuppressWarnings("unchecked")
     public static <T> T proxy(T target, PlatformTransactionManager manager) {
         if (!isTransactional(target.getClass())) return target;

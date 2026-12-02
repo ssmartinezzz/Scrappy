@@ -34,7 +34,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("TransactionConfig — pool, proxy and rollback")
 class TransactionWiringTest extends PostgresTestBase {
 
-    /** Same shape as a repository: takes the DataSource, opens its own connection. */
     static class Probe {
         private final DataSource dataSource;
 

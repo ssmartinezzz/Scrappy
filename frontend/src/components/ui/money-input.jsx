@@ -1,10 +1,3 @@
-// Money input — composes ui/input.jsx (does NOT edit it) with `$`/`ARS`
-// adornments and live, caret-safe `es-AR` thousands formatting.
-//
-// The canonical `value` the parent stores/reads is ALWAYS a digits-only
-// string (e.g. "150000" or ""), so `Number(value)` downstream keeps working
-// unchanged. The formatted "150.000" display is derived every render — this
-// component holds no local display state as source of truth.
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { Input } from './input';

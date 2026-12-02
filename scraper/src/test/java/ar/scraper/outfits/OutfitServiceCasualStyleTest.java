@@ -14,15 +14,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for the {@code estilo} dimension of {@link OutfitService#armarPorCategorias}
- * (9-arg overload) — the Casual vs Gym torso/piernas eligibility gate.
- *
- * Rule (confirmed with the user): casual = everything that is NOT gymrat.
- *   - estilo="casual": torso/piernas require gymrat==false
- *   - estilo="gym"   : torso/piernas require gymrat==true (pre-existing behavior)
- *   - calzado: category-driven, unaffected by estilo under either style
- */
 @Epic("Outfit Orchestration")
 @Feature("Supplements / Style")
 @Story("Casual style")
@@ -59,8 +50,6 @@ class OutfitServiceCasualStyleTest {
                 OutfitService.FeedbackModel.empty(), Set.of(), false, List.of(), estilo);
     }
 
-    // ── Casual includes non-gymrat torso, excludes gymrat torso ──────────────
-
     @Test
     void casual_selectsNonGymratTorso() {
         Product gym    = product("Remera GymRat", 10_000, "Remera", "hombre", "Nike", 5,  true);
@@ -82,8 +71,6 @@ class OutfitServiceCasualStyleTest {
         assertThat(result.categoriasVacias()).contains("Remera");
     }
 
-    // ── Casual includes non-gymrat piernas, excludes gymrat piernas ──────────
-
     @Test
     void casual_selectsNonGymratPiernas() {
         Product gym    = product("Jogging GymRat", 8_000, "Jogging", "hombre", "Nike", 5,  true);
@@ -91,12 +78,9 @@ class OutfitServiceCasualStyleTest {
 
         var result = armar(List.of(gym, casual), List.of("Jogging", "Jean"), "casual");
 
-        // Both resolve to the single "piernas" sub-slot; only the non-gymrat Jean is eligible.
         assertThat(result.slots()).hasSize(1);
         assertThat(result.slots().get(0).nombre()).isEqualTo("Jean Casual");
     }
-
-    // ── Calzado is unaffected by estilo (category-driven) ────────────────────
 
     @Test
     void casual_calzadoEligibleRegardlessOfGymrat() {
@@ -108,8 +92,6 @@ class OutfitServiceCasualStyleTest {
         assertThat(result.slots().get(0).nombre()).isEqualTo("Zapatilla Urbana");
     }
 
-    // ── Gym gate is preserved under the 9-arg overload (regression) ──────────
-
     @Test
     void gym_stillRequiresGymratTorso() {
         Product gym    = product("Remera GymRat", 10_000, "Remera", "hombre", "Nike", 40, true);
@@ -120,8 +102,6 @@ class OutfitServiceCasualStyleTest {
         assertThat(result.slots()).hasSize(1);
         assertThat(result.slots().get(0).nombre()).isEqualTo("Remera GymRat");
     }
-
-    // ── Greedy path honors the casual gate too ───────────────────────────────
 
     @Test
     void casual_greedyExcludesGymratTorso() {

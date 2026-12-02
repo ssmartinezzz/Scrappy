@@ -7,7 +7,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Real dev-catalogue names (2026-11-11): deodorants leave Perfume, keychains leave Otros/Juguete/Figura. */
 class DesodoranteYLlaveroTest {
 
     private final CategoryClassifier clasificador = new CategoryClassifier();

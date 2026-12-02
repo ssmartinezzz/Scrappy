@@ -1,23 +1,3 @@
-"""Tests for the CLI's authentication (slice 3 of user-accounts-and-roles).
-
-The CLI is a headless client and its needs are much smaller than a browser's.
-It holds its own credentials in `.env`, so when a token expires it simply logs
-in again — it never holds a refresh token, never rotates one, and never touches
-a cookie. That whole surface exists for the browser, and the tests below pin its
-absence rather than trusting a comment: a client that quietly grew cookie
-handling would be sharing session state nobody designed for it.
-
-`RestClient` stays a frozen dataclass. The token has to change over time, so the
-mutability lives in the `TokenHolder` it points at, not in the client itself —
-the client's configuration remains immutable, which is the property that was
-worth keeping.
-
-**The API is gated since the enforcement slice**, so these credentials are no
-longer decorative: without them every call is a 401. An unconfigured client still
-sends no header and attempts no login — the behaviour it always had — but it now
-fails, and it says so in terms of the credential rather than of the port, which
-is the one thing somebody upgrading actually needs to read.
-"""
 from __future__ import annotations
 
 import io
@@ -60,8 +40,6 @@ def _error_body(code: str, message: str) -> bytes:
 
 
 class _Backend:
-    """Records every request and answers scripted responses."""
-
     def __init__(self, *, token: str = "token-1", fail_next_with: list[int] | None = None):
         self.requests: list[urllib.request.Request] = []
         self.tokens = [token, "token-2", "token-3"]
@@ -176,7 +154,7 @@ def test_an_expired_token_is_replaced_before_the_call_not_after_a_401():
     client = _client(backend, now=lambda: reloj["ahora"])
 
     client.status()
-    reloj["ahora"] += 1_000  # past the 900s lifetime
+    reloj["ahora"] += 1_000
     client.status()
 
     assert len(backend.logins) == 2
@@ -244,7 +222,6 @@ def test_the_password_is_never_logged(caplog):
 
 
 def test_an_unconfigured_client_gets_a_useful_message_now_that_the_api_is_gated():
-    """The upgrade path: a .env that predates authentication."""
     backend = _Backend(fail_next_with=[401])
     client = RestClient(base_url="http://localhost:3000", opener=backend)
 

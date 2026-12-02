@@ -55,7 +55,6 @@ class ScraperServiceRendimientoTest {
         scrapeRun = mock(ScrapeRunPort.class);
         Product enCatalogo = Product.builder().sitio("Venex").nombre("N").precio(10).url("u/previo")
                 .imagenUrl("").categoria("Remera").genero("").talles(List.of()).build();
-        // The catalogue still holds the site's rows: the sweep never retires a site that came back empty.
         snapshot = new AggregatedResult(List.of(enCatalogo), Map.of("Venex", 2779), Map.of(),
                 ResultAggregator.calcularFacets(List.of(enCatalogo)), 0, 0);
         when(config.getThreadsParalelos()).thenReturn(1);

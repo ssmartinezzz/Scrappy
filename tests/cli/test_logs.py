@@ -1,9 +1,3 @@
-"""Tests for cli.core.logs — service log paths + a bounded file tail.
-
-These back the "servers must never write to our TTY" fix: every child
-process gets a file here, and the console reads it back on demand instead
-of letting the child scribble over the rendered frame.
-"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -31,8 +25,6 @@ def test_service_log_path_lives_under_scraper_logs(tmp_path: Path):
 
 
 def test_service_log_path_rejects_unknown_service(tmp_path: Path):
-    """The service name reaches a filesystem path, so it is validated
-    against a fixed allow-list rather than interpolated blindly."""
     cfg = _cfg(tmp_path)
     with pytest.raises(ValueError):
         service_log_path(cfg, "../../etc/passwd")
@@ -61,9 +53,6 @@ def test_tail_returns_whole_file_when_shorter_than_requested(tmp_path: Path):
 
 
 def test_tail_reads_from_the_end_without_loading_the_whole_file(tmp_path: Path):
-    """A backend log rolls to megabytes; the tail must stay bounded. The
-    seek-from-end read is asserted by size, not by timing: we never read
-    more than a bounded window even when the file is far larger."""
     path = tmp_path / "big.log"
     with path.open("w", encoding="utf-8") as fh:
         for i in range(200_000):
@@ -105,8 +94,6 @@ def test_tail_reads_from_the_end_without_loading_the_whole_file(tmp_path: Path):
 
 
 def test_tail_tolerates_undecodable_bytes(tmp_path: Path):
-    """Child processes emit whatever they emit; a bad byte must not raise
-    inside the console render path."""
     path = tmp_path / "a.log"
     path.write_bytes(b"good line\n\xff\xfe broken\n")
     assert len(tail(path)) == 2
@@ -117,15 +104,6 @@ def test_tail_ignores_a_trailing_newline(tmp_path: Path):
     path.write_text("one\ntwo\n", encoding="utf-8")
     assert tail(path, lines=10) == ["one", "two"]
 
-
-# -- terminal-escape containment ---------------------------------------
-#
-# A log line is attacker-reachable: scraped third-party product names end up
-# in backend stack traces. `tail` output is rendered straight into a live
-# terminal by both presenters, so raw control bytes there are an injection
-# vector, not a cosmetic issue. Verified against a real PTY: an unstripped
-# ESC[2J clears the operator's screen and an OSC sequence rewrites the
-# window title.
 
 
 def test_tail_strips_ansi_colour_sequences_but_keeps_the_text(tmp_path):
@@ -142,8 +120,6 @@ def test_tail_strips_a_screen_clearing_sequence(tmp_path):
 
 
 def test_tail_strips_an_osc_window_title_sequence(tmp_path):
-    """OSC is terminated by BEL or ST, not by a CSI final byte — a
-    CSI-only filter would leave this one through."""
     path = tmp_path / "a.log"
     path.write_bytes(b"\x1b]0;HIJACKED\x07after\n")
     assert tail(path) == ["after"]
@@ -156,8 +132,6 @@ def test_tail_strips_a_bare_escape_with_no_sequence_body(tmp_path):
 
 
 def test_tail_strips_carriage_returns_and_backspaces(tmp_path):
-    """CR and BS overwrite already-rendered characters — the cheapest way
-    to make a log line claim something it does not say."""
     path = tmp_path / "a.log"
     path.write_bytes(b"harmless\rEVIL\n")
     assert "\r" not in tail(path)[0]
@@ -177,12 +151,8 @@ def test_tail_keeps_non_ascii_text(tmp_path):
     assert tail(path) == ["categoría: remerón"]
 
 
-# -- tail window edge cases --------------------------------------------
-
 
 def test_tail_returns_the_partial_line_when_the_window_holds_no_newline(tmp_path):
-    """A single line longer than the read window used to make the
-    partial-line trim swallow the whole window and return nothing."""
     path = tmp_path / "a.log"
     path.write_bytes(b"x" * 40_000)
     out = tail(path, lines=5)
@@ -196,12 +166,6 @@ def test_tail_with_zero_or_negative_lines_returns_empty(tmp_path):
     assert tail(path, lines=0) == []
     assert tail(path, lines=-1) == []
 
-
-# -- bounded growth ----------------------------------------------------
-#
-# Both services now append their full stdout+stderr here on every `start`,
-# for the life of the checkout. Before this change the frontend wrote no
-# file at all and the backend captured stderr only, so the growth is new.
 
 
 def test_open_log_rolls_the_file_once_it_exceeds_the_cap(tmp_path):
@@ -235,8 +199,6 @@ def test_open_log_leaves_a_small_file_alone(tmp_path):
 
 
 def test_rolling_twice_keeps_only_one_previous_generation(tmp_path):
-    """Exactly one backup, overwritten each roll — otherwise the thing we
-    are bounding just grows sideways instead of upward."""
     from cli.core.logs import MAX_LOG_BYTES, open_log
 
     cfg = _cfg(tmp_path)
@@ -253,8 +215,6 @@ def test_rolling_twice_keeps_only_one_previous_generation(tmp_path):
 
 
 def test_open_log_still_works_when_the_roll_cannot_happen(tmp_path, monkeypatch):
-    """A failed roll must not stop the service from launching — bounding
-    the log is housekeeping, not a precondition for running."""
     from cli.core import logs as logs_mod
 
     cfg = _cfg(tmp_path)
@@ -266,5 +226,5 @@ def test_open_log_still_works_when_the_roll_cannot_happen(tmp_path, monkeypatch)
         raise OSError("cannot rename")
 
     monkeypatch.setattr(logs_mod.Path, "replace", boom)
-    handle = logs_mod.open_log(cfg, "backend")  # must not raise
+    handle = logs_mod.open_log(cfg, "backend")
     handle.close()

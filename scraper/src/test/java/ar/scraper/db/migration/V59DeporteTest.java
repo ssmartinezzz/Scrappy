@@ -17,10 +17,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Flyway already ran V59 against an empty catalog, so the test replays the migration's own SQL
- * over seeded rows. The file is written to be re-runnable as a whole.
- */
 @DisplayName("V59 — deporte table, FK column and backfill")
 class V59DeporteTest extends PostgresTestBase {
 
@@ -102,8 +98,6 @@ class V59DeporteTest extends PostgresTestBase {
                     }
                 }
                 aplicar(st);
-                // V59 predates the 'snowboard' entry of SportTaxonomy: V85 is the backfill that mirrors it, so
-                // the parity over EVERY sport needs both migrations replayed in version order.
                 st.execute(recurso("/db/migration/V85__deporte_snowboard.sql"));
 
                 try (ResultSet rs = st.executeQuery("SELECT nombre, deporte FROM productos ORDER BY url")) {
@@ -159,7 +153,6 @@ class V59DeporteTest extends PostgresTestBase {
                 """);
     }
 
-    /** Pending FK trigger events from the seed inserts would make the ALTER TABLE fail. */
     private static void aplicar(Statement st) throws Exception {
         st.execute("SET CONSTRAINTS ALL IMMEDIATE");
         st.execute(migracion());

@@ -1,4 +1,3 @@
-// loadContract.js (design.md ADR-1/ADR-3).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../authedFetch', () => ({ authedFetch: vi.fn() }));

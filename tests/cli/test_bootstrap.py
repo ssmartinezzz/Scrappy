@@ -1,4 +1,3 @@
-"""`--init-env` / `--set-admin`: the non-interactive first-run setup."""
 from __future__ import annotations
 
 import io
@@ -53,7 +52,6 @@ def test_set_admin_creates_env_and_generates_a_real_password(cfg):
     assert env["ADMIN_BOOTSTRAP_USERNAME"] == "jefa"
     assert len(env["ADMIN_BOOTSTRAP_PASSWORD"]) >= 12
     assert not is_placeholder(env["ADMIN_BOOTSTRAP_PASSWORD"])
-    # The installer still mints the secrets nobody types.
     assert not is_placeholder(env["CLI_SERVICE_ACCOUNT_PASSWORD"])
 
 

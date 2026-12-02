@@ -17,23 +17,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 8 — personal data is scoped to its owner.
- *
- * <p>The interesting assertion is not that two VIEWERs see different lists. It is
- * that <b>an ADMIN sees only their own too</b>, through byte-identical SQL with a
- * different bound parameter. The role governs system-level operations — scraping,
- * cron, the database — not visibility into somebody else's favourites. An admin
- * who can read every user's saved outfits was never part of this design.</p>
- *
- * <p>{@link #noRepositoryExposesAnUnscopedRead} is the one that keeps it that
- * way. A role-branching read (<code>isAdmin ? selectAll() : selectMine()</code>)
- * is where a leak eventually appears: a third caller forgets the branch, or a
- * refactor inverts the condition, and it fails <i>silently</i> because the ADMIN
- * path looks like it works. Making the unsafe call unrepresentable is strictly
- * stronger than guarding it — a method that does not exist cannot be called by
- * mistake, and the compiler enforces that rather than a reviewer.</p>
- */
 @Epic("Persistence")
 @Feature("Data ownership")
 @Story("Every personal read and write is scoped, with no unscoped variant anywhere")
@@ -72,8 +55,6 @@ class OwnershipQueryTest extends PostgresTestBase {
         usuarios.asignarRol(username, rol);
         return usuarios.buscarActivaPorUsername(username).orElseThrow().id();
     }
-
-    // ── favoritos ────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("two accounts each see only their own favoritos")
@@ -133,8 +114,6 @@ class OwnershipQueryTest extends PostgresTestBase {
                 .hasSize(1);
     }
 
-    // ── saved outfits ────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("saved outfits are scoped, and another owner's cannot be renamed or deleted")
     void savedOutfitsAreScoped() {
@@ -152,8 +131,6 @@ class OwnershipQueryTest extends PostgresTestBase {
         assertThat(db.obtenerOutfitsGuardados(ana)).singleElement()
                 .satisfies(o -> assertThat(o.get("nombre")).isEqualTo("El de Ana"));
     }
-
-    // ── feedback y dismiss ───────────────────────────────────────────────────
 
     @Test
     @DisplayName("outfit feedback is scoped — my likes do not steer your builder")
@@ -199,8 +176,6 @@ class OwnershipQueryTest extends PostgresTestBase {
         assertThat(db.obtenerCategoriaDismiss(ana)).isEmpty();
         assertThat(db.obtenerCategoriaDismiss(beto)).containsExactly("remeras");
     }
-
-    // ── the structural guarantee ─────────────────────────────────────────────
 
     @Test
     @DisplayName("no personal repository exposes an unscoped read or write")

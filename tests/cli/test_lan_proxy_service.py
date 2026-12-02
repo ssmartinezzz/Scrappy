@@ -1,5 +1,3 @@
-"""`LanProxyService` is the injectable face of the `lan_proxy` module functions:
-it binds the Docker runner once and satisfies `runtime_config`'s `proxy=` duck type."""
 import pytest
 
 from cli.core import lan_proxy

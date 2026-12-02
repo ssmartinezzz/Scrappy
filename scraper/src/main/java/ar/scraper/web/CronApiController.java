@@ -16,10 +16,6 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
-/**
- * A sibling of {@link ApiController} on purpose: adding collaborators to that constructor would
- * break ~20 tests that build it with positional mocks.
- */
 @RestController
 @RequestMapping("/api/cron")
 @RequiredArgsConstructor
@@ -84,10 +80,6 @@ public class CronApiController {
                 db.listExecutions(id, limit).stream().map(CronDtos.Execution::from).toList()));
     }
 
-    /**
-     * {@link CronJobService#triggerNow(long)} dispatches the run on a virtual thread and returns at
-     * once (an HTTP thread cannot wait up to 2h for a scrape).
-     */
     @PostMapping("/{id}/run-now")
     public ResponseEntity<ApiResponse<OpResult>> runNow(@PathVariable long id) {
         return switch (cronJobService.triggerNow(id)) {
@@ -103,7 +95,6 @@ public class CronApiController {
         return new ApiException(HttpStatus.NOT_FOUND, "no_encontrado", "Cron job no encontrado");
     }
 
-    /** The write succeeded but the row cannot be read back: nothing sane to return. */
     private static ApiException creadoSinLectura() {
         return new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "error_interno",
                 "El cron job se guardó pero no se pudo leer.");

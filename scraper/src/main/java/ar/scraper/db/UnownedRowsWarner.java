@@ -13,12 +13,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * {@code WHERE usuario_id =:subject} never matches {@code NULL}, so such a row is invisible to
- * everybody rather than visible to everybody. A warning, not a failure.
- */
 @Component
-@Order(100)   // after AdminSeeder, whose adoption is what should have emptied these
+@Order(100)
 public class UnownedRowsWarner implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(UnownedRowsWarner.class);

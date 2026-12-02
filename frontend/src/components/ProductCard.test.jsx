@@ -3,11 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import ProductCard from '@/components/ProductCard';
 
-// close-1nf-and-3nf-foundation (D1/DD7): precioOrig comes off the wire as a
-// JSON number or null now (ProductJson/CatalogoEndpoints/etc. no longer emit
-// a raw scraped string) — the frontend's own regex parser is deleted, not
-// kept as a third disagreeing implementation alongside PrecioParser (Java)
-// and sp_parse_precio_ar (SQL).
 const baseProduct = {
   url: 'https://tienda.test/p/1',
   nombre: 'Remera Oversize',
@@ -35,10 +30,6 @@ function renderCard(overrides = {}) {
 
 describe('ProductCard — precioOrig numérico', () => {
   it('renderiza el precio original a partir de un NÚMERO, sin parsearlo como string', () => {
-    // 3 dígitos decimales exactos: el viejo parser regex de la card
-    // interpretaba un punto seguido de 3+ dígitos como separador de miles
-    // AR y lo mangleaba (1234.567 -> 1234567). Un número ya no pasa por
-    // ningún parser acá — sólo por fmt().
     renderCard({ precioOrig: 1234.567 });
 
     expect(screen.getByText('ARS $1.235')).toBeInTheDocument();
@@ -48,7 +39,7 @@ describe('ProductCard — precioOrig numérico', () => {
   it('no renderiza precio original cuando precioOrig es null', () => {
     renderCard({ precioOrig: null });
 
-    expect(screen.getByText(/^ARS \$/)).toBeInTheDocument(); // el precio actual sigue ahí
+    expect(screen.getByText(/^ARS \$/)).toBeInTheDocument();
     const origEl = document.querySelector('.card-price-orig');
     expect(origEl).toBeNull();
   });
@@ -64,10 +55,6 @@ describe('ProductCard — precioOrig numérico', () => {
 
 describe('ProductCard — catStats se busca por categoria canónica, no por normCat', () => {
   it('la barra de precio aparece cuando catStats está keyeado con la categoria tal cual llega del backend (V16/DD6)', () => {
-    // Desde V16 /api/tendencias emite distribucionCategorias con la
-    // categoria CANÓNICA (Title Case, "Remera") como clave — no la salida
-    // de norm_cat ("remera"). Buscar con normCat(p.categoria) ya no
-    // matchea nada.
     render(
       <ProductCard
         product={{ ...baseProduct, categoria: 'Remera' }}
@@ -122,8 +109,6 @@ describe('ProductCard — thumbnail del tamaño de la card', () => {
 });
 
 describe('ProductCard — badge de stock (stock-por-tienda)', () => {
-  // La card pinta el estado que YA derivó el servidor (los chequeos viejos
-  // llegan como "desconocido"); el frontend no re-deriva vigencia.
   it('sin_stock con fecha: "Sin stock · visto el 3/11"', () => {
     renderCard({ stock: 'sin_stock', vistoEnStockAt: '2026-11-03T15:00:00Z' });
 

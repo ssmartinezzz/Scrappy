@@ -49,8 +49,6 @@ class SupplementSizeParserTest {
 
     @Test
     void parsesDotAsThousandsSeparator() {
-        // es-AR writes 1000 grams as "1.000 g". Read as a decimal it would be 1 gram
-        // and the product would look ~1000x more expensive per kilo than it is.
         var t = SupplementSizeParser.parse("Creatina 1.000 g");
 
         assertThat(t.magnitud()).isEqualTo(1000.0);
@@ -65,8 +63,6 @@ class SupplementSizeParserTest {
 
     @Test
     void countWinsOverMassBecauseMassIsThePerCapsuleDose() {
-        // "1000mg" is the dose in each capsule, not the size of the jar. Reading it as
-        // the package size makes a 60-capsule jar look like a 1-gram product.
         var t = SupplementSizeParser.parse("Vitamina C 1000mg x 60 cápsulas");
 
         assertThat(t.familia()).isEqualTo(SupplementSizeParser.Familia.CONTEO);
@@ -75,9 +71,6 @@ class SupplementSizeParserTest {
 
     @Test
     void milligramsAreADoseNotAPackageSize() {
-        // No supplement is SOLD in milligrams — mg on a label is the dose per capsule.
-        // Reading it as the package size made a vitamin jar look like a 1-gram product,
-        // and then $/g compared a dose against other products' actual package sizes.
         var t = SupplementSizeParser.parse("Vitamina C 1000mg");
 
         assertThat(t.conocido()).isFalse();

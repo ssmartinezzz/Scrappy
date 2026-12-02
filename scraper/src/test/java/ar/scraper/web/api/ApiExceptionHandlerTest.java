@@ -31,10 +31,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Every failure a handler or the framework can raise leaves as {@code {"error":{code,message}}}.
- * Standalone MockMvc with the real advice: what is under test is the mapping, not the routes.
- */
 @Epic("API envelope")
 @Feature("Error mapping")
 @DisplayName("ApiExceptionHandler — every error is an ApiError")

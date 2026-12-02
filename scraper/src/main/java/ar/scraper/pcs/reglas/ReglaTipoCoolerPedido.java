@@ -5,11 +5,6 @@ import ar.scraper.pcs.TechSpecs;
 import ar.scraper.pcs.TipoCooler;
 import lombok.RequiredArgsConstructor;
 
-/**
- * In this category that is a feature rather than a cost — what abstains here is thermal paste,
- * cleaning cloths and case fans, which {@link ar.scraper.pcs.specs.CoolerSpecsReader} deliberately
- * does not read as coolers.
- */
 @RequiredArgsConstructor
 public class ReglaTipoCoolerPedido implements ReglaCompatibilidad {
 

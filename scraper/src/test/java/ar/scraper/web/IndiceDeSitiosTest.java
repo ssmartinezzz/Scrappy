@@ -10,10 +10,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The run lists sites by key ({@code vcp}); a scraper reports by display name ({@code Vcp}).
- * Run 40 (2026-10-02) closed all 29 sites as ERROR "Deadline global" because the two never met.
- */
 @Epic("Scraping")
 @Feature("Run bookkeeping")
 @Story("A finished site is found by its display name")

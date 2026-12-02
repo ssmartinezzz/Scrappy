@@ -8,10 +8,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The leading noun beats a GPU / headset keyword: "Pasta Térmica ... Para CPU / Gpu" is thermal paste and "Titan 240 RX"
- * a Corsair cooler. Names are real dev rows (2026-11-18); V103 moves the stored rows with the same rule in SQL.
- */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("CategoryClassifier — el sustantivo líder gana sobre GPU / Auricular")
@@ -32,19 +28,14 @@ class TechLeadingNounBeforeGpuTest {
         "Fuente 750W Corsair RM750e 80 PLUS Gold Full Modular Cable PCIe Para GPU      | Fuente",
         "Mouse Cougar Surpassion RX Wireless 2.4Ghz Black RGB PMW 3330                 | Mouse",
         "Mouse Logitech M196 Inalambrico BT Grafite                                    | Mouse",
-        // an accessory for a card or a headset is neither one
         "Soporte para GPU Cooler Master Atlas ARGB VGA Bracket                         | Otros",
         "Rig de minería - Estructura para 6 GPU                                        | Otros",
         "SOPORTE PORTA AURICULARES TRUST CINTAR GXT 265 RGB                            | Otros",
-        // a bare "arc" is not an Intel card, a bare "rx" not a Radeon
         "MADOKA MAGICA WRAITH ARC (PACK)                                               | Otros",
-        // a console that lists "Headphone Jack" among its ports
         "My Arcade Micro Player Mini Arcade Machine: Galaga, Speaker, Headphone Jack, Battery | Consola",
-        // a bundle that carries a headset is the bundle's lead peripheral
         "Combo Shinden Teclado Rkm75 He + Mouse M3 + Headset Hg103                     | Teclado",
         "Kit Gamer Razer On Bundle Mouse + Auriculares + Bungee                        | Mouse",
         "Reloj Star Wars Mandolarian Watch & Earbud Set                                | Reloj",
-        // an upgrade combo is named by the seller, whatever it lists
         "Combo Actualización Kingston Ram Fury Beast 16GB (2X8GB) 3200 Mhz + SSD 1TB Kingston NV3 M.2 | Combo de Actualización",
         "Combo Actualizacion ASUS AMD Radeon RX 9070 XT 16GB Prime + Fuente ASUS 750W  | Combo de Actualización",
     })

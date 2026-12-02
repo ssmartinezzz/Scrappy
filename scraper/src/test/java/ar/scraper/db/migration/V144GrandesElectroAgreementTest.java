@@ -2,10 +2,6 @@ package ar.scraper.db.migration;
 
 import org.junit.jupiter.api.DisplayName;
 
-/**
- * V144 (SQL) and GrandesElectroSubcategoryResolver (Java) write the same sub_categoria over every distinct name the catalogue held in
- * Lavarropas, Cocina y Horno, Heladera, Calefactor and Termotanque (3,279, 2026-11-26) plus edge cases.
- */
 @DisplayName("V144 — el SQL y el resolver Java coinciden en las subs de los electrodomésticos")
 class V144GrandesElectroAgreementTest extends AbstractSubcategoryBackfillTest {
 

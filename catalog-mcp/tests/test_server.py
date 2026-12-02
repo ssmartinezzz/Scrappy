@@ -26,7 +26,6 @@ async def call(server, tool, args=None):
 
 
 def sent(backend):
-    """The last request that was not a login."""
     return [r for r in backend.requests if r.url.path != "/api/auth/login"][-1]
 
 
@@ -52,7 +51,7 @@ async def test_buscar_productos_maps_filters_to_the_api_names(server, backend):
                                     "sitio": "Vaypol", "size": "5", "page": "0"}
 
 
-REAL_DATA_SHAPE = {  # captured from GET /api/data on 2026-11-13, trimmed
+REAL_DATA_SHAPE = {
     "data": {
         "meta": {"moneda": "ARS", "facets": {"talles": {"S": 5893}}, "marcas": ["Nike"]},
         "productos": [{"key": "abc", "nombre": "Buzo", "precio": 100.0, "sitio": "X", "url": "u",

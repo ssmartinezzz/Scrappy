@@ -10,20 +10,14 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Parses the Fullh4rd product detail page: cash price, list price, the Mercado Pago installment table
- * and the stock banners. Pure: it never fetches, and a missing block yields empty plans, not an error.
- */
 public final class FullH4rdFinanciacion {
 
     private static final String MODAL = "#mercadopago-cuotas-modal";
     private static final Pattern CUOTAS = Pattern.compile("(\\d+)\\s*cuotas?", Pattern.CASE_INSENSITIVE);
 
-    /** {@code aproximado}: the site prefixes the amount with "≈". {@code medio}: null when the page names none. */
     public record Plan(int cuotas, double montoCuota, double total, boolean aproximado, String medio,
                        boolean sinInteres) { }
 
-    /** Prices are null when the page does not show them; stock texts are the raw banner headings. */
     public record Detalle(Double precioContado, Double precioLista, String stockWeb, String stockLocal,
                           List<Plan> planes) { }
 
@@ -66,10 +60,6 @@ public final class FullH4rdFinanciacion {
         return List.copyOf(planes);
     }
 
-    /**
-     * Interest-free when the total does not exceed the cash price. Each installment is rounded to the
-     * peso, so the total may drift half a peso per installment without meaning interest.
-     */
     private static Plan plan(int cuotas, double monto, boolean aproximado, String medio, Double contado) {
         double total = cuotas * monto;
         boolean sinInteres = contado != null && total <= contado + cuotas * 0.5;

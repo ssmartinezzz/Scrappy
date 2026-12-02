@@ -5,10 +5,6 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-/**
- * Makes one statement fail in the database, so a test can prove that the writes before it in
- * the same unit were rolled back. Close it to remove the trigger.
- */
 public final class FaultInjection implements AutoCloseable {
 
     private final DataSource dataSource;
@@ -19,10 +15,6 @@ public final class FaultInjection implements AutoCloseable {
         this.table = table;
     }
 
-    /**
-     * @param event {@code INSERT}, {@code UPDATE} or {@code DELETE}
-     * @param when  row condition ({@code NEW.x} / {@code OLD.x}), or {@code null} for every row
-     */
     public static FaultInjection raiseOn(DataSource dataSource, String table, String event, String when)
             throws SQLException {
         try (Connection c = dataSource.getConnection(); Statement st = c.createStatement()) {
@@ -36,7 +28,6 @@ public final class FaultInjection implements AutoCloseable {
         return new FaultInjection(dataSource, table);
     }
 
-    /** Cancels the statement's effect on matching rows without raising, so it reports 0 rows. */
     public static FaultInjection skipOn(DataSource dataSource, String table, String event, String when)
             throws SQLException {
         try (Connection c = dataSource.getConnection(); Statement st = c.createStatement()) {

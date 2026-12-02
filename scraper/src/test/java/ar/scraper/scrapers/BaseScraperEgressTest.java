@@ -28,11 +28,6 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Reproduces the SSRF probe with a real Chromium: an allowed host answers 302 to an internal server.
- * A {@code page.route} guard sees only the first URL of that chain, so only the proxy can veto the hop.
- * Skipped when no Chromium can be launched (the backend CI installs none).
- */
 @Epic("Security")
 @Feature("Outbound egress")
 @Story("Redirect to an internal host")

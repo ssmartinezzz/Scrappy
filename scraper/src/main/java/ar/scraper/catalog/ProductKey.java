@@ -5,10 +5,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Java la calcula para poder mandar el handle en cada fila del catálogo sin ir a la base. Las dos
- * versiones no pueden divergir en silencio:
- */
 public final class ProductKey {
 
     private static final int LARGO = 16;

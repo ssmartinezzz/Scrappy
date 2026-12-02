@@ -8,7 +8,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Names are real rows: Sportline (ROPA INTERIOR, Medias) and Arredo (Batas), 2026-11-19; laundry items from the dev catalog. */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("Underwear by gender, sock cuts and bath robes as a sub of Toalla")

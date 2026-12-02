@@ -16,18 +16,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link ScraperService#actualizarProductoEnMemoria}, the
- * in-memory catalog patch applied after a confirmed agent reclassification
- * writes to Postgres.
- *
- * <p>Why this exists: {@code /api/data} and {@code /api/mejores} serve from
- * {@code lastResult}, not from the database — that snapshot is only rebuilt at
- * startup or after a scrape. Without this patch a reclassification persisted by
- * {@code POST /api/agent/apply} stays invisible in the UI until the backend
- * restarts, which is the same trap {@link ScraperService#eliminarProductoDeMemoria}
- * already solves for manual soft-deletes.</p>
- */
 @Epic("Outfit Orchestration")
 @Feature("Scraper Orchestration")
 @Story("Reclasificación en memoria")
@@ -159,8 +147,6 @@ class ScraperServiceReclasificacionMemoriaTest {
 
         service.actualizarProductoEnMemoria(URL, "Remera", "Monkyforce", "hombre", "Entrenamiento", "indumentaria");
 
-        // Reusing the previous facets (as eliminarProductoDeMemoria does) would
-        // leave the catalog filter offering "Camisa" and hiding "Remera".
         assertThat(service.getLastResult().facets().categorias()).containsKey("Remera");
         assertThat(service.getLastResult().facets().categorias()).doesNotContainKey("Camisa");
     }
@@ -178,12 +164,8 @@ class ScraperServiceReclasificacionMemoriaTest {
         assertThat(patched.marca()).isEqualTo("Genérica");
         assertThat(patched.genero()).isEqualTo("unisex");
         assertThat(patched.subCategoria()).isEqualTo("Casual");
-        assertThat(patched.rubro()).isEqualTo("indumentaria"); // blank rubro preserves the prior value
+        assertThat(patched.rubro()).isEqualTo("indumentaria");
     }
-
-    // ── manual-classification-lock Phase 7: rubro was a pre-existing bug —
-    //    kept as p.rubro() unconditionally, never patched, so it diverged from
-    //    a human-set categoria the moment agentApply ran, before any scrape. ──
 
     @Test
     @DisplayName("manual-classification-lock: patches rubro too, fixing the pre-existing stale-rubro bug")
@@ -201,7 +183,7 @@ class ScraperServiceReclasificacionMemoriaTest {
     @DisplayName("manual-classification-lock: a non-blank rubro actually overrides the prior one")
     void patchesRubroWhenItActuallyChanges() {
         ScraperService service = serviceCon(
-                producto(URL, "Camisa", "Genérica", "unisex", "Casual")); // producto() defaults rubro to "indumentaria"
+                producto(URL, "Camisa", "Genérica", "unisex", "Casual"));
 
         service.actualizarProductoEnMemoria(URL, "Zapatilla", "Nike", "hombre", "running", "tecnologia");
 

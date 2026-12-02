@@ -11,10 +11,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation extension, Phase 1 (design E1). Classpath-only
- * — {@link SiteRegistry#forTesting} seeds the cache directly, no DB.
- */
 @Epic("Normalization")
 @Feature("Site registry")
 @Story("A miss abstains, never guesses")

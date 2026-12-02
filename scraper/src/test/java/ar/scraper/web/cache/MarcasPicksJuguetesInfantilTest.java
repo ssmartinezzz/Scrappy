@@ -10,7 +10,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** A toy store files every product as infantil; the kids veto must not empty the juguetes picks. */
 class MarcasPicksJuguetesInfantilTest {
 
     private static Product p(String nombre, String categoria, String rubro) {

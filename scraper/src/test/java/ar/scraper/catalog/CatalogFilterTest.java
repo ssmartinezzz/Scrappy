@@ -49,7 +49,6 @@ class CatalogFilterTest {
         assertThat(rango.q()).isEqualTo("q0");
     }
 
-    /** Rebuilds the filter field by field so a wither that drops or swaps another field is caught. */
     private static CatalogFilter copy(CatalogFilter f, String field, Object value) {
         return new CatalogFilter(
                 v(f.talles(), "talles", field, value), v(f.genero(), "genero", field, value),

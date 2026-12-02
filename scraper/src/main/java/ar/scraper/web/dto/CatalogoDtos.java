@@ -27,7 +27,6 @@ public final class CatalogoDtos {
     public static class Catalogo {
         private Meta meta;
         private List<ProductoRow> productos;
-        /** Opaque keyset position after this page; absent on the last page and on orders without a keyset. */
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String nextCursor;
 
@@ -50,7 +49,6 @@ public final class CatalogoDtos {
         private Map<String, String> errores;
     }
 
-    /** {@code rubros} is only published by {@code /api/data}. */
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class FacetsDto {
@@ -101,11 +99,8 @@ public final class CatalogoDtos {
         private int cantidadUnidades;
         private boolean esPack;
         private double precioUnitario;
-        /** {@code en_stock} | {@code sin_stock} | {@code desconocido}, derived at read time (stale reads unknown). */
         private String stock;
-        /** UTC ISO-8601; null when the row was never seen in stock. */
         private String vistoEnStockAt;
-        /** UTC ISO-8601; null when no run ever knew the row's stock. */
         private String stockChequeadoAt;
         @JsonProperty("sub_categoria")
         private String subCategoria;
@@ -114,10 +109,8 @@ public final class CatalogoDtos {
         private Ml ml;
         private Senal senal;
         private SenalFinanciacion senalFinanciacion;
-        /** The single best current promo of the row (see {@code ResumenDePromos}); absent when it has none. */
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private PromoDtos.Mejor mejorPromo;
-        /** Canonical medios the row's site accepts, priority ones first; empty when it has no promos. */
         private List<String> medios = List.of();
 
         public static ProductoRow of(Product p, String presetActivoLabel) {
@@ -128,7 +121,6 @@ public final class CatalogoDtos {
             return of(p, presetActivoLabel, politica, List.of());
         }
 
-        /** {@code promos} are the current promos that apply to the row (its own plus its site's). */
         public static ProductoRow of(Product p, String presetActivoLabel, PoliticaStock politica,
                                      List<PromoVigente> promos) {
             String img = ProductJson.safe(p.imagenUrl());
@@ -184,7 +176,6 @@ public final class CatalogoDtos {
         private boolean ofertaReal;
         private String tendencia;
         private int pctil;
-        // Lombok would name this getter getZScore(), which Jackson exposes as "zscore".
         @JsonProperty("zScore")
         private double zScore;
         private String segment;
@@ -209,7 +200,6 @@ public final class CatalogoDtos {
     public static class ProductoDetalle {
         private ObjectNode producto;
         private JsonNode historial;
-        /** The product's own current promos plus its site's, most useful first. */
         private List<PromoDtos.Promo> promos = List.of();
 
         public ProductoDetalle(ObjectNode producto, JsonNode historial) {

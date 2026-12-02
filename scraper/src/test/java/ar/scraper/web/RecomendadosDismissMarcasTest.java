@@ -63,8 +63,6 @@ class RecomendadosDismissMarcasTest {
         marcas = ar.scraper.web.support.MarcasPicksDePrueba.controller(service, new ar.scraper.web.cache.CatalogoDerivadoCache(service, grouping));
     }
 
-    // ── POST /api/recomendados/dismiss-categoria ─────────────────────────
-
     @Test
     void dismissCategoriaReturns400WhenCategoriaBlank() {
         var resp = Wire.answer(() -> controller.dismissCategoria(Map.of("categoria", "")));
@@ -85,8 +83,6 @@ class RecomendadosDismissMarcasTest {
         verify(feedback).guardarCategoriaDismiss(any(), eq("Zapatilla"));
     }
 
-    // ── DELETE /api/recomendados/dismiss-categoria ───────────────────────
-
     @Test
     void undismissCategoriaAlwaysReturnsOkAndCallsDb() {
         var resp = controller.undismissCategoria("Remera");
@@ -96,8 +92,6 @@ class RecomendadosDismissMarcasTest {
         assertThat(body.get("ok").asBoolean()).isTrue();
         verify(feedback).borrarCategoriaDismiss(any(), eq("Remera"));
     }
-
-    // ── GET /api/marcas-browser ──────────────────────────────────────────
 
     @Test
     void marcasBrowserReturns204WhenNoLastResult() {
@@ -110,7 +104,6 @@ class RecomendadosDismissMarcasTest {
 
     @Test
     void marcasBrowserReturns200WhenResultExists() {
-        // Products with a real brand (at least 2 per brand to pass the >=2 filter)
         var products = List.of(
                 producto("Nike Air Max", "https://a.com/1", "Nike"),
                 producto("Nike Vomero", "https://a.com/2", "Nike"),
@@ -138,14 +131,10 @@ class RecomendadosDismissMarcasTest {
         var resp = marcas.marcasBrowser("indumentaria", null, "count", null, null);
         JsonNode body = Wire.data(resp);
 
-        // Only products with rubro=indumentaria are included; the suplementos product is filtered
         assertThat(resp.getStatusCode().value()).isEqualTo(200);
-        // Nike has 2 indumentaria products → passes the >=2 filter
         assertThat(body.path("marcas").isArray()).isTrue();
         assertThat(body.path("total").asInt()).isEqualTo(1);
     }
-
-    // ── helpers ──────────────────────────────────────────────────────────
 
     private AggregatedResult mockResult(List<Product> products) {
         var facets = new Facets(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());

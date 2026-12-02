@@ -18,23 +18,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation, Phase 4 (V17, design DD7).
- *
- * <p>Same contract as {@code V7RollbackRoundTripTest}/{@code V8RollbackRoundTripTest}/
- * {@code V16RollbackRoundTripTest}: applied Flyway migrations are byte-frozen,
- * so V17's rollback lives in {@code docs/DATABASE.md} and this test
- * executes that exact block against the real schema inside a transaction it
- * always rolls back.</p>
- *
- * <p><b>NOT lossless</b>, and the doc must not imply otherwise: the messy
- * source strings ({@code "$ 1.249.999,99"}, {@code "ARS 45.000"}) are gone —
- * this yields canonical numeric strings instead. {@code sp_upsert_run} is
- * NOT restored to its V7 body by this block (Postgres has no assignment cast
- * from an already-numeric column back to a raw JSON string extraction, and
- * restoring the function is a separate forward migration, same caveat as
- * V7's own rollback note) — this test only pins the column-type half.</p>
- */
 @Epic("Persistence")
 @Feature("Price normalization")
 @Story("V17 rollback returns precio_orig to TEXT")
@@ -80,9 +63,6 @@ class V17RollbackRoundTripTest extends PostgresTestBase {
                 assertThat(dataType(st, "productos", "precio_orig")).isEqualTo("text");
 
                 String crudo = valor(st, "SELECT precio_orig FROM productos WHERE url = '" + url + "'");
-                // FM suprime ceros de relleno (líderes Y finales) — Postgres
-                // devuelve "45000.", no "45000.00". No lossless, dicho en la
-                // prosa de arriba: no es el string crudo que un sitio escribió.
                 assertThat(crudo).isEqualTo("45000.");
             } finally {
                 c.rollback();
@@ -131,8 +111,6 @@ class V17RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    // ─── helpers ───────────────────────────────────────────────────────────
-
     private static String valor(Statement st, String sql) throws Exception {
         try (ResultSet rs = st.executeQuery(sql)) {
             assertThat(rs.next()).as("query returned a row: %s", sql).isTrue();
@@ -146,7 +124,6 @@ class V17RollbackRoundTripTest extends PostgresTestBase {
                 + "AND column_name='" + columna + "'");
     }
 
-    /** El bloque de rollback documentado en {@code docs/DATABASE.md}, verbatim. */
     private static String rollbackSql() {
         return DocumentedRollback.sqlFor("V17");
     }

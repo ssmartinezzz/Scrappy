@@ -8,11 +8,6 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Payload: an API product. The store's own text says {@code price.special} is only for payment by
- * bank transfer or deposit and {@code price.list} is what every other medium pays, so special below
- * list is a transfer discount of that percentage of list.
- */
 public final class GamerFactoryPromoExtractor implements ProductPromoExtractor {
 
     @Override

@@ -16,20 +16,11 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/**
- * Ejecuta UN {@link CronJob} de punta a punta, replicando la receta de {@code /api/scrape} (ver
- * {@code ScrapeController.scrape}): guard RUNNING (skip si ya hay un scraping en curso),
- * captura/aplicación/ restauración del rango de precio y del flag GPU, disparo de
- * {@link ScrapeControlPort#iniciar} SIN CAMBIOS, espera bloqueante acotada hasta que el scraping
- * termine, captura del logger {@code ar.scraper.run} para esa ventana, y registro/retención de la
- * ejecución en {@code cron_executions}.
- */
 public class CronJobRunner {
 
     private static final org.slf4j.Logger LOG = LoggerFactory.getLogger(CronJobRunner.class);
     private static final String RUN_LOGGER = "ar.scraper.run";
     private static final int KEEP_EXECUTIONS = 50;
-    /** The bus is the wake-up; this in-memory re-read only guards against a lost event. */
     private static final long RECHECK_INTERVAL_MS = 60_000L;
     private static final long MAX_WAIT_MS = 2L * 60 * 60 * 1000;
     private static final DateTimeFormatter ISO_SECONDS = CronJobService.ISO_SECONDS;
@@ -64,11 +55,6 @@ public class CronJobRunner {
         this.recheckIntervalMs = recheckIntervalMs;
     }
 
-    /**
-     * Expone el guard RUNNING para que {@code CronJobService.triggerNow} (run-now manual vía REST)
-     * pueda devolver un 409 limpio ANTES de despachar, en vez de dejar que {@link #runJob} registre
-     * una ejecución "skipped" silenciosa.
-     */
     public boolean isScraperBusy() {
         return scrape.estado() == ScraperStatus.RUNNING;
     }
@@ -76,9 +62,6 @@ public class CronJobRunner {
     public void runJob(CronJob job) {
         String now = LocalDateTime.now(clock).format(ISO_SECONDS);
 
-        // Guard RUNNING: si ya hay un scraping en curso (manual o de otro cron job), no lo pisamos
-        // — registramos "skipped" y salimos sin tocar precio/GPU (nada que restaurar, no llegamos a
-        // aplicarlos).
         if (scrape.estado() == ScraperStatus.RUNNING) {
             db.insertCronExecution(job.id(), now, "skipped", "scraper busy");
             db.touchLastRunAt(job.id(), now);
@@ -107,7 +90,6 @@ public class CronJobRunner {
 
             boolean started = scrape.iniciar(seleccion, job.forceRetrain());
             if (!started) {
-                // TOCTOU: otro scraping arrancó entre el guard check y este punto.
                 status = "skipped";
                 skippedReason = "el scraper ganó la carrera antes de iniciar";
             } else {
@@ -130,10 +112,6 @@ public class CronJobRunner {
         db.pruneCronExecutions(job.id(), KEEP_EXECUTIONS);
     }
 
-    /**
-     * Subscribes BEFORE reading the state, so a run that finishes in between is still seen; the
-     * periodic re-read covers a lost event.
-     */
     private String awaitTerminal() {
         CompletableFuture<ScraperStatus> terminal = new CompletableFuture<>();
         try (StatusEvents.Subscription ignored = bus.subscribe(event -> {

@@ -7,10 +7,6 @@ import ar.scraper.db.UsuarioRepository;
 
 import javax.sql.DataSource;
 
-/**
- * The account repositories as Spring wires them: over a transaction-aware data source and behind
- * the transactional proxy. Built with {@code new}, {@code @Transactional} on them is inert.
- */
 public final class TestRepositories {
 
     private TestRepositories() {}

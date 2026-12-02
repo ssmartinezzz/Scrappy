@@ -25,7 +25,6 @@ public class SuplementosController {
     private final OutfitService outfitService;
     private final PoliticaStock politicaStock;
 
-    /** Default stock policy (7 days, system clock): for callers that build the controller by hand. */
     public SuplementosController(ScraperService service, OutfitService outfitService) {
         this(service, outfitService, PoliticaStock.porDefecto());
     }
@@ -37,7 +36,6 @@ public class SuplementosController {
         this.politicaStock = politicaStock;
     }
 
-    /** Supplement subtypes in combo-assembly order. */
     @GetMapping("/suplementos/tipos")
     public ResponseEntity<ApiResponse<OutfitsDtos.SuplementoTipos>> suplementosTipos() {
         List<OutfitsDtos.Tipo> tipos = new ArrayList<>();
@@ -47,7 +45,6 @@ public class SuplementosController {
         return ResponseEntity.ok(ApiResponse.ok(new OutfitsDtos.SuplementoTipos(tipos)));
     }
 
-    /** Same call without the stock opt-in: sold-out candidates are excluded. */
     public ResponseEntity<ApiResponse<OutfitsDtos.SuplementosBuilder>> suplementosBuilder(String tipos,
             double presupuesto, String excluir) {
         return suplementosBuilder(tipos, presupuesto, excluir, false);

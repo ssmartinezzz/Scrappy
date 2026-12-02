@@ -38,10 +38,10 @@ def test_la_pagina_legado_trae_dos_tablas_en_orden():
 def test_normaliza_las_filas_del_legado():
     tabla = gaming_cpu.tablas_gaming(_html("toms_cpu_legado.html"))[1]
 
-    assert tabla["core-i9-12900k"] == 100.0  # DDR4 / DDR5: la primera columna
-    assert tabla["ryzen-7-5700g"] == 79.2  # sin el asterisco
+    assert tabla["core-i9-12900k"] == 100.0
+    assert tabla["ryzen-7-5700g"] == 79.2
     assert tabla["core-i5-9400"] == tabla["core-i5-9400f"] == 64.85
-    assert "core-i7-10700" not in tabla  # "~" no es un dato
+    assert "core-i7-10700" not in tabla
 
 
 def test_el_7900x3d_es_ryzen_9_aunque_la_fuente_diga_ryzen_7(puntajes):
@@ -51,15 +51,12 @@ def test_el_7900x3d_es_ryzen_9_aunque_la_fuente_diga_ryzen_7(puntajes):
 
 def test_la_tabla_actual_es_la_escala(puntajes):
     assert puntajes["ryzen-7-9850x3d"] == 1000
-    assert puntajes["ryzen-7-7700x"] == 706  # la 2025 lo mide distinto; gana la actual
+    assert puntajes["ryzen-7-7700x"] == 706
 
 
 def test_encadena_por_la_mediana_de_los_chips_compartidos(puntajes):
-    # 2025: (970/100, 706/70) -> 9.8929
     assert puntajes["ryzen-7-9700x"] == 791
-    # legado 2022-23: mediana de (768/100, 706/90, 673/85) = 7.8444
     assert puntajes["ryzen-9-7900x"] == 706
-    # legado 2020-22: solo 12700K compartido, 658/97.71
     assert puntajes["ryzen-9-5950x"] == 606
 
 
@@ -70,10 +67,10 @@ def test_una_fila_sin_clave_no_entra():
 
 
 @pytest.mark.parametrize("clave,esperado", [
-    ("core-i7-12700kf", 658),  # F/KF: el mismo chip sin iGPU
+    ("core-i7-12700kf", 658),
     ("core-i5-9400f", 437),
-    ("ryzen-9-5900xt", 606),  # XT: el X de igual cantidad de núcleos (16)
-    ("ryzen-5-5500", 458),  # Cezanne sin iGPU: su G
+    ("ryzen-9-5900xt", 606),
+    ("ryzen-5-5500", 458),
     ("ryzen-7-5700", 533),
     ("ryzen-5-5600gt", 458),
     ("ryzen-7-5755ge", 533),
@@ -85,11 +82,11 @@ def test_gemelos(puntajes, clave, esperado):
 
 
 @pytest.mark.parametrize("clave,esperado", [
-    ("ryzen-7-9700", 768),  # X x mediana(7600/7600X, 7700/7700X, 7900/7900X) = 0.97
-    ("core-i7-12700", 625),  # K x 8700/8700K = 0.95
+    ("ryzen-7-9700", 768),
+    ("core-i7-12700", 625),
     ("core-i7-12700f", 625),
     ("core-ultra-7-270", 736),
-    ("ryzen-7-8700g", 618),  # 7700X x mediana(5700G/5800X, 5600G/5600X) = 0.875
+    ("ryzen-7-8700g", 618),
     ("ryzen-7-8700f", 618),
     ("ryzen-5-8600g", 589),
     ("ryzen-5-8500g", 589),
@@ -100,13 +97,13 @@ def test_derivados_por_cociente_medido(puntajes, clave, esperado):
 
 
 @pytest.mark.parametrize("clave", [
-    "ryzen-7-7700x3d",  # no existe ese SKU
+    "ryzen-7-7700x3d",
     "ryzen-5-4500",
     "ryzen-3-4100",
     "core-i3-12100",
     "core-i3-14100f",
     "core-i5-10400t",
-    "ryzen-9-9950x3d2",  # su gemelo no está en estas páginas
+    "ryzen-9-9950x3d2",
     "core-i7-10700",
 ])
 def test_se_abstiene(puntajes, clave):

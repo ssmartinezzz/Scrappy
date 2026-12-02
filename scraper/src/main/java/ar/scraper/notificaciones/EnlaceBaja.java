@@ -8,7 +8,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Builds the public one-click unsubscribe URL; with no usable public origin there is no link, not a broken one. */
 @Component
 public class EnlaceBaja {
 

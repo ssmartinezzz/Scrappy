@@ -13,17 +13,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Mismo contrato que el resto de los {@code V*RollbackRoundTripTest}: una
- * migración aplicada es byte-frozen, así que su rollback vive en
- * {@code docs/DATABASE.md} y este test ejecuta ESE bloque exacto contra el
- * esquema real, dentro de una transacción que siempre revierte.
- *
- * <p>El rollback de {@code V25} es total y eso no es casualidad:
- * {@code producto_key} es una columna derivada de {@code url}, así que soltarla
- * no pierde ningún dato que la clave primaria no tenga ya. Es la propiedad que
- * distingue un alias de presentación de una identidad.</p>
- */
 @Epic("Persistence")
 @Feature("producto_key")
 @Story("V25 rollback suelta la columna generada y su índice, sin pérdida de datos")
@@ -36,9 +25,6 @@ class V25RollbackRoundTripTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
-                // fk_productos_sitio (V23) exige que el sitio exista antes que el
-                // producto que lo referencia — el mismo orden que sp_upsert_run
-                // resuelve con su get-or-create.
                 st.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                         + "VALUES ('Sitio', 'sitio', 'tiendanube', false, NULL, 'historico') "
                         + "ON CONFLICT DO NOTHING");
@@ -49,12 +35,6 @@ class V25RollbackRoundTripTest extends PostgresTestBase {
                 assertThat(indiceExiste(st, "idx_productos_producto_key")).isTrue();
                 int productosAntes = contarProductos(st);
 
-                // catalog-facets-perf (V40): el INSERT de arriba dejó un evento de
-                // trigger diferido pendiente sobre productos (trg_catalog_version_*,
-                // DEFERRABLE INITIALLY DEFERRED) — Postgres rechaza un ALTER TABLE
-                // sobre una tabla con eventos de trigger pendientes en la misma
-                // transacción. Forzarlo a correr ahora no cambia nada que este test
-                // verifique: sólo suma una versión a catalog_version.
                 st.execute("SET CONSTRAINTS ALL IMMEDIATE");
                 st.execute(rollbackSql());
 
@@ -75,9 +55,6 @@ class V25RollbackRoundTripTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
-                // fk_productos_sitio (V23) exige que el sitio exista antes que el
-                // producto que lo referencia — el mismo orden que sp_upsert_run
-                // resuelve con su get-or-create.
                 st.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                         + "VALUES ('Sitio', 'sitio', 'tiendanube', false, NULL, 'historico') "
                         + "ON CONFLICT DO NOTHING");
@@ -98,7 +75,6 @@ class V25RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    /** El bloque de rollback documentado en {@code docs/DATABASE.md}, verbatim. */
     private static String rollbackSql() {
         return DocumentedRollback.sqlFor("V25");
     }

@@ -1,9 +1,3 @@
-// Mobile primary nav (<768px). Hamburger button opens the existing
-// ui/sheet.jsx (side="left") listing all 10 destinations vertically —
-// direct links first, then Explorar/Análisis/Guardados as labeled
-// sections, matching desktop's grouping (nav-config.js is the single
-// source of truth for both surfaces). Selecting any destination closes
-// the drawer automatically via SheetClose.
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
@@ -33,8 +27,6 @@ function DrawerLink({ to, label, Icon, active }) {
 export default function NavDrawer({ className }) {
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  // frontend-auth-ui Phase 7 (design D6): same filter as NavMenubar — this
-  // module is the single source of truth for both surfaces (nav-config.js).
   const { identity } = useAuth();
   const config = visibleNav(NAV_CONFIG, identity?.roles || []);
 

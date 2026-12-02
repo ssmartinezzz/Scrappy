@@ -48,7 +48,6 @@ class StatusStreamsTest {
         }
     }
 
-    /** Stands in for the servlet-side handler a real response would attach to the emitter. */
     private static final class Client {
         final BlockingQueue<String> sent = new LinkedBlockingQueue<>();
         final AtomicBoolean completed = new AtomicBoolean();

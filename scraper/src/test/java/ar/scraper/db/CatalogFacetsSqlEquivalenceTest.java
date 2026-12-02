@@ -16,21 +16,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * `sql-catalog-filtering` — las facetas por GROUP BY tienen que dar lo mismo
- * que el barrido en memoria que reemplazan.
- *
- * <p>Mismo dataset, dos caminos: {@link FacetCalculator} sobre la lista y
- * {@link CatalogQueryRepository#facetas()} sobre la base. Las claves y los
- * conteos tienen que coincidir exactamente — incluida la normalización menos
- * obvia: género en minúscula, categoría capitalizada, y un producto contando
- * UNA VEZ POR BADGE que tiene, no una sola vez.</p>
- *
- * <p>Donde el orden es una decisión de producto (talles, categorías, marcas,
- * subcategorías) se compara el orden también. Donde el orden en memoria era el
- * accidente de "primera aparición en un catálogo ordenado por precio", se
- * compara solo el contenido: ahí el SQL usa conteo descendente a propósito.</p>
- */
 @Epic("Persistence")
 @Feature("Catalog query")
 @Story("SQL facets match the in-memory ones")
@@ -102,18 +87,10 @@ class CatalogFacetsSqlEquivalenceTest extends PostgresTestBase {
         assertThat(r.packs()).isZero();
     }
 
-    // ─── dataset ────────────────────────────────────────────────────────────
-
     private List<Product> dataset() {
         return List.of(
                 producto("https://s.com/1", "Remera", 1500, "Freres", "Remera", "hombre",
                         List.of("S", "M"), List.of("trending"), "Nike", "Basicas", "regular"),
-                // Antes acá iba "REMERAS" en mayúsculas, para probar que las
-                // facetas mergean claves con distinta capitalización. Desde V13
-                // ese caso NO ES REPRESENTABLE: la FK sólo admite el canon, así
-                // que la normalización de mayúsculas del GROUP BY quedó como
-                // defensa muerta. El merge por clave se sigue cubriendo acá con
-                // dos productos de la MISMA categoría canónica.
                 producto("https://s.com/2", "Remera 2", 2500, "Freres", "Remera", "hombre",
                         List.of("XL", "38"), List.of("trending", "below_market"), "Nike", "Basicas", ""),
                 producto("https://s.com/3", "Zapatilla", 45000, "VCP", "Zapatilla", "mujer",

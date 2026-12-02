@@ -3,15 +3,6 @@ package ar.scraper.aggregator.normalize;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Sport code → keywords, in precedence order: when a name matches two sports the first entry wins.
- * Adding a sport is a new entry here plus a row in the {@code deporte} table (a migration).
- *
- * <p>Keywords are accent-stripped, lower case and matched as whole words by {@link SportResolver};
- * plurals are listed explicitly. Clubs go by full name ("river plate", never "river": Timberland
- * has a Kennebec River line) and "arena" is a colour, so it is not a swimming keyword.
- * V59 mirrors these lists in SQL.</p>
- */
 public final class SportTaxonomy {
 
     private SportTaxonomy() {}
@@ -29,8 +20,6 @@ public final class SportTaxonomy {
             "manchester city", "juventus", "psg", "paris saint germain", "inter miami",
             "milan", "bayern", "liverpool", "chelsea", "arsenal"
         });
-        // Ahead of natacion on purpose: Burton's snow goggles are "Antiparras Anon M5" and must not be swimming.
-        // "anon" is Burton's goggle/helmet brand. No bare "fijaciones" (hardware bindings of any kind).
         KEYWORDS.put("snowboard", new String[] {
             "snowboard", "snowboards", "snowboarding", "snow", "ski", "skis", "esqui", "anon"
         });
@@ -51,7 +40,6 @@ public final class SportTaxonomy {
             "ciclismo", "ciclista", "ciclistas", "maillot", "mtb"
         });
         KEYWORDS.put("golf", new String[] { "golf" });
-        // No bare "box" (boxer underwear, a box) and no "protector bucal" (shared with rugby/hockey).
         KEYWORDS.put("combate", new String[] {
             "boxeo", "guantes de box", "guantes de boxeo", "vendas de boxeo", "bolsa de boxeo",
             "kickboxing", "kick boxing", "mma", "muay thai", "judo", "karate", "taekwondo",

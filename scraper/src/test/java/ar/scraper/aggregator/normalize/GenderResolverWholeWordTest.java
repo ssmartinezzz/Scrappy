@@ -4,14 +4,12 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The short gender markers (w, men, male, dama) are words, never fragments of another word. */
 class GenderResolverWholeWordTest {
 
     private final GenderResolver resolver = new GenderResolver();
 
     @Test
     void wInsideAWordIsNotWomen() {
-        // neW Era, sNOW, WilloW, harloW: 167 active garments read as mujer (measured 2026-11-02).
         assertThat(resolver.resolver("", "Remera de compresión New Era", "Remera")).isEmpty();
         assertThat(resolver.resolver("", "REMERA SNOW BOXY BASIC", "Remera")).isEmpty();
         assertThat(resolver.resolver("", "Zapatillas New Balance 410 v8", "Zapatilla")).isEmpty();

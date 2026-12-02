@@ -28,7 +28,6 @@ import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 import lombok.RequiredArgsConstructor;
 
-/** Born gated: these routes ship AFTER enforcement. */
 @RestController
 @RequestMapping("/api/usuarios")
 @RequiredArgsConstructor
@@ -78,8 +77,6 @@ public class UsuarioAdminEndpoints {
         try {
             creada = usuarios.crearConRol(username, DireccionDeCorreo.normalizar(email), hasher.hash(password), rol);
         } catch (IllegalArgumentException e) {
-            // The repository re-checks the vocabulary; reaching here means the two checks disagree
-            // (a bug).
             LOG.warn("[ADMIN] rol rechazado por el repositorio: {}", e.getMessage());
             throw error(400, "rol_invalido", "Rol inválido.");
         }
@@ -128,8 +125,6 @@ public class UsuarioAdminEndpoints {
                             + "administrador, y sólo se recupera por SQL.");
         }
 
-        // Capture the id while the account is still active, then revoke every refresh family so the
-        // lockout is immediate and total — not just for access tokens.
         UUID id = usuarios.buscarActivaPorUsername(username).map(UsuarioRepository.Cuenta::id).orElse(null);
         usuarios.desactivar(username);
         if (id != null) {
@@ -165,7 +160,6 @@ public class UsuarioAdminEndpoints {
         return ok("Email actualizado.");
     }
 
-    /** True when {@code username} is the only active ADMIN left. */
     private boolean dejariaSinAdministradores(String username) {
         return usuarios.esAdminActivo(username) && usuarios.adminsActivos() <= 1;
     }

@@ -1,12 +1,3 @@
-// Desktop primary nav (>=768px). Renders one visual row from nav-config.js:
-// direct-link destinations (Catálogo, Picks, Para ti) are plain NavLinks in
-// the flex row, and Menubar wraps ONLY the grouped destinations (Explorar,
-// Análisis, Guardados). Direct links must stay OUTSIDE Menubar.Root: Radix's
-// roving focus only registers MenubarTrigger items, so bare children inside
-// the root are skipped by Arrow/Home/End navigation and break the ARIA
-// contract (role="menubar" requires menuitem-role children). Outside the
-// root they are ordinary Tab-navigable links, and Radix owns Arrow/Enter/
-// Escape/Home/End within the grouped menus only (design Decision 1 fallback).
 import { NavLink, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import {
@@ -15,8 +6,6 @@ import {
 import { NAV_CONFIG, isMenuActive, visibleNav } from './nav-config';
 import { useAuth } from '../../auth/AuthProvider';
 
-// Mirrors MenubarTrigger's visual language (px-3 py-1.5 text-sm rounded-btn)
-// so direct links and grouped triggers read as one consistent row.
 const directLinkClass = ({ isActive }) =>
   cn(
     'flex min-h-[40px] shrink-0 cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium outline-none transition-colors md:min-h-[34px]',
@@ -26,8 +15,6 @@ const directLinkClass = ({ isActive }) =>
 
 export default function NavMenubar({ className }) {
   const location = useLocation();
-  // frontend-auth-ui Phase 7 (design D6): hidden, not disabled — a VIEWER
-  // never sees an ADMIN-only nav node in the DOM at all.
   const { identity } = useAuth();
   const config = visibleNav(NAV_CONFIG, identity?.roles || []);
   const links = config.filter(node => node.kind === 'link');

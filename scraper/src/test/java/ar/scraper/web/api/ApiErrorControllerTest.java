@@ -15,7 +15,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The container's own error dispatch ({@code /error}) speaks the same envelope as everything else. */
 @Epic("API envelope")
 @Feature("Error mapping")
 @DisplayName("ApiErrorController — /error")

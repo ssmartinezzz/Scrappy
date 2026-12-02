@@ -8,7 +8,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** A sport-specific product is kept out of every builder/feed entry point; a plain one stays. */
 @DisplayName("Sport veto at the builder and feed choke points")
 class EligibilitySportVetoTest {
 

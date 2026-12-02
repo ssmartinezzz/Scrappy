@@ -12,7 +12,6 @@ import java.security.KeyStore;
 import java.security.SecureRandom;
 import java.util.Comparator;
 
-/** A throwaway certificate for 127.0.0.1, made with the JDK's own keytool; trusted only by the test that holds it. */
 final class CertificadoAutofirmado {
 
     private static final char[] CLAVE = "changeit".toCharArray();

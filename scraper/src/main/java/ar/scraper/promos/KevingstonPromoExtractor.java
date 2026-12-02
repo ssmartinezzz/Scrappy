@@ -8,11 +8,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Payload: a listing row. {@code cuotas} reads "6 cuotas de $32.666,67*" and never says "sin interés",
- * so it counts only when quantity x amount equals {@code precio} within one peso. {@code porcentaje}
- * is the discount already inside {@code precio}, not a payment promo. Medio: the generic card.
- */
 public final class KevingstonPromoExtractor implements ProductPromoExtractor {
 
     private static final Pattern CUOTAS = Pattern.compile("(\\d+)\\s+cuotas\\s+de\\s+\\$\\s*([\\d.]+(?:,\\d+)?)");

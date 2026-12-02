@@ -20,14 +20,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * What a run leaves in the in-memory catalog when it covered only some sites.
- *
- * <p>Nothing in the database moved: measured 2026-09-24, run 22 (5 tech sites)
- * closed with 951 products over 15.907 active rows, {@code 0 desactivados}.
- * {@code /api/data} looked fine because it queries SQL; everything that reads
- * the snapshot went dark until the next full scrape.</p>
- */
 @Epic("Scraping")
 @Feature("Aggregation")
 @Story("A partial run does not shrink the in-memory catalog")

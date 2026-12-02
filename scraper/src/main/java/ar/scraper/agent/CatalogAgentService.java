@@ -15,56 +15,6 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Bounded, non-streaming, READ-ONLY tool-use loop (llm-catalog-nlp, design
- * D3/D4/D8) — the ONLY place the {@link ChatProvider} + {@link
- * ToolRegistry} are wired together. Every tool inside this loop is
- * read-only (search/view/propose); {@code propose_reclassify} never writes,
- * it only produces a {@link ReclassifyProposal} that this service collects
- * and surfaces in the returned {@link AgentChatResponse} — the ONLY write
- * path is the separate, out-of-loop {@code POST /api/agent/apply} endpoint.
- *
- * <p>A malformed/unknown tool call never crashes the loop: {@link
- * ToolRegistry#execute} always returns a structured {@code is_error} result
- * that gets fed back to the model as a normal tool message, so the model
- * can self-correct within the iteration budget. If the budget is exhausted
- * without a final answer, a graceful partial reply is returned instead of
- * looping forever or throwing.</p>
- *
- * <h2>Multi-turn continuity (agent-chat-continuity)</h2>
- *
- * <p>This service holds NO session state — every request rebuilds the whole
- * transcript. Previously that rebuild was lossy: the client could only send
- * back plain {@code user}/{@code assistant} text, so every past turn arrived
- * as bare prose with no sign that a tool had ever run. A model reading that
- * transcript imitates it — it stops calling tools and answers from context,
- * which the grounding guard then (correctly, given what it can see) rejects.
- * That is why a conversation used to work once and refuse everything after.</p>
- *
- * <p>The fix is {@link #replayInto}: each past assistant turn carries a
- * {@link ToolStep} trace of the calls it issued, and those calls are
- * <em>re-executed here</em> against the live catalog before the provider is
- * contacted. The client therefore round-trips only what the model ASKED
- * ({@code name} + {@code arguments}), never what the catalog ANSWERED. Two
- * properties fall out of that, and both matter:</p>
- * <ul>
- *   <li>A browser can never feed the model a catalog fact the server did not
- *       just produce — replayed evidence is as trustworthy as live evidence.</li>
- *   <li>Replayed evidence is <em>current</em>: after a confirmed
- *       reclassification, a replayed {@code view_product} returns the NEW
- *       category, so the conversation cannot keep reasoning over the value
- *       it saw three turns ago.</li>
- * </ul>
- *
- * <p>Replay deliberately does NOT set {@code grounded}. Grounding stays
- * strictly per-turn, exactly as {@code agent-chat-response-quality} defined
- * it: the model must touch the catalog to earn delivery of its own prose.
- * Replay removes the <em>cause</em> of the false rejections (an incoherent
- * transcript); it is not a licence to skip the guard. The one remaining
- * false negative — a model that could have answered from replayed context —
- * is handled by a single corrective nudge before rejection, so a legitimate
- * follow-up costs one extra round-trip instead of failing.</p>
- */
 @Component
 @RequiredArgsConstructor
 public class CatalogAgentService {
@@ -72,26 +22,16 @@ public class CatalogAgentService {
     private static final Logger LOG = LoggerFactory.getLogger(CatalogAgentService.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /** Bounded iteration limit — never an infinite loop. */
     public static final int MAX_ITERATIONS = 6;
 
-    /**
-     * Bounds both the work done before the first provider call and — the binding constraint — how
-     * much replayed tool output can crowd a local model's context window.
-     */
     public static final int MAX_REPLAY_CALLS = 12;
 
-    /** Sent once per turn when the model answers without having touched the catalog. */
     private static final String GROUNDING_NUDGE = """
             No ejecutaste ninguna herramienta en este turno, así que tu respuesta no se le va a entregar \
             al usuario. Volvé a responder la última pregunta usando primero al menos una herramienta \
             (search_products, view_product, propose_reclassify o propose_pc), incluso si creés que ya tenés \
             el dato más arriba en la conversación.""";
 
-    /**
-     * Un solo intento de búsqueda casi nunca agota las formas de pedir lo mismo: el mensaje
-     * canónico de "no hay" se entrega recién después de este reintento.
-     */
     private static final String RELAX_RETRY_NUDGE = """
             La búsqueda no devolvió resultados, así que todavía no podés concluir que no hay. Antes de \
             rendirte, volvé a buscar relajando los criterios: menos palabras o más cortas en 'query', \
@@ -103,8 +43,6 @@ public class CatalogAgentService {
 
     public AgentChatResponse run(List<ConversationTurn> conversation, String model) {
         String lastUserText = lastUserText(conversation);
-        // Before MetaIntents and the provider: a refusal must not depend on the model or the
-        // grounding gate.
         if (RestrictedIntents.matches(lastUserText)) {
             return AgentChatResponse.withoutTrace(restrictedRefusal(), TurnOutcome.CAPABILITY);
         }
@@ -119,25 +57,10 @@ public class CatalogAgentService {
         List<ToolSpec> tools = registry.specs();
         List<ReclassifyProposal> proposals = new ArrayList<>();
         List<ToolStep> trace = new ArrayList<>();
-        // grounded == true means at least one tool call THIS TURN actually
-        // returned real catalog data (a matched product, a found view, a
-        // proposal diff) — this is what licenses delivering the model's own
-        // prose as COMPLETE. A search_products call that succeeds but matches
-        // ZERO products does NOT set this: it carries no product data, so on
-        // its own it must not unlock arbitrary model-authored prose (see
-        // confirmedNoMatches below for how that legitimate case is still
-        // answered honestly, without trusting the model's free text).
         boolean grounded = false;
-        // True when at least one search_products call executed successfully and truthfully found
-        // zero matches — a real, useful answer ("no tengo eso en el catálogo") that must remain
-        // deliverable even though it does not set `grounded` above.
         boolean confirmedNoMatches = false;
         boolean nudged = false;
-        // Independent from `nudged`: the relax retry answers an EMPTY search, the grounding nudge
-        // answers a turn with no tool at all.
         boolean relaxed = false;
-        // Content of the last non-empty search THIS turn (never replay) and whether the turn made a
-        // proposal or a PC: those turns keep the model's prose, the rest get a rendered listing.
         String lastSearchRows = null;
         JsonNode lastSearchArgs = null;
         boolean proposed = false;
@@ -162,9 +85,6 @@ public class CatalogAgentService {
                     continue;
                 }
                 if (confirmedNoMatches) {
-                    // The model's own prose is still discarded here (it is just as untrusted as in
-                    // the ungrounded case), but the turn itself is a legitimate, answerable "no
-                    // results" outcome, not a rejection.
                     return new AgentChatResponse(noMatchesMessage(), proposals,
                             TurnOutcome.COMPLETE, trace);
                 }
@@ -211,11 +131,6 @@ public class CatalogAgentService {
                 proposals, TurnOutcome.EXHAUSTED, List.of());
     }
 
-    /**
-     * Rebuilds the conversation into provider-facing {@link ChatMessage}s, re-executing each
-     * replayable past turn's tool calls so their results are read from the live catalog rather than
-     * carried by the client.
-     */
     private void replayInto(List<ChatMessage> history, List<ConversationTurn> conversation) {
         Map<Integer, List<ToolStep>> window = selectReplayWindow(conversation);
         int callSeq = 0;
@@ -229,16 +144,12 @@ public class CatalogAgentService {
             for (ToolStep step : window.getOrDefault(t, List.of())) {
                 List<ToolCall> calls = new ArrayList<>();
                 for (ToolStep.Call call : step.calls()) {
-                    // Unknown names are dropped rather than executed: the registry's "unknown tool"
-                    // error is a self-correction signal for the live loop, not transcript material.
                     if (!registry.knows(call.name())) {
                         LOG.warn("[Agent] Replay: descarto '{}' — no es una herramienta registrada", call.name());
                         continue;
                     }
                     calls.add(new ToolCall("replay_" + (callSeq++), call.name(), call.arguments()));
                 }
-                // An assistant message announcing tool_calls MUST be followed by one tool message
-                // per call — emitting an empty batch would put a malformed pair on the wire.
                 if (calls.isEmpty()) continue;
                 history.add(ChatMessage.assistant("", calls));
                 for (ToolCall call : calls) {
@@ -250,11 +161,6 @@ public class CatalogAgentService {
         }
     }
 
-    /**
-     * A hole in the middle would show the model a transcript where it sometimes used tools and
-     * sometimes conjured the same kind of answer out of nothing — the exact pattern this change
-     * exists to stop teaching it.
-     */
     private static Map<Integer, List<ToolStep>> selectReplayWindow(List<ConversationTurn> conversation) {
         Map<Integer, List<ToolStep>> window = new HashMap<>();
         int budget = MAX_REPLAY_CALLS;
@@ -268,9 +174,6 @@ public class CatalogAgentService {
             budget -= callCount(fitted);
 
             if (callCount(fitted) != callCount(turn.trace())) {
-                // Expected on any long conversation, but worth a line: from here backwards every
-                // turn degrades to bare prose, which is precisely the shape that made this bug
-                // invisible before.
                 LOG.debug("[Agent] Replay: el turno {} entra recortado ({} de {} llamadas); el presupuesto "
                                 + "de {} se agota ahí y los turnos previos van sin traza",
                         t, callCount(fitted), callCount(turn.trace()), MAX_REPLAY_CALLS);
@@ -280,11 +183,6 @@ public class CatalogAgentService {
         return window;
     }
 
-    /**
-     * If not even the last step fits whole, its most recent calls are kept: the replayed assistant
-     * message announces exactly the calls {@link #replayInto} goes on to execute, so a
-     * partially-kept step is still well-formed on the wire (one tool message per announced call).
-     */
     private static List<ToolStep> fitWithin(List<ToolStep> steps, int budget) {
         Deque<ToolStep> kept = new ArrayDeque<>();
         int spent = 0;
@@ -325,12 +223,6 @@ public class CatalogAgentService {
         return "";
     }
 
-    /**
-     * True iff {@code call} was {@link SearchProductsTool#NAME} and its (non-error) result is a
-     * well-formed, genuinely empty match array — {@code search_products} always returns {@code ok}
-     * for a syntactically valid query regardless of match count, unlike {@link ViewProductTool}
-     * which only returns {@code ok} when it actually found the requested product.
-     */
     private boolean isEmptySearchResult(ToolCall call, ToolResult result) {
         if (!SearchProductsTool.NAME.equals(call.name())) return false;
         try {
@@ -364,8 +256,6 @@ public class CatalogAgentService {
     private void collectProposal(ToolResult result, List<ReclassifyProposal> proposals) {
         try {
             ReclassifyProposal p = MAPPER.readValue(result.content(), ReclassifyProposal.class);
-            // A model that repeats itself must not show the user the same card twice (records:
-            // value equality).
             if (!proposals.contains(p)) proposals.add(p);
         } catch (Exception e) {
             LOG.warn("[Agent] No se pudo parsear la propuesta de reclasificación: {}", e.getMessage());

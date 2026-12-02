@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PcsPanel from '@/components/PcsPanel';
 import { fetchIndices, fetchPcPreferencia, fetchPcsBuilder, savePcPreferencia } from '@/api';
 
-// Mismo seam que PcsPanel.test.jsx: se mockea el módulo de api, no global.fetch.
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal()),
   fetchPcsBuilder: vi.fn(),
@@ -60,7 +59,6 @@ describe('PcsPanel — el total estimado en pesos y en dólares', () => {
     render(<PcsPanel />);
     await armar(user);
 
-    // 1.500.000 / 1500 = 1.000
     expect(await screen.findByText('$1.500.000')).toBeInTheDocument();
     expect(screen.getByText(/US\$\s?1\.000/)).toBeInTheDocument();
   });

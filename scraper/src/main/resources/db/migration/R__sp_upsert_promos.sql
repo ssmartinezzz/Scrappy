@@ -1,18 +1,3 @@
--- R__sp_upsert_promos.sql — LA definición de sp_upsert_promos. Se edita ACÁ (ver R__sp_upsert_run.sql).
---
--- Persists the payment promos of one batch, set-based, inside the caller's transaction (no COMMIT).
--- It does NOT swallow errors: a CHECK or FK violation raises so the run's transaction rolls back.
---
--- p_promos: [{sitio, medioPago, tipoMedio, red, tipo, cuotas, pct, alcance, vigenciaDesde, vigenciaHasta,
---             textoFuente, urls}]  (sitio = sitio.nombre; urls only for alcance 'producto').
--- red: canonical name of the card network the promo requires on top of medioPago (V102), absent/null/''
---      when the promo holds for any card. It must name an existing medio_pago of tipo 'tarjeta' and
---      differ from medioPago: anything else raises (a promo filed under the wrong network would
---      read as valid for cards it is not), so the run's transaction rolls back.
--- p_sitios: the sitio.nombre values the run actually looked at. Not-seen promos are deactivated only
---           inside that scope; a site outside it is untouched. An empty/NULL array deactivates nothing.
--- Unknown sites and unknown product urls are ignored; medio_pago names are stored as given (the Java
--- side owns canonicalization).
 CREATE OR REPLACE FUNCTION sp_upsert_promos(p_promos jsonb, p_sitios text[])
 RETURNS integer AS $$
 DECLARE

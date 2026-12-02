@@ -83,10 +83,6 @@ public final class FacetCalculator {
                 fits, estampados, escotes, colorDominantes, deportes);
     }
 
-    /**
-     * Counts non-blank values extracted by {@code valor} from each product, preserving first-seen
-     * order.
-     */
     private static Map<String, Long> contarNoBlanco(List<Product> productos,
             java.util.function.Function<Product, String> valor) {
         Map<String, Long> conteo = new LinkedHashMap<>();

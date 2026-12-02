@@ -17,11 +17,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * The role comes from the database, every request, uncached — Not from the token: a claim inside a
- * signed JWT cannot be withdrawn before it expires, so a user demoted from ADMIN would keep acting
- * as one for the rest of the token's life.
- */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
@@ -41,9 +36,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     FilterChain chain) throws ServletException, IOException {
         autenticar(request).ifPresent(SecurityContextHolder.getContext()::setAuthentication);
         chain.doFilter(request, response);
-        // A request that fails to authenticate simply arrives at the authorization rules with no
-        // subject, and the policy table decides — which is what keeps every "who may reach this"
-        // answer in one place instead of two.
     }
 
     private Optional<UsernamePasswordAuthenticationToken> autenticar(HttpServletRequest request) {
@@ -58,8 +50,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         Optional<UsuarioRepository.Autorizacion> auth = usuarios.autorizacionDe(subject.get());
         if (auth.isEmpty()) {
-            // All three mean the same thing to a caller, and collapsing them removes a branch
-            // somebody would otherwise have to remember.
             return Optional.empty();
         }
 

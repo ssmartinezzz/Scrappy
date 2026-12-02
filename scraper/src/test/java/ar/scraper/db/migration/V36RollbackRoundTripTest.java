@@ -13,24 +13,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@code V36}'s rollback is documented in {@code docs/DATABASE.md} (a shipped
- * migration is byte-frozen — see {@code DocumentedRollback}), so this executes
- * that exact block against the real migrated schema, inside a transaction
- * that always rolls back.
- *
- * <p>Covers T5's objects: the three new lookups ({@code marca_chip},
- * {@code chipset_tier}, {@code tipo_cooler}) and the columns they back on
- * {@code preferencia_armador} and {@code producto_tech_specs}. V35's own
- * objects (both tables themselves, and its six lookups) are untouched by
- * this rollback — dropping only the columns V36 added leaves them standing,
- * same as {@link V35RollbackRoundTripTest} verifies for V34's.</p>
- *
- * <p>Runs {@code V37}'s block first: rollbacks compose in reverse order, and
- * {@code V37} hangs a {@code tipo_cooler_id} off {@code preferencia_armador}
- * that would block this one's {@code DROP TABLE tipo_cooler}. See
- * {@link V37RollbackRoundTripTest}.</p>
- */
 @DisplayName("V36 migration — the documented rollback actually runs, and is contained")
 class V36RollbackRoundTripTest extends PostgresTestBase {
 
@@ -46,11 +28,6 @@ class V36RollbackRoundTripTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
-                // Los rollbacks COMPONEN en orden inverso: V37 agrega
-                // preferencia_armador.tipo_cooler_id, que referencia la tabla
-                // tipo_cooler que crea V36, así que el DROP TABLE de abajo falla
-                // mientras V37 siga aplicada. Se revierte V37 primero en vez de
-                // ensuciar el bloque de V36 con columnas que no creó.
                 st.execute(DocumentedRollback.sqlFor("V37"));
                 st.execute(DocumentedRollback.sqlFor("V36"));
 
@@ -123,9 +100,6 @@ class V36RollbackRoundTripTest extends PostgresTestBase {
         String url = "https://v36-rollback.test/mother-1";
         try (Connection c = dataSource().getConnection()) {
             try (Statement seed = c.createStatement()) {
-                // molde: UnownedRowTest/DeleteProductosGlobalGuardTest — `sitio`
-                // is seed data, never truncated, but a raw INSERT INTO productos
-                // still needs a matching row present.
                 seed.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                         + "VALUES ('Sitio', 'sitio', 'tiendanube', false, NULL, 'historico') "
                         + "ON CONFLICT DO NOTHING");

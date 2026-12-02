@@ -90,14 +90,11 @@ class ApiEnvelopeSerializationTest {
     @Test
     @DisplayName("every field of every response DTO is exposed under its own name")
     void everyDtoFieldKeepsItsJsonName() throws Exception {
-        // Lombok names the getter of `zScore` getZScore(), which Jackson reads as "zscore": the
-        // frontend reads zScore. Instantiating each DTO and comparing declared fields to the
-        // serialized properties catches that whole class of silent rename.
         List<String> mismatches = new ArrayList<>();
         for (Class<?> dto : dtoClasses()) {
             if (dto.getSimpleName().endsWith("Builder")
                     && java.util.Arrays.stream(dto.getDeclaredMethods()).anyMatch(m -> m.getName().equals("build"))) {
-                continue; // Lombok's generated builder, not a payload
+                continue;
             }
             Object instance;
             try {
@@ -105,10 +102,10 @@ class ApiEnvelopeSerializationTest {
                 ctor.setAccessible(true);
                 instance = ctor.newInstance();
             } catch (NoSuchMethodException e) {
-                continue; // records and builder-only types serialize by component name
+                continue;
             }
             if (java.util.Arrays.stream(dto.getDeclaredFields()).allMatch(f -> Modifier.isStatic(f.getModifiers()))) {
-                continue; // a holder of nested DTOs, nothing to serialize itself
+                continue;
             }
             Set<String> props = new TreeSet<>();
             mapper.valueToTree(instance).fieldNames().forEachRemaining(props::add);
@@ -117,7 +114,7 @@ class ApiEnvelopeSerializationTest {
                 if (field.isAnnotationPresent(com.fasterxml.jackson.annotation.JsonIgnore.class)) continue;
                 var include = field.getAnnotation(com.fasterxml.jackson.annotation.JsonInclude.class);
                 if (include != null && include.value() == com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) {
-                    continue; // omitted while null by design; the row-shape test covers the populated case
+                    continue;
                 }
                 var renamed = field.getAnnotation(com.fasterxml.jackson.annotation.JsonProperty.class);
                 String expected = renamed != null && !renamed.value().isEmpty() ? renamed.value() : field.getName();
@@ -129,7 +126,6 @@ class ApiEnvelopeSerializationTest {
         assertThat(mismatches).isEmpty();
     }
 
-    /** NON_NULL DTOs legitimately omit unset fields; their names are covered by the row-parity test. */
     private static boolean nullAndOmitted(Class<?> dto) {
         var include = dto.getAnnotation(com.fasterxml.jackson.annotation.JsonInclude.class);
         return include != null && include.value() == com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;

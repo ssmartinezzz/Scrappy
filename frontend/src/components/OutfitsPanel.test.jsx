@@ -5,15 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import OutfitsPanel from '@/components/OutfitsPanel';
 import { fetchOutfitBuilder, resetOutfitFeedback } from '@/api';
 
-// Mock the api module rather than global.fetch, pinning the component to the seam
-// that carries VITE_API_BASE_URL — same reasoning as SuplementosPanel.test.jsx.
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal()),
   fetchOutfitBuilder: vi.fn(),
   resetOutfitFeedback: vi.fn(),
 }));
 
-/** The query params the component sent on the Nth builder call. */
 const llamada = n => fetchOutfitBuilder.mock.calls[n][0];
 
 beforeEach(() => {
@@ -22,7 +19,6 @@ beforeEach(() => {
   resetOutfitFeedback.mockResolvedValue({});
 });
 
-/** The panel loads on mount; wait for that before driving the form. */
 async function montado() {
   render(<OutfitsPanel />);
   await waitFor(() => expect(fetchOutfitBuilder).toHaveBeenCalled());
@@ -30,9 +26,6 @@ async function montado() {
 
 describe('OutfitsPanel — the category form', () => {
   it('scrolls the picker inside its own card instead of stretching the page', async () => {
-    // 43 categories across 4 groups. Letting the picker grow free pushes the budget,
-    // the button and the outfit itself below the fold — the same problem the
-    // supplements picker had with 33 subtypes.
     await montado();
 
     const picker = await screen.findByTestId('cat-picker');
@@ -41,8 +34,6 @@ describe('OutfitsPanel — the category form', () => {
   });
 
   it('keeps a "Seleccionados" summary pinned above the groups', async () => {
-    // The row is sticky, and sticky needs an opaque background of its own: it uses
-    // bg-inherit, which resolves to transparent unless this root paints one.
     await montado();
 
     const picker = await screen.findByTestId('cat-picker');
@@ -54,8 +45,6 @@ describe('OutfitsPanel — the category form', () => {
     const user = userEvent.setup();
     await montado();
 
-    // "Remera" is a gym default, so it starts in the selected row and its chip
-    // offers to remove it.
     const quitar = await screen.findByRole('button', { name: 'Quitar Remera' });
     await user.click(quitar);
 

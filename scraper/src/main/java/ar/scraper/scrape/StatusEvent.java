@@ -16,11 +16,9 @@ public sealed interface StatusEvent {
         public enum Kind { TRAINING, BACKFILL }
     }
 
-    /** Fields that do not apply to a table are null. */
     record DbChanged(String table, String op, Long id, Long run, String site, Long job, String status)
             implements StatusEvent {}
 
-    /** A scrape met a Cloudflare challenge; {@code detalle} is a short human-readable note. */
     record ScrapeCloudflare(String sitio, Estado estado, String detalle) implements StatusEvent {
         public enum Estado { DETECTADA, RESUELTA, BLOQUEADA }
     }

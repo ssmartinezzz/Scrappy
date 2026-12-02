@@ -6,10 +6,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
 
-/**
- * Ranks a slot's candidates by its technical-quality axes ({@link EjesTecnicos}), then price
- * ascending, then url ascending — price is ALWAYS the tiebreak, never the objective.
- */
 public class CriterioPorEjesTecnicos implements CriterioDeSeleccion {
 
     private final Comparator<TechSpecs> ejesFijos;
@@ -28,8 +24,6 @@ public class CriterioPorEjesTecnicos implements CriterioDeSeleccion {
     @Override
     public Product elegir(List<Product> candidatos, ContextoDeArmado contexto) {
         Comparator<TechSpecs> ejes = ejesFijos != null ? ejesFijos : ejesPorContexto.apply(contexto);
-        // Sin presupuesto, empatados en TODO lo técnico, el más caro es la mejor pieza disponible —
-        // pedido explícito del usuario (2026-09-25), sin importar la gama.
         Comparator<Product> precio = contexto.sinPresupuesto()
                 ? Comparator.comparingDouble(Product::precio).reversed()
                 : Comparator.comparingDouble(Product::precio);

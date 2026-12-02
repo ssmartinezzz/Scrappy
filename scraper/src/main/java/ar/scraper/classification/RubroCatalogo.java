@@ -8,17 +8,10 @@ import java.util.Map;
 import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Immutable snapshot of the rubro taxonomy: which rubros exist, which rubro each (categoria, sub_categoria)
- * belongs to, and which price index deflates them. An empty taxonomy is rejected on construction: it would
- * reclassify every product as the fallback rubro without a single error.
- */
 public final class RubroCatalogo {
 
-    /** {@code indice} is an {@code indice.codigo}; the weights decide who wins between a forced site and a category. */
     public record Rubro(String clave, String etiqueta, int orden, String indice, int pesoForzado, int pesoCategoria) {}
 
-    /** {@code subCategoria} is {@code ""} for the category as a whole. */
     public record CategoriaRubro(String categoria, String subCategoria, String rubro, boolean pisaForzado) {}
 
     private record Clave(String categoria, String subCategoria) {}
@@ -60,7 +53,6 @@ public final class RubroCatalogo {
         return clave == null ? Optional.empty() : Optional.ofNullable(rubros.get(clave));
     }
 
-    /** The row of this exact (categoria, sub); a null or blank sub means the category as a whole. */
     public Optional<CategoriaRubro> fila(String categoria, String subCategoria) {
         if (categoria == null) return Optional.empty();
         return Optional.ofNullable(filas.get(new Clave(categoria, StringUtils.defaultString(subCategoria))));
@@ -70,12 +62,10 @@ public final class RubroCatalogo {
         return fila(categoria, "");
     }
 
-    /** The {@code indice.codigo} of this rubro, or {@code null} when the rubro is unknown. */
     public String indiceDeRubro(String clave) {
         return rubro(clave).map(Rubro::indice).orElse(null);
     }
 
-    /** The {@code indice.codigo} that overrides the rubro's for this category, or {@code null}. */
     public String indiceDeCategoria(String categoria) {
         return categoria == null ? null : indicePorCategoria.get(categoria);
     }

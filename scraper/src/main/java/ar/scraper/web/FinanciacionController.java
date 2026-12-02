@@ -23,10 +23,6 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Activate/edit/delete of the active preset trigger a SYNCHRONOUS in-memory recompute (cheap O(n)
- * arithmetic, not a subprocess).
- */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -81,7 +77,6 @@ public class FinanciacionController {
         rechazarSiHayScraping();
         PresetInput in = presetValidado(body);
 
-        // Editing does not change which preset is active, only its label/recargoPct/cuotas.
         boolean eraActivo = presets.cargarPresetActivo()
                 .map(p -> p.id() == id).orElse(false);
 

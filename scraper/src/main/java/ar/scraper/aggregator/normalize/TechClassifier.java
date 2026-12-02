@@ -7,7 +7,6 @@ final class TechClassifier implements FamiliaClassifier {
     private static final Pattern DIAGONAL_NOTEBOOK =
         Pattern.compile("(?<![\\d.,])1[0-8](?:[.,]\\d{1,2})?\\s*(?:″|”|»|\"|''|pulgadas|pulg)");
 
-    // Boundaries are non-[a-z0-9], not spaces: kits glue the parts with "+" ("5700X+B550+16GB").
     private static final Pattern SENAL_CPU = Pattern.compile(
         "(?<![a-z0-9])(?:procesador|ryzen|core i[3579]|core ultra|athlon|pentium|celeron|i[3579][- ]?[0-9]{4,5}[a-z]{0,2})(?![a-z0-9])");
     private static final Pattern SENAL_MOTHER = Pattern.compile(
@@ -20,7 +19,6 @@ final class TechClassifier implements FamiliaClassifier {
     @Override
     public String clasificar(TextoClasificable texto) {
         if (texto.empiezaCon(GarmentTaxonomy.KW_PRENDA_LIDER)) return "";
-        // Before the accessory veto below, which would hand a stand or a sleeve back to the curated leaf (a Notebook).
         String delEquipo = AccesorioDeEquipoReglas.categoria(texto);
         if (!delEquipo.isEmpty()) return delEquipo;
         if ((texto.contiene(" para gabinete ") && texto.empiezaCon(GarmentTaxonomy.KW_GABINETE_ACCESORIO_LIDER))
@@ -61,7 +59,6 @@ final class TechClassifier implements FamiliaClassifier {
             return texto.contiene(GarmentTaxonomy.KW_TABLET_JUGUETE) ? "Juguete" : "Tablet";
         if (texto.contiene(GarmentTaxonomy.KW_CAMARA))                       return "Cámara";
         if (texto.contiene(GarmentTaxonomy.KW_PC))                           return "PC";
-        // "Auriculares ... Monitor III de Marshall": the model name is not the device.
         if (texto.empiezaCon(GarmentTaxonomy.KW_AURICULAR_LIDER) && texto.contiene(GarmentTaxonomy.KW_MONITOR))
             return "Auricular";
         if (texto.contiene(GarmentTaxonomy.KW_MONITOR))                      return "Monitor";
@@ -106,12 +103,6 @@ final class TechClassifier implements FamiliaClassifier {
         return "";
     }
 
-    /**
-     * CPU + motherboard sold as one item. It must run before the leading-noun rules: "Kit Mother ... +
-     * Procesador ..." would otherwise be a Motherboard, "Combo ... + Cooler" a Cooler. Needs the three
-     * signals together, so a CPU with its stock cooler stays a CPU and a lone motherboard a Motherboard.
-     * Full PCs never get here (PC leader above) and a kit that carries a case or a "pc gamer" is a PC.
-     */
     private static boolean esComboDeActualizacion(TextoClasificable texto) {
         if (texto.empiezaCon(GarmentTaxonomy.KW_COMBO_ACTUALIZACION_LIDER)) return true;
         String n = texto.normalizado();

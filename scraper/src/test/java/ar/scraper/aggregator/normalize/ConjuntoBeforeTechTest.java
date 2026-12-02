@@ -10,12 +10,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * `Conjunto` es una categoría de ROPA y KW_CONJUNTO corría antes de OFICINA y
- * TECH: {@code "combo"}/{@code " kit "}/{@code " pack "} se llevaban 348 filas
- * de tecnologia (contra 212 de indumentaria legítimas), incluidas 41 PCs que
- * {@code KW_PC_LIDER} nunca llegaba a ver. Nombres sacados de la base.
- */
 @Epic("Normalization")
 @Feature("Category classification")
 @Story("Conjunto must not outrank tech and office")
@@ -45,7 +39,6 @@ class ConjuntoBeforeTechTest {
     @Test
     @DisplayName("los bundles mother+CPU salen de Conjunto y caen en una categoría de hardware")
     void losBundlesMotherCpuDejanDeSerRopa() {
-        // Desde V82 son su propia categoría: pieza suelta (Motherboard/CPU) ya no es la respuesta.
         for (String nombre : new String[]{
                 "Kit Mother ASUS PRIME A520M-K + Procesador AMD Ryzen 5 5600GT 4.6GHz Turbo AM4 + Wraith Stealth Cooler",
                 "Kit Mother Asrock B850 RIPTIDE WIFI + Procesador AMD Ryzen 5 9600X 5.4GHz Turbo AM5 - No Incluye Cooler"}) {
@@ -54,9 +47,6 @@ class ConjuntoBeforeTechTest {
                 .isEqualTo("Combo de Actualización");
         }
     }
-
-    // Regresión ADR-4: si estos se ponen rojos, el arreglo rompió lo que
-    // KW_CONJUNTO existía para proteger.
 
     @ParameterizedTest(name = "[{index}] {0} -> Conjunto")
     @CsvSource(delimiter = '|', value = {

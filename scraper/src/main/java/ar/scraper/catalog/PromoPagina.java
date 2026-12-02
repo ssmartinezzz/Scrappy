@@ -4,7 +4,6 @@ import ar.scraper.model.promo.PromoVigente;
 
 import java.util.List;
 
-/** One page of current promos plus the total that match the filter. */
 public record PromoPagina(List<PromoVigente> promos, long total) {
 
     public PromoPagina {

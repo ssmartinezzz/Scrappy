@@ -30,7 +30,6 @@ class CatalogStockCountTest extends PostgresTestBase {
     void setUp() throws SQLException {
         DatabaseService db = TestDatabaseServices.create(dataSource());
         repo = new CatalogQueryRepository(dataSource(), db.siteRegistry());
-        // Nike: en / sin fresh / sin stale / null+checked / null+never. Adidas: en / sin fresh.
         var stats = db.upsertProductos(List.of(
                 producto("http://x.test/n-en", "Nike", 100, true),
                 producto("http://x.test/n-sin", "Nike", 200, false),
@@ -78,7 +77,7 @@ class CatalogStockCountTest extends PostgresTestBase {
     @Test
     @DisplayName("when nothing is excluded the total is the whole filtered set")
     void zeroExcluded() throws SQLException {
-        Instant corte = Instant.now().plus(Duration.ofDays(1)); // every check is older than this: nothing is fresh
+        Instant corte = Instant.now().plus(Duration.ofDays(1));
         int esperado = contarConPredicadoViejo("activo AND marca = 'Nike'", corte);
 
         var page = repo.buscar(CatalogFilter.todo().conMarcas(List.of("Nike")).conExcluirSinStock(corte),

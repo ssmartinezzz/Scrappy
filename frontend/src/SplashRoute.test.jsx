@@ -7,8 +7,6 @@ import { EventStreamProvider } from './hooks/EventStreamProvider';
 import { fetchStatus, fetchSitios } from './api';
 import { fakeStream } from './test/fakeEventStream';
 
-// Isolated from App.test.jsx on purpose: this one asserts that NO status read repeats, which
-// needs fake timers, and the auth bootstrap chain does not drain under them.
 vi.mock('./auth/AuthProvider', () => ({
   useAuth: () => ({ isAdmin: true, authenticated: true, identity: { username: 'admin' } }),
 }));
@@ -53,7 +51,6 @@ function renderSplash() {
   );
 }
 
-// SplashPanel is lazy: load its module before fake timers take over.
 beforeAll(() => import('./components/SplashPanel'));
 
 beforeEach(() => {
@@ -66,13 +63,11 @@ afterEach(() => { vi.useRealTimers(); });
 
 describe('SplashRoute — follows a run it did not start (slice 6, task 6.3)', () => {
   it('keeps following it when it lands on a run already RUNNING: the stream says it finished and it leaves', async () => {
-    // Landing here after a resume: the run is live and this tab never launched it. The mount
-    // read wrote RUNNING to the screen and nothing ever told it the run had ended.
     fetchStatus.mockResolvedValue(RUNNING);
 
     renderSplash();
     await flush(0);
-    expect(fetchStatus.mock.calls.length).toBe(1); // the mount read happened; the baseline is real
+    expect(fetchStatus.mock.calls.length).toBe(1);
     expect(screen.queryByText('catalogo abierto')).toBeNull();
 
     stream.frame('snapshot', { status: RUNNING, ml: ML });

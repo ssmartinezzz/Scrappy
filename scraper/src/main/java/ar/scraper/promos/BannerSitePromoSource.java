@@ -18,12 +18,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Platform-agnostic source: the home's banners plus, when the home links one, a "medios de pago" /
- * "promociones" page (at most {@value #MAX_PAGINAS_DE_PAGOS}, same host, no crawling). Bank names live
- * here, and often only in an image's alt text. On a payments page a line that names no medium is
- * dropped: "3 y 6 cuotas sin interés" under a bank heading would otherwise be filed as a generic card.
- */
 public final class BannerSitePromoSource implements SitePromoSource {
 
     static final int MAX_PAGINAS_DE_PAGOS = 2;
@@ -58,7 +52,6 @@ public final class BannerSitePromoSource implements SitePromoSource {
         return out;
     }
 
-    /** Same-host links to a payments/promotions page, "medios de pago" first, home excluded. */
     static List<String> enlacesDePagos(Document home, String baseUrl) {
         String host = hostSinWww(baseUrl);
         Set<String> pagos = new LinkedHashSet<>();

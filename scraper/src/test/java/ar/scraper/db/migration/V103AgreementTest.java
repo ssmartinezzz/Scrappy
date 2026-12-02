@@ -20,24 +20,14 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * V103 (SQL) and the classifier + resolver (Java) must give the same categoria and sub_categoria: renormalizar rewrites
- * sub_categoria from Java, so any drift silently flips stored values. The fixture is real names (read-only copy of the
- * catalog, 2026-11-18): every row V103 moves, plus a sample of each current sub of the hardware categories.
- */
 @DisplayName("V103 — el SQL y el clasificador Java coinciden")
 class V103AgreementTest extends PostgresTestBase {
 
     private static final String MIGRATION = "/db/migration/V103__tecnologia_subcategoria_plataforma.sql";
     private static final String FIXTURE = "/v103/nombres-tecnologia.tsv";
 
-    /** Categories whose sub V103 backfills. Elsewhere it only clears sport leaks, so a Mouse keeps no tier-1 sub. */
     private static final Set<String> CON_SUB_EN_SQL = Set.of("CPU", "Motherboard", "RAM", "GPU", "Auricular", "PC");
 
-    /**
-     * V103 moves a stored GPU / Auricular / Joystick to Otros when its name classifies as nothing; Java keeps the
-     * stored categoria as the raw one then, so the agreement for those rows is "the name alone gives Otros".
-     */
     private static final Set<String> OTROS_SI_EL_NOMBRE_NO_DICE = Set.of("GPU", "Auricular", "Joystick");
 
     private record Fila(String url, String raw, String nombre) {}
@@ -53,7 +43,6 @@ class V103AgreementTest extends PostgresTestBase {
             try (Statement st = c.createStatement()) {
                 st.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                         + "VALUES ('V103 Test', 'v103test', 'shopify', false, NULL, 'config') ON CONFLICT DO NOTHING");
-                // V142 merged Mousepad into Mousepad y Mat: V103 still writes the old name, so the category it names is put back for this transaction.
                 st.execute("INSERT INTO categoria (nombre) VALUES ('Mousepad') ON CONFLICT DO NOTHING");
                 sembrar(c, filas);
                 st.execute(migracion());
@@ -65,12 +54,8 @@ class V103AgreementTest extends PostgresTestBase {
                     String javaCat = clasificador.normalizarCategoria(f.raw(), f.nombre(), null);
                     String javaSub = resolver.resolver(f.nombre(), javaCat);
                     String[] sql = almacenado(st, f.url());
-                    // V142 owns what V103 called Mousepad (kits that list a pad now leave it, the rest get Mousepad y Mat subs).
                     if ("Mousepad".equals(sql[0])) continue;
-                    // V135 owns Accesorio Gaming and the Consola subs (V103 predates both).
                     if ("Accesorio Gaming".equals(javaCat)) continue;
-                    // V146 owns the socket subs of Combo de Actualización (V103 predates them).
-                    // V148 owns the Cooler subs and the keyboard + mouse combos (V103 predates both).
                     boolean compararSub = (CON_SUB_EN_SQL.contains(javaCat) || !javaCat.equals(f.raw())) && !"Consola".equals(javaCat)
                             && !"Combo de Actualización".equals(javaCat) && !"Cooler".equals(javaCat) && !"Gabinete".equals(javaCat) && !"Combo teclado + mouse".equals(javaSub);
                     boolean otrosPorFaltaDeSenal = "Otros".equals(sql[0]) && OTROS_SI_EL_NOMBRE_NO_DICE.contains(f.raw())

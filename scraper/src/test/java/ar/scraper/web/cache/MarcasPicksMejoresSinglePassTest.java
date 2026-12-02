@@ -19,7 +19,6 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The per-category selection must equal the straightforward multi-pass definition it replaced. */
 class MarcasPicksMejoresSinglePassTest {
 
     private static final int MAX = 20;

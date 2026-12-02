@@ -36,10 +36,6 @@ public final class CronDtos {
         }
     }
 
-    /**
-     * {@code status}/{@code skippedReason} describe the run and are data, not an API error;
-     * {@code logOutput} is listed here because there is no single-execution endpoint.
-     */
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
     public static class Execution {
         private long id;

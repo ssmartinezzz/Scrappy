@@ -10,7 +10,6 @@ import javax.sql.DataSource;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Boot only orders JdbcTemplate beans after Flyway; this one is built by hand, so it must ask. */
 @Component
 @DependsOnDatabaseInitialization
 class JdbcSiteSource implements SiteSource {

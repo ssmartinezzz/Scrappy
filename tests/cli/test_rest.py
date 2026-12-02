@@ -1,10 +1,3 @@
-"""Tests for cli.core.rest — stdlib REST client + the injection-safety
-ordering gate (tasks.md 1.5.1-1.5.2).
-
-1.5.1 [ORDERING GATE]: this test replaces the deleted
-`menu.Tests.ps1`/`menu_test.sh` security property and MUST be green before
-the legacy launcher files are ever deleted (slice 3, tasks 3.3.2-3.3.5).
-"""
 from __future__ import annotations
 
 import json
@@ -41,17 +34,14 @@ def _recording_opener(calls: list):
 
 
 def test_injection_safety_hostile_name_round_trips_as_a_single_json_field():
-    """1.5.1 [ORDERING GATE] — json.dumps structural safety."""
     body = json.dumps({"nombre": HOSTILE_NAME, "url": "https://x.test", "plataforma": "tiendanube"})
     parsed = json.loads(body)
 
     assert parsed["nombre"] == HOSTILE_NAME
-    assert len(parsed) == 3  # hostile input never adds/removes JSON fields
+    assert len(parsed) == 3
 
 
 def test_injection_safety_client_never_invokes_a_shell_subprocess(monkeypatch: pytest.MonkeyPatch):
-    """1.5.1 [ORDERING GATE] — no shell=True, no shell subprocess anywhere
-    in rest.py's call path."""
     shelled_out: list = []
 
     def _forbidden(*args, **kwargs):
@@ -72,20 +62,17 @@ def test_injection_safety_client_never_invokes_a_shell_subprocess(monkeypatch: p
 
 
 def test_hostile_site_name_survives_url_path_encoding_on_delete():
-    """Delete path also never string-concatenates raw input into the URL."""
     captured: list = []
     client = RestClient(base_url="http://localhost:3000", opener=_recording_opener(captured))
 
     client.eliminar_sitio(HOSTILE_NAME)
 
-    assert HOSTILE_NAME not in captured[0].full_url  # raw hostile chars never land unescaped
+    assert HOSTILE_NAME not in captured[0].full_url
     assert '"' not in captured[0].full_url
     assert ";" not in captured[0].full_url
 
 
 def test_menu_actions_map_to_existing_endpoints_only():
-    """1.5.2 — method/URL/params match exactly the existing endpoints; no
-    other endpoint is ever invoked."""
     captured: list = []
     client = RestClient(base_url="http://localhost:3000", opener=_recording_opener(captured))
 

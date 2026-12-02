@@ -42,9 +42,6 @@ import org.springframework.stereotype.Service;
 import javax.sql.DataSource;
 import java.util.*;
 
-/**
- * Postgres MVCC permite lectores y escritor conviviendo sin el lock-dance que SQLite necesitaba.
- */
 @Service
 public class DatabaseService {
 
@@ -182,15 +179,6 @@ public class DatabaseService {
         }
     }
 
-    /**
-     * Cuenta las filas cacheadas en {@code image_embeddings} — respalda {@code embeddingsCount} en
-     * {@code GET /api/ml/estado} para reportar cobertura del índice visual frente al total de
-     * productos activos.
-     */
-    /**
-     * Cuenta las filas cacheadas en {@code image_embeddings} — respalda {@code embeddingsCount} en
-     * {@code GET /api/ml/estado}.
-     */
     public long contarEmbeddings() {
         return productPort.contarEmbeddings();
     }
@@ -211,7 +199,6 @@ public class DatabaseService {
         return presetPort.editarPreset(id, label, recargoPct, cuotas);
     }
 
-    /** Activa el preset {@code id} y desactiva todos los demás, de forma transaccional. */
     public boolean activarPreset(int id) {
         return presetPort.activarPreset(id);
     }
@@ -224,11 +211,6 @@ public class DatabaseService {
         return productPort.upsertProductos(productos);
     }
 
-    /**
-     * Igual, pero acotando el soft-delete a lo que tocó la corrida en lugar de a este batch. Un
-     * resume trae sólo la mitad reanudada, así que el alcance derivado del batch deja de barrer los
-     * sitios que cubrió la mitad interrumpida..
-     */
     public UpsertStats upsertProductos(List<Product> productos,
                                        ar.scraper.scrape.CorridaEnCurso corrida) {
         return productPort.upsertProductos(productos, corrida);
@@ -247,7 +229,6 @@ public class DatabaseService {
         return productPort.upsertProductos(productos, corrida, sitiosParciales, promos);
     }
 
-    /** NUNCA hace soft-delete — solo inserta/actualiza los productos dados. */
     public UpsertStats upsertParcial(List<Product> productos) {
         return productPort.upsertParcial(productos);
     }
@@ -265,7 +246,6 @@ public class DatabaseService {
         return productPort.cargarProductosPorUrl(urls);
     }
 
-    /** Busca un producto por URL sin filtrar por `activo` (incluye descontinuados). */
     public CatalogPage buscarCatalogo(CatalogFilter filtro, String orden, int page, int size) {
         return catalogQueryPort.buscar(filtro, orden, page, size);
     }
@@ -275,10 +255,6 @@ public class DatabaseService {
         return catalogQueryPort.buscar(filtro, orden, page, size, cota);
     }
 
-    // Delegates rather than a getter: ScrapeRunRepository is package-private, like every other
-    // repository here, so `ar.scraper.web` cannot name the type.
-
-    /** Opens a run and enrolls its sites as PENDING, in one transaction. */
     public long crearScrapeRun(java.util.UUID scrapeUuid, java.time.Instant startedAt,
                                java.util.UUID triggeredBy, Long cronJobId,
                                java.util.Collection<String> sitios) {
@@ -320,7 +296,6 @@ public class DatabaseService {
         return scrapeRunPort.startedAtDe(runId);
     }
 
-    /** Whether the reader bound may apply at all — see the repository for why COMPLETED. */
     public boolean existeCorridaCompletada() {
         return scrapeRunPort.existeCorridaCompletada();
     }
@@ -350,10 +325,6 @@ public class DatabaseService {
         return productPort.obtenerProductoPorKey(key);
     }
 
-    /**
-     * Read-side of the manual classification lock. One entry per locked product, keyed by url —
-     * {@code ResultAggregator.aplicarBloqueos} reads this ONCE per {@code agregar} call.
-     */
     public Map<String, ClasificacionBloqueada> cargarClasificacionBloqueada() {
         return productPort.cargarClasificacionBloqueada();
     }
@@ -403,18 +374,12 @@ public class DatabaseService {
         productPort.actualizarCategoria(url, nuevaCategoria);
     }
 
-    /**
-     * Una sola transacción: el UPDATE de clasificación, el UPDATE de rubro/lock y el INSERT de
-     * auditoría se confirman juntos o ninguno de los tres.
-     */
     public boolean aplicarReclasificacionAuditada(String url, String categoria, String marca,
                                                    String genero, List<String> talles, String subCategoria,
                                                    Product previo, String actor) {
         return productPort.aplicarReclasificacionAuditada(
                 url, categoria, marca, genero, talles, subCategoria, previo, actor);
     }
-
-    // Cada método toma usuario_id PRIMERO y no existe ninguna variante sin él.
 
     public void guardarFavorito(UUID usuarioId, String url, String sitio, String nombre) {
         favoritosPort.guardarFavorito(usuarioId, url, sitio, nombre);
@@ -445,7 +410,6 @@ public class DatabaseService {
         return feedbackPort.obtenerOutfitFeedback(usuarioId);
     }
 
-    /** Idempotente: si la categoria ya está dismissed, no inserta una fila duplicada. */
     public void guardarCategoriaDismiss(UUID usuarioId, String categoria) {
         feedbackPort.guardarCategoriaDismiss(usuarioId, categoria);
     }
@@ -458,7 +422,6 @@ public class DatabaseService {
         feedbackPort.limpiarOutfitFeedback(usuarioId, estilo);
     }
 
-    /** Safe no-op si no existía. */
     public void borrarCategoriaDismiss(UUID usuarioId, String categoria) {
         feedbackPort.borrarCategoriaDismiss(usuarioId, categoria);
     }
@@ -471,13 +434,6 @@ public class DatabaseService {
         productPort.marcarDescontinuado(url);
     }
 
-    /**
-     * {@code ResultAggregator.renormalizarCatalogo} snapshots
-     * {@link #cargarClasificacionBloqueada()} once at method entry for the common case, but that
-     * snapshot goes stale the moment a product is locked via {@code POST /api/agent/apply} mid-run
-     * — the loop makes one sequential round-trip per changed product across the whole catalog, a
-     * realistic window.
-     */
     public boolean estaBloqueado(String url) {
         return productPort.estaBloqueado(url);
     }
@@ -490,11 +446,6 @@ public class DatabaseService {
         return historialPort.getHistorialPrecios(url);
     }
 
-    /**
-     * Variante batch de {@link #getHistorialPrecios(String)}: una sola consulta
-     * {@code WHERE url IN (...)}, evitando el patrón N+1 (usado por {@code SenalEnricher} sobre
-     * todo el catálogo)..
-     */
     public Map<String, List<HistorialEntry>> getHistorialPrecios(List<String> urls) {
         return historialPort.getHistorialPrecios(urls);
     }
@@ -516,12 +467,10 @@ public class DatabaseService {
         return savedOutfitsPort.obtenerOutfitsGuardados(usuarioId);
     }
 
-    /** Elimina un outfit guardado por id. */
     public boolean eliminarOutfitGuardado(UUID usuarioId, int id) {
         return savedOutfitsPort.eliminarOutfitGuardado(usuarioId, id);
     }
 
-    /** Renombra un outfit guardado. */
     public boolean renombrarOutfit(UUID usuarioId, int id, String nombre) {
         return savedOutfitsPort.renombrarOutfit(usuarioId, id, nombre);
     }
@@ -535,12 +484,10 @@ public class DatabaseService {
         return savedPcsPort.obtenerPcsGuardadas(usuarioId);
     }
 
-    /** Elimina un PC guardado por id. */
     public boolean eliminarPcGuardada(UUID usuarioId, int id) {
         return savedPcsPort.eliminarPcGuardada(usuarioId, id);
     }
 
-    /** Renombra un PC guardado. */
     public boolean renombrarPc(UUID usuarioId, int id, String nombre) {
         return savedPcsPort.renombrarPc(usuarioId, id, nombre);
     }
@@ -569,17 +516,10 @@ public class DatabaseService {
         return cronPort.getCronJob(id);
     }
 
-    /**
-     * Actualiza SOLO {@code last_run_at} — usado por {@code CronJobRunner} al disparar/skippear un
-     * run.
-     */
     public boolean touchLastRunAt(long jobId, String lastRunAt) {
         return cronPort.touchLastRunAt(jobId, lastRunAt);
     }
 
-    /**
-     * Actualiza SOLO {@code next_run_at} — usado por {@code CronSchedulerService} tras cada poll.
-     */
     public boolean updateNextRunAt(long jobId, String nextRunAt) {
         return cronPort.updateNextRunAt(jobId, nextRunAt);
     }
@@ -602,7 +542,6 @@ public class DatabaseService {
         return cronPort.getExecution(execId);
     }
 
-    /** Retiene solo las últimas {@code keep} ejecuciones por job (decision 7: 50). */
     public void pruneCronExecutions(long jobId, int keep) {
         cronPort.pruneCronExecutions(jobId, keep);
     }

@@ -9,11 +9,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * A per-key counter over a sliding window, shared by every limiter that only needs "at most N per
- * key per window". Memory is bounded by the keys seen inside the window: expired ones are swept, so
- * a caller who invents keys cannot grow the map without limit.
- */
 public final class VentanaDeslizante {
 
     private static final Duration INTERVALO_LIMPIEZA = Duration.ofMinutes(1);
@@ -28,13 +23,10 @@ public final class VentanaDeslizante {
         this.ventana = ventana;
     }
 
-    /** Consumes one slot of {@code clave}; false when its window already holds {@code tope}. */
     public boolean registrar(String clave, int tope) {
         Instant ahora = reloj.instant();
         desalojarVencidas(ahora);
         boolean[] admitido = { false };
-        // Everything happens inside compute: the bin lock is the only synchronisation needed, and it is
-        // the same one the sweep takes, so a window another thread is about to write is never removed.
         ventanas.compute(clave, (k, actual) -> {
             Deque<Instant> v = podar(actual, ahora);
             if (v.size() < tope) {
@@ -46,7 +38,6 @@ public final class VentanaDeslizante {
         return admitido[0];
     }
 
-    /** For tests. */
     public int claves() {
         return ventanas.size();
     }
@@ -54,7 +45,6 @@ public final class VentanaDeslizante {
     private void desalojarVencidas(Instant ahora) {
         Instant previa = ultimaLimpieza.get();
         if (ahora.isBefore(previa.plus(INTERVALO_LIMPIEZA))) return;
-        // One thread sweeps; the rest carry on instead of making the same pass again.
         if (!ultimaLimpieza.compareAndSet(previa, ahora)) return;
         for (String clave : ventanas.keySet()) {
             ventanas.computeIfPresent(clave, (k, v) -> podar(v, ahora).isEmpty() ? null : v);

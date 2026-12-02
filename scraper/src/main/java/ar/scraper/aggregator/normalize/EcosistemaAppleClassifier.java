@@ -2,15 +2,8 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.regex.Pattern;
 
-/**
- * Macstation lists Apple hardware under the model name ("iPad Air 11" (M4) Wi-Fi", "iMac 24"", "Apple Watch Series 11")
- * and its accessories without a category. A model leader is the device. What is sold for an iPad, a Mac, AirPods, an
- * AirTag or an Apple Watch (a case, a strap, a screen protector, a stand, the Pencil) is "Accesorio Apple", whose sub is
- * the device ({@link SubcategoryResolver}); an accessory that also names an iPhone stays with the phone accessories.
- */
 final class EcosistemaAppleClassifier implements FamiliaClassifier {
 
-    /** An Apple Watch case size ("para caja de 44 mm"): how a strap says which watch it fits. */
     static final Pattern CAJA_DE_RELOJ = Pattern.compile(" caja de \\d{2} ?mm");
 
     private static final String ACCESORIO_APPLE = "Accesorio Apple";

@@ -13,18 +13,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation extension, Phase 1 (V20, design E1).
- *
- * <p>Same contract as the other {@code V*RollbackRoundTripTest}s: applied
- * Flyway migrations are byte-frozen, so V20's rollback lives in
- * {@code docs/DATABASE.md} and this test executes that exact block
- * against the real schema inside a transaction it always rolls back.</p>
- *
- * <p>Lossless for every {@code dinamico} row that still has a matching
- * {@code sitio} row (the normal case — {@code guardarSitio} writes both in
- * the same call): the seeded row's {@code plataforma} comes back exactly.</p>
- */
 @Epic("Persistence")
 @Feature("Site registry")
 @Story("V20 rollback restores sitios_dinamicos.plataforma")
@@ -60,8 +48,6 @@ class V20RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    // ─── helpers ───────────────────────────────────────────────────────────
-
     private static String valor(Statement st, String sql) throws Exception {
         try (ResultSet rs = st.executeQuery(sql)) {
             assertThat(rs.next()).as("query returned a row: %s", sql).isTrue();
@@ -77,7 +63,6 @@ class V20RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    /** El bloque de rollback documentado en {@code docs/DATABASE.md}, verbatim. */
     private static String rollbackSql() {
         return DocumentedRollback.sqlFor("V20");
     }

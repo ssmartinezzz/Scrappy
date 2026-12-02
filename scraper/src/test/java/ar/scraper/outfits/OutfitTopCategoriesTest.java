@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Tops left Musculosa for their own categories; the builder must keep treating them as upper-body garments. */
 class OutfitTopCategoriesTest {
 
     @Test

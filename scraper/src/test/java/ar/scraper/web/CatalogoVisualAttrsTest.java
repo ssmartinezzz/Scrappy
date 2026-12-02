@@ -30,16 +30,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for the additive image-derived visual-attribute facets/filters
- * (fashion-image-classification PR6, T6.5-T6.8): {@code GET /api/facets} and
- * {@code GET /api/data} expose/filter by {@code fit}/{@code estampado}/
- * {@code escote}/{@code colorDominante} alongside the existing talles/generos/
- * categorias/marcas/badges/subCategorias facets and filters, without
- * regressing any of them. Mirrors {@code CatalogoMarcaMultiSelectTest}'s
- * convention: {@code CatalogoController} is a plain {@code @RestController} POJO
- * instantiated directly with Mockito-mocked collaborators.
- */
 @Epic("REST API")
 @Feature("Filtros / Facets")
 @Story("Visual attributes (fit/estampado/escote/color_dominante)")
@@ -71,17 +61,9 @@ class CatalogoVisualAttrsTest extends ar.scraper.db.support.PostgresTestBase {
         controller = new CatalogoController(service, db.presets(), db.historial(), db.catalogQuery(), db.productos(), config, indiceService);
     }
 
-    /**
-     * `/api/data` lee de la BASE desde `sql-catalog-filtering`, no del snapshot
-     * en memoria: sembrar es un upsert real. Stubbear el mock en vez de esto
-     * dejaría estos tests verificando que Mockito devuelve lo que se le dijo.
-     */
     private final java.util.List<Product> sembrados = new java.util.ArrayList<>();
 
     private void sembrar(Product... productos) {
-        // Acumulativo a propósito: upsertProductos hace soft-delete de todo lo
-        // que NO viene en el batch, así que sembrar dos veces desactivaría lo
-        // anterior. PostgresTestBase trunca entre tests.
         sembrados.addAll(java.util.List.of(productos));
         db.upsertProductos(java.util.List.copyOf(sembrados));
     }
@@ -118,8 +100,6 @@ class CatalogoVisualAttrsTest extends ar.scraper.db.support.PostgresTestBase {
                 ResultAggregator.calcularFacets(lista), min, max);
     }
 
-    // ── T6.5: GET /api/facets includes fit/estampado/escote/colorDominante ──
-
     @Test
     void facetsIncludesVisualAttributeGroupsAlongsideExisting() {
         Product oversize = producto("https://site.com/a", new VisualAttrs("oversize", "estampado", "cuello redondo", "azul"));
@@ -130,10 +110,8 @@ class CatalogoVisualAttrsTest extends ar.scraper.db.support.PostgresTestBase {
         JsonNode body = Wire.data(resp);
 
         assertThat(resp.getStatusCode().value()).isEqualTo(200);
-        // Existing facets remain present/unaffected
         assertThat(body.has("talles")).isTrue();
         assertThat(body.has("categorias")).isTrue();
-        // New additive facets
         assertThat(body.path("fits").get("oversize").asLong()).isEqualTo(1L);
         assertThat(body.path("fits").get("regular").asLong()).isEqualTo(1L);
         assertThat(body.path("estampados").get("estampado").asLong()).isEqualTo(1L);
@@ -153,8 +131,6 @@ class CatalogoVisualAttrsTest extends ar.scraper.db.support.PostgresTestBase {
 
         assertThat(body.path("meta").path("facets").path("fits").get("oversize").asLong()).isEqualTo(1L);
     }
-
-    // ── T6.7: GET /api/data?estampado=X (and fit/escote/colorDominante) filters ──
 
     @Test
     void filtersByEstampado() {
@@ -243,8 +219,6 @@ class CatalogoVisualAttrsTest extends ar.scraper.db.support.PostgresTestBase {
         JsonNode productos = Wire.data(resp).path("productos");
         assertThat(productos).hasSize(1);
     }
-
-    // ── Regression: legacy 17-arg call sites (pre-PR6) still compile/behave ──
 
     @Test
     void legacySeventeenArgDataCallStillAppliesExistingFiltersUnaffected() {

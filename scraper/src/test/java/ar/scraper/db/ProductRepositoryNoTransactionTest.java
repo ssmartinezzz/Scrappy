@@ -22,10 +22,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
-/**
- * With the database down a transaction cannot even be opened. The write path keeps answering
- * with its sentinel instead of throwing, so the caller is not aborted (user decision, 2026-09-30).
- */
 @Epic("Persistence")
 @Feature("Transactions")
 @Story("The upsert sentinel survives a database that is down")

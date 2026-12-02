@@ -4,7 +4,6 @@ export function sseFrame(name, data) {
   return `event:${name}\ndata:${JSON.stringify(data)}\n\n`;
 }
 
-/** A controllable `/api/events` Response: push frames in, end it or break it from the test. */
 export function fakeStream() {
   let controller;
   const body = new ReadableStream({ start(c) { controller = c; } });

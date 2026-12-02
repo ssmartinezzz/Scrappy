@@ -22,11 +22,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Run 66: a pagination cut kept 3480 of 9960 Vaypol products, and because the site ended DONE the
- * sweep deactivated the other 6536. A site that finished with an error and some products is
- * partial: its seen rows are written, but "absent" says nothing about the rest.
- */
 @Epic("Persistence")
 @Feature("Partial sites")
 @DisplayName("ProductRepository — a partial site is written but never swept")
@@ -56,7 +51,6 @@ class ProductRepositorySoftDeletePartialSiteTest extends PostgresTestBase {
         }
     }
 
-    /** Each site re-reads one known row and finds one new; the rest of the old rows go unseen. */
     private List<Product> loQueLaCorridaVio() {
         return List.of(
                 productoDe("Parcial", "https://parcial.com/a"),

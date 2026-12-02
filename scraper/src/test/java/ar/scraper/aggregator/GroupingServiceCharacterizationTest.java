@@ -16,18 +16,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Characterization tests for {@link GroupingService#agrupar(List, boolean)}.
- *
- * <p>These tests snapshot the CURRENT grouping behavior BEFORE any structural
- * change to {@code GroupingService} (Strict TDD safety net — see spec
- * "Safety Net Before Modification"). They must stay green, unmodified in
- * substance, through the Work Unit 2 package split (extraction of
- * {@code ProductIdentity}, {@code JaccardSimilarity}, promoted top-level
- * {@code ProductGroup}); only the import statements change when the types
- * move from {@code ar.scraper.aggregator} to
- * {@code ar.scraper.aggregator.grouping}.</p>
- */
 @Epic("Aggregation & Grouping")
 @Feature("Grouping")
 @Story("Grouping orchestration")
@@ -36,7 +24,6 @@ class GroupingServiceCharacterizationTest {
 
     private final GroupingService grouping = new GroupingService(new ProductIdentity(), new JaccardSimilarity());
 
-    /** Fixture builder: fills non-essential {@link Product} args with neutral defaults. */
     private static Product product(String sitio, String nombre, String marca, String categoria,
                                      double precio, String imagenUrl) {
         return Product.builder()
@@ -54,8 +41,6 @@ class GroupingServiceCharacterizationTest {
                 .build();
     }
 
-    // ── (a) single-site product → passthrough group ────────────────────────
-
     @Test
     void singleSiteProductPassesThroughAsItsOwnGroup() {
         Product p = product("VCP", "Nike Air Force 1 Blanco", "Nike", "Zapatilla Urbana", 100000, "img1.jpg");
@@ -67,8 +52,6 @@ class GroupingServiceCharacterizationTest {
         assertThat(grupos.get(0).sitiosDistintos()).isEqualTo(1);
         assertThat(grupos.get(0).getNombre()).isEqualTo("Nike Air Force 1 Blanco");
     }
-
-    // ── (b) same model across ≥2 sites → grouped, canonical nombre = shortest ─
 
     @Test
     void sameModelAcrossMultipleSitesGroupsWithShortestCanonicalName() {
@@ -82,11 +65,8 @@ class GroupingServiceCharacterizationTest {
         ProductGroup grupo = grupos.get(0);
         assertThat(grupo.size()).isEqualTo(3);
         assertThat(grupo.sitiosDistintos()).isEqualTo(3);
-        // Shortest nombre among the three wins as canonical.
         assertThat(grupo.getNombre()).isEqualTo("Nike Air Force 1");
     }
-
-    // ── (c) "Nike Air Force" vs "Nike Air Max" → NOT grouped (Jaccard 0.5 < 0.55) ─
 
     @Test
     void airForceAndAirMaxAreNotGroupedBecauseJaccardMisses() {
@@ -98,8 +78,6 @@ class GroupingServiceCharacterizationTest {
         assertThat(grupos).hasSize(2);
         assertThat(grupos).allSatisfy(g -> assertThat(g.size()).isEqualTo(1));
     }
-
-    // ── (d) soloMultiSitio=true filters single-site groups ─────────────────
 
     @Test
     void soloMultiSitioFiltersOutSingleSiteGroups() {
@@ -116,8 +94,6 @@ class GroupingServiceCharacterizationTest {
         assertThat(soloMulti.get(0).sitiosDistintos()).isEqualTo(2);
     }
 
-    // ── (e) ordering by precioMinimo ascending ──────────────────────────────
-
     @Test
     void groupsAreSortedByMinimumPriceAscending() {
         Product caro = product("VCP", "Vans Old Skool Negras", "Vans", "Zapatilla Skate", 150000, "img1.jpg");
@@ -132,8 +108,6 @@ class GroupingServiceCharacterizationTest {
         assertThat(grupos.get(2).precioMinimo()).isEqualTo(150000);
     }
 
-    // ── (f) ahorroPct / precioMaximo math ───────────────────────────────────
-
     @Test
     void ahorroPctAndPrecioMaximoMatchExpectedFormula() {
         Product barato = product("VCP", "Nike Air Force 1 Blanco", "Nike", "Zapatilla Urbana", 80000, "img1.jpg");
@@ -145,11 +119,8 @@ class GroupingServiceCharacterizationTest {
         ProductGroup grupo = grupos.get(0);
         assertThat(grupo.precioMinimo()).isEqualTo(80000);
         assertThat(grupo.precioMaximo()).isEqualTo(100000);
-        // (100000 - 80000) / 100000 * 100 = 20.0
         assertThat(grupo.ahorroPct()).isEqualTo(20.0);
     }
-
-    // ── (g) same-site duplicates never merged ───────────────────────────────
 
     @Test
     void sameSiteProductsAreNeverMergedEvenIfIdentical() {
@@ -158,8 +129,6 @@ class GroupingServiceCharacterizationTest {
 
         List<ProductGroup> grupos = grouping.agrupar(List.of(a, b), false);
 
-        // Same identity key -> same pre-group -> Jaccard sub-grouping still
-        // refuses to merge two products from the same site.
         assertThat(grupos).hasSize(2);
         assertThat(grupos).allSatisfy(g -> assertThat(g.sitiosDistintos()).isEqualTo(1));
     }

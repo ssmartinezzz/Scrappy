@@ -15,23 +15,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation extension, design E7.
- *
- * <p>`V23` puts a real FK on {@code productos.sitio}. On its own that FK is a
- * trap in this codebase: a scrape of a site not yet in {@code sitio} would
- * violate it inside {@code ProductRepository}'s swallowed-error path, which
- * logs and returns {@code UpsertStats(0,0,0,0)} — surfacing as {@code "0
- * nuevos"} and never as an error. So the FK ships together with a
- * get-or-create inside {@code sp_upsert_run}: the site row is created before
- * the product that references it, making the constraint unfalsifiable for
- * anything the scraper writes.</p>
- *
- * <p>Every assertion here checks {@code nuevos()} <b>before</b> any column
- * value, for exactly that reason: {@code 0} is the signature of a swallowed
- * rollback, and a column-only assertion would let a fully failed upsert pass
- * as "no rows, no mismatch".</p>
- */
 @Epic("Persistence")
 @Feature("Site")
 @Story("A site row is created before the product that references it")
@@ -43,10 +26,6 @@ class SitioGetOrCreateTest extends PostgresTestBase {
     void grafiasDistintasDelMismoSitio() throws Exception {
         DatabaseService db = TestDatabaseServices.create(dataSource());
 
-        // 'Vcp' es como lo sembro V18. El scraper escribe 'VCP' y 'vcp'.
-        // Los tres son el mismo sitio: sitioKey() los manda a 'vcp'. Una FK
-        // sobre `nombre` los trataria como tres sitios distintos y rebotaria
-        // dos — es exactamente el bug que hizo mover la FK a `sitio_key`.
         var stats = db.upsertProductos(List.of(
                 producto("http://grafias.test/a", "Remera A", "VCP"),
                 producto("http://grafias.test/b", "Remera B", "vcp"),
@@ -94,7 +73,6 @@ class SitioGetOrCreateTest extends PostgresTestBase {
         var stats = db.upsertProductos(List.of(producto(
                 "http://nueva.test/remera", "Remera Lisa", sitioNuevo)));
 
-        // PRIMERO el conteo: 0 es la firma exacta de un rollback tragado.
         assertThat(stats.nuevos())
                 .as("si la FK falló, esto es 0 y el error nunca se vio")
                 .isEqualTo(1);

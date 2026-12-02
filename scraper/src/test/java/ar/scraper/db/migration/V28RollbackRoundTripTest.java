@@ -13,16 +13,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * add-morashop-and-fix-entreno-pagination. Same contract as every other
- * {@code V*RollbackRoundTripTest}: applied migrations are byte-frozen, so the
- * rollback lives in {@code docs/DATABASE.md} and this test executes that exact
- * block against the real schema inside a transaction it always rolls back.
- *
- * <p>Order matters and is asserted: the {@code morashop} seed row is deleted
- * BEFORE the CHECK narrows back to 11 values. The other way round would leave,
- * for an instant, a CHECK narrower than data that still violates it.
- */
 @Epic("Persistence")
 @Feature("Site")
 @Story("V28 rollback narrows the plataforma domain back to 11 values, seed-first")
@@ -38,12 +28,6 @@ class V28RollbackRoundTripTest extends PostgresTestBase {
                 assertThat(checkDomain(st)).contains("morashop");
                 assertThat(sitioKeys(st)).contains("morashop");
 
-                // V44 and V43 sit on top: newest rollback first.
-                // V87 widened the plataforma CHECK to 18 values and seeded a `kevingston` row on top of
-                // everything below: newest rollback first, or narrowing hits that row.
-                // V91 widened it once more (19 values, a `laspepas` row): it goes first of all.
-                // V115 and V116 seeded two more magento rows: newest first.
-                // V121-V126 added the sfcc and odoo platforms and their four sites on top: they go before anything else.
                 st.execute(DocumentedRollback.sqlFor("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));
@@ -59,7 +43,6 @@ class V28RollbackRoundTripTest extends PostgresTestBase {
                 st.execute(DocumentedRollback.sqlFor("V123"));
                 st.execute(DocumentedRollback.sqlFor("V122"));
                 st.execute(DocumentedRollback.sqlFor("V121"));
-                // V117 (Pila) sits above V116 and changes no platform data: it runs right after the sfcc ones.
                 st.execute(DocumentedRollback.sqlFor("V117"));
                 st.execute(DocumentedRollback.sqlFor("V116"));
                 st.execute(DocumentedRollback.sqlFor("V115"));
@@ -71,10 +54,6 @@ class V28RollbackRoundTripTest extends PostgresTestBase {
                 st.execute(DocumentedRollback.sqlFor("V43"));
                 st.execute(DocumentedRollback.sqlFor("V28"));
 
-                // Vuelve al dominio de V27 — DOCE valores, con `inpro` — no al
-                // de once de antes de V27. Un rollback que devolviera el
-                // dominio anterior a V27 borraría `inpro` de abajo de una fila
-                // viva, y fallaría contra ella.
                 assertThat(checkDomain(st)).containsExactlyInAnyOrder(
                         "tiendanube", "shopify", "vtex", "vaypol", "woocommerce",
                         "monkyforce", "maximus", "fullh4rd", "compragamer",
@@ -103,8 +82,6 @@ class V28RollbackRoundTripTest extends PostgresTestBase {
             assertThat(rs.getBoolean("es_premium")).isFalse();
         }
     }
-
-    // ─── helpers ───────────────────────────────────────────────────────────
 
     private static java.util.List<String> checkDomain(Statement st) throws Exception {
         try (ResultSet rs = st.executeQuery(

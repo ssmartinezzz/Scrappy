@@ -15,23 +15,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation, Phase 3 (V16, design DD6).
- *
- * <p>{@code categoria_stats} moves from a {@code payload TEXT} JSON blob to
- * 12 typed columns with a real FK to {@code categoria(nombre)} (V13's closed
- * vocabulary). Two behaviors this pins:</p>
- *
- * <ol>
- *   <li>the 12 fields bind and round-trip through typed columns, not a
- *       string blob;</li>
- *   <li>a non-canonical category key is dropped <b>per key</b>, not by
- *       rolling back the whole batch — {@code CategoriaStatsRepository}'s
- *       {@code catch (Exception)} used to nuke every category's stats for
- *       the run over one stray key (the project's known swallowed-SQL-error
- *       failure mode, one table over from the upsert).</li>
- * </ol>
- */
 @Epic("Persistence")
 @Feature("categoria_stats")
 @Story("V16 — flattened, typed, FK'd categoria_stats")

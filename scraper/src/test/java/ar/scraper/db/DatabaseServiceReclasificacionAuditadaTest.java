@@ -18,15 +18,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * RED→GREEN coverage for {@link DatabaseService#aplicarReclasificacionAuditada}
- * (agent-chat-finetune WU1, extended by manual-classification-lock Phase 3) —
- * the truthful, audited write path behind {@code POST /api/agent/apply}.
- * Mirrors {@link DatabaseServiceCantidadUnidadesTest}'s structure: a real
- * Postgres connection via {@link PostgresTestBase}, no mocks, so the atomic
- * UPDATE + audit INSERT transaction (now also acquiring the classification
- * lock and the derived rubro) is exercised for real.
- */
 @Epic("Persistence")
 @Feature("LLM Catalog Agent")
 @Story("Audited reclassification write acquires the classification lock")
@@ -99,14 +90,13 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
         }
     }
 
-    /** La marca cruda tal cual quedó en la columna — "" y NULL NO son lo mismo acá. */
     private String leerMarcaCruda(String url) throws Exception {
         try (Connection c = dataSource().getConnection();
              PreparedStatement ps = c.prepareStatement("SELECT marca FROM productos WHERE url=?")) {
             ps.setString(1, url);
             try (ResultSet rs = ps.executeQuery()) {
                 assertThat(rs.next()).isTrue();
-                return rs.getString(1); // null si la columna es NULL
+                return rs.getString(1);
             }
         }
     }
@@ -114,16 +104,6 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
     @Test
     @DisplayName("una marca vacía se guarda como NULL — '' no es una marca que la FK pueda referenciar")
     void marcaVaciaSeGuardaComoNullYNoRompeLaFk() throws Exception {
-        // Reproduce un fallo real de producción (backend.log, 2026-09-01):
-        //   ERROR: insert or update on table "productos" violates foreign key
-        //   constraint "fk_productos_marca"
-        //   Detail: Key (marca)=() is not present in table "marca".
-        //
-        // "" es el centinela de abstención de BrandExtractor, y V21 fijó el contrato
-        // en su propio header: «NULL in the DB, "" at the Java boundary». sp_upsert_run
-        // lo cumple con nullif(r->>'marca',''); este write path escribía "" literal, así
-        // que reclasificar cualquier producto cuya marca el extractor no pudo determinar
-        // reventaba contra la FK.
         Product previo = producto("https://site.com/sin-marca", "Remera", "", "hombre", List.of("M"));
         db.upsertProductos(List.of(previo));
 
@@ -135,7 +115,6 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
         assertThat(leerMarcaCruda("https://site.com/sin-marca"))
                 .as("abstención se guarda como NULL, nunca como la cadena vacía")
                 .isNull();
-        // Y sigue leyéndose como "" del lado Java: el centinela vive en el borde.
         assertThat(db.obtenerProducto("https://site.com/sin-marca")).isPresent();
         assertThat(db.obtenerProducto("https://site.com/sin-marca").get().marca()).isEmpty();
     }
@@ -194,9 +173,6 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
         LockRow lock = leerLock("https://site.com/lock-acquire");
         assertThat(lock.bloqueadoPor()).isEqualTo("local");
         assertThat(lock.bloqueadoAt()).isNotBlank();
-        // "freres" is a Shopify site (indumentaria-family), so the locked
-        // categoria "Buzo" derives rubro "indumentaria" via RubroResolver —
-        // never re-derived from the machine's original title-derived guess.
         assertThat(lock.rubro()).isEqualTo("indumentaria");
 
         assertThat(leerAppliedBy("https://site.com/lock-acquire")).isEqualTo("local");
@@ -249,11 +225,6 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
         Product previo = producto("https://site.com/p2", "Remera", "Nike", "hombre", List.of("M"));
         db.upsertProductos(List.of(previo));
 
-        // Fault injection: mutate the audit table's schema so the INSERT in
-        // aplicarReclasificacionAuditada fails mid-transaction. A real
-        // transaction rollback, not a mocked connection, is the point here —
-        // the finally block restores the column so later tests (which share
-        // the same DataSource via PostgresTestBase) never see a broken table.
         try (Connection c = dataSource().getConnection(); Statement st = c.createStatement()) {
             st.execute("ALTER TABLE agent_reclassify_audit DROP COLUMN categoria_despues");
         }
@@ -265,11 +236,11 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
 
             Optional<Product> sinCambios = db.obtenerProducto("https://site.com/p2");
             assertThat(sinCambios).isPresent();
-            assertThat(sinCambios.get().categoria()).isEqualTo("Remera"); // UPDATE was rolled back
+            assertThat(sinCambios.get().categoria()).isEqualTo("Remera");
             assertThat(sinCambios.get().marca()).isEqualTo("Nike");
 
             LockRow lock = leerLock("https://site.com/p2");
-            assertThat(lock.bloqueadoPor()).isNull(); // lock acquisition rolled back too
+            assertThat(lock.bloqueadoPor()).isNull();
         } finally {
             try (Connection c = dataSource().getConnection(); Statement st = c.createStatement()) {
                 st.execute("ALTER TABLE agent_reclassify_audit ADD COLUMN categoria_despues TEXT");

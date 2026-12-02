@@ -12,7 +12,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Replays V82's own SQL over seeded rows. Names are real rows from the dev database (2026-11-10). */
 @DisplayName("V82 — Combo de Actualización: the category row and the realignment of stored kits")
 class V82ComboDeActualizacionTest extends PostgresTestBase {
 

@@ -16,12 +16,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for the {@code categoria_dismiss} CRUD methods added to
- * {@link DatabaseService} for the personalized-recommendations-feed change
- * (Decision 1 of design.md — dedicated table, no blank-marca sentinel row).
- * Mirrors {@code DatabaseServicePresetTest}'s real temp-file SQLite seam.
- */
 @Epic("Persistence")
 @Feature("Presets / Pack Pricing / Category Dismiss")
 @Story("Category dismiss")
@@ -98,14 +92,6 @@ class DatabaseServiceCategoriaDismissTest extends PostgresTestBase {
         assertThat(dismissed).containsExactlyInAnyOrder("Antiparras", "Lentes", "Gorras");
     }
 
-    /**
-     * The owner every personal read and write is scoped by since slice 8.
-     *
-     * <p>A method rather than a field: {@code PostgresTestBase} truncates between
-     * tests, so a cached id would point at a row that no longer exists. Seeding is
-     * idempotent, so calling it repeatedly costs three cheap queries and is always
-     * correct.</p>
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

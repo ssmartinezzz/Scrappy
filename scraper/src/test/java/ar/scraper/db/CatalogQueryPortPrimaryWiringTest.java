@@ -12,15 +12,6 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * `catalog-facets-perf`, T3 — with TWO beans implementing {@link CatalogQueryPort}
- * ({@link CatalogQueryRepository} and {@link CachingCatalogQueryPort}), Spring
- * needs {@code @Primary} to resolve the ambiguity; this proves it actually
- * does, against a real context instead of trusting the annotation by reading.
- *
- * <p>Same narrow-manual-context style as {@code SiteRegistrySingletonWiringTest}
- * (deliberately not {@code @SpringBootTest}).</p>
- */
 @Epic("Configuration")
 @Feature("Dependency injection")
 @Story("El decorator de cache gana la ambigüedad de CatalogQueryPort")

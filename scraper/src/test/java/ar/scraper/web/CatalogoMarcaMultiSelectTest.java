@@ -29,13 +29,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for the {@code marca} query param on {@code GET /api/data} changing
- * from a single optional {@code String} to an optional {@code List<String>}, mirroring
- * the existing {@code subCategoria} OR-match pattern (catalogo-filter-subbar-redesign, Phase 1).
- * Mirrors {@code CatalogoPrecioRangeTest}'s convention: {@code CatalogoController} is a plain
- * {@code @RestController} POJO instantiated directly with Mockito-mocked collaborators.
- */
 @Epic("REST API")
 @Feature("Filtros / Facets")
 @Story("Marca multi-select")
@@ -67,17 +60,9 @@ class CatalogoMarcaMultiSelectTest extends ar.scraper.db.support.PostgresTestBas
         controller = new CatalogoController(service, db.presets(), db.historial(), db.catalogQuery(), db.productos(), config, indiceService);
     }
 
-    /**
-     * `/api/data` lee de la BASE desde `sql-catalog-filtering`, no del snapshot
-     * en memoria: sembrar es un upsert real. Stubbear el mock en vez de esto
-     * dejaría estos tests verificando que Mockito devuelve lo que se le dijo.
-     */
     private final java.util.List<Product> sembrados = new java.util.ArrayList<>();
 
     private void sembrar(Product... productos) {
-        // Acumulativo a propósito: upsertProductos hace soft-delete de todo lo
-        // que NO viene en el batch, así que sembrar dos veces desactivaría lo
-        // anterior. PostgresTestBase trunca entre tests.
         sembrados.addAll(java.util.List.of(productos));
         db.upsertProductos(java.util.List.copyOf(sembrados));
     }
@@ -111,8 +96,6 @@ class CatalogoMarcaMultiSelectTest extends ar.scraper.db.support.PostgresTestBas
                 ResultAggregator.calcularFacets(lista), min, max);
     }
 
-    // ── Multiple marca values OR-match ──────────────────────────────────
-
     @Test
     void selectingMultipleBrandsReturnsTheirUnion() {
         Product nike   = producto("https://site.com/nike", "Nike");
@@ -130,8 +113,6 @@ class CatalogoMarcaMultiSelectTest extends ar.scraper.db.support.PostgresTestBas
         List<String> urls = List.of(productos.get(0).path("url").asText(), productos.get(1).path("url").asText());
         assertThat(urls).containsExactlyInAnyOrder("https://site.com/nike", "https://site.com/adidas");
     }
-
-    // ── Zero brands selected applies no filter ──────────────────────────
 
     @Test
     void emptyMarcaListAppliesNoFilter() {
@@ -161,8 +142,6 @@ class CatalogoMarcaMultiSelectTest extends ar.scraper.db.support.PostgresTestBas
         assertThat(productos).hasSize(2);
     }
 
-    // ── Single marca value still works ──────────────────────────────────
-
     @Test
     void singleMarcaValueStillWorks() {
         Product nike   = producto("https://site.com/nike4", "Nike");
@@ -178,8 +157,6 @@ class CatalogoMarcaMultiSelectTest extends ar.scraper.db.support.PostgresTestBas
         assertThat(productos).hasSize(1);
         assertThat(productos.get(0).path("url").asText()).isEqualTo("https://site.com/nike4");
     }
-
-    // ── Case-insensitive, accent-preserving exact match ─────────────────
 
     @Test
     void brandMatchIsCaseInsensitive() {

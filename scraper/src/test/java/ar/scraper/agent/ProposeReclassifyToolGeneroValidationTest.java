@@ -23,22 +23,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/**
- * normalize-db-schema-fks-1nf, slice A.3 (V6), design D7.
- *
- * <p>{@code ProposeReclassifyTool.java:80-85} already validates
- * {@code categoria} against a canonical set; {@code :89} passed
- * {@code genero} through raw and unnormalised — the write path that
- * produced the live capital-M {@code 'Mujer'} row (obs #839). This mirrors
- * that exact idiom (CODE-6: one taxonomy, one owner) for {@code genero}
- * against the same five-value domain the V6 CHECK constraint enforces:
- * {@code hombre/mujer/unisex/infantil/''}. Decision (explicit, not silent):
- * the tool REJECTS an out-of-domain/miscased value via its existing
- * {@link ToolResult#error} path rather than silently normalising it —
- * same behaviour as the {@code categoria} check it mirrors, and it keeps
- * "propose" honestly reporting what the LLM actually asked for instead of
- * quietly rewriting it.</p>
- */
 @Epic("LLM Catalog Agent")
 @Feature("Catalog tools")
 @Story("propose_reclassify — genero validated against the CHECK domain (V6)")
@@ -92,13 +76,6 @@ class ProposeReclassifyToolGeneroValidationTest {
     @Test
     @DisplayName("blank current genero (GenderResolver's abstention sentinel), no override → accepted, stays blank")
     void blankCurrentGeneroWithNoOverrideIsAccepted() throws Exception {
-        // Blank is indistinguishable from "not provided" by this tool's existing
-        // optionalText() idiom (same convention AgentEndpoints.agentApply already
-        // uses for marca/subCategoria/genero: "(x != null && !x.isBlank()) ? x :
-        // previo.x()") — an explicit genero="" argument can never override a
-        // non-blank current value. That is a pre-existing convention, unchanged
-        // by this slice; this test instead proves the domain-blank case itself
-        // (current genero == "") is still accepted, not rejected as "out of domain".
         DatabaseService db = mock(DatabaseService.class);
         ScraperService service = mock(ScraperService.class);
         Product current = producto("https://a.com/1", "Producto Sin Genero", "Zapatilla Running", "");
@@ -133,11 +110,9 @@ class ProposeReclassifyToolGeneroValidationTest {
         ToolResult result = tool.execute(args);
 
         assertThat(result.isError()).isTrue();
-        assertThat(result.content()).contains("mujer"); // a real domain value should be listed
+        assertThat(result.content()).contains("mujer");
         verifyNoInteractions(db);
     }
-
-    // ── helpers ─────────────────────────────────────────────────────────
 
     private AggregatedResult mockResult(List<Product> products) {
         var facets = new Facets(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());

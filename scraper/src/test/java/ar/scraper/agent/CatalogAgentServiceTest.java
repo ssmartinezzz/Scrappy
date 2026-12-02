@@ -25,17 +25,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * RED→GREEN coverage for {@link CatalogAgentService} (llm-catalog-nlp, task
- * 4.3-4.7 — design D3/D4/D8): the bounded, READ-ONLY tool-use loop. A fake
- * {@link ChatProvider} scripts each turn's {@link ChatResponse} so the whole
- * loop runs deterministically without any real LLM/network dependency.
- *
- * <p>The {@code agent-chat-continuity} block at the bottom covers multi-turn
- * transcript reconstruction: a past assistant turn's tool calls are replayed
- * against the LIVE catalog so the model sees a coherent, currently-true
- * transcript instead of bare prose.</p>
- */
 @Epic("LLM Catalog Agent")
 @Feature("CatalogAgentService")
 @Story("Bounded read-only tool-use loop")
@@ -168,7 +157,7 @@ class CatalogAgentServiceTest {
     void emptySearchResultDoesNotGroundButTurnIsStillAnsweredHonestly() {
         FakeChatProvider provider = new FakeChatProvider();
         provider.enqueueToolCall(SearchProductsTool.NAME, Map.of("query", "marca-inexistente-xyz"));
-        provider.enqueueFinalAnswer("Encontré una remera azul con 50% de descuento."); // untrusted, must be discarded
+        provider.enqueueFinalAnswer("Encontré una remera azul con 50% de descuento.");
 
         CatalogAgentService service = new CatalogAgentService(provider, registry);
         AgentChatResponse resp = service.run(
@@ -201,7 +190,6 @@ class CatalogAgentServiceTest {
         provider.enqueueToolCall(ViewProductTool.NAME, Map.of("url", "https://a.com/1"));
         provider.enqueueToolCall(ProposeReclassifyTool.NAME,
                 Map.of("url", "https://a.com/1", "categoria", "Buzo"));
-        // Never terminates on its own after that — forces MAX_ITERATIONS exhaustion.
         for (int i = 0; i < 10; i++) {
             provider.enqueueToolCall(SearchProductsTool.NAME, Map.of("query", "zapatilla"));
         }
@@ -232,7 +220,6 @@ class CatalogAgentServiceTest {
     @DisplayName("MAX_ITERATIONS bound → graceful reply, never infinite loop")
     void maxIterationsBoundGracefulReply() {
         FakeChatProvider provider = new FakeChatProvider();
-        // Always request another tool call — never terminates on its own.
         for (int i = 0; i < 20; i++) {
             provider.enqueueToolCall(SearchProductsTool.NAME, Map.of("query", "zapatilla"));
         }
@@ -256,8 +243,6 @@ class CatalogAgentServiceTest {
 
         assertThat(provider.lastModelUsed()).isEqualTo("llama3.1:8b");
     }
-
-    // ── agent-chat-continuity: grounding nudge ──────────────────────────
 
     @Test
     @DisplayName("a first ungrounded answer gets ONE corrective nudge; if the model then calls a tool "
@@ -289,8 +274,6 @@ class CatalogAgentServiceTest {
         assertThat(resp.outcome()).isEqualTo(TurnOutcome.UNGROUNDED);
         assertThat(provider.callCount()).isEqualTo(2);
     }
-
-    // ── agent-chat-continuity: multi-turn transcript replay ─────────────
 
     @Test
     @DisplayName("a past assistant turn's trace is replayed into the transcript as assistant(tool_calls) + "
@@ -334,7 +317,6 @@ class CatalogAgentServiceTest {
         provider.enqueueFinalAnswer("ok");
         provider.enqueueFinalAnswer("ok");
 
-        // The confirmed reclassification landed between the two turns.
         when(scraperService.getLastResult()).thenReturn(snapshotWith(producto("Buzo")));
 
         CatalogAgentService service = new CatalogAgentService(provider, registry);
@@ -433,11 +415,9 @@ class CatalogAgentServiceTest {
         long replayedResults = sent.stream().filter(m -> m.role() == Role.TOOL).count();
         assertThat(replayedResults).isEqualTo(CatalogAgentService.MAX_REPLAY_CALLS);
 
-        // The window is the tail of the conversation: the LAST assistant turn kept its trace…
-        int lastAssistant = sent.size() - 2; // the trailing user turn is last
+        int lastAssistant = sent.size() - 2;
         assertThat(sent.get(lastAssistant).text()).isEqualTo("respuesta " + (pastTurns - 1));
         assertThat(sent.get(lastAssistant - 1).role()).isEqualTo(Role.TOOL);
-        // …while the very first one was dropped (its text survives, its trace does not).
         assertThat(sent.get(2).text()).isEqualTo("respuesta 0");
         assertThat(sent.get(2).role()).isEqualTo(Role.ASSISTANT);
     }
@@ -556,8 +536,6 @@ class CatalogAgentServiceTest {
         assertThat(resp.trace()).isEmpty();
     }
 
-    // ── agent-autonomy: retry before "no hay" ───────────────────────────
-
     @Test
     @DisplayName("first empty search + done → ONE system retry hint, loop continues; a later grounded "
             + "search lets the turn complete with the model's own answer")
@@ -595,8 +573,6 @@ class CatalogAgentServiceTest {
         assertThat(resp.assistantText()).containsIgnoringCase("no encontr");
         assertThat(provider.callCount()).isEqualTo(4);
     }
-
-    // ── agent-autonomy: system prompt contract ──────────────────────────
 
     private String systemPromptSent() {
         FakeChatProvider provider = new FakeChatProvider();
@@ -640,13 +616,9 @@ class CatalogAgentServiceTest {
         assertThat(prompt).contains("no tenés acceso");
     }
 
-    // ── Fake ChatProvider test double ──────────────────────────────────
-
     private static class FakeChatProvider implements ChatProvider {
-        /** Each element is either a {@link ChatResponse} or a {@link RuntimeException} to throw. */
         private final Deque<Object> script = new ArrayDeque<>();
         private final List<String> calledToolNames = new ArrayList<>();
-        /** Every history this provider was handed, in order — lets a test assert on the reconstructed transcript. */
         private final List<List<ChatMessage>> histories = new ArrayList<>();
         private String lastModelUsed;
         private int callCount = 0;

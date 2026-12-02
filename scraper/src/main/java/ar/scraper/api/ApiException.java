@@ -26,7 +26,6 @@ public class ApiException extends RuntimeException {
 
     public Object details() { return details; }
 
-    /** Headers to send with the error (e.g. {@code Set-Cookie}, {@code Retry-After}). */
     public HttpHeaders headers() { return headers; }
 
     public ApiException withHeader(String name, String value) {

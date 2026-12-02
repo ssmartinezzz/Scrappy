@@ -25,11 +25,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Each write unit is atomic by declaration. A failure injected in the database part-way through
- * a unit must leave none of the unit's earlier writes behind, and the method keeps returning
- * its sentinel instead of throwing.
- */
 @Epic("Persistence")
 @Feature("Transactions")
 @Story("Repository write units roll back as a whole")
@@ -231,8 +226,6 @@ class TransactionalUnitsRollbackTest extends PostgresTestBase {
         }
         assertThat(count("sitios_dinamicos")).isEqualTo(1);
     }
-
-    // ── scrape runs and products ─────────────────────────────────────────────
 
     private String text(String sql) throws SQLException {
         try (Connection c = dataSource().getConnection(); Statement st = c.createStatement();

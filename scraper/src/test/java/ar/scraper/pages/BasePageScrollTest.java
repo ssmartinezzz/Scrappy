@@ -16,17 +16,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Verifies that {@link BasePage#scrollToBottom()} uses an img-count JS poll
- * (not a fixed Java-side waitForTimeout loop).
- */
 @Epic("Scraping Engine")
 @Feature("Base Page")
 @Story("Scroll")
 @DisplayName("BasePage — scroll-to-bottom via img-count poll")
 class BasePageScrollTest {
 
-    /** Minimal concrete subclass — BasePage has no abstract methods to implement. */
     static class TestPage extends BasePage {
         TestPage(Page page) {
             super(page, 5000);

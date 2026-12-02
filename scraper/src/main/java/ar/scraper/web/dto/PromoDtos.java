@@ -6,7 +6,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.math.BigDecimal;
 
-/** Wire shapes of the payment promos. Field names are pinned: they are the API contract. */
 public final class PromoDtos {
 
     private PromoDtos() {}
@@ -15,7 +14,6 @@ public final class PromoDtos {
 
     public record Red(@JsonProperty("nombre") String nombre) {}
 
-    /** The full promo: {@code GET /api/promos} and the detail's {@code promos}. */
     public record Promo(@JsonProperty("sitio") String sitio, @JsonProperty("medio") Medio medio,
                         @JsonProperty("red") Red red, @JsonProperty("tipo") String tipo,
                         @JsonProperty("cuotas") Integer cuotas, @JsonProperty("pct") Double pct,
@@ -34,7 +32,6 @@ public final class PromoDtos {
         }
     }
 
-    /** The catalog row's single best promo: just what a badge needs. */
     public record Mejor(@JsonProperty("medio") String medio, @JsonProperty("red") String red,
                         @JsonProperty("tipo") String tipo, @JsonProperty("cuotas") Integer cuotas,
                         @JsonProperty("pct") Double pct) {

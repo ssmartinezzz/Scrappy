@@ -4,10 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Resolves the rubro of a product as an ordered list of {@link RubroRule}s over the taxonomy tables
- * ({@link RubroCatalogo}); the first rule that answers wins. A new rubro is rows in a migration, not a new branch here.
- */
 public class RubroResolver {
 
     private static final String RUBRO_FINAL = "indumentaria";
@@ -32,7 +28,6 @@ public class RubroResolver {
         return resolver(sitioKey, cat, rubroExistente, "");
     }
 
-    /** {@code sub} is the sub-category of {@code cat}. */
     public String resolver(String sitioKey, String cat, String rubroExistente, String sub) {
         RubroRule.Entrada entrada = new RubroRule.Entrada(siteRegistry.porKey(sitioKey), cat, sub, rubroExistente);
         return reglas.stream()
@@ -42,14 +37,12 @@ public class RubroResolver {
                 .orElse(RUBRO_FINAL);
     }
 
-    /** The most specific row of the category decides, and only when it says it beats a forced site. */
     private Optional<String> categoriaQuePisaAlSitio(RubroRule.Entrada e) {
         return filaMasEspecifica(e)
                 .filter(RubroCatalogo.CategoriaRubro::pisaForzado)
                 .map(RubroCatalogo.CategoriaRubro::rubro);
     }
 
-    /** A forced site keeps the product unless the category's rubro weighs more than the site's forced one. */
     private Optional<String> sitioForzado(RubroRule.Entrada e) {
         String forzado = e.sitio().rubroForzado();
         if (StringUtils.isBlank(forzado)) return Optional.empty();
@@ -58,7 +51,6 @@ public class RubroResolver {
         return Optional.of(fila.get().rubro());
     }
 
-    /** A sub row decides only on a site with no forced rubro. */
     private Optional<String> subCategoria(RubroRule.Entrada e) {
         if (StringUtils.isNotBlank(e.sitio().rubroForzado()) || StringUtils.isEmpty(e.subCategoria())) {
             return Optional.empty();

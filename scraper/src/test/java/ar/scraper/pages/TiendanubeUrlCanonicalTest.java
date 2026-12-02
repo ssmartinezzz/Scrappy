@@ -52,7 +52,6 @@ class TiendanubeUrlCanonicalTest {
                 + "/" + suffix + "\",\"img\":\"\",\"talles\":[],\"genero\":\"\"}";
     }
 
-    /** A listing whose pages are the given JSON arrays, keyed by the page number in the last navigated url. */
     private static TiendanubePage paginaCon(List<String> paginas, List<String> visitadas) {
         Page page = mock(Page.class);
         AtomicReference<String> actual = new AtomicReference<>("");

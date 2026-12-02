@@ -24,17 +24,11 @@ public class App {
         SpringApplication.run(App.class, args);
     }
 
-    /**
-     * Reloj del sistema en la zona local del servidor — inyectado en
-     * {@code CronJobService}/{@code CronJobRunner} (scraper-cronjobs) para que los tests puedan
-     * sustituirlo por un {@link Clock#fixed} sin contexto de Spring.
-     */
     @Bean
     public Clock clock() {
         return Clock.systemDefaultZone();
     }
 
-    /** Tomcat ya acepta conexiones, sin dormir a ciegas. */
     @EventListener(ApplicationReadyEvent.class)
     public void onStart() {
         String url = System.getenv("APP_OPEN_URL");

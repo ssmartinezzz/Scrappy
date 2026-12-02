@@ -17,10 +17,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The Harvey symptom: one site outliving its per-site timeout while the global
- * deadline is still far away must be collected, not abandoned RUNNING.
- */
 @Epic("Scraping")
 @Feature("Site result collection")
 @Story("A per-site timeout retries the same slot instead of abandoning it")
@@ -28,11 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SiteResultCollectorTest {
 
     private static final long GRANULARIDAD_MS = 20;
-    // Whole seconds only (the production budget is per-site-in-seconds), so 1
-    // is the smallest usable per-site window.
     private static final long TIMEOUT_POR_SITIO_S = 1;
-    // Production grace is 2 real seconds; a small value here keeps the tests
-    // that need to cross it fast.
     private static final long GRACE_MS = 50;
 
     private ExecutorService exec;
@@ -55,9 +47,6 @@ class SiteResultCollectorTest {
     @DisplayName("a single slow site is still collected after its per-site timeout expires")
     void unSitioLentoNoSeAbandona() throws Exception {
         var ecs = completionService();
-        // Needs to survive one full TIMEOUT_POR_SITIO_S window (1000ms) PLUS
-        // the grace (50ms) before answering, but finishes well before the
-        // global deadline — forcing at least one retry cycle.
         ecs.submit(() -> {
             Thread.sleep(1150);
             return resultado("harvey");
@@ -87,14 +76,10 @@ class SiteResultCollectorTest {
         var ecs = completionService();
         ecs.submit(() -> resultado("rapido"));
         ecs.submit(() -> {
-            Thread.sleep(60_000); // never finishes inside the test
+            Thread.sleep(60_000);
             return resultado("nunca-termina");
         });
 
-        // Global remaining is floored to whole seconds (production budget:
-        // 45 real minutes), so this needs to be comfortably over 1s for
-        // "rapido" to get one per-site window at all, and under 2s so the
-        // second site's window runs out before a second one opens.
         long deadlineGlobal = System.currentTimeMillis() + 1_200;
 
         List<ScrapeResult> resultados = SiteResultCollector.recolectar(

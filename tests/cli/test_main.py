@@ -1,11 +1,3 @@
-"""Capability-detection routing tests (task 2.1.1 / 2.1.2).
-
-These tests exercise `detect_interactive()`/`is_legacy_cmd_without_ansi()`
-as pure functions and `main()`'s wiring via monkeypatched injection
-points — none of it needs Textual installed (spec: native-cli-orchestration,
-"Graceful TUI Degradation" is a *routing* concern decided once in
-`cli/__main__.py`, per design.md §2.1).
-"""
 from __future__ import annotations
 
 import sys
@@ -30,8 +22,6 @@ def _cfg(tmp_path) -> Config:
         ports=Ports(),
     )
 
-
-# -- detect_interactive() ------------------------------------------------
 
 
 def test_no_color_env_forces_plain():
@@ -70,8 +60,6 @@ def test_default_tty_environment_is_interactive():
     ) is True
 
 
-# -- is_legacy_cmd_without_ansi() / task 2.1.2 ----------------------------
-
 
 def test_legacy_cmd_exe_without_ansi_routes_to_plain():
     assert is_legacy_cmd_without_ansi(system="Windows", environ={}) is True
@@ -96,13 +84,8 @@ def test_non_windows_is_never_legacy_cmd():
     assert is_legacy_cmd_without_ansi(system="Linux", environ={}) is False
 
 
-# -- main() routing wiring ------------------------------------------------
-
 
 def test_main_routes_to_tui_when_interactive(tmp_path, monkeypatch):
-    """Requires Textual to be importable — `cli.tui.app` genuinely imports
-    it. Skipped (not failed) when Textual isn't installed; the piped/
-    plain-routing tests below cover the no-Textual environment."""
     pytest.importorskip("textual", reason="textual not installed in this environment")
     calls = []
     monkeypatch.setattr("cli.tui.app.run", lambda cfg, force_env=False: calls.append(("tui", cfg, force_env)) or 0)
@@ -121,9 +104,6 @@ def test_main_routes_to_tui_when_interactive(tmp_path, monkeypatch):
 
 
 def test_main_routes_to_plain_when_piped(tmp_path, monkeypatch):
-    """Deliberately does NOT patch/import `cli.tui.app` — a piped stdout
-    must never trigger the Textual import at all, so this test also
-    proves the routing works with Textual absent from the interpreter."""
     calls = []
     monkeypatch.setattr("cli.plain.runner.run", lambda cfg, force_env=False: calls.append(("plain", cfg, force_env)) or 0)
 
@@ -171,9 +151,6 @@ def test_main_force_env_flag_is_forwarded(tmp_path, monkeypatch):
 
 
 def test_main_falls_back_to_plain_when_textual_not_importable(tmp_path, monkeypatch):
-    """If Textual can't be imported at all, `main()` must not crash — it
-    degrades to the plain runner instead (stronger than the spec strictly
-    requires, but 'never crash' is the rule everywhere in this module)."""
     monkeypatch.delitem(sys.modules, "cli.tui.app", raising=False)
     monkeypatch.setitem(sys.modules, "textual", None)
 

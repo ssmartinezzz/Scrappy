@@ -25,11 +25,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * The shared taste signal lives in the outfit_feedback_item table (slot="catalog" here), which
- * {@link FeedbackModels#build} reads regardless of slot, so it is shared with the outfit builder
- * without extra wiring.
- */
 @RestController
 @RequestMapping("/api")
 public class RecomendadosController {
@@ -40,7 +35,6 @@ public class RecomendadosController {
     private final ar.scraper.security.ActorResolver actorResolver;
     private final PoliticaStock politicaStock;
 
-    /** Default stock policy (7 days, system clock): for callers that build the controller by hand. */
     public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                                   RecommendationService recommendationService,
                                   ar.scraper.security.ActorResolver actorResolver) {
@@ -58,10 +52,6 @@ public class RecomendadosController {
         this.politicaStock = politicaStock;
     }
 
-    /**
-     * Duplicates the unisex-bridge + relaxation SHAPE of OutfitService.armar()/generoElegible() on
-     * purpose (OutfitService is not reused); keep in sync.
-     */
     private List<Product> broadenGenero(List<Product> base, String generoSolicitado) {
         Map<String, List<Product>> byCategoria = base.stream()
                 .collect(Collectors.groupingBy(
@@ -125,13 +115,9 @@ public class RecomendadosController {
                     .filter(p -> c.equalsIgnoreCase(p.categoria()))
                     .collect(Collectors.toList());
         }
-        // Blank or unisex keeps every product (generoBridgeMatch is true for all), so the regroup would only reorder:
-        // rank the list as it is, breaking ties as the grouped list would have.
         boolean mantieneTodos = generoMantieneTodos(genero);
         if (!mantieneTodos) candidatos = broadenGenero(candidatos, genero);
 
-        // Clamp instead of rejecting: a negative page or size <= 0 would reach the rank with a
-        // negative index and surface as a 500.
         int paginaPedida = Math.max(0, page);
         int tamanio      = Math.max(1, size);
         int desde = (int) Math.min((long) paginaPedida * tamanio, candidatos.size());
@@ -147,7 +133,6 @@ public class RecomendadosController {
             ProductJson.escribir(n, p, politicaStock);
             items.add(n);
         }
-        // Echoes what was SERVED, not what was requested.
         return ResponseEntity.ok(ApiResponse.page(items, PageMeta.of(paginaPedida, tamanio, total)));
     }
 
@@ -161,7 +146,7 @@ public class RecomendadosController {
                 if (o instanceof Map<?, ?> m) {
                     Object url   = m.get("url");
                     Object liked = m.get("liked");
-                    if (url == null || liked == null) continue; // silent skip, same as outfits/feedback
+                    if (url == null || liked == null) continue;
                     boolean likedBool = Boolean.parseBoolean(String.valueOf(liked));
                     feedback.guardarOutfitFeedbackItem(Sujeto.de(actorResolver), genero, "catalog",
                             String.valueOf(url), likedBool, "catalog");

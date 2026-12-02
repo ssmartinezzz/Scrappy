@@ -51,7 +51,6 @@ class V136MergeTiendanubeEntryTwinsTest extends PostgresTestBase {
     private static final List<String> CATEGORIAS = List.of("Remera", "Buzo", "Campera");
     private static final List<String> GENEROS = List.of("hombre", "mujer", "unisex");
 
-    /** Which classification a twin carries, so the one a lock protects can be told apart. */
     private static int clase(String suffix) {
         if (suffix.endsWith("entry_category_id=1")) return 0;
         if (suffix.endsWith("entry_category_id=2")) return 1;
@@ -98,8 +97,6 @@ class V136MergeTiendanubeEntryTwinsTest extends PostgresTestBase {
         assertThat(r).as(consulta).hasSize(1);
         return r.get(0);
     }
-
-    // ── a group whose canonical row does not exist yet ───────────────────────────────────────────────
 
     private void sembrarGrupoSinCanonica() throws Exception {
         String a1 = BASE + "g/?entry_path=category&entry_category_id=1";
@@ -223,8 +220,6 @@ class V136MergeTiendanubeEntryTwinsTest extends PostgresTestBase {
             assertThat(col("SELECT url FROM " + tabla)).as(tabla).containsExactly(canon);
         }
     }
-
-    // ── a group whose canonical row already exists, plus rows that must stay as they are ───────────────
 
     @Test
     @DisplayName("an existing canonical row is updated from the winner, keeps its own history dates and keeps other params")

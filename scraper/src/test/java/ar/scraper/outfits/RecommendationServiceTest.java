@@ -12,11 +12,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link RecommendationService}, the ranking core of the
- * "Para ti" feed (design.md Decision 3 — veto -> base ML score + badge
- * bonuses -> taste-boost multiplier capped at 1.75x -> deterministic sort).
- */
 @Epic("Outfit Orchestration")
 @Feature("Recommendations")
 @DisplayName("RecommendationService — Para ti ranking")
@@ -80,7 +75,6 @@ class RecommendationServiceTest {
                 List.of(antiparrasOakley, antiparrasNoMarca, remeraNoMarca), feedback);
 
         assertThat(ranked).noneMatch(p -> "Antiparras".equals(p.categoria()));
-        // unbranded products of OTHER categories remain eligible
         assertThat(ranked).contains(remeraNoMarca);
     }
 
@@ -111,8 +105,6 @@ class RecommendationServiceTest {
         List<Product> rankedFive = service.rank(List.of(fiveLikes, manyLikes), feedbackFive);
         List<Product> rankedMore = service.rank(List.of(fiveLikes, manyLikes), feedbackMore);
 
-        // Both at 5+ likes get the same capped 1.75x multiplier -> same relative
-        // order as when both are exactly at 5 likes (tiebreak by scoreP/url).
         assertThat(rankedFive).isEqualTo(rankedMore);
     }
 
@@ -133,7 +125,6 @@ class RecommendationServiceTest {
 
         List<Product> ranked = service.rank(List.of(a, b), OutfitService.FeedbackModel.empty());
 
-        // Equal scoreP -> tiebreak by url ascending
         assertThat(ranked).containsExactly(b, a);
     }
 

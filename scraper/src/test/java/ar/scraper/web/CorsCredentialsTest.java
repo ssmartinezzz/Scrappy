@@ -36,18 +36,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * user-accounts-and-roles, slice 4 — credentialed CORS, scoped to one path.
- *
- * <p>Credentials are granted for {@code /api/auth/refresh} and nowhere else,
- * because that is the only endpoint carrying an ambient credential. The two
- * failure modes this pins are quiet ones: a mapping registered in the wrong
- * order never applies, and a wildcard origin blows up at request time rather
- * than at startup. Neither announces itself — the first looks like a session
- * that expires every fifteen minutes for no reason, the second like a 500 on
- * login with a stack trace pointing at CORS internals instead of at the
- * variable that is wrong.</p>
- */
 @Epic("REST API")
 @Feature("CORS configuration")
 @Story("Credentials scoped to the refresh path only")
@@ -57,8 +45,6 @@ class CorsCredentialsTest {
     private static final String ORIGEN = "http://localhost:5173";
 
     @Nested
-    // Boot's default security chain refuses an unauthenticated preflight; this slice
-    // pins the MVC CORS mapping, and the real chain permits OPTIONS in ApiRoutePolicy.
     @WebMvcTest(controllers = {RootController.class, AuthEndpoints.class},
             excludeAutoConfiguration = {SecurityAutoConfiguration.class,
                     SecurityFilterAutoConfiguration.class, ServletWebSecurityAutoConfiguration.class,
@@ -97,13 +83,6 @@ class CorsCredentialsTest {
         @Test
         @DisplayName("the login path allows credentials too — its response plants the cookie")
         void loginPathAllowsCredentials() throws Exception {
-            // This test used to assert the OPPOSITE, with /api/auth/login as its
-            // example of a path that must NOT grant credentials — it encoded the
-            // bug rather than catching it. Cross-origin, a browser discards
-            // Set-Cookie from a response whose request was not in credentials
-            // mode, so with login uncredentialed the refresh cookie was never
-            // stored at all and session recovery could not work in any shipped
-            // topology. Only `vite dev` hid it, by making login same-origin.
             mockMvc.perform(options("/api/auth/login")
                             .header("Origin", ORIGEN)
                             .header("Access-Control-Request-Method", "POST"))
@@ -115,9 +94,6 @@ class CorsCredentialsTest {
         @Test
         @DisplayName("every path outside the cookie-bearing pair grants no credentials")
         void otherPathsGrantNoCredentials() throws Exception {
-            // A route that carries no cookie in either direction. The credentialed
-            // surface is exactly two paths — refresh and login — and widening it
-            // further is a security decision, not a convenience.
             mockMvc.perform(options("/api/auth/password-reset/request")
                             .header("Origin", ORIGEN)
                             .header("Access-Control-Request-Method", "POST"))
@@ -131,7 +107,6 @@ class CorsCredentialsTest {
     @DisplayName("structurally, without a context")
     class Estructural {
 
-        /** {@code getCorsConfigurations()} is protected; a subclass is the cheapest way to read it. */
         private static final class RegistroVisible extends CorsRegistry {
             Map<String, CorsConfiguration> configuraciones() {
                 return getCorsConfigurations();

@@ -1,13 +1,3 @@
-// Editorial rubro card — full-bleed image, themed gradient veil and a CTA row,
-// adapted from a reference React/TSX design to this project's JSX conventions
-// (same rewrite pattern as ui/category-card.jsx).
-//
-// `themeColor` is an HSL triple ("14 62% 47%") rather than a finished color:
-// the gradient, the CTA surface and the glow all derive from it via
-// hsl(var(--rubro-theme) / alpha), so a rubro is re-themed in one place.
-//
-// Like CategoryCard it is a role="button", not an <a>: rubros are a step in
-// PicksPanel's local flow, not a route.
 import * as React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';

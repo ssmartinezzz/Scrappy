@@ -162,17 +162,10 @@ class PreferenciaArmadorRepository implements PreferenciaArmadorPort {
                 rs.getBoolean("gastar_todo")));
     }
 
-    /**
-     * {@code FALSE} and "not requested" are the same state — never re-invented as a third value.
-     */
     private static Boolean booleanOrNull(boolean value) {
         return value ? Boolean.TRUE : null;
     }
 
-    /**
-     * Un piso NULL en la base es "no pedida", nunca un 0 — igual que {@link PreferenciasDeArmado}
-     * lo exige.
-     */
     private static Integer intOrNull(ResultSet rs, String columna) throws SQLException {
         int valor = rs.getInt(columna);
         return rs.wasNull() ? null : valor;

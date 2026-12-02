@@ -26,12 +26,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
-/**
- * Loopback HTTP proxy that Chromium is launched through. A {@code page.route} handler only sees the first
- * URL of a redirect chain, so the only place that can veto every hop (redirects, subresources, popups) is
- * the connection itself. The proxy connects to the exact address the policy approved and never resolves
- * the name a second time, which also closes DNS rebinding.
- */
 public final class EgressProxy implements AutoCloseable {
 
     @FunctionalInterface
@@ -291,7 +285,6 @@ public final class EgressProxy implements AutoCloseable {
         }
     }
 
-    /** Closing with unread request bytes makes the kernel send RST, which can discard the reply we just wrote. */
     private static void drain(InputStream in) throws IOException {
         byte[] sink = new byte[8192];
         long left = MAX_DRAIN_BYTES;

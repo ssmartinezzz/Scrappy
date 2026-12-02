@@ -14,10 +14,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Each site is persisted by {@code upsertParcial} as it finishes, so the run's final upsert finds
- * nothing left to change: run 40 logged "0 nuevos" after writing 616 new rows.
- */
 @Epic("Persistence")
 @Feature("Upsert")
 @Story("A per-site upsert reports what it changed")

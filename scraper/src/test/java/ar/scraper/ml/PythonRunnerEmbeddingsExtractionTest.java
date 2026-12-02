@@ -18,15 +18,6 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link PythonRunner#extraerEmbeddingsScript}, the package-private
- * test seam added for the judgment-day fix that publishes {@code ml_embeddings.py}
- * atomically and serializes concurrent extractions with a private static lock.
- *
- * <p>Covers A-002/B-002: two independently-schedulable call sites ({@code ejecutar}'s
- * synchronous path and {@code backfillEmbeddingsEnBackground}'s virtual thread) write
- * the same destination file; a reader must never observe a torn/partial copy.</p>
- */
 @Epic("ML Pipeline")
 @Feature("Python Runner")
 @Story("Embeddings script extraction")

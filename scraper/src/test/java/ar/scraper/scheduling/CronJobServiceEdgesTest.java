@@ -31,7 +31,6 @@ class CronJobServiceEdgesTest {
 
     @Test
     void nextRunWithAnOffsetIsComparedAsAnInstant() {
-        // 12:00Z is 09:00 in Buenos Aires, before the fixed "now" of 10:00; 14:00Z is 11:00 there, after it.
         CronJob past = job(1, "2026-07-05T12:00:00Z");
         CronJob future = job(2, "2026-07-05T14:00:00Z");
 

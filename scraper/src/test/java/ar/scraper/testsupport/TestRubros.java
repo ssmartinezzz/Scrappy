@@ -13,16 +13,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
-/**
- * The rubro taxonomy as {@link CategoryGroups} defines it, built without a database. It is the oracle of
- * {@code RubroTaxonomiaAgreementTest}: the migrated tables must say the same thing, so a test that uses this
- * factory is not testing a copy that can drift.
- */
 public final class TestRubros {
 
     public static final String USD = "USD_OFICIAL";
 
-    /** In {@code frontend/src/lib/rubros.js} order. */
     private static final List<Rubro> RUBROS = List.of(
             new Rubro("indumentaria", "Indumentaria", 1, "IPC", 0, 3),
             new Rubro("tecnologia", "Tecnología", 2, USD, 2, 0),
@@ -37,15 +31,12 @@ public final class TestRubros {
             new Rubro("electrodomesticos", "Electrodomésticos", 11, "IPC", 0, 1),
             new Rubro("celulares", "Celulares", 12, USD, 0, 0));
 
-    /** (categoria, sub) pairs whose rubro differs from their category's: a dining, garden or children's chair is a home product. */
     private static final List<String[]> SUBS_DE_SILLA = List.of(
             new String[] {"Silla", "comedor"}, new String[] {"Silla", "exterior"}, new String[] {"Silla", "infantil"});
 
-    /** The subs of {@code TV y Audio} that are home appliances: a store with no forced rubro files them under electrodomesticos. */
     public static final List<String> SUBS_ELECTRO_DE_TV_Y_AUDIO = List.of(
             "Televisor", "Parlante", "Soporte", "Barra de Sonido", "Proyector", "Radio", "Tocadiscos", "Equipo de Música");
 
-    /** Categories whose rubro beats a forced site (V142): a pad is oficina in a technology store too. */
     private static final java.util.Set<String> PISAN_AL_SITIO = java.util.Set.of("Mousepad y Mat");
 
     private TestRubros() {}
@@ -72,7 +63,6 @@ public final class TestRubros {
         return new DeflactorPorRubro(catalogo::indiceDeCategoria, catalogo::indiceDeRubro);
     }
 
-    /** The rubro of a category on a site with no forced or default rubro; {@code null} when the category has none. */
     static String rubroDeCategoria(String cat) {
         if (CategoryGroups.esCategoriaBelleza(cat)) return "belleza";
         if (CategoryGroups.esCategoriaConstruccion(cat)) return "construccion";

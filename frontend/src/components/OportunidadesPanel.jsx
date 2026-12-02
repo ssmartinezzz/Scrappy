@@ -5,17 +5,8 @@ import { BADGE_META, SEMANTIC } from '../lib/colors';
 import { EXCLUIR_CATEGORIAS, rubroDeQuery, rutaOportunidades, unicosPorNombreYSitio } from '../lib/oportunidades';
 import { RUBROS } from '../lib/rubros';
 
-// ─── Top deals preview (capped) ───────────────────────────────────────────
-// A capped preview: the full listing lives behind the /analisis/oportunidades/:badge
-// drill-down. Each badge is its own /api/data read, ranked by real discount and scoped to the
-// selected rubro, so the preview shows what the drill-down would show first.
-// all_time_low ranks by the biggest drop from its own historical max (baja_historica);
-// verified_deal by the discount against the listed original price (desc_pct).
-// below_market has no discount to rank by (it is a position against the market), so it uses
-// mercado_asc: the lowest composite price score first.
 const PREVIEW_BADGES = ['all_time_low', 'verified_deal', 'below_market'];
 const PREVIEW_ORDEN = { all_time_low: 'baja_historica', verified_deal: 'desc_pct', below_market: 'mercado_asc' };
-// Shown cards, and how many are read: duplicates by (nombre, sitio) are dropped, so ask for more.
 const PREVIEW_SIZE = 8;
 const PREVIEW_FETCH = 16;
 
@@ -78,21 +69,12 @@ const TopDeals = ({ grupos, onProductClick }) => {
   );
 };
 
-// ─── OportunidadesPanel ───────────────────────────────────────────────────
-// Routed at /analisis/oportunidades (spec "/analisis/* Routed Tabs"). Each
-// badge row is clickable and navigates to the full paginated drill-down
-// (/analisis/oportunidades/:badge). Negative badges (above_market,
-// fake_discount) render with warning styling instead of being hidden (spec
-// "Negative Badges Visible as Warnings").
 export default function OportunidadesPanel({ onProductClick }) {
   const [res, setRes] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const rubro = rubroDeQuery(searchParams);
   const navigate = useNavigate();
 
-  // One read per preview badge (size 8) gives its products AND its count; the other badges
-  // and the no-badge base only need `meta.total`, hence size 1. Every read carries the same
-  // rubro + exclusion, so a bar and the list behind it agree.
   useEffect(() => {
     let vigente = true;
     setRes(null);

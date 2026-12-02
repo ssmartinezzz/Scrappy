@@ -1,14 +1,3 @@
-"""TLS terminator for the `lan` mode, owned by the CLI.
-
-The backend serves plain HTTP and will keep doing so: TLS is terminated in
-front of it, the same shape a real deployment has. This module owns that
-terminator for local use — certificate, nginx config, and container lifecycle —
-so `start lan` needs no side script and no exported variables.
-
-Why a proxy at all: the refresh cookie is `Secure`, and browsers exempt
-`localhost` from that rule but not a private IP. Over plain `http://<ip>` a
-phone drops the cookie silently and session recovery never works.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -28,8 +17,6 @@ TLS_FRONTEND_PORT = 8443
 TLS_BACKEND_PORT = 8444
 CA_PORT = 8081
 
-#: Filenames nginx serves the CA under (`nginx_conf`) and `ensure_cert`
-#: writes to — one name each, read by both, so they cannot drift apart.
 CA_DER_NAME = "scrappy-dev-ca.cer"
 CA_PEM_NAME = "rootCA.pem"
 
@@ -42,28 +29,19 @@ Runner = Callable[..., object]
 
 
 class ProxyUnavailable(RuntimeError):
-    """The proxy cannot run — no Docker, or the container refused to start."""
-
-
+    pass
 @dataclass(frozen=True)
 class CaUrls:
-    """Where the device downloads the CA from, over the plain-HTTP `ca_port`
-    server — the device does not trust anything from this proxy yet."""
-
     ios: str
     android: str
 
 
 def ca_urls(ip: str, *, ca_port: int = CA_PORT) -> CaUrls:
-    """Built from `ip`/`ca_port`, never re-derived ports, so a
-    `SCRAPPY_*_ORIGIN` tunnel still renders a URL that resolves for real."""
     base = f"http://{ip}:{ca_port}"
     return CaUrls(ios=f"{base}/{CA_DER_NAME}", android=f"{base}/{CA_PEM_NAME}")
 
 
 def preflight() -> None:
-    """Verify Docker is available before any build work or cert generation.
-    `local` never calls this — see `runtime_config.preflight`."""
     if shutil.which("docker") is None:
         raise ProxyUnavailable(DOCKER_MISSING_MESSAGE)
 
@@ -74,8 +52,6 @@ class CertBundle:
     key: Path
     ca_pem: Optional[Path]
     ca_der: Optional[Path]
-    #: True when a local CA signed it, so the phone can be made to trust it
-    #: instead of being told to click through its own warning.
     trusted: bool
 
 
@@ -92,13 +68,6 @@ def _run_docker(argv: Sequence[str], **kwargs) -> str:
 
 
 def detect_lan_ip() -> str:
-    """The address other devices on the network can reach.
-
-    Uses a UDP socket to a public address: it sends nothing, it only makes the
-    kernel pick the interface it would route through. Enumerating interfaces
-    instead would have to guess among docker0/lxcbr0/virbr0, none of which is
-    reachable from a phone.
-    """
     override = os.environ.get("SCRAPPY_LAN_IP", "").strip()
     if override:
         return override
@@ -112,9 +81,6 @@ def detect_lan_ip() -> str:
 
 
 def ensure_cert(cfg: Config, ip: str) -> CertBundle:
-    """A certificate valid for `ip`, signed by a local CA when `mkcert` is
-    installed. Falls back to self-signed, which every browser correctly
-    distrusts — usable, but the device warns on each port."""
     state = state_dir(cfg)
     cert, key = state / "lan.crt", state / "lan.key"
 
@@ -130,8 +96,6 @@ def ensure_cert(cfg: Config, ip: str) -> CertBundle:
         )
         ca_pem = state / CA_PEM_NAME
         shutil.copy(caroot / CA_PEM_NAME, ca_pem)
-        # iOS will not open a PEM: Safari only offers to install a profile for
-        # DER content served under a .cer URL. Android takes either.
         ca_der = state / CA_DER_NAME
         subprocess.run(
             ["openssl", "x509", "-in", str(ca_pem), "-outform", "der",
@@ -150,14 +114,6 @@ def ensure_cert(cfg: Config, ip: str) -> CertBundle:
 
 
 def nginx_conf(cfg: Config, *, tls_frontend: int, tls_backend: int, ca_port: int) -> str:
-    """The proxy config.
-
-    `X-Forwarded-Proto` is what makes the backend see the request as secure;
-    without it `isSecure()` stays false behind the proxy and the `Secure`
-    cookie never sticks. `error_page 497` turns nginx's "plain HTTP sent to an
-    HTTPS port" into a redirect — typing a bare IP makes the browser try
-    `http://` first, and the raw 400 says nothing useful on a phone.
-    """
     return f"""events {{}}
 http {{
   proxy_http_version 1.1;
@@ -205,19 +161,6 @@ def start_proxy(
     ca_port: int = CA_PORT,
     runner: Optional[Runner] = None,
 ) -> None:
-    """Replace any previous container and start the terminator.
-
-    `--network host` is required, not a convenience: the backend only trusts
-    `X-Forwarded-*` from loopback, and on a bridge network the peer is a
-    `172.x` address, so every forwarded header would be discarded and the
-    failure would look exactly like plain HTTP.
-
-    `runner` defaults to `None`, resolved to `_run_docker` inside the body
-    instead of at the signature — a default bound at def time captures the
-    function object that name pointed to at import time, so a test guard
-    that monkeypatches the module attribute would never reach a caller that
-    omits `runner=` entirely.
-    """
     runner = runner or _run_docker
     state = state_dir(cfg)
     (state / "nginx.conf").write_text(
@@ -231,7 +174,7 @@ def start_proxy(
     except FileNotFoundError as exc:
         raise ProxyUnavailable(DOCKER_MISSING_MESSAGE) from exc
     except Exception:
-        pass  # no había contenedor previo
+        pass
 
     try:
         runner([
@@ -248,17 +191,6 @@ def start_proxy(
 
 
 def stop_proxy(cfg: Config, *, runner: Optional[Runner] = None) -> None:
-    """Best-effort: `stop` runs this unconditionally, and not having a proxy up
-    is the normal case, not an error worth reporting.
-
-    Does nothing unless this working tree actually started one. Reaching for
-    Docker on every `stop` would mean the test suite — which exercises `stop` —
-    removes a container on the developer's machine, and it would also let one
-    checkout kill a proxy another one is using.
-
-    Same dynamic-default reasoning as `start_proxy`: resolved in the body,
-    not bound in the signature.
-    """
     runner = runner or _run_docker
     if not (state_dir(cfg) / "nginx.conf").is_file():
         return
@@ -269,9 +201,6 @@ def stop_proxy(cfg: Config, *, runner: Optional[Runner] = None) -> None:
 
 
 class LanProxyService:
-    """Injectable face of this module; matches the `proxy=` duck type of
-    `runtime_config.apply_mode` / `preflight`."""
-
     def __init__(self, runner: Optional[Runner] = None) -> None:
         self._runner = runner
 

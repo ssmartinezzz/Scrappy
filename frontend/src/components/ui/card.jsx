@@ -1,7 +1,3 @@
-// shadcn/ui Card primitive — shell only, rewritten against project design
-// tokens (same rewrite pattern as ui/button.jsx). Consumed by
-// CategoryPicksCarousel as the outer carousel frame; the pick item itself
-// stays plain-CSS (.picks-pick-*) via PickCard, unchanged.
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 

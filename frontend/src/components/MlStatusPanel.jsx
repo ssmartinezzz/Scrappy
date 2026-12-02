@@ -5,7 +5,6 @@ import { SEMANTIC } from '../lib/colors';
 import { PHASE_LABELS } from '../lib/mlPhaseLabels';
 import { accuracyFromMsg } from '../lib/mlTrainingMsg';
 
-// ─── Toast helper ─────────────────────────────────────────────────────────────
 function showToast(msg, type = 'success') {
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
@@ -37,13 +36,10 @@ export default function MlStatusPanel() {
     setEstado(e);
     if (e?.training?.running) setRunning(true);
   }).catch(() => {
-    // Unreachable backend: keep the last estado; the stream pushes a fresh one.
   });
 
   useEffect(() => { void reload(); }, []);
 
-  // The stream pushes training progress and, once training ends, a fresh estado
-  // (model flags and metadata included), so nothing here asks the backend again.
   const live = useMlStatus();
   const runningRef = useRef(false);
   runningRef.current = running;
@@ -69,7 +65,6 @@ export default function MlStatusPanel() {
     }
   }, [live.training]);
 
-  // Only the elapsed-time label needs a clock; no request goes out.
   useEffect(() => {
     if (!running) return undefined;
     const iv = setInterval(() => setTick(t => t + 1), 2000);
@@ -84,9 +79,6 @@ export default function MlStatusPanel() {
   const handleTrain = async (withImages) => {
     const started = await startMlTraining(withImages, 8);
     if (!started) {
-      // POST rejected (e.g. 400/409/500) — don't enter/keep the running state;
-      // surface the failure via the same toast used for
-      // training-done errors below.
       showToast('No se pudo iniciar el entrenamiento.', 'error');
       return;
     }
@@ -98,10 +90,6 @@ export default function MlStatusPanel() {
     setApplying(true);
     const started = await aplicarModeloML();
     if (!started) {
-      // POST rechazado (400 sin catálogo, 409 si hay un scrape u otro scoring
-      // en vuelo — el pipeline no es reentrante) — mismo trato que handleTrain:
-      // salir del estado "aplicando" y avisar, en vez de mostrar tres segundos
-      // de progreso falso indistinguibles del camino feliz.
       setApplying(false);
       showToast('No se pudo aplicar el modelo ML.', 'error');
       return;
@@ -120,7 +108,6 @@ export default function MlStatusPanel() {
         @keyframes shimmer{0%{background-position:200% center}100%{background-position:-200% center}}
       `}</style>
 
-      {/* Header */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
         <span style={{ fontSize:'.82rem', fontWeight:800, color:'var(--t1)' }}>
           Modelo ML
@@ -135,12 +122,10 @@ export default function MlStatusPanel() {
         )}
       </div>
 
-      {/* Training progress — shown while running */}
       {running && ts && (
         <TrainingProgress ts={ts} tick={tick} />
       )}
 
-      {/* Model rows — hide while training to save space */}
       {!running && (
         <>
           <Row
@@ -188,7 +173,6 @@ export default function MlStatusPanel() {
         </>
       )}
 
-      {/* Actions */}
       {!running && (
         <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
           <Btn color='var(--p)' bg='color-mix(in srgb, var(--p) 12%, transparent)' onClick={() => handleTrain(true)}>
@@ -226,7 +210,6 @@ function TrainingProgress({ ts, tick }) {
       borderRadius:10, padding:'.75rem .9rem',
       display:'flex', flexDirection:'column', gap:8,
     }}>
-      {/* Phase + elapsed */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
         <span style={{ fontSize:'.72rem', fontWeight:700, color: barColor }}>
           {phaseLabel}
@@ -236,7 +219,6 @@ function TrainingProgress({ ts, tick }) {
         </span>
       </div>
 
-      {/* Progress bar */}
       <div style={{
         height:6, background:'var(--s3)', borderRadius:3, overflow:'hidden',
       }}>
@@ -253,7 +235,6 @@ function TrainingProgress({ ts, tick }) {
         }}/>
       </div>
 
-      {/* Message */}
       {ts.msg && (
         <span style={{
           fontSize:'.63rem', color:'var(--t4)',

@@ -40,7 +40,6 @@ final class MarcasPicksView {
 
     static final int MARCAS_POR_DEFECTO = 48;
 
-    /** A brand in the paged ranking; {@code clave} is its accent- and case-insensitive Spanish collation key. */
     record MarcaRank(MarcasPicksDtos.Marca marca, double precioMedio, CollationKey clave) {}
 
     private static final Collator COLLATOR_ES = collator();
@@ -58,7 +57,6 @@ final class MarcasPicksView {
     private static final Comparator<MarcaRank> POR_NOMBRE =
         Comparator.comparing(MarcaRank::clave).thenComparing(m -> m.marca().getMarca());
 
-    /** Every order is total: the brand name (collation key, then raw text) breaks every tie. */
     private static Comparator<MarcaRank> ordenDeMarcas(String sort) {
         return switch (sort) {
             case ORDEN_NOMBRE -> POR_NOMBRE;
@@ -71,11 +69,6 @@ final class MarcasPicksView {
         };
     }
 
-    /**
-     * Every brand with at least two products, sorted by {@code sort} ({@code nombre}, {@code count},
-     * {@code precio_asc}, {@code precio_desc}; blank means {@code nombre}, anything else is a 400). Built once per
-     * snapshot and cached by the caller; a page is a binary search over it.
-     */
     static List<MarcaRank> marcasRanking(AggregatedResult r, String rubro, String q, String sort) {
         Comparator<MarcaRank> orden = ordenDeMarcas(StringUtils.defaultIfBlank(sort, ORDEN_NOMBRE));
         var byMarca = r.productos().stream()
@@ -133,11 +126,6 @@ final class MarcasPicksView {
                 topCats, pick);
     }
 
-    /**
-     * One keyset page of brands: the {@code limit} (default 48, clamped to 1..100) brands strictly after
-     * {@code cursor}, found by binary search. The cursor carries the sort and the full key, so one issued under
-     * another sort is a 400.
-     */
     static MarcasPicksDtos.MarcasPagina paginaMarcas(List<MarcaRank> ranking, String sort, String cursor, int limit) {
         String orden = StringUtils.defaultIfBlank(sort, ORDEN_NOMBRE);
         Comparator<MarcaRank> cmp = ordenDeMarcas(orden);
@@ -177,7 +165,6 @@ final class MarcasPicksView {
         return mejores(r, rubro, gymrat, "");
     }
 
-    /** {@code genero} is {@code hombre}, {@code mujer} or blank; unisex and unlabelled products fit both. */
     static List<MarcasPicksDtos.MejoresCategoria> mejores(AggregatedResult r, String rubro, boolean gymrat,
                                                           String genero) {
         return mejores(r, rubro, gymrat, genero, PoliticaStock.porDefecto());
@@ -200,7 +187,6 @@ final class MarcasPicksView {
                 Seleccion sel = Seleccion.de(prods);
                 Product mejor = sel.mejor != null ? sel.mejor : prods.get(0);
 
-                // Unit price (pack-aware), not shelf price, so genuine packs are not penalised.
                 double mediana = sel.medianaPrecioUnitario();
                 String imgCat = StringUtils.defaultString(mejor.imagenUrl());
                 if (imgCat.startsWith("//")) imgCat = "https:" + imgCat;
@@ -208,8 +194,6 @@ final class MarcasPicksView {
 
                 List<MarcasPicksDtos.Pick> picks = new ArrayList<>();
                 java.util.Set<String> incluidos = new java.util.HashSet<>();
-                // Curated highlights first (they keep their label), then fill with the next best by
-                // scoreP so packs with a good unit price are not shut out of "valor".
                 addMejorPickDedup(picks, mejor,        "valor",    "Mejor precio/calidad", incluidos, politica);
                 addMejorPickDedup(picks, sel.premium,  "premium",  "Premium accesible",    incluidos, politica);
                 addMejorPickDedup(picks, sel.histLow,  "histLow",  "Mínimo histórico",     incluidos, politica);
@@ -237,13 +221,11 @@ final class MarcasPicksView {
             .filter(p -> aplicaAGenero(p, genero));
     }
 
-    /** Toys are kids' products by definition: a toy store files them all as infantil, and the kids veto would empty juguetes. */
     private static boolean elegibleEnPicks(Product p) {
         return ar.scraper.outfits.EligibilityPolicy.elegible(p)
             || ("juguetes".equalsIgnoreCase(p.rubro()) && StringUtils.isBlank(p.deporte()));
     }
 
-    /** A product in the paged ranking: its sort key is {@code (clave, url)}, a total order because urls are unique. */
     record Ranked(int clave, String url, Product producto, int valor) {
         Ranked(int clave, String url, Product producto) {
             this(clave, url, producto, 0);
@@ -253,16 +235,10 @@ final class MarcasPicksView {
     private static final java.util.Comparator<Ranked> ORDEN_RANKING =
         java.util.Comparator.comparingInt(Ranked::clave).thenComparing(Ranked::url);
 
-    /**
-     * Every eligible product of every category, ranked like {@code mejores} ranks its picks ({@code scoreP}, 999 when
-     * unscored) with the url as tie-break, one entry per url (its best key). Products without a url cannot be
-     * addressed by a cursor and are left out. Built once per snapshot and cached by the caller.
-     */
     static Map<String, List<Ranked>> ranking(AggregatedResult r, String rubro, boolean gymrat, String genero) {
         return ranking(r, rubro, gymrat, genero, p -> 0);
     }
 
-    /** Like {@link #ranking(AggregatedResult, String, boolean, String)}, stamping each entry with the {@code valor} its category level buckets (0 = unknown). */
     static Map<String, List<Ranked>> ranking(AggregatedResult r, String rubro, boolean gymrat, String genero,
             java.util.function.ToIntFunction<Product> valor) {
         Map<String, Map<String, Ranked>> porCategoria = new java.util.HashMap<>();
@@ -282,14 +258,12 @@ final class MarcasPicksView {
         return Map.copyOf(out);
     }
 
-    /** The entries whose stored sub-category equals {@code sub} (trimmed), in ranking order; blank {@code sub} keeps all. */
     static List<Ranked> filtrarPorSub(List<Ranked> ranking, String sub) {
         String s = StringUtils.trimToNull(sub);
         if (s == null) return ranking;
         return ranking.stream().filter(r -> s.equals(StringUtils.trimToNull(r.producto().subCategoria()))).toList();
     }
 
-    /** The entries whose level value falls in the bucket {@code slug} of {@code nivel}, in ranking order; an unknown slug keeps none. */
     static List<Ranked> filtrarPorCapacidad(List<Ranked> ranking, NivelCapacidad nivel, String slug) {
         String s = StringUtils.trimToNull(slug);
         if (s == null) return ranking;
@@ -298,7 +272,6 @@ final class MarcasPicksView {
             .toList();
     }
 
-    /** The buckets of {@code nivel} that hold at least one entry, in bucket order, with their counts. Abstentions are not counted. */
     static List<MarcasPicksDtos.Capacidad> cubetas(List<Ranked> ranking, NivelCapacidad nivel) {
         Map<String, Integer> cuenta = new java.util.HashMap<>();
         for (Ranked r : ranking) {
@@ -311,10 +284,6 @@ final class MarcasPicksView {
     static final int PAGINA_POR_DEFECTO = 24;
     static final int PAGINA_MAXIMA = 100;
 
-    /**
-     * One keyset page: the {@code limit} products strictly after {@code cursor} (base64url of {@code clave|url}, found
-     * by binary search, never by skipping N rows). {@code nextCursor} is null on the last page.
-     */
     static MarcasPicksDtos.PicksPagina pagina(List<Ranked> ranking, String cursor, int limit) {
         return pagina(ranking, cursor, limit, PoliticaStock.porDefecto());
     }
@@ -385,11 +354,6 @@ final class MarcasPicksView {
         return p.ml().scoreP() > 0 ? p.ml().scoreP() : 999;
     }
 
-    /**
-     * One pass over a category: the curated highlights, the unit-price median and the best
-     * {@link #MAX_PICKS_POR_CATEGORIA} distinct urls by score. The highlights keep encounter order
-     * (first match wins) and the ranking is stable on ties, as the sort it replaces was.
-     */
     private static final class Seleccion {
         Product mejor;
         Product premium;

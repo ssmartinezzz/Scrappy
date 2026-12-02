@@ -7,10 +7,6 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.sql.SQLException;
 
-/**
- * Translates {@link SQLException} and Spring's {@link DataAccessException} into the domain's
- * {@link PersistenciaException} at a port boundary.
- */
 final class Sql {
 
     @FunctionalInterface
@@ -41,11 +37,6 @@ final class Sql {
         }
     }
 
-    /**
-     * A method that swallows its exception to return a sentinel would otherwise COMMIT the
-     * half-done unit. Throws when there is no transaction: that means the object was built with
-     * {@code new} and {@code @Transactional} never ran.
-     */
     static void marcarRollback() {
         TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
     }

@@ -34,23 +34,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * {@code GET /api/openapi.yaml} — filters ON, same pattern as
- * {@link ar.scraper.web.AuthEndpointsMeTest}: a real {@link SecurityConfig}
- * and {@link JwtAuthFilter} with a real signed token, so the
- * {@link ar.scraper.security.ApiRoutePolicy} row is what's proven.
- * {@link TokenService} must be imported too — {@code @WebMvcTest} registers
- * {@link jakarta.servlet.Filter}s but not ordinary {@code @Component}s.
- *
- * <p>The contract changed in {@code apidocs-public-filtered-document}: the
- * route is PERMIT, and what protects the administrative surface is the
- * <b>body</b>, not the status code. So the reachability tests below are worth
- * little on their own — the assertion that carries the change is
- * {@link #adminOperationsNeverCrossTheWire()}, and it is paired with a
- * positive control ({@link #theFilterDoesNotSimplyReturnNothing()}) because a
- * filter that returned an empty document would satisfy the absence check
- * perfectly.</p>
- */
 @WebMvcTest(controllers = OpenApiDocumentController.class)
 @Import({SecurityConfig.class, JwtAuthFilter.class, TokenService.class})
 @TestPropertySource(properties = {
@@ -97,7 +80,6 @@ class OpenApiDocumentControllerTest {
         return (Map<String, Object>) cargado;
     }
 
-    /** One {@code METHOD path} key per operation the served document actually declares. */
     @SuppressWarnings("unchecked")
     private static List<String> operacionesServidas(Map<String, Object> documento) {
         List<String> claves = new ArrayList<>();
@@ -119,7 +101,6 @@ class OpenApiDocumentControllerTest {
         return claves;
     }
 
-    /** The {@code x-access} value of every operation the served document declares. */
     @SuppressWarnings("unchecked")
     private static List<String> accesosServidos(Map<String, Object> documento) {
         List<String> accesos = new ArrayList<>();
@@ -140,8 +121,6 @@ class OpenApiDocumentControllerTest {
         }
         return accesos;
     }
-
-    // ── Reachability: the same 200 for everyone ─────────────────────────────
 
     @Test
     @DisplayName("an anonymous request receives 200 with the YAML body")
@@ -182,8 +161,6 @@ class OpenApiDocumentControllerTest {
                 .isEqualTo(cuerpoAnonimo());
     }
 
-    // ── What actually protects the administrative surface: the body ─────────
-
     @Test
     @DisplayName("no x-access: ADMIN operation appears anywhere in the served body")
     void adminOperationsNeverCrossTheWire() throws Exception {
@@ -194,10 +171,6 @@ class OpenApiDocumentControllerTest {
                 .as("a document with no paths at all would pass every absence check below for free")
                 .isInstanceOf(Map.class);
 
-        // Deliberately structural, not a substring sweep of the raw body: the
-        // securitySchemes description explains the x-access vocabulary and
-        // quotes "x-access: ADMIN" as prose, so a text search would fail on a
-        // correctly filtered document.
         assertThat(accesosServidos(documento))
                 .as("no served operation may still declare x-access: ADMIN")
                 .isNotEmpty()
@@ -253,7 +226,6 @@ class OpenApiDocumentControllerTest {
                         + "nothing for them, but the name alone still points at the surface")
                 .doesNotContain("Usuarios", "Cron", "DB", "LLM Agent");
 
-        // Positive control: dropping every tag would satisfy the assertion above.
         assertThat(nombres)
                 .as("the tags that still carry operations must survive")
                 .contains("Auth", "Catálogo");
@@ -272,8 +244,6 @@ class OpenApiDocumentControllerTest {
                 .as("every declared tag must be referenced by a surviving operation")
                 .allSatisfy(n -> assertThat(referenciados).contains(n));
     }
-
-    // ── Positive control: an empty filter would pass every check above ──────
 
     @Test
     @DisplayName("positive control: the non-ADMIN surface is still there — PERMIT and AUTHENTICATED alike")

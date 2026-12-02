@@ -2,12 +2,6 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.Map;
 
-/**
- * Sub-category of a light or a piece of furniture, in the words Argentine retail uses, read from the LEADING noun of the name:
- * "Lámpara Colgante" is a Colgante, "Lámpara E27 9 W" a Lamparita (the bulb), "Mueble Para Tv" a Rack de TV and a "Combo de Cocina"
- * a Cocina Modular. Same mechanism as {@link ElectroSubcategoryResolver} ({@link LeadingNounRules}); {@code VOCABULARIO} is the text
- * V129 backfills from, and {@code V129HogarAgreementTest} fails if the two drift. A name no rule claims keeps {@code ""}.
- */
 final class HogarSubcategoryResolver {
 
     private static final String ILUMINACION = "Iluminación";
@@ -56,7 +50,6 @@ final class HogarSubcategoryResolver {
         "mu|Zapatero| mueble , muebles | zapatero , botinero | esquinero ;" +
         "mu|Cocina Modular| modular , modulo | cocina ";
 
-    // "hue" so that "Philips Hue Plafón" leads with "plafon"; V129 skips the same two words.
     static final LeadingNounRules REGLAS = new LeadingNounRules(VOCABULARIO,
         Map.of(ILUMINACION, "il", MUEBLE, "mu"), "hue|philips");
 }

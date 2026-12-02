@@ -6,11 +6,6 @@ import ar.scraper.model.Product.SenalCompra;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * No DB/Spring/service dependencies: inflation adjustment is taken as an already-resolved
- * multiplicative factor ({@code precioAjustado = precioAntiguo * inflacionFactor}), so this class
- * stays trivially unit-testable.
- */
 public final class SenalCalculator {
 
     private static final double PCT_DEL_MIN_COMPRAR_AHORA = 10.0;

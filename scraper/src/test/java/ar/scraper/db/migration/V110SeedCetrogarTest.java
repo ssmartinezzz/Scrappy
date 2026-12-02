@@ -20,7 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class V110SeedCetrogarTest extends PostgresTestBase {
 
     private static final String MIGRACION = "/db/migration/V110__seed_cetrogar.sql";
-    /** The seed still names the category V141 renamed to Networking; the test puts the old row back inside its own transaction. */
     private static final String CATEGORIA_VIEJA = "INSERT INTO categoria (nombre) VALUES ('Red') ON CONFLICT (nombre) DO NOTHING";
     private static final String SITIO = "sitio_key = 'cetrogar'";
 

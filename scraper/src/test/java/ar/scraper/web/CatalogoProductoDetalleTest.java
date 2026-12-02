@@ -25,32 +25,12 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-/**
- * {@code GET /api/producto?url=} — the read behind the standalone price-history
- * view. It exists alongside {@code /api/historial} rather than replacing it
- * because the two answer different questions and, critically, disagree on what
- * "no history" means.
- *
- * <p>{@code /api/historial} returns {@code 204 No Content} when a product has
- * no recorded points, which is right for the widgets that consume it — a
- * sparkline with nothing to draw should render nothing. A standalone page
- * cannot use that: a product that exists but has been scraped once is a page
- * that must still render, showing the product and saying the history is not
- * there yet. So this endpoint answers {@code 200} with an empty
- * {@code puntos} array, and reserves {@code 404} for a product that genuinely
- * does not exist.</p>
- *
- * <p>The product is read from the DATABASE, not from the in-memory catalog
- * snapshot: the page is deep-linkable, and a soft-deleted product must still
- * be inspectable — that is exactly when its price history is interesting.</p>
- */
 @Epic("REST API")
 @Feature("Catálogo")
 @DisplayName("CatalogoController — GET /api/producto (detalle + historial)")
 class CatalogoProductoDetalleTest {
 
     private static final String URL = "https://site.com/remera-negra";
-    /** El handle corto de URL — mismo valor que calcula la columna generada de V25. */
     private static final String KEY = ProductKey.of(URL);
 
     private ScraperService service;
@@ -96,8 +76,6 @@ class CatalogoProductoDetalleTest {
         return Map.of("fecha", fecha, "precio", precio);
     }
 
-    // ── Producto inexistente ─────────────────────────────────────────────
-
     @Test
     @Story("404 cuando el producto no existe")
     void unknownProductIsA404() {
@@ -108,8 +86,6 @@ class CatalogoProductoDetalleTest {
         assertThat(resp.getStatusCode().value()).isEqualTo(404);
         verify(historial, never()).cargarHistorial(anyString());
     }
-
-    // ── Producto sin historial: 200, no 204 ──────────────────────────────
 
     @Test
     @Story("un producto sin historial igual renderiza")
@@ -138,8 +114,6 @@ class CatalogoProductoDetalleTest {
         assertThat(body.path("historial").has("min")).isFalse();
     }
 
-    // ── Camino feliz ─────────────────────────────────────────────────────
-
     @Test
     @Story("producto + puntos + stats en una sola respuesta")
     void productAndHistoryComeBackTogether() {
@@ -158,7 +132,6 @@ class CatalogoProductoDetalleTest {
         assertThat(hist.path("puntos").get(0).path("fecha").asText()).isEqualTo("2026-05-20");
         assertThat(hist.path("min").asDouble()).isEqualTo(15000);
         assertThat(hist.path("max").asDouble()).isEqualTo(20000);
-        // Del primero al último: 20000 -> 16000 = -20%
         assertThat(hist.path("deltaPct").asDouble()).isEqualTo(-20.0);
     }
 
@@ -173,8 +146,6 @@ class CatalogoProductoDetalleTest {
         assertThat(body.path("producto").path("key").asText()).isEqualTo(KEY);
         assertThat(KEY).hasSize(16);
     }
-
-    // ── El contrato viejo no se toca ─────────────────────────────────────
 
     @Test
     @Story("/api/historial sigue devolviendo 204 sin historial")

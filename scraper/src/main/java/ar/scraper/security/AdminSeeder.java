@@ -8,16 +8,11 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
-/** Why an {@link ApplicationRunner} and not a migration. */
 @Component
 public class AdminSeeder implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(AdminSeeder.class);
 
-    /**
-     * Refusing it closes the likeliest path to a world-known admin password: copying the example
-     * file and never editing it.
-     */
     public static final String PLACEHOLDER = "cambiame-por-una-password-real";
 
     private static final String ROL_ADMIN = "ADMIN";
@@ -45,8 +40,6 @@ public class AdminSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        // Both passwords are checked before anything is written, so a refused configuration cannot
-        // leave one account seeded and the other not.
         rechazarPlaceholder(adminPassword, "ADMIN_BOOTSTRAP_PASSWORD", adminUsername);
         rechazarPlaceholder(servicioPassword, "CLI_SERVICE_ACCOUNT_PASSWORD", servicioUsername);
 

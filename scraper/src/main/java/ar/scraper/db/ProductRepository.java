@@ -51,9 +51,7 @@ class ProductRepository implements ProductPort {
     private static final Logger LOG = LoggerFactory.getLogger(ProductRepository.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int MAX_HIST_DAYS = 90;
-    /** Rows per {@code sp_upsert_run} call: the peak of the serialised payload is one batch, not the catalogue. */
     static final int FILAS_POR_LOTE = 2000;
-    /** Rows per cursor round trip when the catalogue is read: pgjdbc buffers it all without this. */
     static final int FETCH_SIZE = 2000;
     private static final DateTimeFormatter DT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -62,13 +60,11 @@ class ProductRepository implements ProductPort {
     private final RubroResolver rubroResolver;
     private final SiteRegistry siteRegistry;
     private final TransactionTemplate tx;
-    /** Own JdbcTemplate: fetch size is per statement, and only the catalogue reads want a cursor. */
     private final JdbcTemplate streaming;
     private final TransactionTemplate lectura;
     private final SitioCategoriaPort sitioCategorias;
     private final int filasPorLote;
 
-    /** {@code @Autowired}: with two constructors Spring would otherwise look for a default one. */
     @Autowired
     ProductRepository(DataSource dataSource, SiteRegistry siteRegistry, RubroResolver rubroResolver,
                       PlatformTransactionManager txManager, SitioCategoriaPort sitioCategorias) {
@@ -96,7 +92,6 @@ class ProductRepository implements ProductPort {
         return upsertProductos(productos, (ar.scraper.scrape.CorridaEnCurso) null);
     }
 
-    /** {@code aggregator.agregar} hands over only the results it holds. */
     @Override
     public UpsertStats upsertProductos(List<Product> productos,
                                        ar.scraper.scrape.CorridaEnCurso corrida) {
@@ -114,8 +109,6 @@ class ProductRepository implements ProductPort {
     public UpsertStats upsertProductos(List<Product> productos,
                                        ar.scraper.scrape.CorridaEnCurso corrida,
                                        Set<String> sitiosParciales, PromosDeCorrida promos) {
-        // The transaction is opened here, programmatically, so a failure to open (or close) one is
-        // caught by this try.
         try {
             return tx.execute(status -> upsertEnTransaccion(productos, corrida, sitiosParciales, promos, status));
         } catch (RuntimeException e) {
@@ -134,19 +127,11 @@ class ProductRepository implements ProductPort {
 
         try {
             UpsertStats upsert = upsertEnLotes(productos, now, today, true);
-            // After every product batch and once: the function stamps with clock_timestamp, so a
-            // per-batch call would deactivate the promos an earlier batch just wrote. An exception
-            // here lands in the catch below and rolls the products back with it.
             upsertPromos(productos, promos);
 
-            // El alcance del soft-delete NO sale de la lista de sitios pedidos: un sitio cuyo
-            // scraper se rompió llega con 0 productos, y no hay que confundir "se rompió" con "se
-            // vació".
             Alcance alcance = corrida != null
                     ? alcanceDelRun(corrida)
                     : alcanceDelBatch(productos);
-            // The run path already leaves them out through scrape_run_site.error; this is the only
-            // exclusion the batch path has, and it costs nothing to apply on both.
             alcance.sitios().removeAll(sitiosParciales);
             int desactivados = softDeleteAusentes(alcance.urls(), now, alcance.sitios());
 
@@ -162,14 +147,6 @@ class ProductRepository implements ProductPort {
         }
     }
 
-    /**
-     * Serialises and sends the rows in batches of {@link #filasPorLote}, inside the caller's
-     * transaction. Each batch is streamed straight into a reused buffer, so what is held at once is
-     * one batch, never the catalogue: run 26 died on a 69k-row String built from a full Jackson tree.
-     *
-     * <p>{@code sp_upsert_run} and {@code sp_vincular_sitio_categoria} are row-by-row, so splitting
-     * changes no result; a duplicate URL across batches resolves in the same order as within one.
-     */
     private UpsertStats upsertEnLotes(List<Product> productos, String now, String fecha, boolean includeVisual)
             throws Exception {
         StringWriter buffer = new StringWriter();
@@ -210,7 +187,6 @@ class ProductRepository implements ProductPort {
             ps.setString(1, out.toString());
             ps.setArray(2, ps.getConnection().createArrayOf("text", promos.sitiosLeidos().toArray()));
         }, rs -> {
-            // The count is not used: the sweep is the function's own business.
         });
     }
 
@@ -280,7 +256,6 @@ class ProductRepository implements ProductPort {
         g.writeStringField("subCategoria", p.subCategoria() != null ? p.subCategoria() : "");
         g.writeStringField("deporte", p.deporte() != null ? p.deporte() : "");
         if (p.sitioCategoriaOrigenId() != null) g.writeNumberField("sitioCategoriaOrigenId", p.sitioCategoriaOrigenId());
-        // JSON null = the platform gave no stock signal; sp_upsert_run then keeps the prior state.
         if (p.enStock() != null) g.writeBooleanField("enStock", p.enStock());
         else g.writeNullField("enStock");
 
@@ -297,23 +272,11 @@ class ProductRepository implements ProductPort {
         g.writeEndObject();
     }
 
-    /**
-     * The two arrays {@code sp_soft_delete_ausentes} takes, kept together because widening one
-     * without the other is the destructive failure the union exists to prevent.
-     */
     private record Alcance(Set<String> urls, Set<String> sitios) {}
 
-    /**
-     * A site that finished with an error is out of scope: with products it is a partial catalog,
-     * without them nothing of it was touched anyway.
-     *
-     * <p>Read inside the caller's transaction and after {@code sp_upsert_run}, so this batch's own
-     * rows are already stamped and included.
-     */
     private Alcance alcanceDelRun(ar.scraper.scrape.CorridaEnCurso corrida) {
         Set<String> urls   = new LinkedHashSet<>();
         Set<String> sitios = new LinkedHashSet<>();
-        // One query still, so p_urls and p_sitios cannot widen apart.
         String sql = "SELECT p.url, p.sitio"
                    + "  FROM productos p"
                    + " WHERE p.touched_at >= ?"
@@ -322,9 +285,6 @@ class ProductRepository implements ProductPort {
                    + "                  AND s.sitio_key = p.sitio_key"
                    + "                  AND s.error IS NULL)";
         jdbc.query(sql, ps -> {
-            // Bound as a parameter at UTC: a formatted literal would be read in the session zone,
-            // which pgjdbc takes from the JVM, making the predicate depend on the machine the
-            // backend runs on.
             ps.setObject(1, corrida.startedAt().truncatedTo(ChronoUnit.SECONDS)
                     .atOffset(ZoneOffset.UTC));
             ps.setLong(2, corrida.runId());
@@ -366,13 +326,11 @@ class ProductRepository implements ProductPort {
         if (deleted > 0) LOG.debug("[DB] Purged {} entradas historial > 90 dias", deleted);
     }
 
-    /** NUNCA hace soft-delete — solo inserta/actualiza los productos dados. */
     @Override
     public UpsertStats upsertParcial(List<Product> productos) {
         return upsertParcial(null, productos, List.of());
     }
 
-    /** The site's category tree and its products commit together or not at all. */
     @Override
     public UpsertStats upsertParcial(String sitio, List<Product> productos,
                                      List<SitioCategoriaNodo> arbolDeCategorias) {
@@ -400,7 +358,6 @@ class ProductRepository implements ProductPort {
         }
     }
 
-    /** {@code sp_upsert_run} counts what it changed; the soft-delete is the caller's. */
     private UpsertStats upsertRun(String rowsJson, boolean includeVisual, boolean vincularCategorias)
             throws Exception {
         List<String> filas = new ArrayList<>();
@@ -432,7 +389,6 @@ class ProductRepository implements ProductPort {
         return result;
     }
 
-    /** Unlike {@link #cargarProductos()} a failure throws: an empty list would read as "all gone". */
     @Override
     public List<Product> cargarProductosPorUrl(Collection<String> urls) {
         if (urls == null || urls.isEmpty()) return new ArrayList<>();
@@ -441,11 +397,6 @@ class ProductRepository implements ProductPort {
         return result;
     }
 
-    /**
-     * Sizes, badges and rows come from one snapshot (REPEATABLE READ), so a write landing between
-     * the three queries cannot give a row the talles of another moment. Joined to an outer
-     * transaction it simply reads inside it. {@code urls == null} means the whole active catalogue.
-     */
     private void leerActivos(List<String> urls, List<Product> destino) {
         lectura.executeWithoutResult(status -> {
             destino.clear();
@@ -482,11 +433,6 @@ class ProductRepository implements ProductPort {
         return origenes;
     }
 
-    /** Busca un producto por URL sin filtrar por `activo` (incluye descontinuados). */
-    /**
-     * Delega en {@link #obtenerProducto} después de traducir handle -> url, a propósito: la carga
-     * de talles y badges es idéntica y duplicarla sería dos caminos de lectura que pueden divergir.
-     */
     @Override
     public java.util.Optional<Product> obtenerProductoPorKey(String key) {
         if (StringUtils.isBlank(key)) return java.util.Optional.empty();
@@ -504,8 +450,6 @@ class ProductRepository implements ProductPort {
     @Override
     public java.util.Optional<Product> obtenerProducto(String url) {
         try {
-            // One connection across the row and its two child lookups, as before: a nested
-            // JdbcTemplate call would check a second connection out while the first is still held.
             return jdbc.execute((ConnectionCallback<java.util.Optional<Product>>) c -> {
                 try (PreparedStatement ps = c.prepareStatement(ProductRowMapper.COLUMNAS + " WHERE url=?")) {
                     ps.setString(1, url);
@@ -533,7 +477,6 @@ class ProductRepository implements ProductPort {
         return porUrl;
     }
 
-    /** Los valores de UN producto, en orden. */
     private List<String> cargarMultivalor(Connection c, String tabla, String columna, String url)
             throws SQLException {
         List<String> valores = new ArrayList<>();
@@ -547,7 +490,6 @@ class ProductRepository implements ProductPort {
         return valores;
     }
 
-    /** Read-side of the manual classification lock. */
     @Override
     public Map<String, ClasificacionBloqueada> cargarClasificacionBloqueada() {
         Map<String, ClasificacionBloqueada> result = new LinkedHashMap<>();
@@ -568,11 +510,6 @@ class ProductRepository implements ProductPort {
     }
 
 
-    /**
-     * One transaction, three batches. UPDATE-only so a url the catalog does not hold is skipped, and
-     * the badge insert is guarded by the same existence check. Badge order is {@code posicion}, as in
-     * {@code sp_upsert_run}: principal first.
-     */
     @Override
     public int actualizarMl(List<Product> productos) {
         List<MlColumnas> filas = productos.stream()
@@ -607,7 +544,6 @@ class ProductRepository implements ProductPort {
         });
     }
 
-    /** The ML columns of a product, as {@code sp_upsert_run} defaults them. One mapping for both writers. */
     private record MlColumnas(String url, int score, boolean oferta, String tendencia, String segment,
                               double zscore, List<String> badges) {
         static MlColumnas de(Product p) {
@@ -622,10 +558,6 @@ class ProductRepository implements ProductPort {
         }
     }
 
-    /**
-     * Lleva {@code AND bloqueado_por IS NULL}: un producto bloqueado no debe perder su categoría
-     * humana-confirmada por este camino.
-     */
     @Override
     public void actualizarCategoria(String url, String nuevaCategoria) {
         if (url == null || nuevaCategoria == null) return;
@@ -639,11 +571,6 @@ class ProductRepository implements ProductPort {
         }
     }
 
-    /**
-     * {@code respectLock} decide si se agrega el guard {@code AND bloqueado_por IS NULL} a la
-     * sentencia de clasificación — {@code false} para el camino humano (una segunda confirmación
-     * debe poder re-lockear un producto ya bloqueado), {@code true} para el de máquina.
-     */
     private int updateNormalizacion(String url, String categoria, String marca,
                                      String genero, List<String> talles, String subCategoria,
                                      boolean respectLock) {
@@ -660,11 +587,6 @@ class ProductRepository implements ProductPort {
         });
     }
 
-    /**
-     * DELETE + INSERT, nunca {@code ON CONFLICT}: una lista de talles que se ACHICA no puede dejar
-     * filas viejas atrás — es exactamente lo que significaba que {@code talles} fuera OVERWRITTEN y
-     * no fill-only.
-     */
     private void reemplazarTalles(String url, List<String> talles) {
         jdbc.update("DELETE FROM producto_talle WHERE url=?", url);
         if (talles == null || talles.isEmpty()) return;
@@ -679,11 +601,6 @@ class ProductRepository implements ProductPort {
                 });
     }
 
-    /**
-     * One transaction, three batches. The sizes are replaced (DELETE + INSERT, as
-     * {@link #reemplazarTalles}) only for the urls the UPDATE really reached, so a locked row keeps
-     * everything. A failure anywhere propagates and rolls the whole batch back.
-     */
     @Override
     public Set<String> actualizarNormalizaciones(List<Normalizacion> filas) {
         List<Normalizacion> validas = filas.stream().filter(f -> StringUtils.isNotBlank(f.url())).toList();
@@ -736,10 +653,6 @@ class ProductRepository implements ProductPort {
         }
     }
 
-    /**
-     * Una sola conexión, una sola transacción: el UPDATE de {@link #updateNormalizacion}, el UPDATE
-     * de {@code rubro}/lock y el INSERT de auditoría se confirman juntos o ninguno de los tres.
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean aplicarReclasificacionAuditada(String url, String categoria, String marca,

@@ -32,7 +32,6 @@ public class ScraperConfig {
         this.props.putAll(seed);
     }
 
-    /** Techo de precio, GLOBAL para los 24 sitios — no hay override por sitio. */
     public double getPrecioMaximo() {
         return Double.parseDouble(props.getProperty("precio.maximo", "5000000"));
     }
@@ -51,8 +50,6 @@ public class ScraperConfig {
     public int getTimeoutMs()        { return Integer.parseInt(props.getProperty("timeout.ms", "30000")); }
     static final int TIMEOUT_GLOBAL_MIN_DEFAULT = 80;
 
-    /** Global budget of one run, in minutes. {@code SCRAPER_TIMEOUT_GLOBAL_MIN} pisa la property
-     *  {@code timeout.global.min}; a value that is not a positive integer falls back to the default. */
     public int getTimeoutGlobalMin() {
         return getTimeoutGlobalMin(System.getenv("SCRAPER_TIMEOUT_GLOBAL_MIN"));
     }
@@ -64,7 +61,6 @@ public class ScraperConfig {
             int min = Integer.parseInt(raw.trim());
             if (min >= 1) return min;
         } catch (NumberFormatException ignored) {
-            // falls through to the warning below
         }
         LOG.warn("timeout global '{}' no es un entero >= 1, se usa el default {}", raw, TIMEOUT_GLOBAL_MIN_DEFAULT);
         return TIMEOUT_GLOBAL_MIN_DEFAULT;
@@ -72,8 +68,6 @@ public class ScraperConfig {
 
     public boolean isHeadless()      { return Boolean.parseBoolean(props.getProperty("headless", "true")); }
 
-    /** URL del FlareSolverr. {@code SCRAPER_FLARESOLVERR_URL} pisa la property: en Docker el jar
-     *  lleva {@code localhost} horneado y el compose necesita el nombre del servicio. */
     public String getFlareSolverrUrl() {
         return getFlareSolverrUrl(System.getenv("SCRAPER_FLARESOLVERR_URL"));
     }
@@ -83,8 +77,6 @@ public class ScraperConfig {
         return env.isEmpty() ? props.getProperty("scraper.flaresolverr.url", "") : env;
     }
 
-    /** Kill switch for the extra home (+ payments page) request per site. {@code PROMOS_SITIO_HABILITADO}
-     *  pisa la property; an unrecognised value leaves the default (on), never silently off. */
     public boolean isPromosSitioHabilitado() {
         return isPromosSitioHabilitado(System.getenv("PROMOS_SITIO_HABILITADO"));
     }
@@ -115,7 +107,6 @@ public class ScraperConfig {
         return list;
     }
 
-    /** Opcional: casi ningún sitio lo define y el {@code fallback} alcanza. */
     public int getMaxPaginas(String nombreSitio, int fallback) {
         String key = SiteClassification.sitioKey(nombreSitio);
         String raw = props.getProperty("sitio." + key + ".max_paginas");

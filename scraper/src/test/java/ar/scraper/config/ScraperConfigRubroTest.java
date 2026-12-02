@@ -11,12 +11,6 @@ import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for the {@code rubro} field on {@link ScraperConfig.SiteConfig}.
- * Uses the package-private {@link ScraperConfig#ScraperConfig(Properties)} test
- * seam to inject minimal in-memory properties without loading config.properties
- * from the classpath. No Spring context required.
- */
 @Epic("Configuration")
 @Feature("Rubro Config")
 @DisplayName("ScraperConfig — rubro resolution per site")
@@ -72,7 +66,7 @@ class ScraperConfigRubroTest {
 
     @Test
     void defaultsToIndumentariaWhenNoRubroKey() {
-        Properties p = siteProps("barnes", null);  // no rubro key
+        Properties p = siteProps("barnes", null);
         List<ScraperConfig.SiteConfig> sites = configWith(p).getSitiosActivos();
         assertThat(sites).hasSize(1);
         assertThat(sites.get(0).rubro()).isEqualTo("indumentaria");

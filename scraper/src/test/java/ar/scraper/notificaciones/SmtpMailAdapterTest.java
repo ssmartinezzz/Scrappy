@@ -119,8 +119,6 @@ class SmtpMailAdapterTest {
         List<CorreoDirigido> chicos = lote("c", "<p>x</p>");
         try (FakeSmtpServer smtp = new FakeSmtpServer()) {
             SmtpMailAdapter adaptador = new SmtpMailAdapter("127.0.0.1", smtp.puerto(), "", "", "avisos@example.com");
-            // The per-mail cost is CPU and JIT, so its absolute value depends on the machine (a CI runner read ~20 ms
-            // warm). A stall is a fixed ~40 ms that only the two-segment message pays: compare the two on the same JVM.
             adaptador.enviar(chicos);
             adaptador.enviar(grandes);
             double msGrande = mejorMsPorMail(adaptador, grandes);
@@ -262,7 +260,6 @@ class SmtpMailAdapterTest {
         return new MimeMessage(Session.getInstance(new Properties()), new ByteArrayInputStream(bytes));
     }
 
-    /** Spring nests the alternative inside mixed/related wrappers; the part may be at any depth. */
     private static String contenidoDe(Part parte, String tipo) throws Exception {
         if (parte.isMimeType(tipo)) {
             return (String) parte.getContent();

@@ -10,11 +10,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * El selector genérico {@code h1,h2,h3,h4}-primero del extractor base agarraba el {@code } "Sin
- * stock" como nombre → todos los productos salían "Sin stock" → el dedup por {@code sitio+nombre}
- * en el aggregator colapsaba la tienda entera a UN solo producto.
- */
 public class MonkyforcePage extends TiendanubePage {
 
     private record Coleccion(String path, String genero, String categoria) {}
@@ -46,8 +41,6 @@ public class MonkyforcePage extends TiendanubePage {
 
     @Override
     protected String nombreSelectorJs() {
-        // Deliberadamente SIN h4 (es el overlay "Sin stock"). a[title] y h1-h3 quedan como
-        // fallbacks defensivos.
         return "el.querySelector('.js-item-name,.item-name,[class*=item-name],[class*=product-name]')"
              + "||el.querySelector('a[title]')"
              + "||el.querySelector('h1,h2,h3')";

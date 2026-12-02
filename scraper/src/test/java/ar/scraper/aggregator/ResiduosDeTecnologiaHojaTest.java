@@ -81,7 +81,6 @@ class ResiduosDeTecnologiaHojaTest {
         assertThat(malla.categoria()).isEqualTo("Reloj");
         assertThat(malla.subCategoria()).isEqualTo("malla");
         assertThat(malla.rubro()).as("a strap is a technology accessory").isEqualTo("tecnologia");
-        // "Redmi 5" reads as a phone model to CelularClassifier: only a charger or cover leaves the leaf, never a strap or a watch.
         assertThat(normalizar("Malla Para Reloj Amazfit Gtr 2 3 4 Redmi 5 Lite 5 Active Sport Iman Rojo 908", SMARTWATCHES).categoria()).isEqualTo("Reloj");
         assertThat(normalizar("Reloj Smart Redmi 5 Lite", SMARTWATCHES).categoria()).isEqualTo("Reloj");
         assertThat(normalizar("Smartwatch Samsung Galaxy Watch 6 Classic 43mm BT", SMARTWATCHES).subCategoria()).isEqualTo("smartwatch");

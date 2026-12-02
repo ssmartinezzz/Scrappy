@@ -5,19 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ProductGrid from '@/components/ProductGrid';
 import ProductCardMemo from '@/components/ProductCard';
 
-// addFavorito/removeFavorito hit the network from ProductCard's
-// handleFavoritoClick — stub them, keep everything else (fmt, BADGE_LABELS)
-// real, same as the rest of the ProductCard suite.
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, addFavorito: vi.fn(), removeFavorito: vi.fn() };
 });
 
-// Stable references for props ProductGrid threads straight through to every
-// ProductCard unchanged (ProductGrid.jsx:159-161). A fresh `{}`/`[]` literal
-// in the harness's JSX would itself be a new prop identity on every render —
-// a test-harness artifact, not part of the defect under test — and would
-// fail every card, not just the unrelated ones.
 const EMPTY_CAT_STATS = {};
 const EMPTY_META = {};
 const EMPTY_COMPARAR = [];
@@ -35,8 +27,6 @@ function buildProducts(n) {
   }));
 }
 
-// Minimal stand-in for AppLayout's reducer — only the one action this test
-// needs. The point under test is prop identity, not this reducer's shape.
 function harnessReducer(state, action) {
   if (action.type !== 'TOGGLE_FAVORITO') return state;
   const exists = state.favoritos.some(f => f.url === action.prod.url);
@@ -48,14 +38,6 @@ function harnessReducer(state, action) {
   };
 }
 
-// Mirrors AppLayout's CatalogoRoute AFTER the T2 fix: dispatch is stable
-// (useReducer), so useCallback here is exactly what makes onOpenDetail /
-// onToggleComparar / onToggleFavorito / onDeleteProducto stable references
-// (AppLayout.jsx:277-279 handleOpenDetail/handleToggleComparar/
-// handleToggleFavorito/handleDelete). What this test exercises unmodified is
-// the real ProductGrid component — including ProductGrid.jsx:165's per-card
-// onDelete wiring, which is the part of the defect that lives inside
-// ProductGrid itself, independent of how stable the caller's handlers are.
 function CatalogHarness({ prods }) {
   const [state, dispatch] = useReducer(harnessReducer, { favoritos: [] });
   const onOpenDetail      = useCallback(prod => dispatch({ type: 'OPEN_DETAIL', prod }), [dispatch]);
@@ -85,10 +67,6 @@ describe('ProductGrid — ProductCard memo containment', () => {
   let renderCounts;
   let originalType;
 
-  // React.memo(Component) returns { type: Component, compare, $$typeof }.
-  // Swapping .type for a counting wrapper (keeping the same memo object, so
-  // the same default shallow-compare still runs) counts actual renders of
-  // the memoized component without touching production code.
   beforeEach(() => {
     renderCounts = {};
     originalType = ProductCardMemo.type;

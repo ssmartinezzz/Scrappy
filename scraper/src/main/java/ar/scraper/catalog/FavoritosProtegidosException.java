@@ -2,10 +2,6 @@ package ar.scraper.catalog;
 
 import ar.scraper.model.PersistenciaException;
 
-/**
- * Mirrors the {@code RESTRICT} FK on {@code favoritos.url} so the caller gets an actionable count
- * instead of an opaque 500. There is deliberately no {@code ?force=} override.
- */
 public class FavoritosProtegidosException extends PersistenciaException {
 
     private final long favoritosBloqueantes;

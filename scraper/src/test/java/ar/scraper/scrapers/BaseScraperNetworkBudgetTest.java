@@ -15,13 +15,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
-/**
- * The scraper only ever keeps the image <em>URL</em> as a string; it never reads
- * image bytes. Measured against a live Tiendanube listing, letting Chromium
- * fetch them anyway cost 9.5 MB of the 12.7 MB transferred per page.
- *
- * <p>These are constant / interaction assertions — no browser is launched.
- */
 @Epic("Scraping Engine")
 @Feature("Network budget")
 @Story("Blocked resources")

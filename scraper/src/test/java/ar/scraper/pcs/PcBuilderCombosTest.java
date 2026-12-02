@@ -9,12 +9,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Un combo ("Kit Mother ... + Procesador ...", "Mini PC ... + Monitor 22"")
- * trae otro componente adentro. Sin presupuesto el desempate por precio es
- * desc (T18), así que el combo ganaba justo por ser más caro — y el armado
- * compraba el procesador dos veces. Sólo entra si es lo único del slot.
- */
 class PcBuilderCombosTest {
 
     private final PcBuilder builder = new PcBuilder();

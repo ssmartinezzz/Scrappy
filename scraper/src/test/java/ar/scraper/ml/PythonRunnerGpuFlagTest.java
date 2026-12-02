@@ -11,18 +11,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for the {@code useGpu} force-CPU wiring added to {@link PythonRunner}
- * (scraper-cronjobs PR1, per-job GPU flag — see ADR-2, sdd/scraper-cronjobs/design).
- *
- * <p>{@link PythonRunner#ejecutar} and {@link PythonRunner#entrenarEnBackground}
- * spawn real Python subprocesses and can't be exercised end-to-end without a
- * live interpreter. To keep this testable, the {@code ProcessBuilder}
- * construction was extracted into package-private seams
- * ({@code construirProcessBuilderScoring}, {@code construirProcessBuilderEntrenamiento},
- * {@code construirProcessBuilderProbe}) that build (but never {@code .start()})
- * the process — these tests assert directly on the resulting environment map.</p>
- */
 @Epic("ML Pipeline")
 @Feature("Python Runner")
 @Story("GPU flag")
@@ -93,13 +81,6 @@ class PythonRunnerGpuFlagTest {
         assertThat(runner.isUseGpu()).isTrue();
     }
 
-    // ── Regression: entrenarEnBackground's tieneCuda/tienePytorch call site ──
-    // previously passed useGpuSnapshot (true = GPU allowed) directly as the
-    // probes' forceCpu argument (true = force CPU on the probe subprocess) —
-    // the INVERSE polarity — which forced CPU on the CUDA probe whenever GPU
-    // was enabled, defeating detection. forceCpuParaProbes() is the extracted,
-    // named decision the call site now uses, so the polarity is asserted here
-    // without spawning a real Python interpreter.
     @Test
     void forceCpuParaProbesIsFalseWhenGpuEnabled() {
         assertThat(runner.forceCpuParaProbes(true)).isFalse();

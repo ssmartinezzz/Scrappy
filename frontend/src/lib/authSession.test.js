@@ -14,7 +14,6 @@ function refreshOk(accessToken, csrfNonce, expiresIn = 900) {
   return jsonResponse({ data: { accessToken, csrfNonce, expiresIn, tokenType: 'Bearer' } });
 }
 
-/** Fresh, isolated module instance (own closure state) — used to simulate a second tab. */
 async function freshAuthSession() {
   vi.resetModules();
   return import('./authSession');
@@ -54,7 +53,7 @@ describe('authSession — no coordination primitives available', () => {
 
     expect(ok).toBe(false);
     expect(authSession.getAccessToken()).toBeNull();
-    expect(global.fetch).toHaveBeenCalledTimes(1); // no retry loop
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -82,7 +81,6 @@ describe('authSession — resetSession()', () => {
     global.fetch = vi.fn().mockResolvedValue(refreshOk('after-reset', 'nonce-after-reset'));
     const authSession = await import('./authSession');
 
-    // Simulate a hung refresh from a previous "test" by seeding state, then resetting.
     authSession.__test.setSession({ accessToken: 'leftover', nonce: 'leftover-nonce', receivedAt: 1, expiresAt: 1 });
     authSession.resetSession();
 
@@ -105,16 +103,13 @@ describe('authSession — cross-tab coordination', () => {
     vi.resetModules();
     const tabB = await import('./authSession');
 
-    // tabB already holds something "fresher" than what's about to arrive.
     tabB.__test.setSession({ accessToken: 'tabB-own', nonce: 'n-b', receivedAt: 5000, expiresAt: 999999999999 });
 
-    // An older broadcast arrives (simulates a delayed message from a stale rotation).
     tabB.__test.receiveBroadcast({ type: 'session', accessToken: 'stale-broadcast', nonce: 'n-old', receivedAt: 1000, expiresAt: 1 });
-    expect(tabB.getAccessToken()).toBe('tabB-own'); // NOT adopted — older
+    expect(tabB.getAccessToken()).toBe('tabB-own');
 
-    // A genuinely newer broadcast arrives.
     tabB.__test.receiveBroadcast({ type: 'session', accessToken: 'fresh-broadcast', nonce: 'n-new', receivedAt: 9000, expiresAt: 999999999999 });
-    expect(tabB.getAccessToken()).toBe('fresh-broadcast'); // adopted — newer
+    expect(tabB.getAccessToken()).toBe('fresh-broadcast');
   });
 
   it('two real module instances: a refresh in tab A is observed and adopted by tab B, with zero network calls from B', async () => {
@@ -132,21 +127,14 @@ describe('authSession — cross-tab coordination', () => {
     const okA = await tabA.ensureFreshSession({ reason: 'test' });
     expect(okA).toBe(true);
 
-    // Let the microtask-queued broadcast delivery to tabB settle.
     await new Promise(resolve => setTimeout(resolve, 0));
 
     expect(tabB.getAccessToken()).toBe('tokA');
-    // Only tabA's refresh (+ its /me call) hit the network — tabB made none.
     const refreshCalls = global.fetch.mock.calls.filter(c => String(c[0]).includes('/api/auth/refresh'));
     expect(refreshCalls).toHaveLength(1);
   });
 
   it('a tab that adopts a sibling session also learns WHO it is, not just the token', async () => {
-    // Found by the Phase 8 browser suite: the session payload carried the token
-    // and nonce but not the identity, and nothing re-fetched /me afterwards. The
-    // adopting tab was fully authenticated and still roleless — which, under
-    // hide-not-disable, strips every ADMIN affordance from an admin's second tab
-    // and reads as a demotion rather than a bug.
     global.fetch = vi.fn().mockImplementation(async (url) => {
       if (String(url).includes('/api/auth/refresh')) return refreshOk('tokA', 'nonceA');
       if (String(url).includes('/api/auth/me')) return jsonResponse({ data: { username: 'e2e-admin', roles: ['ADMIN'] } });
@@ -161,7 +149,6 @@ describe('authSession — cross-tab coordination', () => {
     expect(await tabA.ensureFreshSession({ reason: 'test' })).toBe(true);
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    // tabB answers the probe path the same way a cold-starting tab would.
     expect(await tabB.bootstrap()).toBe(true);
 
     expect(tabB.getAccessToken()).toBe('tokA');
@@ -178,8 +165,7 @@ describe('authSession — cross-tab coordination', () => {
 
     tabB.__test.setSession({ accessToken: 'tabB-tok', nonce: 'n', receivedAt: 1, expiresAt: 999999999999 });
 
-    tabA.__test.receiveBroadcast({ type: 'ended', reason: 'sesion_invalidada' }); // simulate as if A broadcast it
-    // Directly simulate delivery to B (real transport would carry this over BroadcastChannel):
+    tabA.__test.receiveBroadcast({ type: 'ended', reason: 'sesion_invalidada' });
     tabB.__test.receiveBroadcast({ type: 'ended', reason: 'sesion_invalidada' });
 
     expect(tabB.getAccessToken()).toBeNull();
@@ -190,14 +176,6 @@ describe('authSession — cross-tab coordination', () => {
   });
 });
 
-// ─── bootstrap skips the fixed sibling-probe wait when nobody could answer ──
-// Measured against the real backend: with a single tab open (the common
-// case) nobody can ever answer `who-has-current`, so every load paid the
-// full 150ms SIBLING_PROBE_TIMEOUT_MS before /api/auth/refresh even started.
-// A tab that HOLDS a session advertises it with a Web Lock named
-// `scrappy-auth-session:<tabId>`; bootstrap() checks navigator.locks.query()
-// first and only pays the probe when a lock with that prefix belongs to
-// another tab.
 describe('authSession — bootstrap skips the sibling probe when no lock says a sibling exists', () => {
   beforeEach(() => {
     installFakeCoordinationPrimitives();
@@ -223,7 +201,7 @@ describe('authSession — bootstrap skips the sibling probe when no lock says a 
 
     expect(ok).toBe(true);
     expect(tab.getAccessToken()).toBe('tokSolo');
-    expect(elapsed).toBeLessThan(100); // the probe alone would already cost 150ms
+    expect(elapsed).toBeLessThan(100);
   });
 
   it('a sibling holding a session lock is discovered via query(), so the probe runs and the joining tab makes zero network calls', async () => {
@@ -245,7 +223,7 @@ describe('authSession — bootstrap skips the sibling probe when no lock says a 
     expect(await tabB.bootstrap()).toBe(true);
     expect(tabB.getAccessToken()).toBe('tokA');
     expect(tabB.getIdentity()).toEqual({ username: 'valeria', roles: ['VIEWER'] });
-    expect(global.fetch).not.toHaveBeenCalled(); // no refresh, no /me — adopted purely via broadcast
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('ending a session releases its lock, so a later tab does not wait on a dead sibling', async () => {
@@ -258,7 +236,7 @@ describe('authSession — bootstrap skips the sibling probe when no lock says a 
     vi.resetModules();
     const tabA = await import('./authSession');
     expect(await tabA.ensureFreshSession({ reason: 'test' })).toBe(true);
-    await tabA.logout(); // releases tabA's session lock
+    await tabA.logout();
 
     global.fetch.mockClear();
     global.fetch = vi.fn().mockImplementation(async (url) => {
@@ -276,13 +254,10 @@ describe('authSession — bootstrap skips the sibling probe when no lock says a 
 
     expect(ok).toBe(true);
     expect(tabC.getAccessToken()).toBe('tokC');
-    expect(elapsed).toBeLessThan(100); // no dead lock left behind to probe against
+    expect(elapsed).toBeLessThan(100);
   });
 
   it('two tabs cold-starting together refresh once even when the lock reaches the second tab before the broadcast does', async () => {
-    // The refresh lock and the BroadcastChannel are separate browser channels with no
-    // ordering between them: tab B can be granted the lock before tab A's `session`
-    // message is delivered. Delaying delivery makes that order deterministic.
     const deliverNow = FakeBroadcastChannel.prototype.postMessage;
     FakeBroadcastChannel.prototype.postMessage = function postLate(data) {
       setTimeout(() => deliverNow.call(this, data), 50);
@@ -315,7 +290,7 @@ describe('authSession — bootstrap skips the sibling probe when no lock says a 
   it('with no navigator.locks (but a live channel), bootstrap still pays the fixed probe timeout — unchanged', async () => {
     uninstallCoordinationPrimitives();
     FakeBroadcastChannel.resetRegistry();
-    globalThis.BroadcastChannel = FakeBroadcastChannel; // channel present, locks absent
+    globalThis.BroadcastChannel = FakeBroadcastChannel;
 
     global.fetch = vi.fn().mockImplementation(async (url) => {
       if (String(url).includes('/api/auth/refresh')) return refreshOk('tokNoLocks', 'nonceNoLocks');
@@ -326,7 +301,6 @@ describe('authSession — bootstrap skips the sibling probe when no lock says a 
     vi.resetModules();
     const tab = await import('./authSession');
 
-    // Fake timers: a real 150 ms timer can read as 149 ms on the millisecond wall clock.
     vi.useFakeTimers();
     try {
       const arranque = tab.bootstrap();
@@ -381,7 +355,7 @@ describe('authSession — role is fetched from /me, never decoded from the token
     await authSession.ensureFreshSession({ reason: 'test' });
 
     const meCalls = global.fetch.mock.calls.filter(c => String(c[0]).includes('/api/auth/me'));
-    expect(meCalls).toHaveLength(1); // this refresh's own /me call, not zero
+    expect(meCalls).toHaveLength(1);
   });
 
   it('GET /api/auth/me is called after login and the identity is stored', async () => {
@@ -403,8 +377,6 @@ describe('authSession — role is fetched from /me, never decoded from the token
     const path = await import('node:path');
     const fs = await import('node:fs/promises');
     const src = await fs.readFile(path.resolve(process.cwd(), 'src/lib/authSession.js'), 'utf-8');
-    // The only legitimate source of `roles` is the /me response body — never
-    // a base64/JWT-payload decode of accessToken.
     expect(src).not.toMatch(/atob\(/);
     expect(src).not.toMatch(/jwt-decode/);
     expect(src).not.toMatch(/accessToken\.split\(['"]\.['"]\)/);
@@ -440,11 +412,6 @@ describe('authSession — network error vs rejected session', () => {
   });
 });
 
-// ─── bfcache / wake revalidation (design D2, spec frontend-auth-session) ────
-// Added after sdd-verify found these two handlers had ZERO covering tests —
-// unit or e2e. The logic read as sound, but a spec scenario without a passing
-// test is assumed, not verified. The browser suite cannot reach them either:
-// its back/forward test does full document loads, which is not bfcache.
 describe('authSession — a tab resumed from bfcache or from the background revalidates', () => {
   beforeEach(() => {
     installFakeCoordinationPrimitives();
@@ -456,13 +423,8 @@ describe('authSession — a tab resumed from bfcache or from the background reva
     vi.restoreAllMocks();
   });
 
-  // Every assertion here — the NEGATIVE ones included — must outlast the 150 ms
-  // sibling probe (SIBLING_PROBE_TIMEOUT_MS). Asserting "no fetch" after 5 ms
-  // only proves the probe had not timed out yet, which is not the same thing as
-  // proving nothing happens. Two of these tests were vacuous exactly that way.
   const esperarAlSondeo = () => new Promise(resolve => setTimeout(resolve, 250));
 
-  /** jsdom builds a PageTransitionEvent poorly; a plain Event with the flag set is enough. */
   function firePageshow(persisted) {
     const event = new Event('pageshow');
     Object.defineProperty(event, 'persisted', { value: persisted });
@@ -498,7 +460,6 @@ describe('authSession — a tab resumed from bfcache or from the background reva
   });
 
   it('waking with a token that is still comfortably fresh does NOT mint a new session', async () => {
-    // Restoring five backgrounded tabs must not produce five refreshes.
     global.fetch = vi.fn();
 
     const tab = await import('./authSession');
@@ -527,7 +488,7 @@ describe('authSession — a tab resumed from bfcache or from the background reva
       accessToken: 'tokPorVencer',
       nonce: 'n',
       receivedAt: Date.now(),
-      expiresAt: Date.now() + 1_000, // inside the wake threshold
+      expiresAt: Date.now() + 1_000,
     });
 
     document.dispatchEvent(new Event('visibilitychange'));
@@ -537,13 +498,6 @@ describe('authSession — a tab resumed from bfcache or from the background reva
   });
 });
 
-// ─── transient server faults are not auth verdicts ──────────────────────────
-// Found by the PR #152 adversarial review. Only 401/403 are decisions about who
-// you are; a 500 from a database blip with Tomcat still up was being routed to
-// endSession(), which cleared the session, broadcast 'ended' to every tab and
-// latched `ended` so no retry could recover — all with a refresh cookie still
-// valid for fourteen days. Connection-refused was absorbed correctly; the case
-// next door was not.
 describe('authSession — a 5xx during refresh is transient, not a logout', () => {
   beforeEach(() => {
     uninstallCoordinationPrimitives();
@@ -563,10 +517,8 @@ describe('authSession — a 5xx during refresh is transient, not a logout', () =
 
     expect(await authSession.ensureFreshSession({ reason: 'test' })).toBe(false);
     expect(authSession.getAccessToken())
-      .toBe('tokPrevio'); // NOT cleared — the cookie is still good
+      .toBe('tokPrevio');
 
-    // The blip passes and the very next attempt succeeds. If `ended` had latched,
-    // ensureFreshSession would short-circuit and never reach the network.
     expect(await authSession.ensureFreshSession({ reason: 'test' })).toBe(true);
     expect(authSession.getAccessToken()).toBe('tokDespuesDelHipo');
   });
@@ -583,7 +535,7 @@ describe('authSession — a 5xx during refresh is transient, not a logout', () =
 
     expect(await authSession.ensureFreshSession({ reason: 'test' })).toBe(false);
     expect(authSession.getAccessToken())
-      .toBeNull(); // the backend said who you are is no longer valid — that IS terminal
+      .toBeNull();
   });
 });
 

@@ -1,7 +1,3 @@
--- Uso: psql -v productos=5000 -v vigilados=500 -v usuarios=200 -f payload.sql
--- Deja la base lista para abba.sh: <productos> a precio 1000, <vigilados> favoritados por 2
--- usuarios cada uno (1000 filas a encolar si bajan) y perf_payload con el lote de la corrida:
--- los primeros <vigilados> bajan 10%, los siguientes <vigilados> suben 5%, el resto no cambia.
 \ir guarda.sql
 \set url_base 'https://a.test/'
 \set sitio 'SitioA'

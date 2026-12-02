@@ -30,7 +30,6 @@ import static org.mockito.Mockito.*;
 @DisplayName("CronJobRunner — wakes on the bus, no polling")
 class CronJobRunnerStatusBusTest {
 
-    /** A bus that counts live subscriptions, so a leak is visible. */
     static final class CountingBus implements StatusEvents {
         final List<Consumer<StatusEvent>> listeners = new CopyOnWriteArrayList<>();
         final AtomicInteger subscribed = new AtomicInteger();

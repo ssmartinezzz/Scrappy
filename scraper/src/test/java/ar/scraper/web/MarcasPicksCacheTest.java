@@ -20,7 +20,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** The brand browser and the per-category picks ask the cache beans, keyed by the snapshot version. */
 class MarcasPicksCacheTest {
 
     private ScraperService service;

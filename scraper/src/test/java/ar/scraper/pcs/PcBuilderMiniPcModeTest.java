@@ -9,12 +9,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link PcBuilder}'s mini-PC mode (D6, pc-builder-homelab T4):
- * {@code Uso.HOMELAB} + {@code tamanioGabinete=MINI} collapses the whole
- * tower into a single "minipc" pick plus a "datos" disk — no mother/cpu/ram/
- * gabinete/fuente/cooler/gpu, even when the catalog has them.
- */
 class PcBuilderMiniPcModeTest {
 
     private final PcBuilder builder = new PcBuilder();
@@ -47,7 +41,6 @@ class PcBuilderMiniPcModeTest {
         List<Product> catalogo = List.of(
                 producto("Mini Pc Cx Amd Ryzen 7 6800H 16Gb 480Gb Free", 500_000, "Mini PC", "https://t/minipc"),
                 producto("HDD Seagate Ironwolf 4TB NAS", 200_000, "Almacenamiento", "https://t/hdd"),
-                // Estos NO deberían participar: el modo mini PC no arma torre.
                 producto("Motherboard ASUS TUF Gaming B850M-E WiFi AM5 DDR5", 250_000, "Motherboard", "https://t/mb"),
                 producto("Procesador Amd Ryzen 9 7900 Am5", 400_000, "CPU", "https://t/cpu"));
 
@@ -77,11 +70,9 @@ class PcBuilderMiniPcModeTest {
                 producto("MINI PC ASUS ULTRA 5 225H NUC15CRK BAREBONE S/MEMO S/DISCO", 400_000, "Mini PC",
                         "https://t/ultra5"));
 
-        // Sin gama pedida: gana el de mayor gama (Ryzen 7 -> ALTA sobre Ultra 5 -> MEDIA).
         PcBuild sinGama = builder.armar(catalogo, 0, false, Set.of(), null, conTamanioMini(), Uso.HOMELAB);
         assertThat(pickDe(sinGama, "minipc").url()).isEqualTo("https://t/ryzen7");
 
-        // Pidiendo MEDIA, el de ALTA queda vetado (D6: respeta ReglaGama).
         PcBuild conMedia = builder.armar(catalogo, 0, false, Set.of(), Gama.MEDIA, conTamanioMini(), Uso.HOMELAB);
         assertThat(pickDe(conMedia, "minipc").url()).isEqualTo("https://t/ultra5");
     }

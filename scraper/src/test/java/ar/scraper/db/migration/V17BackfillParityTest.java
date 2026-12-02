@@ -25,21 +25,6 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation, Phase 4 (V17, design DD2/DD7).
- *
- * <p>{@code sp_parse_precio_ar} — the SQL function V17 uses ONCE to backfill
- * the existing {@code precio_orig} TEXT column into {@code double precision}
- * — must parse byte-for-byte identically to
- * {@link ar.scraper.aggregator.text.PrecioParser}. Both are pinned against
- * the SAME fixture, {@code price-parser-cases.tsv}: neither can go green
- * while the two implementations' semantics differ (design DD2's anti-drift
- * mechanism, same shape as {@code StoredProcedureDriftTest}).</p>
- *
- * <p>The function is extracted out of {@code V17__*.sql} and created inside a
- * transaction that always rolls back — the real migration drops it right
- * after the backfill, so this test never leaves it behind either.</p>
- */
 @Epic("Persistence")
 @Feature("Price normalization")
 @Story("sp_parse_precio_ar mirrors PrecioParser exactly")
@@ -98,8 +83,6 @@ class V17BackfillParityTest extends PostgresTestBase {
         }
         return args.stream();
     }
-
-    // ─── helpers ───────────────────────────────────────────────────────────
 
     private static String functionBody() {
         String full = readClasspathResource(V17);

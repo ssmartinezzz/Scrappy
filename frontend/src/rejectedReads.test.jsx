@@ -11,8 +11,6 @@ import { fakeStream } from './test/fakeEventStream';
 import { trackUnhandledRejections } from './test/unhandledRejections';
 import { fetchAgentModels, fetchCronExecutions, fetchMlEstado, fetchSitios, listCronJobs } from './api';
 
-// `authedFetch` calls bare fetch, which REJECTS when nothing is listening; every read below
-// is fired and forgotten from an effect, so a rejection has nobody to land on.
 vi.mock('./api', async importOriginal => ({
   ...(await importOriginal()),
   fetchAgentModels: vi.fn(),

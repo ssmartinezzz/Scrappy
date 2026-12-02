@@ -14,11 +14,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Gamer Factory is a custom React SPA; its catalogue comes from a public JSON API that answers
- * {@code {total, data[]}}. One request with a large {@code perPage} returns everything, so pagination
- * is only a safety net. {@code baseUrl} is the storefront, used for the product links.
- */
 public class GamerFactoryPage extends StorePage implements CatalogPage {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -28,7 +23,6 @@ public class GamerFactoryPage extends StorePage implements CatalogPage {
     private static final int MAX_PAGINAS = 20;
     private static final String FETCH_JSON = "(u) => fetch(u).then(r => r.text())";
 
-    /** {@code crudos} counts every row the API sent, before the price band, to compare against {@code total}. */
     record Search(List<Product> productos, int total, int crudos) {}
 
     public GamerFactoryPage(Page page, int timeoutMs, String sitio, String baseUrl,
@@ -86,7 +80,6 @@ public class GamerFactoryPage extends StorePage implements CatalogPage {
             String slug = n.path("slug").asText("");
             if (precio <= 0 || precio < precioMin || precio > precioMax || nombre.isEmpty() || slug.isEmpty()) continue;
 
-            // list vs. special is a payment method, not a discount: only a strikethrough above the price is one
             double tachado = especial.path("strikethrough").asDouble(0);
             productos.add(Product.builder()
                     .sitio(sitio)
@@ -98,7 +91,6 @@ public class GamerFactoryPage extends StorePage implements CatalogPage {
                     .categoria("")
                     .genero("")
                     .talles(List.of())
-                    // the API brand is not a seeded marca and breaks fk_productos_marca; BrandExtractor fills it
                     .marca("")
                     .rubro("tecnologia")
                     .enStock(enStock(n.path("stock")))
@@ -108,7 +100,6 @@ public class GamerFactoryPage extends StorePage implements CatalogPage {
         return new Search(productos, total, data.size());
     }
 
-    /** stock > 0 in stock, <= 0 sold out (row kept), missing or non-numeric unknown. */
     private static Boolean enStock(JsonNode stock) {
         return stock.isNumber() ? stock.asDouble() > 0 : null;
     }

@@ -109,7 +109,6 @@ class SupplementComboMarcaPreferidaTest {
         var bsa      = suplemento("Whey BSA 1kg", 20000, "BSA");
         var generica = suplemento("Whey Generica 2kg", 10000, "");
 
-        // Neither is preferred now, so value alone decides and the 5.000/kg wins.
         assertThat(pick(List.of(bsa, generica)).nombre()).isEqualTo("Whey Generica 2kg");
     }
 

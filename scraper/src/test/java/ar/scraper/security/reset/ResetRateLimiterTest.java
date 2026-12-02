@@ -14,13 +14,6 @@ import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The limiter's own unit tests. {@code PasswordResetFlowTest} exercises it
- * through the service against a real database, which is where the ceilings are
- * asserted; what cannot be seen from there is how much memory a refused request
- * leaves behind, because the map is per-instance and every test builds a fresh
- * one.
- */
 @Epic("Security")
 @Feature("Password reset")
 @Story("reset requests are rate limited")
@@ -29,7 +22,6 @@ class ResetRateLimiterTest {
 
     private static final Instant T0 = Instant.parse("2026-08-27T12:00:00Z");
 
-    /** El reloj del limiter avanza; un {@code Clock.fixed} no puede ver deslizar la ventana. */
     private static final class RelojMovil extends Clock {
         private Instant ahora = T0;
 
@@ -43,10 +35,6 @@ class ResetRateLimiterTest {
     @Test
     @DisplayName("Mil direcciones distintas no dejan mil claves cuando su ventana venció")
     void lasClavesVencidasNoSobreviven() {
-        // El endpoint es PÚBLICO y sin credencial, y quien llama elige la
-        // dirección. Una clave por dirección intentada que nunca se desaloja es
-        // crecimiento sin techo desde afuera — y el tope global no lo acota:
-        // una request rechazada crea su clave igual.
         RelojMovil reloj = new RelojMovil();
         ResetRateLimiter limiter = new ResetRateLimiter(reloj);
 
@@ -85,9 +73,6 @@ class ResetRateLimiterTest {
     @Test
     @DisplayName("Colmar la dirección igual consume el presupuesto de la IP")
     void todosLosContadoresSeConsumen() {
-        // Invariante documentado del limiter: no hay short-circuit. Si colmar la
-        // dirección dejara la IP intacta, se recorre una lista de direcciones
-        // gratis. Lo fija acá porque el desalojo se mete justo en ese camino.
         RelojMovil reloj = new RelojMovil();
         ResetRateLimiter limiter = new ResetRateLimiter(reloj);
 

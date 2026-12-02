@@ -8,10 +8,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Names are real rows scraped on 2026-11-20 from Macstation and Gentech (Odoo), plus the rows on other sites that the
- * same keywords could have swallowed (the A/B over the active catalogue found them; each one is pinned here).
- */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("Macstation and Gentech taxonomy: Apple devices, Accesorio Apple and supplement names without the noun")

@@ -24,26 +24,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * scrape-run-persistence-and-resume, slice 1 (tasks 1.7-1.8) — the half of the
- * lifecycle that runs without scraping anything.
- *
- * <p>The boot path is the piece worth isolating: it decides, once per process
- * start, whether the previous process died mid-run. It is also the piece with a
- * standing rule attached — it <b>only marks</b>, and must never start a scrape
- * on its own. A restart that silently resumed work nobody asked for would be a
- * far worse failure than the crash it is reacting to.</p>
- *
- * <p>{@code DatabaseService} is real, against real Postgres; only
- * {@code ScraperConfig} and {@code ResultAggregator} are mocked, because the
- * subject here is what lands in the two tables.</p>
- *
- * <p><b>Not covered here, and deliberately not faked</b>: "a run opens its row
- * and reaches COMPLETED with correct site rows" needs {@code ejecutarScraping}
- * to actually run, which means real browsers against live stores. Those
- * transitions are asserted directly in {@code ScrapeRunRepositoryTest}; the
- * wiring that calls them is verified against a real process, not here.</p>
- */
 @Epic("Scraping")
 @Feature("Scrape run tracking")
 @Story("Boot-time interruption detection marks, and only marks")
@@ -111,9 +91,6 @@ class ScrapeRunLifecycleTest extends PostgresTestBase {
         service.cargarDesdeBD();
         service.cargarDesdeBD();
 
-        // Two restarts, one interrupted run. Without the marking, the second boot
-        // would find it still RUNNING and "the interrupted run" would stop naming
-        // one thing the moment a third restart happened.
         assertThat(runsConEstado("RUNNING")).isZero();
         assertThat(runsConEstado("INTERRUPTED")).isEqualTo(1);
     }
@@ -130,8 +107,6 @@ class ScrapeRunLifecycleTest extends PostgresTestBase {
                 Mockito.mock(ar.scraper.catalog.ProductPort.class),
                 Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
 
-        // Run bookkeeping is bookkeeping: it must not be able to stop the
-        // application from starting. @PostConstruct throwing would do exactly that.
         org.assertj.core.api.Assertions.assertThatCode(conDbRota::cargarDesdeBD)
                 .doesNotThrowAnyException();
     }

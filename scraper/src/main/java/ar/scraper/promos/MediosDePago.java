@@ -15,16 +15,10 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * The single owner of alias -> canonical medio de pago. Names are the seed of V101 (the test reads
- * the migration, so the two cannot drift). Unknown input resolves to empty: callers pick the generic
- * fallback, a bank is never guessed (CODE-5).
- */
 public final class MediosDePago {
 
     private record Entrada(MedioPago medio, boolean nombreEnTextoLibre, String[] alias) {}
 
-    /** Alias are matched after {@link #normalizar}, so case, accents and punctuation do not matter. */
     private static Entrada e(String nombre, TipoMedio tipo, boolean nombreEnTextoLibre, String... alias) {
         return new Entrada(new MedioPago(nombre, tipo), nombreEnTextoLibre, alias);
     }
@@ -33,8 +27,6 @@ public final class MediosDePago {
         return e(nombre, tipo, true, alias);
     }
 
-    // nombreEnTextoLibre=false: the bare name is also a common word ("nacion", "ciudad"), so in running
-    // text only the longer alias counts; resolver() on a field that holds just the name still works.
     private static final List<Entrada> TABLA = List.of(
             e("Santander", TipoMedio.BANCO, "banco santander", "santander rio", "banco santander rio"),
             e("Galicia", TipoMedio.BANCO, "banco galicia"),
@@ -114,27 +106,22 @@ public final class MediosDePago {
 
     private MediosDePago() {}
 
-    /** Lower-case, accent-free, every run of non-alphanumerics collapsed to one space. */
     static String normalizar(String s) {
         String base = AccentStripper.strip(s.toLowerCase(Locale.ROOT));
         return NO_ALFANUMERICO.matcher(base).replaceAll(" ").trim();
     }
 
-    /** The medio a whole field names ("Visa Electron", "wire_transfer"), or empty if unknown. */
     public static Optional<MedioPago> resolver(String raw) {
         if (raw == null || raw.isBlank()) return Optional.empty();
         return Optional.ofNullable(POR_ALIAS.get(normalizar(raw)));
     }
 
-    /** "con modo de pago" is the Spanish noun, not the wallet: the bare word is only a medio after "con", "app"... */
     private static boolean esModoDePago(MedioPago medio, String texto, int fin) {
         return "Modo".equals(medio.nombre()) && texto.startsWith(" de ", fin);
     }
 
-    /** A medio found in text, with the span it occupies in the text the search ran on. */
     record Mencion(MedioPago medio, int ini, int fin) {}
 
-    /** Every distinct medio named in running text, in order of appearance; longest alias wins. */
     public static List<MedioPago> encontrarEn(String texto) {
         if (texto == null || texto.isBlank()) return List.of();
         Set<MedioPago> out = new LinkedHashSet<>();
@@ -142,11 +129,6 @@ public final class MediosDePago {
         return List.copyOf(out);
     }
 
-    /**
-     * Every mention, repeats included, with offsets into {@code texto}, which the caller has already
-     * lower-cased and accent-stripped. Punctuation is masked one character for one, never collapsed,
-     * so the offsets stay valid and the caller can still read the parentheses around a mention.
-     */
     static List<Mencion> mencionesEn(String texto) {
         String enmascarado = NO_ALFANUMERICO_UNO.matcher(texto).replaceAll(" ");
         Matcher m = BUSCADOR.matcher(enmascarado);

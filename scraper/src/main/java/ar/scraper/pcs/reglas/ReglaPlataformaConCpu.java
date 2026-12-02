@@ -3,10 +3,6 @@ package ar.scraper.pcs.reglas;
 import ar.scraper.pcs.ContextoDeArmado;
 import ar.scraper.pcs.TechSpecs;
 
-/**
- * Mother-only: vetoes a board whose platform (socket) has no CPU candidate in the pool matching the
- * requested gama/marcaCpu.
- */
 public class ReglaPlataformaConCpu implements ReglaCompatibilidad {
 
     @Override

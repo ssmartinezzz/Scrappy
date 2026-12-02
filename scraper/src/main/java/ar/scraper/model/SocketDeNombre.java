@@ -5,11 +5,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Reads a CPU or motherboard socket off a product name already split into alphanumeric tokens.
- * Lives in {@code model} because both {@code pcs} (spec readers) and {@code aggregator}
- * ({@code SubcategoryResolver}) need it, and either depending on the other would close a package cycle.
- */
 public final class SocketDeNombre {
 
     private SocketDeNombre() {}
@@ -63,23 +58,17 @@ public final class SocketDeNombre {
     public static final Pattern CORE_MODEL = Pattern.compile("i[3579] (1[234])\\d{2}\\w*");
     public static final Pattern CORE_MODEL_1200 = Pattern.compile("i[3579] (1[01])\\d{2}\\w*");
     public static final Pattern CORE_MODEL_1151 = Pattern.compile("i[3579] ([89])\\d{3}\\w*");
-    /** Desktop 6th..9th gen only matters for the socket; the pcs generation score keeps reading {@link #CORE_MODEL_1151}. */
     private static final Pattern CORE_MODEL_1151_SOCKET = Pattern.compile("i[3579] [6-9]\\d{3}\\w*");
     private static final Pattern PENTIUM_CELERON_1151 = Pattern.compile("g(?:4\\d{3}|5[0-4]\\d{2})[a-z]*");
     private static final Pattern PENTIUM_CELERON_1200 = Pattern.compile("g(?:59|64)\\d{2}[a-z]*");
     private static final Pattern PENTIUM_CELERON_1700 = Pattern.compile("g74\\d{2}[a-z]*");
     public static final Pattern CORE_ULTRA_MODEL = Pattern.compile("ultra \\d+ 2\\d{2}\\w*");
 
-    /**
-     * Measured against the dev DB: the only real desktop CPU with no readable socket is an
-     * {@code Athlon 3000G}, and without this it lost the {@code ReglaSocket} veto against an AM5 board.
-     */
     private static final Set<String> ATHLON_DESKTOP_G =
             Set.of("3000g", "200ge", "220ge", "240ge", "300ge", "320ge");
 
     private static final Pattern XEON_E5_V34 = Pattern.compile(" e5 \\d{3,4} v[34] ");
 
-    /** Newest first. The bare number, "lga1700" and the glued "s1700" ("S.1700" tokenizes to "s 1700") all name it. */
     private static final String[] SOCKETS_INTEL = {"1851", "1700", "1200", "1151"};
 
     public static boolean tiene(String[] tokens, String token) {
@@ -99,7 +88,6 @@ public final class SocketDeNombre {
         return "";
     }
 
-    /** {@code padded} is the tokens joined by single spaces and wrapped in one space each side. */
     public static String cpu(String[] tokens, String padded) {
         String explicit = explicito(tokens);
         if (!explicit.isEmpty()) return explicit;
@@ -117,7 +105,6 @@ public final class SocketDeNombre {
         return xeonE5Server(tokens, padded);
     }
 
-    /** Pentium / Celeron "Gxxxx": the model number says the socket (G4xxx, G5400 -> 1151; G59xx, G64xx -> 1200). */
     private static String pentiumCeleron(String[] tokens) {
         if (!tiene(tokens, "pentium") && !tiene(tokens, "celeron")) return "";
         for (String t : tokens) {
@@ -128,10 +115,6 @@ public final class SocketDeNombre {
         return "";
     }
 
-    /**
-     * Only desktop Athlon — never Xeon (server, out of scale) nor mobile Athlon (Silver/Gold "U", no
-     * measured socket evidence): both abstain.
-     */
     private static String athlonDesktop(String[] tokens) {
         if (!tiene(tokens, "athlon")) return "";
         for (String t : tokens) {

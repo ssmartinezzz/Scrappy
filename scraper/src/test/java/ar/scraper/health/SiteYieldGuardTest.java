@@ -12,14 +12,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * A scraper whose selectors stop matching does not throw — it returns an empty
- * or truncated product list, and the run reports success. The existing check in
- * ScraperService only notices a total zero, and only at INFO level, so a site
- * that silently falls from 800 products to 12 stays invisible indefinitely.
- *
- * <p>This guard compares each site against its own previous yield.
- */
 @Epic("Scraping Engine")
 @Feature("Run health")
 @Story("Site yield collapse")
@@ -46,7 +38,6 @@ class SiteYieldGuardTest {
 
     @Test
     void flagsAPartialCollapseWhichTheZeroCheckWouldMiss() {
-        // The whole point: 12 of 800 is a broken scraper, not a quiet day.
         List<SiteYieldGuard.Alerta> alertas = SiteYieldGuard.evaluar(
                 Map.of("midway", 800),
                 Map.of("midway", 12),
@@ -74,8 +65,6 @@ class SiteYieldGuardTest {
 
     @Test
     void ignoresSitesThisRunDidNotScrape() {
-        // A run limited to one site must not report the others as collapsed
-        // just because they are absent from its results.
         assertThat(SiteYieldGuard.evaluar(
                 Map.of("midway", 800, "barnes", 300, "freres", 150),
                 Map.of("midway", 790),
@@ -84,7 +73,6 @@ class SiteYieldGuardTest {
 
     @Test
     void ignoresSitesWithNoPreviousHistory() {
-        // A site scraped for the first time has nothing to be compared against.
         assertThat(SiteYieldGuard.evaluar(
                 Map.of(),
                 Map.of("midway", 0),
@@ -93,7 +81,6 @@ class SiteYieldGuardTest {
 
     @Test
     void ignoresBaselinesTooSmallToBeMeaningful() {
-        // Going from 4 products to 1 is noise, not a signal worth waking anyone.
         assertThat(SiteYieldGuard.evaluar(
                 Map.of("midway", 4),
                 Map.of("midway", 1),
@@ -102,7 +89,6 @@ class SiteYieldGuardTest {
 
     @Test
     void aSmallBaselineDroppingToZeroStillAlerts() {
-        // The minimum only filters partial drops: a 6-product site that returns nothing is blocked.
         List<SiteYieldGuard.Alerta> alertas = SiteYieldGuard.evaluar(
                 Map.of("forever", 6), Map.of("forever", 0), Set.of("forever"));
 
@@ -112,7 +98,6 @@ class SiteYieldGuardTest {
 
     @Test
     void replayOfRun41RaisesSevenAlerts() {
-        // Last positive productos_count per site before run 41; all seven came back empty.
         Map<String, Integer> previo = Map.of("venex", 2779, "fursten", 48, "vcp", 908,
                 "freres", 134, "flowin", 10, "baesics", 66, "forever", 6);
         Map<String, Integer> actual = Map.of("venex", 0, "fursten", 0, "vcp", 0,
@@ -137,8 +122,6 @@ class SiteYieldGuardTest {
 
     @Test
     void toleratesNullMapsRatherThanBlowingUpTheRun() {
-        // This runs at the end of a completed scrape; it must never be the
-        // reason a successful run reports failure.
         assertThat(SiteYieldGuard.evaluar(null, Map.of("midway", 0), Set.of("midway"))).isEmpty();
         assertThat(SiteYieldGuard.evaluar(Map.of("midway", 800), null, Set.of("midway"))).isEmpty();
         assertThat(SiteYieldGuard.evaluar(Map.of("midway", 800), Map.of("midway", 0), null)).isEmpty();
@@ -152,10 +135,6 @@ class SiteYieldGuardTest {
         assertThat(a.mensaje()).contains("midway").contains("800").contains("12");
     }
 
-    // ── Surfacing ────────────────────────────────────────────────────────────
-    // A log line nobody reads is not detection. Alerts join the per-site error
-    // map so they reach /api/data's meta.errores and become visible in the UI.
-
     @Test
     void alertsAreAddedToThePerSiteErrorMap() {
         Map<String, String> errores = SiteYieldGuard.fusionarEnErrores(
@@ -168,8 +147,6 @@ class SiteYieldGuardTest {
 
     @Test
     void aRealScrapeErrorIsNotOverwrittenByAYieldAlert() {
-        // The exception explains the collapse; keeping the ratio instead would
-        // discard the more specific cause.
         Map<String, String> errores = SiteYieldGuard.fusionarEnErrores(
                 Map.of("midway", "TimeoutError: navigation"),
                 SiteYieldGuard.evaluar(Map.of("midway", 800), Map.of("midway", 0), Set.of("midway")));
@@ -190,9 +167,6 @@ class SiteYieldGuardTest {
         assertThat(SiteYieldGuard.fusionarEnErrores(Map.of("a", "b"), null))
                 .containsEntry("a", "b");
     }
-
-    // ── Anti-bot blocks ──────────────────────────────────────────────────────
-    // A 403/429 is the store refusing the egress IP, not a selector that stopped matching.
 
     @Test
     void aSiteBlockedByTheStoreIsReportedAsABlockNotABrokenScraper() {

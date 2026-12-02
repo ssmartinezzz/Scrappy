@@ -65,7 +65,6 @@ class PackQuantityDetectorGuardsTest {
 
     @Test
     void theEarliestGarmentWordOfEachGroupSetsTheGap() {
-        // "camisaco" and "camisa" start at the same place: the shorter one must win, so the gap is 31 characters
         assertThat(n("camisaco" + "+" + " ".repeat(28) + "short")).isEqualTo(1);
         assertThat(n("camisaco" + "+" + " ".repeat(27) + "short")).isEqualTo(2);
         assertThat(n("jean + remera")).isEqualTo(2);

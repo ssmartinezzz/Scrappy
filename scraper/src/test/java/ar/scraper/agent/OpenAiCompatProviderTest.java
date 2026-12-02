@@ -21,14 +21,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * RED→GREEN coverage for {@link OpenAiCompatProvider} (llm-catalog-nlp,
- * design D2/D8): wire↔domain mapping for the Ollama/OpenAI-compatible
- * {@code /chat/completions} + {@code /models} endpoints, the {@code
- * think:false} + ~120s timeout requirement, and the per-request model
- * override (D8). {@link HttpClient} is injected via the package-private
- * test constructor and mocked — no real network call happens in this suite.
- */
 @Epic("LLM Catalog Agent")
 @Feature("OpenAiCompatProvider")
 @Story("Wire↔domain mapping, think:false, model override, listModels")
@@ -44,8 +36,6 @@ class OpenAiCompatProviderTest {
         when(config.hasApiKey()).thenReturn(false);
         return config;
     }
-
-    // ── 2.1: wire→domain mapping (tool_calls/finish_reason fixtures) ──────
 
     @Test
     @DisplayName("parseChatResponse maps tool_calls fixture into domain ToolCall list")
@@ -118,8 +108,6 @@ class OpenAiCompatProviderTest {
         assertThat(ids).containsExactly("qwen3:14b", "llama3.1:8b");
     }
 
-    // ── 2.3/2.4: think:false + ~120s timeout ───────────────────────────────
-
     @Test
     @DisplayName("buildChatRequestBody sets think:false and the effective model")
     void buildChatRequestBodySetsThinkFalse() {
@@ -160,8 +148,6 @@ class OpenAiCompatProviderTest {
         assertThat(sentBody.get("think").asBoolean()).isFalse();
     }
 
-    // ── 2.7: model param overrides env default, else env default is used ──
-
     @Test
     @DisplayName("next() uses the passed model when non-null")
     void nextUsesPassedModelWhenPresent() throws Exception {
@@ -195,9 +181,6 @@ class OpenAiCompatProviderTest {
         JsonNode sentBody = readSentBody(captor.getValue());
         assertThat(sentBody.get("model").asText()).isEqualTo("qwen3:14b");
     }
-
-    // ── agent-chat-response-quality: provider failure becomes unrepresentable
-    // as an answer — thrown, never a manufactured ChatResponse ────────────
 
     @Test
     @SuppressWarnings("unchecked")
@@ -251,8 +234,6 @@ class OpenAiCompatProviderTest {
                         e -> assertThat(e.reason()).isEqualTo(ProviderUnavailableException.Reason.INVALID_RESPONSE));
     }
 
-    // ── helpers ─────────────────────────────────────────────────────────
-
     @SuppressWarnings("unchecked")
     private HttpResponse<String> stubHttpResponse() {
         HttpResponse<String> resp = mock(HttpResponse.class);
@@ -265,8 +246,6 @@ class OpenAiCompatProviderTest {
 
     private JsonNode readSentBody(HttpRequest request) throws Exception {
         var publisher = request.bodyPublisher().orElseThrow();
-        // java.net.http doesn't expose body content directly off BodyPublisher;
-        // use a simple Flow.Subscriber collector instead.
         var bodyBytes = new java.io.ByteArrayOutputStream();
         java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
         publisher.subscribe(new java.util.concurrent.Flow.Subscriber<java.nio.ByteBuffer>() {

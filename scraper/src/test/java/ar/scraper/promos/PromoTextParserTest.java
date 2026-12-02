@@ -212,8 +212,6 @@ class PromoTextParserTest {
         assertThat(parse("3 cuotas sin interés. 3 CUOTAS SIN INTERES")).hasSize(1);
     }
 
-    // Real strings captured 2026-11-13 from sporting.com.ar/medios-de-pagos and batuk.com.ar / dcshoes.com.ar.
-
     @Test
     void modoSoloCuentaCuandoElTextoLoNombraComoBilletera() {
         assertThat(resumenes("30% de reintegro (tope $15.000 por compra) con MODO, los jueves."))
@@ -276,7 +274,6 @@ class PromoTextParserTest {
 
     @Test
     void lineaRealDeSportingNoDejaUnaPromoDeAmexSuelta() {
-        // Captured 2026-11-13 from sporting.com.ar/medios-de-pagos: a Macro-only promo.
         String linea = "12 cuotas sin interés con Macro (Visa, Mastercard y American Express), los miércoles y sábados.";
         assertThat(conRed(linea)).containsExactlyInAnyOrder(
                 "Macro|Visa|CUOTAS_SIN_INTERES|12|null",
@@ -301,7 +298,6 @@ class PromoTextParserTest {
 
     @Test
     void unBancoDesconocidoConRedesConocidasNoSeArchivaComoPromoDeLaTarjeta() {
-        // The bank is not in the seed: filing the line card-wide would claim every Mastercard qualifies.
         assertThat(conRed("12 cuotas sin interés con Banco del Sol (Mastercard)")).isEmpty();
         assertThat(conRed("10% de descuento con Banco del Sol (Visa y Mastercard)")).isEmpty();
     }

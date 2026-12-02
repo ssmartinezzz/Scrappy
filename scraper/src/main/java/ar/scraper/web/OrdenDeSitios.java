@@ -7,15 +7,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Longest-processing-time-first submission order. A site with no history may be the slowest of
- * all, so it goes before every known one.
- */
 final class OrdenDeSitios {
 
     private OrdenDeSitios() {}
 
-    /** {@code duracionesPorClave} is keyed by {@code sitio_key}. Stable: ties keep config order. */
     static List<SiteConfig> masLargosPrimero(List<SiteConfig> sitios,
                                              Map<String, Long> duracionesPorClave) {
         return sitios.stream()

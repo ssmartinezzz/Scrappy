@@ -1,6 +1,3 @@
-// shadcn/ui Dialog primitive — copied in as foundation for the redesign
-// (Sidebar Sheet drawer + DetailPanel). Not wired into any component in
-// this PR; wiring lands in PR2 (Sidebar) and PR4 (DetailPanel).
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cn } from '@/lib/utils';

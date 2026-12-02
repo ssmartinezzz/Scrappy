@@ -4,7 +4,6 @@ import { thumbSrcSet, thumbUrl } from '@/lib/thumb';
 
 describe('thumbUrl', () => {
   it('asks Shopify for the width, keeping the cache-busting version', () => {
-    // Vcp serves 2500x3750 originals (~0.9 MB) into a ~180px card.
     expect(thumbUrl('https://cdn.shopify.com/s/files/1/0045/files/18.jpg?v=1741375298', 480))
       .toBe('https://cdn.shopify.com/s/files/1/0045/files/18.jpg?v=1741375298&width=480');
   });
@@ -30,7 +29,6 @@ describe('thumbUrl', () => {
   });
 
   it('keeps a Tiendanube url that is already at the asked width', () => {
-    // Some stores already publish their listing image as -480-0.
     expect(thumbUrl('https://acdn-us.mitiendanube.com/stores/1/products/a-480-0.webp', 480))
       .toBe('https://acdn-us.mitiendanube.com/stores/1/products/a-480-0.webp');
   });
@@ -41,7 +39,6 @@ describe('thumbUrl', () => {
   });
 
   it('returns null for a width Tiendanube does not publish (it answers 403)', () => {
-    // Its CDN only renders 50, 100, 240, 320, 480 and 640 wide.
     expect(thumbUrl('https://acdn-us.mitiendanube.com/stores/1/products/a-1024-1024.webp', 360)).toBeNull();
     expect(thumbUrl('https://acdn-us.mitiendanube.com/stores/1/products/a-1024-1024.webp', 720)).toBeNull();
   });

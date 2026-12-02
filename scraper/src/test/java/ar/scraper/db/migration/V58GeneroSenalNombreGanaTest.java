@@ -12,7 +12,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Replays V58's own SQL over seeded rows. Names are real rows from the dev database (2026-10-29). */
 @DisplayName("V58 — a women word in the name beats the site genero, nothing else moves")
 class V58GeneroSenalNombreGanaTest extends PostgresTestBase {
 

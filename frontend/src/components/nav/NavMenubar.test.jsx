@@ -1,4 +1,3 @@
-// frontend-auth-ui, Phase 7 (design D6, tasks-part2 7.3/7.4).
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';

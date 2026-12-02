@@ -26,11 +26,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Per-site rules of NormalizerService added with the five fashion sites: a fixed gender for the whole catalogue
- * (GENERO_FIJO_POR_SITIO, equus -> hombre) and words that make a product Otros on one store only
- * (PALABRAS_OTROS_POR_SITIO). The toy store's fixed "infantil" is pinned by ToyLeafWinsOverNameTest.
- */
 @Epic("Normalization")
 @Feature("Per-site rules")
 @DisplayName("NormalizerService — equus is men only; hamacas/combos (oneplaceworld) and tote (kingofthekongo) are Otros")
@@ -59,15 +54,13 @@ class NormalizerSiteRulesTest {
         return normalizer.normalizar(List.of(p)).get(0);
     }
 
-    // ─── GENERO_FIJO_POR_SITIO ─────────────────────────────────────────────
-
     @ParameterizedTest(name = "[{index}] {0}")
     @ValueSource(strings = {
-        "Calza Mujer Deportiva",        // name says women
-        "Vestido Floral Dama",          // feminine-coded category
-        "Remera Lisa",                  // no signal at all
-        "Tanga Encaje Negra",           // Bombacha is feminine-coded too
-        "Buzo Niños Estampado",         // even a kids signal: the store sells men only
+        "Calza Mujer Deportiva",
+        "Vestido Floral Dama",
+        "Remera Lisa",
+        "Tanga Encaje Negra",
+        "Buzo Niños Estampado",
     })
     @DisplayName("every Equus product is hombre, whatever the name or the scraped tag says")
     void equusIsAlwaysHombre(String nombre) {
@@ -106,17 +99,15 @@ class NormalizerSiteRulesTest {
         assertThat(normalizar("Equus", "Musculosa Otto", "infantil").genero()).isEqualTo("hombre");
     }
 
-    // ─── PALABRAS_OTROS_POR_SITIO ──────────────────────────────────────────
-
     @ParameterizedTest(name = "[{index}] {0}")
     @ValueSource(strings = {
         "Hamaca Paraguaya Viajera",
         "Hamacas Colgantes x2",
-        "HAMACA DE VIAJE",              // upper case
+        "HAMACA DE VIAJE",
         "Combo Remera Short",
         "Combos de Verano",
-        "Pack Combo-Verano Hombre",     // punctuation glued to the word
-        "Remera Lisa Combo",            // the word at the end
+        "Pack Combo-Verano Hombre",
+        "Remera Lisa Combo",
     })
     @DisplayName("oneplaceworld: hamaca(s) and combo(s) are Otros")
     void oneplaceworldWordsAreOtros(String nombre) {

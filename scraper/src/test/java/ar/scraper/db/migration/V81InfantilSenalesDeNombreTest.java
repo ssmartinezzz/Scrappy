@@ -14,7 +14,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Replays V81's own SQL over seeded rows. Names are real rows from the dev database (2026-11-10). */
 @DisplayName("V81 — kids name signals backfill genero = 'infantil'")
 class V81InfantilSenalesDeNombreTest extends PostgresTestBase {
 

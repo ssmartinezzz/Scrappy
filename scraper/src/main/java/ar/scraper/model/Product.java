@@ -25,20 +25,16 @@ public record Product(
         boolean marcaPremium,
         SenalCompra senal,
         SenalFinanciacion finan,
-        int cantidadUnidades,  // unit count detected from nombre (pack/combo); 1 = single unit
+        int cantidadUnidades,
         String subCategoria,
-        String deporte,        // sport code of sport-specific merch (futbol, natacion…); "" = none
-        VisualAttrs visual,    // image-derived attributes (fit/estampado/escote/color); fill-only,
-                               // additive PER FIELD — MlEnricher/DatabaseService only overwrite a
-                               // field when the ML score/upsert value is non-blank, else the prior
-                               // value is preserved (RELY-001; never wipe to "" on a run/backfill
-                               // that didn't gate this product into image classification)
+        String deporte,
+        VisualAttrs visual,
         Integer sitioCategoriaOrigenId,
-        Boolean enStock,           // null = unknown: the platform gives no stock signal (never "in stock")
-        Instant vistoEnStockAt,    // last run that saw it in stock; read-only, set by sp_upsert_run
-        Instant stockChequeadoAt,  // last run that knew its stock (true or false); read-only, same
-        List<PromoFinanciacion> promos, // product-scoped payment promos seen this run; never null, not persisted by sp_upsert_run
-        boolean nombreProvisional // transient: the name is the API's abbreviation, the stored one wins; never persisted
+        Boolean enStock,
+        Instant vistoEnStockAt,
+        Instant stockChequeadoAt,
+        List<PromoFinanciacion> promos,
+        boolean nombreProvisional
 ) implements Comparable<Product> {
 
     public Product {
@@ -47,7 +43,6 @@ public record Product(
         promos = promos == null ? List.of() : List.copyOf(promos);
     }
 
-    /** Source-compatible with call sites that predate the provisional-name flag: not provisional. */
     public Product(String sitio, String nombre, double precio, Double precioOriginal, String url,
                    String imagenUrl, String categoria, String genero, List<String> talles, MlScore ml,
                    String marca, String rubro, boolean gymrat, boolean marcaPremium, SenalCompra senal,
@@ -59,7 +54,6 @@ public record Product(
              sitioCategoriaOrigenId, enStock, vistoEnStockAt, stockChequeadoAt, promos, false);
     }
 
-    /** Source-compatible with call sites that predate the promos: none. */
     public Product(String sitio, String nombre, double precio, Double precioOriginal, String url,
                    String imagenUrl, String categoria, String genero, List<String> talles, MlScore ml,
                    String marca, String rubro, boolean gymrat, boolean marcaPremium, SenalCompra senal,
@@ -71,7 +65,6 @@ public record Product(
              sitioCategoriaOrigenId, enStock, vistoEnStockAt, stockChequeadoAt, List.of());
     }
 
-    /** Source-compatible with call sites that predate the stock columns: stock unknown. */
     public Product(String sitio, String nombre, double precio, Double precioOriginal, String url,
                    String imagenUrl, String categoria, String genero, List<String> talles, MlScore ml,
                    String marca, String rubro, boolean gymrat, boolean marcaPremium, SenalCompra senal,
@@ -112,10 +105,6 @@ public record Product(
 
         public String badge() { return badges.isEmpty() ? "" : badges.get(0); }
 
-        /**
-         * Preserves source compatibility for call sites built before {@code badges} replaced the
-         * single {@code badge} string component; a non-blank badge becomes a one-element list.
-         */
         public MlScore(int scoreP, String badge, boolean ofertaReal,
                        String tendencia, int pctilCategoria, double zScore, String segment) {
             this(scoreP, StringUtils.isNotBlank(badge) ? List.of(badge) : List.of(),
@@ -153,11 +142,6 @@ public record Product(
             new SenalFinanciacion("sin_datos", 0, 0, 0, 0, 0);
     }
 
-    /**
-     * All values are Spanish labels from a closed set, or {@code ""} when the model abstains (low
-     * confidence) or image classification was unavailable/skipped — text classification is never
-     * overridden by these fields.
-     */
     public record VisualAttrs(
             String fit,
             String estampado,

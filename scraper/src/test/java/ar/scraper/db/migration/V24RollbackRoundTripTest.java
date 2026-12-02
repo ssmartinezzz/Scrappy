@@ -13,42 +13,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * fix-zero-yield-tech-sites, C3 (design D4). Same contract as every other
- * {@code V*RollbackRoundTripTest}: applied migrations are byte-frozen, so the
- * rollback lives in {@code docs/DATABASE.md} and this test executes that
- * exact block against the real schema inside a transaction it always rolls
- * back.
- *
- * <p>Order matters and is asserted here: the seed rows for {@code qloud}/
- * {@code oscommerce} are deleted BEFORE the CHECK narrows back to 9 values —
- * doing it the other way would, for an instant, leave a CHECK narrower than
- * data that still violates it.</p>
- *
- * <p><b>add-inpro-office-store, {@code CODE-2} declared</b>: this test was
- * edited, and that edit is a real behavior change, not a repair. {@code V27}
- * widened {@code sitio_plataforma_check} to 12 values and seeded a row with
- * {@code plataforma='inpro'}, so the pre-state this test asserts moved — and,
- * more importantly, V24's rollback can no longer run on its own: narrowing the
- * domain to 9 while V27's {@code inpro} row is alive violates the new CHECK.
- * Rollbacks compose in reverse order, so the test now applies V27's block
- * before V24's. That was always the semantics; nothing above V24 existed to
- * make it visible until now.</p>
- *
- * <p><b>add-morashop-and-fix-entreno-pagination, {@code CODE-2} declared
- * again</b>: the SECOND time this happened, which is what makes it a pattern
- * rather than an anecdote. {@code V28} widens the same CHECK to 13 and seeds a
- * {@code morashop} row, so the pre-state moved from 12 to 13 and V28's
- * rollback now runs first — newest to oldest, V28 then V27 then V24.
- *
- * <p>The rule both edits follow, so this does not erode into "edit whatever is
- * red": a CLOSED-DOMAIN assertion may move from {@code n} to {@code n+1} when
- * the domain legitimately grows, provided every behavioural assertion around
- * it stays exactly as it was. Here the post-rollback assertion is still the
- * same 9 values and the seed-first ordering this test exists to prove is
- * untouched. Softening a {@code containsExactlyInAnyOrder} into a
- * {@code contains} to make red go away would be the opposite.</p>
- */
 @Epic("Persistence")
 @Feature("Site")
 @Story("V24 rollback narrows the plataforma domain back to 9 values, seed-first, after V27")
@@ -68,21 +32,6 @@ class V24RollbackRoundTripTest extends PostgresTestBase {
                         "kevingston", "magento", "sfcc", "odoo");
                 assertThat(sitioKeys(st)).contains("rockethard", "venex");
 
-                // Rollbacks compose in reverse order, newest first: both V27
-                // and V28 sit on top of V24 and each left a row behind
-                // (`inpro`, `morashop`). Narrowing straight to 9 breaks
-                // against either one.
-                // add-zentra-and-mmartinez: V30 siembra Zentra con
-                // rubro_forzado='oficina'. Mientras esa fila viva, el bloque
-                // de V27 —que angosta sitio_rubro_forzado_check sacando justo
-                // ese valor— es RECHAZADO por Postgres, que valida las filas
-                // existentes al re-agregar el CHECK. Los rollbacks componen al
-                // revés: de más nuevo a más viejo.
-                // V87 widened the plataforma CHECK to 18 values and seeded a `kevingston` row on top of
-                // everything below: newest rollback first, or narrowing hits that row.
-                // V91 widened it once more (19 values, a `laspepas` row): it goes first of all.
-                // V115 and V116 seeded two more magento rows: newest first.
-                // V121-V126 added the sfcc and odoo platforms and their four sites on top: they go before anything else.
                 st.execute(DocumentedRollback.sqlFor("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));
@@ -98,7 +47,6 @@ class V24RollbackRoundTripTest extends PostgresTestBase {
                 st.execute(DocumentedRollback.sqlFor("V123"));
                 st.execute(DocumentedRollback.sqlFor("V122"));
                 st.execute(DocumentedRollback.sqlFor("V121"));
-                // V117 (Pila) sits above V116 and changes no platform data: it runs right after the sfcc ones.
                 st.execute(DocumentedRollback.sqlFor("V117"));
                 st.execute(DocumentedRollback.sqlFor("V116"));
                 st.execute(DocumentedRollback.sqlFor("V115"));
@@ -126,8 +74,6 @@ class V24RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    // ─── helpers ───────────────────────────────────────────────────────────
-
     private static java.util.List<String> checkDomain(Statement st) throws Exception {
         try (ResultSet rs = st.executeQuery(
                 "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
@@ -149,7 +95,6 @@ class V24RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    /** El bloque de rollback documentado en {@code docs/DATABASE.md}, verbatim. */
     private static String rollbackSql() {
         return DocumentedRollback.sqlFor("V24");
     }

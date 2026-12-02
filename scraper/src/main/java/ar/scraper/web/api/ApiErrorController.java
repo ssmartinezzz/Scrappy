@@ -10,7 +10,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The forward to {@code /error} is permitted in SecurityConfig. */
 @RestController
 public class ApiErrorController implements ErrorController {
 
@@ -21,8 +20,6 @@ public class ApiErrorController implements ErrorController {
                 ? HttpStatus.valueOf((Integer) raw)
                 : HttpStatus.INTERNAL_SERVER_ERROR;
         String message = status.is5xxServerError() ? "Error interno del servidor." : status.getReasonPhrase();
-        // Explicit content type: a browser forward carries Accept: text/html, which would otherwise
-        // be a 406.
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON)
                 .body(ApiError.of(ApiExceptionHandler.codigoPara(status), message));
     }

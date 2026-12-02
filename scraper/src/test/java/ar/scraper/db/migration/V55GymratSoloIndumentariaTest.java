@@ -12,10 +12,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Flyway already ran V55 against an empty catalog, so the test replays the migration's own SQL
- * over seeded rows: that is the only way to see what it does to data.
- */
 @DisplayName("V55 — gymrat is cleared outside indumentaria, idempotently, and nowhere else")
 class V55GymratSoloIndumentariaTest extends PostgresTestBase {
 

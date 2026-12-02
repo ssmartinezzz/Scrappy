@@ -12,7 +12,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Replays V80's own SQL over seeded rows. Names are real rows from the dev database (2026-11-10). */
 @DisplayName("V80 — every El Mundo del Juguete row is infantil, nothing else moves")
 class V80ElMundoDelJugueteInfantilTest extends PostgresTestBase {
 

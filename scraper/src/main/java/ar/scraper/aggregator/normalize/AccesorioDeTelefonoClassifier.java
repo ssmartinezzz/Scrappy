@@ -2,14 +2,9 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.regex.Pattern;
 
-/**
- * Chargers, power banks, phone holders and phone glass that neither a family, the site's leaf nor the raw category claimed: it only
- * reads what would otherwise be {@code Otros}; precision over recall: a name that could be a tool, vehicle, watch or notebook accessory abstains.
- */
 final class AccesorioDeTelefonoClassifier implements FamiliaClassifier {
 
     private static final Pattern MAH = Pattern.compile("[0-9] ?mah(?![a-z0-9])");
-    // Apple sells 12-35 W chargers for phones and 61-140 W ones for the MacBook.
     private static final Pattern POTENCIA_DE_MACBOOK = Pattern.compile(" (?:6[1-9]|[7-9][0-9]|1[0-9]{2}) ?w\\b");
 
     @Override
@@ -26,7 +21,6 @@ final class AccesorioDeTelefonoClassifier implements FamiliaClassifier {
         return texto.contiene(" apple ") && POTENCIA_DE_MACBOOK.matcher(texto.normalizado()).find();
     }
 
-    /** The noun leads the cable: "Dehuka Cable Cargador" is a cable, "Cargador con cable" is a charger. */
     private static boolean esCargadorOPowerBank(TextoClasificable texto) {
         boolean cargador = texto.contiene(GarmentTaxonomy.KW_CARGADOR_LIDER);
         boolean powerBank = texto.contiene(GarmentTaxonomy.KW_POWER_BANK)
@@ -37,7 +31,6 @@ final class AccesorioDeTelefonoClassifier implements FamiliaClassifier {
         return cable < 0 || primeraPosicion(n, GarmentTaxonomy.KW_POWER_BANK, GarmentTaxonomy.KW_CARGADOR_LIDER) < cable;
     }
 
-    /** "Base de carga magnética 3-en-1 Qi2": the dock has no "cargador" noun but a wireless standard in the name. */
     private static boolean esBaseDeCarga(TextoClasificable texto) {
         return texto.sinPrefijoDeVentaEmpiezaCon(GarmentTaxonomy.KW_BASE_DE_CARGA_LIDER)
                 && texto.contiene(GarmentTaxonomy.KW_CARGADOR_TELEFONO_SENAL);

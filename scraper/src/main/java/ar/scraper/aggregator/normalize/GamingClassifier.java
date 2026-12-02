@@ -1,12 +1,5 @@
 package ar.scraper.aggregator.normalize;
 
-/**
- * A game title has no leading noun, so a game is "a platform was named and nothing hardware is the
- * object". Controllers and consoles are decided first so they never fall through to Videojuego. What is sold
- * for a console or a controller (case, dock, cable, gift card...) is its own category, decided before any of them.
- * The token rules of {@link GamingReglas} run first (accessory, console) and last (controller, game): they read
- * "(Nintendo Switch)" and "-PS4", which the keyword rules in between cannot see.
- */
 final class GamingClassifier implements FamiliaClassifier {
 
     @Override
@@ -35,7 +28,6 @@ final class GamingClassifier implements FamiliaClassifier {
                 && !esAccesorio(texto);
     }
 
-    /** A console model wins over a Joy-Con in its own bundle title. */
     private boolean esConsolaPorModelo(TextoClasificable texto) {
         if (texto.sinPrefijoDeVentaEmpiezaCon(GarmentTaxonomy.KW_CONSOLA_ARCADE_LIDER)) return true;
         return !texto.contiene(GarmentTaxonomy.KW_ACCESORIO_CONSOLA)

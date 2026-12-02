@@ -1,13 +1,3 @@
-// Anti-rot test with a negative control: an EMPTY deny-list would pass a
-// subset check vacuously, so four separate `it()` blocks guard against that
-// instead of one combined assertion.
-//
-// apidocs-public-filtered-document: the exact count went 10 -> 3. The seven
-// that left were `x-access: ADMIN` operations, which the backend now strips
-// from the document it serves, so they never render a panel to deny; the
-// three that stay are the auth operations, which are not ADMIN and therefore
-// still reach the page. This guard keeps reading the full checked-in
-// contract — a path rename is what it is here to catch.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -17,8 +7,6 @@ import { DENY_LIST, operationKey } from './nonExecutableOperations';
 
 const HTTP_METHODS = new Set(['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD']);
 
-// Anchored to this module, never vitest's cwd (cwd differs between npm test,
-// CI, and run-e2e.sh).
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 function loadContract() {
@@ -38,7 +26,6 @@ function flattenedContractKeys(contract) {
   return keys;
 }
 
-/** The same resolver the plugin and this test both rely on: does `key` name a real operation? */
 function resolvesToARealOperation(key, contractKeys) {
   return contractKeys.includes(key);
 }

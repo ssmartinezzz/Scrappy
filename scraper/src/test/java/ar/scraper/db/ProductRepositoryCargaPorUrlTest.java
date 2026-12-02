@@ -165,7 +165,6 @@ class ProductRepositoryCargaPorUrlTest extends PostgresTestBase {
         sembrar(producto("https://t/a", 10, List.of("M"), List.of()));
         TransactionTemplate outer = new TransactionTemplate(TestTransactions.manager(dataSource()));
 
-        // A second repository instance would open another connection; the outer one is the bound one.
         List<Product> r = outer.execute(s -> {
             repo.upsertParcial(List.of(producto("https://t/b", 5, List.of("S"), List.of())));
             return repo.cargarProductosPorUrl(List.of("https://t/a", "https://t/b"));

@@ -18,10 +18,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Delegates the shared accent-stripping step to {@link AccentStripper} (ADR-4); the stop-word
- * filtering here stays local to this class.
- */
 @Component
 public class JaccardSimilarity {
 
@@ -35,7 +31,6 @@ public class JaccardSimilarity {
     private static final Pattern SEPARADORES_CODIGO = Pattern.compile("[\\s/.,()_]+");
     private static final Pattern PALABRA = Pattern.compile("[^a-z0-9]+");
 
-    /** Per-product features. The regex-heavy guards are lazy: only pairs above the threshold need them. */
     private final class Rasgos {
         final Set<String> firma;
         final String marca;
@@ -59,7 +54,6 @@ public class JaccardSimilarity {
             this.generoCampo = StringUtils.defaultString(p.genero()).toLowerCase();
         }
 
-        /** The gender the name states; when it is silent, the genero field. "Unisex" abstains. */
         Set<String> generos() {
             if (generos == null) {
                 Set<String> delNombre = specs().text.getOrDefault("genero", Set.of());
@@ -80,13 +74,11 @@ public class JaccardSimilarity {
             return specs;
         }
 
-        /** Its marca when filled, else every known brand named in the title. */
         Set<String> marcas() {
             if (marcas == null) marcas = marca.isEmpty() ? NameBrands.of(nombre) : Set.of(marca);
             return marcas;
         }
 
-        /** Brand + category only ("Buzo Lacoste"): nothing identifies a model. */
         boolean soloMarca() {
             if (soloMarca == null) {
                 Set<String> tokens = Set.copyOf(Arrays.asList(PALABRA.split(marca)));
@@ -96,10 +88,6 @@ public class JaccardSimilarity {
         }
     }
 
-    /**
-     * Greedy clustering of a block: each unassigned product seeds a group and absorbs, for every
-     * other site, only its best-scoring candidates (ties stay together only when near-identical).
-     */
     List<List<Product>> subAgruparPorJaccard(List<Product> productos) {
         int n = productos.size();
         List<Rasgos> rasgos = new ArrayList<>(n);
@@ -113,8 +101,6 @@ public class JaccardSimilarity {
             for (String token : r.firma) frecuencia.merge(token, 1, Integer::sum);
         }
 
-        // Prefix filtering: with tokens ordered rarest first, two sets with Jaccard >= t always
-        // share a token within both prefixes, so only prefixes need indexing. Exact, not a heuristic.
         Comparator<String> rarezas = Comparator.<String>comparingInt(frecuencia::get).thenComparing(Comparator.naturalOrder());
         List<List<String>> prefijos = new ArrayList<>(n);
         Map<String, List<Integer>> indice = new HashMap<>();
@@ -168,7 +154,6 @@ public class JaccardSimilarity {
         return grupos;
     }
 
-    /** Several equally good candidates on one site are colour variants only if they are near-identical. */
     private boolean empateSinAmbiguedad(List<Integer> js, List<Rasgos> rasgos) {
         for (int x = 0; x < js.size(); x++) {
             for (int y = x + 1; y < js.size(); y++) {
@@ -181,7 +166,6 @@ public class JaccardSimilarity {
 
     private static int largoPrefijo(int tamanio) {
         if (tamanio == 0) return 0;
-        // The epsilon keeps 0.6 * 5 from rounding up past 3 and shortening the prefix.
         return tamanio - (int) Math.ceil(JACCARD_THRESHOLD * tamanio - 1e-9) + 1;
     }
 
@@ -203,7 +187,6 @@ public class JaccardSimilarity {
                 .collect(Collectors.toSet());
     }
 
-    /** Mismo valor exacto — son enteros, no hay redondeo de por medio. */
     double jaccardSimilarity(Set<String> a, Set<String> b) {
         if (a.isEmpty() && b.isEmpty()) return 1.0;
         if (a.isEmpty() || b.isEmpty()) return 0.0;
@@ -217,7 +200,6 @@ public class JaccardSimilarity {
     private static final Pattern SEPARADORES  = Pattern.compile("[\\s\\-_/.,()]+");
     private static final Pattern NO_ALFANUM   = Pattern.compile("[^a-z0-9]");
 
-    /** Significant words minus the product's own category words (equal, or equal modulo a trailing "s"). */
     Set<String> firma(Product p) {
         return firma(p, tokens(StringUtils.defaultString(p.categoria())));
     }

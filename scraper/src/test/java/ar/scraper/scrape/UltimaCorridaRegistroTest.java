@@ -17,7 +17,6 @@ class UltimaCorridaRegistroTest {
 
     @Test
     void aTableNameThatDiffersFromTheRegistryComesBackInTheRegistrySpelling() {
-        // Real case: V95 seeded "Under Armour", the registry builds "Underarmour" from sitio.underarmour.
         var u = corrida(new SitioFallido("Under Armour", UltimaCorrida.ERROR_DEADLINE_GLOBAL, true));
 
         var r = u.conNombresDelRegistro(List.of("Nike", "Underarmour"));

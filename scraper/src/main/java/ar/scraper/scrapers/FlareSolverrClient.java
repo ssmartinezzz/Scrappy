@@ -16,26 +16,16 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
-/**
- * Thin client for a FlareSolverr instance. Never throws: any failure becomes
- * {@link Optional#empty()} so the caller reports an explicit Cloudflare block instead of a
- * silent empty run.
- */
 public final class FlareSolverrClient {
 
     private static final Logger log = LoggerFactory.getLogger(FlareSolverrClient.class);
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
 
-    /**
-     * FlareSolverr drives a single browser: run 48 sent it Venex and Fullh4rd in the same second and
-     * both challenges blew their 30 s budget (each takes 12-24 s alone). Fair, so nobody starves.
-     */
     private static final ReentrantLock UNO_POR_VEZ = new ReentrantLock(true);
     private static final String SIN_CHALLENGE = "Challenge not detected";
 
     public record CfCookie(String name, String value) { }
 
-    /** The rendered page FlareSolverr solved, with the ticket that fetched it. */
     public record Pagina(String html, int status, Ticket ticket) { }
 
     public record Ticket(List<CfCookie> cookies, String userAgent) {
@@ -67,7 +57,6 @@ public final class FlareSolverrClient {
         return pagina(url, maxTimeoutMs).map(Pagina::ticket);
     }
 
-    /** Same failure semantics as {@link #resolver}; keeps the rendered HTML instead of dropping it. */
     public Optional<Pagina> pagina(String url, int maxTimeoutMs) {
         try {
             if (!UNO_POR_VEZ.tryLock(maxTimeoutMs + 15_000L, TimeUnit.MILLISECONDS)) {
@@ -125,13 +114,11 @@ public final class FlareSolverrClient {
             List<CfCookie> cookies = new ArrayList<>();
             for (JsonNode c : solution.path("cookies")) {
                 String name = c.path("name").asText();
-                // Solo las anti-bot: las de analytics/sesión contaminarían el contexto.
                 if (name.startsWith("cf_") || name.startsWith("__cf_")) {
                     cookies.add(new CfCookie(name, c.path("value").asText()));
                 }
             }
             String userAgent = solution.path("userAgent").asText("");
-            // Cloudflare no siempre desafía: sin challenge no hay clearance que emitir, y eso no es un bloqueo.
             if (root.path("message").asText().startsWith(SIN_CHALLENGE)) {
                 log.info("FlareSolverr no detectó challenge; se sigue sin cf_clearance");
                 return Optional.of(armarPagina(solution, new Ticket(cookies, userAgent)));

@@ -13,22 +13,6 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * user-accounts-and-roles, slice 6 — SMTP is required <b>conditionally</b>.
- *
- * <p>This is the one place in the guard where a variable's requirement depends
- * on another variable, and the asymmetry is deliberate. {@code DATABASE_URL} is
- * unconditional because there is no configuration of this application that does
- * not use a database. Mail is different: the default channel writes the reset
- * link to the log and needs nothing at all, and demanding SMTP credentials from
- * every installation for a feature most of them will never point at an inbox
- * would defeat the whole zero-configuration install.</p>
- *
- * <p>Once the operator does select SMTP, though, a half-configured relay is
- * worse than none: the failure lands inside an async dispatch where nobody is
- * watching, and the user sees the same "check your email" either way. So the
- * five become as strictly required as the database ones.</p>
- */
 @Epic("Configuration")
 @Feature("Environment-only config fail-fast")
 @Story("RequiredEnvVarsGuard — SMTP required only when the SMTP channel is selected")

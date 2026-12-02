@@ -1,10 +1,3 @@
-// frontend-auth-ui, Phase 6 (task 6.2 RED / spec frontend-password-reset).
-// The backend's POST /api/auth/password-reset/request ALWAYS answers 202
-// with the same body, whatever the address (docs/API_REFERENCE.md). This
-// screen must never branch on the submitted address — these tests pin that
-// by submitting two different addresses and asserting byte-identical copy,
-// and by asserting the copy never leaks anything about the account model
-// (the bootstrap-admin-has-no-email caveat is docs-only, never here).
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';

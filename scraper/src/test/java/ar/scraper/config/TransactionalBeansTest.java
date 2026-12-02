@@ -33,11 +33,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@code @Transactional} is silently inert on an object built with {@code new}, on a private
- * or self-invoked method, and on a class Spring does not manage. These tests fail loudly
- * instead of leaving a unit half-written.
- */
 @Epic("Persistence")
 @Feature("Transactions")
 @Story("Transactional adapters are proxied")
@@ -86,7 +81,6 @@ class TransactionalBeansTest extends PostgresTestBase {
                 .withUserConfiguration(TransactionConfigProbe.class)
                 .withBean(SiteRegistry.class, () -> SiteRegistry.forTesting(Map.of()))
                 .withBean(RubroResolver.class, () -> TestRubros.resolver(SiteRegistry.forTesting(Map.of())))
-                // collaborators of the transactional beans that are not transactional themselves
                 .withBean(ar.scraper.db.PasswordResetRepository.class)
                 .withBean(ar.scraper.db.RefreshTokenRepository.class)
                 .withBean(ar.scraper.security.PasswordHasher.class)

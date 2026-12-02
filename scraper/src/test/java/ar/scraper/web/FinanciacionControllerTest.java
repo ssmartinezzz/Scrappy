@@ -32,19 +32,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for the financing-preset CRUD endpoints and the {@code
- * senalFinanciacion} field added to {@code /api/data} (Phase 3 of
- * financing-buy-signal). {@code FinanciacionController} is a plain {@code
- * @RestController} POJO — like every other unit test in this codebase, it is
- * instantiated directly with Mockito-mocked collaborators rather than via a
- * Spring MVC test slice (no {@code @WebMvcTest} convention exists in this
- * project).
- *
- * <p>Regression guard: existing {@code senal}/{@code ml} serialization in
- * {@code /api/data} must remain byte-for-byte unchanged — verified by
- * {@link #dataSerializesExistingSenalAndMlFieldsUnchanged()}.</p>
- */
 @Epic("REST API")
 @Feature("Financiación")
 @DisplayName("FinanciacionController — Financiación presets & /api/data signal")
@@ -94,8 +81,6 @@ class FinanciacionControllerTest {
                 .build();
     }
 
-    // ── GET /api/financiacion/presets ──────────────────────────────────────
-
     @Test
     void getPresetsReturnsListAndActivePreset() {
         Preset activo = new Preset(1, "12 cuotas / 40%", 40.0, 12, true);
@@ -128,8 +113,6 @@ class FinanciacionControllerTest {
         assertThat(body.get("activo").isNull()).isTrue();
     }
 
-    // ── POST /api/financiacion/presets ─────────────────────────────────────
-
     @Test
     void postPresetValidPayloadPersistsAndReturnsOk() {
         when(presets.crearPreset("Mi preset", 25.0, 6)).thenReturn(42);
@@ -157,8 +140,6 @@ class FinanciacionControllerTest {
 
     @Test
     void postPresetNegativeRecargoPctReturns400WithoutPersisting() {
-        // Spec: recargoPct >= 0 strictly enforced at controller boundary —
-        // stricter than DatabaseService.crearPreset's internal >-100 floor.
         Allure.parameter("recargoPct", -1.0);
         ResponseEntity<?> resp = Wire.answer(() -> controller.crearPreset(
                 Map.of("label", "x", "recargoPct", -1.0, "cuotas", 6)));
@@ -179,8 +160,6 @@ class FinanciacionControllerTest {
 
     @Test
     void postPresetDbRejectionMapsToFailureResponse() {
-        // DatabaseService.crearPreset returns -1 on internal validation failure
-        // even when controller-level validation passed.
         when(presets.crearPreset("x", 10.0, 5)).thenReturn(-1);
 
         ResponseEntity<?> resp = Wire.answer(() -> controller.crearPreset(
@@ -190,8 +169,6 @@ class FinanciacionControllerTest {
         JsonNode body = Wire.data(resp);
         assertThat(body.path("ok").asBoolean()).isFalse();
     }
-
-    // ── PUT /api/financiacion/presets/{id}/activar ─────────────────────────
 
     @Test
     void activarPresetSuccessTriggersSynchronousRecompute() {
@@ -216,8 +193,6 @@ class FinanciacionControllerTest {
         assertThat(body.path("ok").asBoolean()).isFalse();
         verify(service, never()).recomputarFinanciacion(any());
     }
-
-    // ── PUT /api/financiacion/presets/{id} ──────────────────────────────────
 
     @Test
     void editarPresetOfActivePresetTriggersRecompute() {
@@ -257,8 +232,6 @@ class FinanciacionControllerTest {
         verify(service, never()).recomputarFinanciacion(any());
     }
 
-    // ── DELETE /api/financiacion/presets/{id} ──────────────────────────────
-
     @Test
     void deletePresetThatWasActiveTriggersRecompute() {
         Preset activo = new Preset(4, "Activo", 40.0, 12, true);
@@ -297,10 +270,6 @@ class FinanciacionControllerTest {
         assertThat(body.path("ok").asBoolean()).isFalse();
         verify(service, never()).recomputarFinanciacion(any());
     }
-
-    // ── RUNNING-state guard on mutating financiacion endpoints ─────────────
-    // Mirrors the 409 guard used by /db/productos and /db/ml (defense-in-depth
-    // on top of ScraperService's catalogLock — see recomputarFinanciacion).
 
     @Test
     void postPresetWhileScrapingRunningReturns409WithoutPersisting() {

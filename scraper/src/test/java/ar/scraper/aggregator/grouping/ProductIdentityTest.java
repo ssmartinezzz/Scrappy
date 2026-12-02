@@ -10,11 +10,6 @@ import org.junit.jupiter.api.Test;
 import static ar.scraper.aggregator.grouping.GroupingTestFixtures.product;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link ProductIdentity#calcularIdentidad(Product)},
- * extracted from {@code GroupingService.calcularIdentidad} (Work Unit 2 of
- * the aggregator SOLID modularization).
- */
 @Epic("Aggregation & Grouping")
 @Feature("Grouping")
 @Story("Product identity")

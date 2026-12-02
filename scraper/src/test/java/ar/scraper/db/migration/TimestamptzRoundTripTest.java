@@ -24,16 +24,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * normalize-db-schema-fks-1nf, slice A.4 (V8).
- *
- * <p>What the API actually emits now that the columns are {@code TIMESTAMPTZ}.
- * The payload format IS a change, taken deliberately: pgjdbc's own
- * {@code getString} would render {@code 2026-08-11 17:15:00.936768-03} — the
- * server's timezone leaking into the API, in a shape {@code new Date(...)}
- * rejects. Every timestamp the backend hands out is UTC ISO-8601 to the
- * second, and it is stable regardless of the JVM's timezone.</p>
- */
 @Epic("Persistence")
 @Feature("Column domains")
 @Story("Timestamps round-trip as UTC ISO-8601 — V8")
@@ -54,8 +44,6 @@ class TimestamptzRoundTripTest extends PostgresTestBase {
     @Test
     @DisplayName("favoritos.added_at / last_checked_at come back as UTC ISO-8601")
     void favoritosTimestampsAreIsoUtc() {
-        // favoritos.url is FK-bound to productos(url) since V4 — the product
-        // has to exist before it can be favourited.
         db.upsertProductos(List.of(producto("https://site.com/fav-ts")));
         db.guardarFavorito(yo(), "https://site.com/fav-ts", "Sitio", "Producto");
         db.tocarFavorito(yo(), "https://site.com/fav-ts");
@@ -91,8 +79,6 @@ class TimestamptzRoundTripTest extends PostgresTestBase {
         assertThat(job.updatedAt()).matches(ISO_UTC);
         assertThat(job.lastRunAt()).isNull();
         assertThat(job.nextRunAt()).matches(ISO_UTC);
-        // The offset-less string CronJobService produces names a LOCAL time;
-        // stored as timestamptz it keeps that instant, rendered in UTC.
         assertThat(Instant.parse(job.nextRunAt()))
                 .isEqualTo(LocalDateTime.parse(nextRunLocal).atZone(ZoneId.systemDefault()).toInstant());
     }
@@ -165,14 +151,6 @@ class TimestamptzRoundTripTest extends PostgresTestBase {
     }
 
 
-    /**
-     * The owner every personal read and write is scoped by since slice 8.
-     *
-     * <p>A method rather than a field: {@code PostgresTestBase} truncates between
-     * tests, so a cached id would point at a row that no longer exists. Seeding is
-     * idempotent, so calling it repeatedly costs three cheap queries and is always
-     * correct.</p>
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

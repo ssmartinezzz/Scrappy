@@ -1,7 +1,6 @@
 import { RUBROS } from './rubros.js';
 import { SITIO_LOGO_MARCA, getBrandLogoUrl } from './brandLogos.js';
 
-// /api/sitios returns the lowercase config key as `nombre`; this is what the UI shows.
 export const LABELS = {
   ambiancedeco: 'Ambiance Deco', arredo: 'Arredo', armytech: 'Armytech', ayrun: 'Ayrun', baesics: 'Baesics',
   barnes: 'Barnes', batuk: 'Batuk', bulks: 'Bulks', bullbenny: 'Bullbenny',
@@ -26,7 +25,6 @@ const fold = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 export function sitioLabel(key) {
   const k = key || '';
   if (LABELS[k]) return LABELS[k];
-  // Dynamic extras may already arrive pretty-printed.
   if (/[A-Z\s]/.test(k)) return k;
   return k.charAt(0).toUpperCase() + k.slice(1);
 }
@@ -43,7 +41,6 @@ export function ordenarSitios(sitios) {
   return [...sitios].sort((a, b) => collator.compare(sitioLabel(a.nombre), sitioLabel(b.nombre)));
 }
 
-/** Ordered `[[rubro, sitios[]]]`: RUBROS order, unknown rubros last; sites sorted by label. */
 export function agruparPorRubro(sitios) {
   const grupos = new Map();
   for (const s of ordenarSitios(sitios)) {

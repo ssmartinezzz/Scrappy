@@ -14,15 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * {@code V35} — the schema invariants of {@code gama} and
- * {@code preferencia_armador}. Molde: {@code SchemaConstraintsTest} (V26).
- *
- * <p>Every negative case asserts the exact SQLState, never bare
- * {@code SQLException}: an insert against a table that does not exist yet
- * also throws {@code SQLException}, so the looser assertion would go green
- * before the migration is even written.</p>
- */
 @DisplayName("V35 migration — gama and preferencia_armador schema constraints")
 class PreferenciaArmadorSchemaTest extends PostgresTestBase {
 

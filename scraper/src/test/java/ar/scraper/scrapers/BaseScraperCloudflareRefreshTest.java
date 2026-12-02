@@ -26,11 +26,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-/**
- * El refresco a mitad de run solo es seguro si el clearance nuevo sirve para el MISMO UA que ya
- * tiene el contexto (Playwright no permite cambiarlo en vivo). Si el UA no coincide, se rechaza el
- * ticket en vez de reintentar contra un challenge que no va a ceder.
- */
 @Epic("Scraping Engine")
 @Feature("Cloudflare")
 @DisplayName("BaseScraper — re-solve del clearance a mitad de run")

@@ -19,7 +19,6 @@ public final class DireccionDeCorreo {
     private DireccionDeCorreo() {
     }
 
-    /** Null clears the address; anything else is trimmed, lowercased and shape-checked. */
     public static String normalizar(Object crudo) {
         if (crudo == null) {
             return null;
@@ -37,11 +36,6 @@ public final class DireccionDeCorreo {
         return limpia;
     }
 
-    /**
-     * One plain ASCII address: no display form, quotes, comments, lists or control characters, so the
-     * value that is stored is exactly the one mail is delivered to. A hand-written scan, not a regex,
-     * so hostile input cannot cost more than its length.
-     */
     private static boolean esDireccionSimple(String direccion) {
         int arroba = direccion.indexOf('@');
         if (direccion.length() > MAX || arroba < 1 || arroba != direccion.lastIndexOf('@')) {

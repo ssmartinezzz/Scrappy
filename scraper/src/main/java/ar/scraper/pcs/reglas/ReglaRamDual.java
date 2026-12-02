@@ -4,10 +4,6 @@ import ar.scraper.pcs.ContextoDeArmado;
 import ar.scraper.pcs.TechSpecs;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Vetoes a ram candidate that isn't a dual (2x) kit, but only when TRUE was requested — FALSE/null
- * never filter.
- */
 @RequiredArgsConstructor
 public class ReglaRamDual implements ReglaCompatibilidad {
 
