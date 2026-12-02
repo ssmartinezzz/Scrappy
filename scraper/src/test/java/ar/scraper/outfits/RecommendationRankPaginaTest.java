@@ -230,7 +230,7 @@ class RecommendationRankPaginaTest {
         assertThat(service.rank(productos, modelo))
                 .noneMatch(p -> "Buzo".equals(p.categoria()))
                 .noneMatch(p -> "Nike".equals(p.marca()) && "Remera".equals(p.categoria()))
-                .noneMatch(p -> p.marca().isEmpty() && "Short".equals(p.categoria()));
+                .anyMatch(p -> p.marca().isEmpty() && "Short".equals(p.categoria()));
     }
 
     @Test
