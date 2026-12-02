@@ -12,11 +12,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link FacetCalculator}, extracted verbatim from
- * {@code ResultAggregator.calcularFacets}/{@code sortTalles} (Work Unit 9 of
- * the aggregator SOLID modularization) — pure relocation, no behavior change.
- */
 @Epic("Aggregation & Grouping")
 @Feature("Facets")
 @DisplayName("FacetCalculator — facet computation from product list")
@@ -76,10 +71,6 @@ class FacetCalculatorTest {
 
         Facets facets = FacetCalculator.calcular(List.of(a1, a2, b1));
 
-        // FacetCalculator es puro y en memoria: no lo alcanza la FK de V13, así
-        // que acá el plural en distinta capitalización sigue siendo una entrada
-        // válida y es justo lo que este test cubre — que "remeras" y "REMERAS"
-        // colapsen en una sola clave.
         assertThat(facets.categorias().keySet()).containsExactly("Remeras", "Zapatillas");
         assertThat(facets.categorias().get("Remeras")).isEqualTo(2L);
     }
@@ -115,11 +106,6 @@ class FacetCalculatorTest {
 
         assertThat(facets.subCategorias().keySet()).containsExactly("crossfit", "running");
     }
-
-    // ── T6.5/T6.6: fit/estampado/escote/colorDominante facets ────────────────
-    // (fashion-image-classification PR6) — additive counts sourced from
-    // Product.VisualAttrs, mirroring the existing badges/subCategorias pattern
-    // (blank values excluded, non-blank values counted).
 
     private Product productoConVisual(String nombre, Product.VisualAttrs visual) {
         return Product.builder()

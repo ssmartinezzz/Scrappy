@@ -1,26 +1,13 @@
-// Single source of truth for ML/semantic badge colors. The values are the
-// `--sem-*` custom properties in styles.css (one hex per theme, light and
-// `.dark`), so JS surfaces follow the theme too. A var() cannot take a hex
-// alpha suffix: use color-mix(in srgb, X 20%, transparent) instead.
-//
-// 7 canonical semantic roles (collapses prior divergent per-file hex):
 export const SEMANTIC = {
-  positive: 'var(--sem-positive)', // below_market, budget, cheapest, muy/buen_momento, bajando
-  negative: 'var(--sem-negative)', // above_market, luxury, caro, subiendo
-  warn:     'var(--sem-warn)', // premium, esperar, all_time_low
-  oferta:   'var(--sem-oferta)', // verified_deal, histLow
-  trend:    'var(--sem-trend)', // trending, comprar_ahora, oferta (pick)
-  gym:      'var(--sem-gym)', // gymrat, subcat chips
-  pack:     'var(--sem-pack)', // pack/combo, unit price (= oferta)
+  positive: 'var(--sem-positive)',
+  negative: 'var(--sem-negative)',
+  warn:     'var(--sem-warn)',
+  oferta:   'var(--sem-oferta)',
+  trend:    'var(--sem-trend)',
+  gym:      'var(--sem-gym)',
+  pack:     'var(--sem-pack)',
 };
 
-// Single source of truth for the 7 badge keys (badges-oportunidades-revamp
-// spec "Badge Key Taxonomy → Renamed Keys and Labels"): key -> {label, color,
-// tier}. tier drives styling (positive/neutral deal callouts vs. warning for
-// above_market/fake_discount — spec "Negative Badges Visible as Warnings").
-// BADGE_LABELS/BADGE_COLORS below are re-exported/derived so existing
-// consumers (CatalogoFilterBar, ProductCard, TrendsPanel, api.js)
-// need no per-key edits.
 export const BADGE_META = {
   all_time_low:   { label: '🏆 Mínimo histórico',          color: SEMANTIC.warn,     tier: 'positive' },
   below_market:   { label: '💚 Por debajo del mercado',    color: SEMANTIC.positive, tier: 'positive' },
@@ -31,13 +18,11 @@ export const BADGE_META = {
   fake_discount:  { label: '⚠️ Descuento dudoso',          color: 'var(--t4)',       tier: 'warning'  },
 };
 
-// Derived exports (back-compat shape for existing consumers).
 export const BADGE_LABELS = Object.fromEntries(
   Object.entries(BADGE_META).map(([k, v]) => [k, v.label]));
 export const BADGE_COLORS = Object.fromEntries(
   Object.entries(BADGE_META).map(([k, v]) => [k, v.color]));
 
-// Segmento tiers (Sidebar SEGMENTOS, DetailPanel segColors).
 export const SEG_COLORS = {
   budget:   SEMANTIC.positive,
   standard: 'var(--p)',
@@ -45,7 +30,6 @@ export const SEG_COLORS = {
   luxury:   SEMANTIC.negative,
 };
 
-// PicksPanel pick-type meta (icon + color + label per pick type).
 export const TIPO_META = {
   valor:   { icon: '🥇', color: SEMANTIC.positive, label: 'Mejor precio/calidad' },
   premium: { icon: '💎', color: SEMANTIC.warn,     label: 'Premium accesible'    },
@@ -54,9 +38,6 @@ export const TIPO_META = {
   top:     { icon: '✨', color: SEMANTIC.positive, label: 'Buena compra'        },
 };
 
-// Buy-signal (señal de compra) visual config — icon/color/label per
-// classification. Re-exported shape matches the former senalConfig.js
-// SEÑAL_CONFIG so ProductCard/BuySignal back-compat imports keep working.
 export const SEÑAL_CONFIG = {
   comprar_ahora:    { bg: 'color-mix(in srgb, var(--sem-trend) 15%, transparent)',    border: SEMANTIC.trend,    icon: '🔥', label: 'Comprar ahora' },
   muy_buen_momento: { bg: 'color-mix(in srgb, var(--sem-positive) 15%, transparent)', border: SEMANTIC.positive, icon: '✅', label: 'Muy buen momento' },
@@ -67,7 +48,6 @@ export const SEÑAL_CONFIG = {
   sin_datos:        { bg: 'var(--s3)',                                                border: 'var(--bd)',       icon: '📉', label: 'Sin historial aún' },
 };
 
-// Señal values that represent a reliable, renderable signal (excludes sin_datos).
 export const SEÑALES_CONFIABLES = Object.keys(SEÑAL_CONFIG).filter(k => k !== 'sin_datos');
 
 export function scoreColor(scoreCompra) {
@@ -76,10 +56,6 @@ export function scoreColor(scoreCompra) {
   return SEMANTIC.negative;
 }
 
-// Financing-signal ("¿conviene en cuotas?") visual config. Independent
-// palette from SEÑAL_CONFIG by design (spec: "Visually Independent Financing
-// Badge" — must never reuse buy-signal entries) — uses --p/--p2 (accent) +
-// neutral/indistinto tones instead of the 7 canonical semantic roles.
 export const FINANCIACION_CONFIG = {
   conviene_cuotas:   { bg: 'color-mix(in srgb, var(--p) 15%, transparent)',  border: 'var(--p)',  icon: '💳', label: 'Conviene en cuotas' },
   indistinto:        { bg: 'color-mix(in srgb, var(--t4) 12%, transparent)', border: 'var(--t4)', icon: '⚖️', label: 'Indistinto' },
@@ -87,12 +63,9 @@ export const FINANCIACION_CONFIG = {
   sin_preset_activo: { bg: 'var(--s3)',                                     border: 'var(--bd)', icon: '➖', label: 'Sin preset activo' },
 };
 
-// Señal values that represent a reliable, renderable financing signal
-// (excludes sin_preset_activo / sin_datos — calculator fallback states).
 export const FINANCIACION_SEÑALES_CONFIABLES = Object.keys(FINANCIACION_CONFIG)
   .filter(k => k !== 'sin_preset_activo');
 
-// Gauge/percentile color ramp (ProductCard PriceBar, DetailPanel Gauge/BoxPlot).
 export function gaugeColor(pct) {
   if (pct <= 33) return SEMANTIC.positive;
   if (pct <= 66) return SEMANTIC.warn;

@@ -1,12 +1,3 @@
-// Simple collage visual for an outfit-kind carousel slide (design ADR-2,
-// tasks Phase 1.3). A saved outfit's slide must be visually distinct from a
-// single-product slide via STRUCTURE, not color alone (ui-ux-pro-max
-// visual-hierarchy) — this renders a plain image grid of the outfit's member
-// photos instead of one photo.
-//
-// Deliberately simple for this PR: a richer overlapping mosaic is the one
-// deferrable item (design ADR-12 / tasks Phase 5) and can replace these
-// internals later without changing the `members` prop contract.
 import { ShoppingBag } from 'lucide-react';
 import { ImageWithFallback } from './image-with-fallback';
 

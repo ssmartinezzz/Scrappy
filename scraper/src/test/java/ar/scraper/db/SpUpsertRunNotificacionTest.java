@@ -218,7 +218,6 @@ class SpUpsertRunNotificacionTest extends PostgresTestBase {
         return c;
     }
 
-    /** NOTIFY is delivered at commit; a round trip on the listening connection flushes what is pending. */
     private static int avisosPendientes(Connection c) throws Exception {
         try (Statement st = c.createStatement()) {
             st.execute("SELECT 1");

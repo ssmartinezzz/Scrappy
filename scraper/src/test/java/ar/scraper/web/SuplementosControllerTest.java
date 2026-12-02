@@ -44,11 +44,6 @@ class SuplementosControllerTest {
         controller = new SuplementosController(service, outfitService);
     }
 
-    // ── GET /suplementos/tipos ────────────────────────────────────────────
-    // The frontend kept its own hand-written copy of the subtype list, so every new
-    // subtype had to be added twice and a forgotten edit left a type that exists in
-    // the backend and cannot be selected in the UI.
-
     @Test
     void suplementosTipos_listsEverySubtypeWithItsGroup() {
         var resp = controller.suplementosTipos();
@@ -65,8 +60,6 @@ class SuplementosControllerTest {
 
     @Test
     void suplementosTipos_preservesComboOrder() {
-        // The order is the order the combo is assembled in, which is also the order the
-        // budget is consumed in — the UI must not reshuffle it.
         var resp = controller.suplementosTipos();
         JsonNode tipos = Wire.data(resp).get("tipos");
 
@@ -75,7 +68,6 @@ class SuplementosControllerTest {
 
     @Test
     void suplementosTipos_needsNoCatalog() {
-        // Pure taxonomy: it must answer before the first scrape, unlike the builder.
         when(service.getLastResult()).thenReturn(null);
 
         assertThat(controller.suplementosTipos().getStatusCode().value()).isEqualTo(200);
@@ -83,8 +75,6 @@ class SuplementosControllerTest {
 
     @Test
     void suplementosTipos_coversEveryTypeTheBuilderCanReturn() {
-        // The guard that makes this endpoint worth having: a subtype the builder can pick
-        // but the list never advertises is unselectable in the UI.
         JsonNode tipos = Wire.data(controller.suplementosTipos()).get("tipos");
         Set<String> expuestos = new java.util.HashSet<>();
         tipos.forEach(t -> expuestos.add(t.get("tipo").asText()));
@@ -175,8 +165,6 @@ class SuplementosControllerTest {
 
         verify(outfitService).armarComboSuplementos(any(), anyDouble(), eq(Set.of("Proteína", "Creatina")), any());
     }
-
-    // ── helpers ──────────────────────────────────────────────────────────
 
     private AggregatedResult mockResult(List<Product> products) {
         var facets = new Facets(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());

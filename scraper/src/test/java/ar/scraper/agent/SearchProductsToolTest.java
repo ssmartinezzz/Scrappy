@@ -19,11 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * RED→GREEN coverage for {@link SearchProductsTool} (llm-catalog-nlp, task
- * 3.1) — the search tool MUST query real {@code productos} rows via
- * {@link ScraperService#getLastResult()}, never fabricate data.
- */
 @Epic("LLM Catalog Agent")
 @Feature("Catalog tools")
 @Story("search_products — real matches only")
@@ -59,7 +54,7 @@ class SearchProductsToolTest {
         when(service.getLastResult()).thenReturn(mockResult(List.of(pantalon)));
 
         SearchProductsTool tool = new SearchProductsTool(service);
-        JsonNode args = MAPPER.createObjectNode().put("query", "pantalon"); // sin tilde
+        JsonNode args = MAPPER.createObjectNode().put("query", "pantalon");
         ToolResult result = tool.execute(args);
 
         JsonNode matches = MAPPER.readTree(result.content());
@@ -109,8 +104,6 @@ class SearchProductsToolTest {
         assertThat(result.isError()).isTrue();
     }
 
-    // ── T1: token search ────────────────────────────────────────────────
-
     @Test
     @DisplayName("query tokens match in any order, each in nombre OR marca (not one contiguous substring)")
     void queryTokensMatchInAnyOrder() throws Exception {
@@ -136,8 +129,6 @@ class SearchProductsToolTest {
         assertThat(search(tool, MAPPER.createObjectNode().put("query", "ssd 500 gb"))).hasSize(1);
     }
 
-    // ── T2: discounts ───────────────────────────────────────────────────
-
     @Test
     @DisplayName("results carry precioOrig, descuentoPct and subCategoria; both absent without a real discount")
     void resultsCarryDiscountAndSubCategoria() throws Exception {
@@ -153,7 +144,7 @@ class SearchProductsToolTest {
         assertThat(matches.get(0).get("subCategoria").asText()).isEqualTo("Sub");
         assertThat(matches.get(1).has("precioOrig")).isFalse();
         assertThat(matches.get(1).has("descuentoPct")).isFalse();
-        assertThat(matches.get(2).has("descuentoPct")).isFalse(); // precioOrig <= precio is no discount
+        assertThat(matches.get(2).has("descuentoPct")).isFalse();
     }
 
     @Test
@@ -176,7 +167,6 @@ class SearchProductsToolTest {
     @Test
     @DisplayName("enOferta: equal rounded discount ties break by relevance, not by float noise")
     void enOfertaTiesOnRoundedPctBreakByRelevance() throws Exception {
-        // Sitios que suben 10% el precio de lista: el descuento real varía en la cuarta cifra decimal.
         SearchProductsTool tool = toolCon(List.of(
                 disco("https://a.com/parcial", "SSD 960GB SATA III 2.5 pulgadas simil 1TB", "M", 90.908, 100.0),
                 disco("https://a.com/exacto", "SSD 1TB SATA", "M", 90.909, 100.0)));
@@ -224,14 +214,11 @@ class SearchProductsToolTest {
         JsonNode ambos = search(tool,
                 MAPPER.createObjectNode().put("query", "ssd sata").put("enOferta", true));
         assertThat(ambos).hasSize(2);
-        // Hiksemi 9.09% vs WD 9.09%: ties are not the point, both must be present and ordered by pct desc
         assertThat(ambos.get(0).get("descuentoPct").asInt())
                 .isGreaterThanOrEqualTo(ambos.get(1).get("descuentoPct").asInt());
         assertThat(List.of(ambos.get(0).get("url").asText(), ambos.get(1).get("url").asText()))
                 .containsExactlyInAnyOrder("https://a.com/hik", "https://a.com/wd");
     }
-
-    // ── T6-T8: stopwords, stemming, typos, relevance, relaxed ───────────
 
     @Test
     @DisplayName("conversational SSD question as a raw query + enOferta returns the discounted SATA SSDs, no partial flag")
@@ -374,8 +361,6 @@ class SearchProductsToolTest {
                 primera / 1_000_000, total / 20 / 1e6);
         assertThat(first.isArray()).isTrue();
     }
-
-    // ── helpers ─────────────────────────────────────────────────────────
 
     private SearchProductsTool toolCon(List<Product> catalogo) {
         ScraperService service = mock(ScraperService.class);

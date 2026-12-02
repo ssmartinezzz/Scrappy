@@ -1,6 +1,3 @@
-// shadcn/ui Sheet primitive (Dialog variant, side-anchored) — copied in as
-// foundation for the Sidebar drawer. Not wired into any component in this
-// PR; wiring lands in PR2 (Sidebar.jsx).
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cva } from 'class-variance-authority';

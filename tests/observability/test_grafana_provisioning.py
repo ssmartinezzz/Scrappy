@@ -1,10 +1,3 @@
-"""Grafana provisioning: the dashboard must point at the provisioned datasource,
-and every panel query must run as `grafana_ro` against the real schema.
-
-The DB half needs a migrated database (the dev one is fine):
-    OBS_TEST_DSN=postgresql://postgres:postgres@localhost:5432/scraper
-Everything runs inside one transaction that is rolled back, role included.
-"""
 import json
 import os
 import re
@@ -79,14 +72,11 @@ def test_las_alertas_usan_el_datasource_provisionado():
             assert sql and all(d["datasourceUid"] == uid for d in sql), rule["title"]
 
 
-# ─── DB half ─────────────────────────────────────────────────────────────
-
 DSN = os.environ.get("OBS_TEST_DSN")
 needs_db = pytest.mark.skipif(not DSN, reason="OBS_TEST_DSN no seteada")
 
 
 def _expand_macros(sql, sitios="'fullh4rd'"):
-    """What Grafana's postgres plugin does before sending the query."""
     rango = "now() - interval '30 days' AND now()"
     sql = re.sub(r"\$__timeFilter\(([^)]+)\)", rf"\1 BETWEEN {rango}", sql)
     sql = sql.replace("$__timeFrom()", "(now() - interval '30 days')")
@@ -138,8 +128,6 @@ def test_grafana_ro_no_escribe(ro_cursor):
         ro_cursor.execute("UPDATE sitio SET es_premium = es_premium")
 
 
-# ─── A truncated site (DONE + error) must not look healthy ───────────────
-
 def _alert_sql(uid):
     alerts = yaml.safe_load(ALERTS.read_text(encoding="utf-8"))
     rule = next(r for g in alerts["groups"] for r in g["rules"] if r["uid"] == uid)
@@ -154,7 +142,6 @@ def _panel_sql(title):
 
 @pytest.fixture
 def run_cortada():
-    """A newer run where vaypol came back DONE but cut mid-pagination."""
     psycopg2 = pytest.importorskip("psycopg2")
     conn = psycopg2.connect(DSN)
     try:
@@ -194,8 +181,6 @@ def test_fallas_lista_el_sitio_cortado(run_cortada):
     assert any(f[1] == "vaypol" and f[2] == "PARTIAL" for f in run_cortada.fetchall())
 
 
-# ─── Avisos de baja de precio (outbox) ───────────────────────────────────
-
 PANELES_COLA = [
     "Avisos pendientes",
     "Avisos fallidos (24 h)",
@@ -224,7 +209,6 @@ def test_las_consultas_de_la_cola_solo_leen_el_outbox():
 
 @pytest.fixture
 def cola():
-    """Outbox rows in every state, seeded as the owner, read as grafana_ro."""
     psycopg2 = pytest.importorskip("psycopg2")
     conn = psycopg2.connect(DSN)
     try:

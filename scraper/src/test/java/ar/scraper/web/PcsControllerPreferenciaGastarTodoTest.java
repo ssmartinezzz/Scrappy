@@ -24,7 +24,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** {@code gastarTodo} on {@code PUT}/{@code GET /api/pcs/preferencia}; absent means false. */
 class PcsControllerPreferenciaGastarTodoTest {
 
     private PreferenciaArmadorPort preferenciaArmador;

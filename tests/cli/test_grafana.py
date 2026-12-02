@@ -1,6 +1,3 @@
-"""The installer brings Grafana up only for users who opted in (the env file
-exists); the CLI shows how to reach it and stops it on quit. All values here
-are fakes: the real credentials never enter a fixture."""
 import pytest
 
 from cli.core.config import Config, Ports, resolve_toolchain_paths
@@ -70,8 +67,6 @@ def test_info_points_at_localhost_when_grafana_listens_on_this_machine(cfg, host
 
 
 def test_info_builds_no_url_for_a_specific_lan_address(cfg):
-    """A plain-HTTP URL to another host is not something the CLI hands out;
-    the user who bound it there knows where it is."""
     _env_file(cfg, "GRAFANA_ADMIN_PASSWORD=x\nGRAFANA_BIND_HOST=192.168.1.5\n")
 
     info = read_info(cfg)
@@ -101,7 +96,7 @@ def test_stop_runs_the_observability_down_and_clears_the_marker(cfg):
 def test_stop_is_quiet_when_docker_is_gone(cfg):
     marker = _mark_owned(cfg)
 
-    stop_grafana(cfg, runner=FakeRunner(fail=True))  # no levanta
+    stop_grafana(cfg, runner=FakeRunner(fail=True))
 
     assert not marker.exists()
 

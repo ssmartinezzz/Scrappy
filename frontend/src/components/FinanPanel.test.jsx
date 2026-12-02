@@ -1,10 +1,3 @@
-// frontend-auth-ui, Phase 7 audit finding (not in the design's named-surfaces
-// list): every mutation on /financiacion (activar/editar/eliminar/crear
-// preset) is ADMIN in ApiRoutePolicy.TABLE, but GET /api/financiacion/presets
-// is AUTHENTICATED — a VIEWER is entitled to see which preset is active.
-// Hiding the whole route would have hidden that legitimate read too (the
-// symmetric error the task brief warns against), so only the mutation
-// controls are gated, not the page.
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

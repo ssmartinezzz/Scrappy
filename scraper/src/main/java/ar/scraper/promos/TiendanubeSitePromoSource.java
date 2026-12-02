@@ -23,20 +23,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Store-wide promos of a Tiendanube storefront from ONE read of its home. The home carries, per product,
- * {@code data-variants}: {@code installments_data} per gateway (interest-free cuotas), the price with the
- * payment discount, and which payment methods show that discount. Anything stated there is proven from the
- * data (the discount percentage must come out of price vs. discounted price, equal across products);
- * the announcement bar and service blocks go through {@link PromoTextParser}. Structured promos come
- * first, so on a duplicate natural key the proven one wins.
- */
 public final class TiendanubeSitePromoSource implements SitePromoSource {
 
     private static final Logger log = LoggerFactory.getLogger(TiendanubeSitePromoSource.class);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int CUOTAS_MIN = 2;
-    /** Per-product percentages may differ by cents of rounding; a wider spread means no single rule. */
     private static final BigDecimal TOLERANCIA_PCT = new BigDecimal("0.3");
 
     @Override
@@ -68,7 +59,6 @@ public final class TiendanubeSitePromoSource implements SitePromoSource {
         return out;
     }
 
-    /** Max interest-free cuotas (>= 2) per resolvable gateway, over every variant seen. */
     private static List<PromoFinanciacion> cuotasPorPasarela(List<JsonNode> variantes) {
         Map<String, Integer> maximo = new LinkedHashMap<>();
         for (JsonNode v : variantes) {
@@ -101,11 +91,6 @@ public final class TiendanubeSitePromoSource implements SitePromoSource {
         }
     }
 
-    /**
-     * The payment discount is a percentage only when every plain-priced variant agrees on it, and it is
-     * attributed to the methods the store's own config says show it (wire_transfer, credit_card, ...);
-     * a method the vocabulary does not know (wallet, redirect) is abstention.
-     */
     private static List<PromoFinanciacion> descuentoDePago(List<JsonNode> variantes) {
         List<BigDecimal> pcts = new ArrayList<>();
         Set<String> metodos = new LinkedHashSet<>();
@@ -146,7 +131,6 @@ public final class TiendanubeSitePromoSource implements SitePromoSource {
         return out;
     }
 
-    /** "$62.991,00" / "$220.150" -> number; null when it is not an Argentine-formatted amount. */
     private static BigDecimal dinero(String texto) {
         if (StringUtils.isBlank(texto)) return null;
         String limpio = texto.replaceAll("[^0-9.,]", "").replace(".", "").replace(',', '.');

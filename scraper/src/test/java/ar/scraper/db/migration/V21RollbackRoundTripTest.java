@@ -13,19 +13,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation extension, Phase 2 (V21, design E4).
- *
- * <p>Same contract as the other {@code V*RollbackRoundTripTest}s: applied
- * Flyway migrations are byte-frozen, so V21's rollback lives in
- * {@code docs/DATABASE.md} and this test executes that exact block
- * against the real schema inside a transaction it always rolls back.</p>
- *
- * <p>Lossless for the schema (the FK and the table come back exactly as
- * they were); does NOT attempt to undo the {@code marca = '' -> NULL}
- * backfill (not reversible, and the read boundary already treats both
- * identically — see the doc's prose).</p>
- */
 @Epic("Persistence")
 @Feature("Brand")
 @Story("V21 rollback drops the marca table and its FK cleanly")
@@ -52,8 +39,6 @@ class V21RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    // ─── helpers ───────────────────────────────────────────────────────────
-
     private static boolean tableExists(Statement st, String tabla) throws Exception {
         try (ResultSet rs = st.executeQuery(
                 "SELECT table_name FROM information_schema.tables "
@@ -70,7 +55,6 @@ class V21RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    /** El bloque de rollback documentado en {@code docs/DATABASE.md}, verbatim. */
     private static String rollbackSql() {
         return DocumentedRollback.sqlFor("V21");
     }

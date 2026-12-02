@@ -19,10 +19,6 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
-/**
- * Run 66: net::ERR_NETWORK_CHANGED on p59 ended Vaypol with 3480 of 9960 products and no trace of
- * the cut, so the soft-delete deactivated the other 6536 rows.
- */
 @Epic("Scraping")
 @Feature("Vaypol")
 @DisplayName("VaypolPage — a pagination cut is reported, not swallowed")
@@ -30,7 +26,6 @@ class VaypolPageTruncationTest {
 
     private static final String BASE = "https://www.vaypol.com.ar";
 
-    /** Five full pages, then a short one: the catalog ends on its own. */
     private static String listado(int pagina) {
         String items = IntStream.range(0, pagina <= 5 ? 12 : 3)
                 .mapToObj(i -> """

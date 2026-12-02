@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PcsPanel from '@/components/PcsPanel';
 import { fetchIndices, fetchPcPreferencia, fetchPcsBuilder, savePcPreferencia } from '@/api';
 
-// Mismo seam que PcsPanel.test.jsx: se mockea el módulo de api, no global.fetch.
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal()),
   fetchPcsBuilder: vi.fn(),
@@ -112,8 +111,6 @@ describe('PcsPanel — las cuatro preferencias de la fase 9', () => {
 
   it('avisa que pedir un tamaño de gabinete achica mucho el pool', async () => {
     render(<PcsPanel />);
-    // El dato medido vive en la UI porque es contraintuitivo: el usuario
-    // pide "mid tower" y recibe 43 candidatos de 622.
     expect(await screen.findByText(/pocos gabinetes declaran su tamaño/i)).toBeInTheDocument();
   });
 });

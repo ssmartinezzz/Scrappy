@@ -76,8 +76,8 @@ describe('OportunidadesPanel', () => {
     renderPanel();
     await screen.findByText('Unico 0');
 
-    expect(screen.getAllByText('Medias Sox Hiking', { exact: false })).toHaveLength(2); // Sporting + Otra Tienda
-    expect(screen.getByText('Unico 5')).toBeTruthy(); // 2 medias + 6 unicos = 8
+    expect(screen.getAllByText('Medias Sox Hiking', { exact: false })).toHaveLength(2);
+    expect(screen.getByText('Unico 5')).toBeTruthy();
     expect(screen.queryByText('Unico 6')).toBeNull();
     const fetch16 = llamadas().filter(c => c.badge === 'all_time_low' && c.size === 16);
     expect(fetch16).toHaveLength(1);

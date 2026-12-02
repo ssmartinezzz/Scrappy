@@ -14,38 +14,14 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 1 — the ownership columns, and just as
- * importantly the tables that deliberately do NOT get one.
- *
- * <p>The column is nullable on purpose and that is the whole difficulty of this
- * migration: {@code V26} runs under Flyway during startup, while the bootstrap
- * admin is seeded by an {@code ApplicationRunner} afterwards. At migration time
- * there is no user row for the existing favourites to belong to, so the column
- * cannot be {@code NOT NULL} and the composite key cannot be a
- * {@code PRIMARY KEY} — a PK forbids NULLs. Adoption closes the gap later in
- * the same startup, in application code, so the byte-frozen migration never has
- * to name a user id.</p>
- *
- * <p><b>Two tables are excluded, for two different reasons</b>:
- * {@code saved_outfit_item} is a child of {@code saved_outfits} through
- * {@code ON DELETE CASCADE}, so it inherits its owner through the parent — a
- * second owner column could disagree with the first. And {@code outfit_feedback}
- * is not excluded so much as gone: {@code V15} dropped it outright. The task
- * list still described it as a live legacy table, which it stopped being
- * several migrations ago; this test pins the fact rather than the stale plan.</p>
- */
 @Epic("Persistence")
 @Feature("Data ownership")
 @Story("V26 — nullable usuario_id on the four personal tables, and on nothing else")
 @DisplayName("V26 migration — ownership columns")
 class OwnershipSchemaTest extends PostgresTestBase {
 
-    /** The four tables holding rows that belong to one person. */
     private static final List<String> TABLAS_CON_DUENO =
             List.of("favoritos", "saved_outfits", "outfit_feedback_item", "categoria_dismiss");
-
-    // ── 1.5 / 1.6 · the column exists, is nullable, and cascades ─────────────
 
     @Test
     @DisplayName("each personal table gains a nullable usuario_id")
@@ -79,8 +55,6 @@ class OwnershipSchemaTest extends PostgresTestBase {
                 .doesNotContain("usuario_id");
     }
 
-    // ── 1.7 · the tables that must NOT gain a column ─────────────────────────
-
     @Test
     @DisplayName("saved_outfit_item gains no usuario_id — it inherits its owner through its parent")
     void savedOutfitItemGainsNoOwnerColumn() throws Exception {
@@ -97,9 +71,6 @@ class OwnershipSchemaTest extends PostgresTestBase {
                 .isFalse();
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
-    /** {@code null} when the column does not exist. */
     private String tipoDeColumna(String tabla, String columna) throws Exception {
         return unaCadena(
                 "SELECT data_type FROM information_schema.columns "

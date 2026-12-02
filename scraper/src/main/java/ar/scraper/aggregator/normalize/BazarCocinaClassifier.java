@@ -2,11 +2,6 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.regex.Pattern;
 
-/**
- * Bakeware and kitchen containers (asaderas, moldes, bandejas de horno, fuentes). They read as {@code Fuente} (the PC power
- * supply) or abstain, so the noun has to be claimed here. A name is Bazar only when it LEADS with the piece, or with
- * {@code fuente} plus a household signal: a bare "Fuente 650W ..." stays a power supply.
- */
 final class BazarCocinaClassifier implements FamiliaClassifier {
 
     private static final String PREFIJO = "(?:(?:kit|set|pack|combo|outlet|x|de|por|[0-9]+|x[0-9]+) )*";

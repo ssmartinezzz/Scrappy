@@ -32,10 +32,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * {@code deporte} on {@code GET /api/data}: the controller threads the list into the
- * catalog query; the SQL semantics are covered in {@code CatalogExcluirCategoriaTest} (db).
- */
 @Epic("REST API")
 @Feature("Filtros / Facets")
 @Story("Deporte")
@@ -67,17 +63,9 @@ class CatalogoDeporteTest extends ar.scraper.db.support.PostgresTestBase {
         controller = new CatalogoController(service, db.presets(), db.historial(), db.catalogQuery(), db.productos(), config, indiceService);
     }
 
-    /**
-     * `/api/data` lee de la BASE desde `sql-catalog-filtering`, no del snapshot
-     * en memoria: sembrar es un upsert real. Stubbear el mock en vez de esto
-     * dejaría estos tests verificando que Mockito devuelve lo que se le dijo.
-     */
     private final java.util.List<Product> sembrados = new java.util.ArrayList<>();
 
     private void sembrar(Product... productos) {
-        // Acumulativo a propósito: upsertProductos hace soft-delete de todo lo
-        // que NO viene en el batch, así que sembrar dos veces desactivaría lo
-        // anterior. PostgresTestBase trunca entre tests.
         sembrados.addAll(java.util.List.of(productos));
         db.upsertProductos(java.util.List.copyOf(sembrados));
     }
@@ -149,7 +137,6 @@ class CatalogoDeporteTest extends ar.scraper.db.support.PostgresTestBase {
 
     @Test
     void unknownCodeIsABadRequestNotTheWholeCatalog() {
-        // A typo ("futbool") used to answer with every product, which reads as "the filter works".
         sembrar(producto("https://site.com/river", "futbol"), producto("https://site.com/lisa", ""));
 
         assertThatThrownBy(() -> pedir("curling"))

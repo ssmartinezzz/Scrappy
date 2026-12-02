@@ -19,7 +19,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** V35 (T5) — {@code producto_tech_specs}: one row per url, upserted. */
 class TechSpecsRepositoryTest extends PostgresTestBase {
 
     private TechSpecsPort repository;
@@ -32,7 +31,6 @@ class TechSpecsRepositoryTest extends PostgresTestBase {
     @Test
     void emptyBatchIsANoOp() {
         repository.upsertSpecs(List.of());
-        // No exception, nothing to assert against — an empty call must not even open a connection.
     }
 
     @Test
@@ -59,8 +57,6 @@ class TechSpecsRepositoryTest extends PostgresTestBase {
         assertThat(fila.get("modulos")).isNull();
         assertThat(fila.get("wifi")).isNull();
     }
-
-    // ── pc-builder-deep-taxonomy T5b: marcaChip/chipsetTier/tipoCooler/generacion/modulos/wifi ──
 
     @Test
     void unaCpuEscribeMarcaChipYGeneracionPeroNoWifiPorNoSerMotherboard() throws Exception {
@@ -217,10 +213,6 @@ class TechSpecsRepositoryTest extends PostgresTestBase {
         String url = "https://tech-specs-repo.test/" + slug;
         try (Connection c = dataSource().getConnection()) {
             try (Statement seed = c.createStatement()) {
-                // `sitio` is seed data, never truncated between tests, but a raw
-                // INSERT INTO productos still needs a matching row present —
-                // molde: UnownedRowTest/DeleteProductosGlobalGuardTest. Self-seeded
-                // so this test doesn't depend on another test class' run order.
                 seed.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                         + "VALUES ('Sitio', 'sitio', 'tiendanube', false, NULL, 'historico') "
                         + "ON CONFLICT DO NOTHING");

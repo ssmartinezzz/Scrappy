@@ -18,10 +18,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * V133 (SQL) and CategoryClassifier (Java) put a stored 'Zapatilla' row in the same category over real catalogue names plus edge cases.
- * renormalizar feeds the stored categoria back as raw, so any drift would silently flip moved rows back or forth.
- */
 @DisplayName("V133 — el SQL y el clasificador Java coinciden sobre la Zapatilla por modelo")
 class V133ZapatillaAgreementTest extends PostgresTestBase {
 
@@ -49,7 +45,6 @@ class V133ZapatillaAgreementTest extends PostgresTestBase {
                 int movidas = 0;
                 for (Fila f : filas) {
                     String esperada = java.normalizarCategoria("Zapatilla", f.nombre());
-                    // V134 owns the trekking rows: before it they are still a plain Zapatilla.
                     if ("Zapatilla Trekking".equals(esperada)) esperada = "Zapatilla";
                     String sql = categoria(st, f.url());
                     if (!"Zapatilla".equals(esperada)) movidas++;

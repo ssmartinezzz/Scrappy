@@ -17,7 +17,6 @@ const cat = (categoria, count) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // jsdom has no matchMedia; the carousel reads it for its page size.
   window.matchMedia = vi.fn().mockImplementation(query => ({
     matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
     addListener: vi.fn(), removeListener: vi.fn(),

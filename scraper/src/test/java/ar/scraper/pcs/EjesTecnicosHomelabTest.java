@@ -6,13 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link EjesTecnicos}'s three homelab additions (pc-builder-homelab T3/T4):
- * {@code RAM_HOMELAB} (capacity first, a VM host wants GB over speed),
- * {@code ALMACENAMIENTO_DATOS} (capacity first, HDD preferred — the bulk
- * data disk, not the boot disk) and {@code MINI_PC} (the CPU scale reused
- * for a barebone's own capacidadGb instead of año/generación).
- */
 @DisplayName("EjesTecnicos — homelab axes (RAM_HOMELAB, ALMACENAMIENTO_DATOS, MINI_PC)")
 class EjesTecnicosHomelabTest {
 
@@ -27,8 +20,6 @@ class EjesTecnicosHomelabTest {
     private static TechSpecs conMiniPc(Gama gama, int nivel, int gb) {
         return TechSpecs.builder().capacidadGb(gb).gama(gama).nivel(nivel).build();
     }
-
-    // ── RAM_HOMELAB: capacidad manda, antes que DDR ─────────────────────
 
     @Test
     @DisplayName("más capacidad gana, aunque sea DDR4 contra DDR5")
@@ -53,8 +44,6 @@ class EjesTecnicosHomelabTest {
         TechSpecs sinCapacidad = conRam("DDR5", 6000, 0);
         assertThat(EjesTecnicos.RAM_HOMELAB.compare(sinCapacidad, conCapacidad)).isGreaterThan(0);
     }
-
-    // ── ALMACENAMIENTO_DATOS: capacidad primero, HDD preferido a igual capacidad ─
 
     @Test
     @DisplayName("más capacidad gana, aunque sea HDD contra NVMe")
@@ -85,17 +74,10 @@ class EjesTecnicosHomelabTest {
     @Test
     @DisplayName("D13: la abstención va última AUNQUE tenga más capacidad — un externo no le puede ganar a un interno conocido")
     void laAbstencionDeTecnologiaSigueUltimaAunConMasCapacidad() {
-        // Antes de T11 la capacidad corría PRIMERO en este eje, así que un
-        // externo (tecnología abstenida) con más GB le ganaba el slot a un
-        // interno conocido más chico — un "Disco Duro Externo 1Tb" le ganaba
-        // a un SSD interno de 512GB. D13 exige abstención última en TODO eje,
-        // antes de mirar cualquier otra magnitud.
         TechSpecs ssdInternoChico = conTipoAlmacenamiento(TipoAlmacenamiento.SSD, 512);
         TechSpecs externoGrande = conTipoAlmacenamiento(TipoAlmacenamiento.DESCONOCIDO, 4000);
         assertThat(EjesTecnicos.ALMACENAMIENTO_DATOS.compare(ssdInternoChico, externoGrande)).isLessThan(0);
     }
-
-    // ── MINI_PC: gama -> nivel desc -> capacidadGb desc, igual que CPU pero con RAM en vez de año ─
 
     @Test
     @DisplayName("gama manda primero, igual que en CPU")

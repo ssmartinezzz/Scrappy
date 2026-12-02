@@ -1,5 +1,3 @@
-"""Tests for cli.core.processes — backend/frontend lifecycle & teardown
-funnel (tasks.md 1.6.1-1.6.2)."""
 from __future__ import annotations
 
 import signal
@@ -25,9 +23,6 @@ def _cfg(repo_root: Path) -> Config:
 
 
 def _prep(tmp_path: Path) -> None:
-    """Create the build artifacts the launch_* methods now require before
-    they will start a process (jar for the backend, dist/ for the
-    frontend). Idempotent."""
     (tmp_path / "scraper").mkdir(exist_ok=True)
     (tmp_path / "scraper" / "scraper.jar").write_text("jar", encoding="utf-8")
     (tmp_path / "frontend").mkdir(exist_ok=True)
@@ -53,8 +48,6 @@ class _NeverExitsPopen(_FakePopen):
 
 
 def test_backend_launch_always_appends_database_password_even_when_empty(tmp_path: Path):
-    """1.6.1 — regression test for the Windows empty-env-var contract
-    ported from menu.ps1:197-204."""
     _prep(tmp_path)
     cfg = _cfg(tmp_path)
     captured = {}
@@ -146,7 +139,6 @@ def test_backend_dumps_the_heap_into_scraper_logs_on_out_of_memory(
 
 
 def test_teardown_windows_path_calls_taskkill_tree_kill_for_every_tracked_pid(tmp_path: Path):
-    """1.6.2 — Windows path: `taskkill /T /F` for every tracked PID."""
     _prep(tmp_path)
     cfg = _cfg(tmp_path)
 
@@ -160,12 +152,11 @@ def test_teardown_windows_path_calls_taskkill_tree_kill_for_every_tracked_pid(tm
     killed_pids: list[int] = []
     mgr.shutdown_all(taskkill=lambda pid: killed_pids.append(pid))
 
-    assert killed_pids == [4242, 4242]  # both tracked processes torn down
+    assert killed_pids == [4242, 4242]
     assert mgr._procs == []
 
 
 def test_teardown_posix_path_sigterm_then_sigkill_on_timeout(tmp_path: Path):
-    """1.6.2 — Linux path: killpg SIGTERM -> escalate to SIGKILL on timeout."""
     _prep(tmp_path)
     cfg = _cfg(tmp_path)
 
@@ -194,7 +185,7 @@ def test_teardown_posix_path_no_escalation_when_process_exits_cleanly(tmp_path: 
     signals_sent: list[tuple[int, int]] = []
     mgr.shutdown_all(killpg=lambda pid, sig: signals_sent.append((pid, sig)))
 
-    assert signals_sent == [(4242, signal.SIGTERM)]  # no SIGKILL needed
+    assert signals_sent == [(4242, signal.SIGTERM)]
 
 
 def test_teardown_tolerates_already_dead_pid(tmp_path: Path):
@@ -210,17 +201,10 @@ def test_teardown_tolerates_already_dead_pid(tmp_path: Path):
     def dead_killpg(pid, sig):
         raise ProcessLookupError("already dead")
 
-    mgr.shutdown_all(killpg=dead_killpg)  # must not raise
+    mgr.shutdown_all(killpg=dead_killpg)
 
     assert mgr._procs == []
 
-
-# -- stdio containment -------------------------------------------------
-#
-# The TUI owns the terminal. A child that inherits our stdout/stderr writes
-# raw ANSI over the rendered frame and shreds it. Every stream of every
-# child must therefore be bound to a file (or DEVNULL) at launch — this is
-# the regression suite for that.
 
 
 def _capture_launch(tmp_path: Path, which: str) -> dict:
@@ -244,9 +228,6 @@ def _capture_launch(tmp_path: Path, which: str) -> dict:
 
 @pytest.mark.parametrize("which", ["backend", "frontend"])
 def test_child_stdout_is_never_inherited_from_the_terminal(tmp_path: Path, which: str):
-    """The bug this fixes: backend stdout (and the frontend's whole stdio)
-    used to be inherited, so Spring Boot / Vite banners painted straight
-    over the Textual frame."""
     captured = _capture_launch(tmp_path, which)
     stdout = captured.get("stdout")
     assert stdout is not None, f"{which} stdout was inherited from the parent terminal"
@@ -281,8 +262,6 @@ def test_child_output_lands_in_its_own_service_log_file(tmp_path: Path, which: s
 
 @pytest.mark.parametrize("which", ["backend", "frontend"])
 def test_teardown_closes_the_log_file_handle(tmp_path: Path, which: str):
-    """The old code opened the stderr log and never closed it — one fd
-    leaked per launch. Teardown owns the handle now."""
     captured = _capture_launch(tmp_path, which)
     handle = captured["stdout"]
     assert not handle.closed
@@ -291,22 +270,13 @@ def test_teardown_closes_the_log_file_handle(tmp_path: Path, which: str):
 
 
 def test_frontend_preview_runs_without_a_tty_dependent_clear(tmp_path: Path):
-    """`npm run preview` re-renders and clears the screen when it thinks it
-    owns a TTY. `--clearScreen false` keeps it from trying even if a future
-    change ever hands it one."""
     captured = _capture_launch(tmp_path, "frontend")
     assert "--clearScreen" in captured["cmd"]
     assert captured["cmd"][captured["cmd"].index("--clearScreen") + 1] == "false"
 
 
-# -- env export + vendored toolchain + build pre-checks -----------------
-# (the "Start doesn't bring the backend up" fix)
-
 
 def test_backend_launch_exports_env_into_child_process(tmp_path: Path):
-    """The backend fails fast without DATABASE_URL/USERNAME/CORS, so the
-    parsed .env MUST reach the child's environment (merged over os.environ,
-    not replacing it)."""
     _prep(tmp_path)
     cfg = _cfg(tmp_path)
     captured: dict = {}
@@ -328,7 +298,7 @@ def test_backend_launch_exports_env_into_child_process(tmp_path: Path):
     child_env = captured["env"]
     assert child_env["DATABASE_URL"] == "jdbc:postgresql://localhost:5432/scraper"
     assert child_env["APP_CORS_ALLOWED_ORIGINS"] == "http://localhost:5173"
-    assert "PATH" in child_env  # merged over the ambient environment
+    assert "PATH" in child_env
 
 
 def test_backend_uses_vendored_java_when_present(tmp_path: Path):
@@ -350,7 +320,7 @@ def test_backend_uses_vendored_java_when_present(tmp_path: Path):
 
 
 def test_backend_falls_back_to_path_java_when_vendored_absent(tmp_path: Path):
-    _prep(tmp_path)  # no _tools/jdk21/bin/java
+    _prep(tmp_path)
     cfg = _cfg(tmp_path)
     captured: dict = {}
 
@@ -365,7 +335,7 @@ def test_backend_falls_back_to_path_java_when_vendored_absent(tmp_path: Path):
 
 
 def test_backend_launch_raises_when_jar_missing(tmp_path: Path):
-    (tmp_path / "scraper").mkdir()  # dir exists, jar does NOT
+    (tmp_path / "scraper").mkdir()
     cfg = _cfg(tmp_path)
     mgr = ProcessManager(is_windows=False, popen_factory=lambda *a, **k: None)
 
@@ -387,12 +357,12 @@ def test_frontend_launch_exports_env_and_uses_npm(tmp_path: Path):
     mgr.launch_frontend(cfg, env={"VITE_API_BASE_URL": "http://localhost:3000"})
 
     assert captured["env"]["VITE_API_BASE_URL"] == "http://localhost:3000"
-    assert captured["cmd"][0] == "npm"  # no vendored node -> PATH fallback
+    assert captured["cmd"][0] == "npm"
     assert captured["cmd"][1:3] == ["run", "preview"]
 
 
 def test_frontend_launch_raises_when_dist_missing(tmp_path: Path):
-    (tmp_path / "frontend").mkdir()  # dir exists, dist/ does NOT
+    (tmp_path / "frontend").mkdir()
     cfg = _cfg(tmp_path)
     mgr = ProcessManager(is_windows=False, popen_factory=lambda *a, **k: None)
 
@@ -401,17 +371,6 @@ def test_frontend_launch_raises_when_dist_missing(tmp_path: Path):
 
 
 def test_a_real_child_writes_to_its_log_and_never_to_our_stdout(tmp_path: Path, capfd):
-    """End-to-end regression for the bug this fixes.
-
-    Everything above asserts on the kwargs handed to `Popen`. This one
-    spawns a REAL process that spams stdout and stderr — exactly what
-    Spring Boot and Vite do — and proves the output lands in the service
-    log with not one byte reaching the terminal the console is drawing on.
-
-    The popen_factory rewrites only the command; the stdio kwargs are the
-    ones `launch_backend` actually produced, and `subprocess.Popen` is the
-    real one.
-    """
     import sys
 
     from cli.core.logs import service_log_path
@@ -426,7 +385,7 @@ def test_a_real_child_writes_to_its_log_and_never_to_our_stdout(tmp_path: Path, 
     )
 
     def rewriting_factory(cmd, *, cwd, **kwargs):
-        kwargs.pop("env", None)  # keep the child minimal; stdio is the subject
+        kwargs.pop("env", None)
         return subprocess.Popen([sys.executable, "-c", spam], cwd=str(cwd), **kwargs)
 
     mgr = ProcessManager(is_windows=False, popen_factory=rewriting_factory)
@@ -446,9 +405,6 @@ def test_a_real_child_writes_to_its_log_and_never_to_our_stdout(tmp_path: Path, 
 
 
 def test_a_failing_log_open_is_reported_as_an_actionable_process_error(tmp_path: Path):
-    """Opening the log sits on the launch path; a permissions or disk
-    problem there must arrive as the same guided ProcessError as every
-    other launch failure, not as a raw OSError."""
     from cli.core import processes as processes_mod
 
     _prep(tmp_path)
@@ -472,7 +428,6 @@ def test_a_failing_log_open_is_reported_as_an_actionable_process_error(tmp_path:
 
 
 def test_shutdown_all_twice_does_not_close_a_handle_twice_or_re_kill(tmp_path: Path):
-    """`stop` followed by `quit` is an ordinary sequence in the console."""
     captured = _capture_launch(tmp_path, "backend")
     mgr = captured["mgr"]
     kills: list[int] = []
@@ -481,12 +436,6 @@ def test_shutdown_all_twice_does_not_close_a_handle_twice_or_re_kill(tmp_path: P
     assert kills == [4242], "the second teardown must be a no-op"
     assert captured["stdout"].closed
 
-
-# -- launch liveness ---------------------------------------------------
-#
-# Redirecting child output fixed the rendering bug but removed the only
-# signal a user had that a service died on boot: its crash used to land
-# (destructively) on the terminal. `alive` restores an honest answer.
 
 
 def test_alive_reports_a_running_child(tmp_path: Path):
@@ -509,7 +458,5 @@ def test_alive_omits_a_child_that_already_exited(tmp_path: Path):
 
 
 def test_alive_treats_a_child_with_no_poll_as_running(tmp_path: Path):
-    """_FakePopen has no poll(); absence of evidence of death is not
-    evidence of death."""
     captured = _capture_launch(tmp_path, "frontend")
     assert captured["mgr"].alive() == ["frontend"]

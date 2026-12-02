@@ -38,7 +38,6 @@ class GenderResolverKidsSuffixTest {
 
     @Test
     void sizeTokensOnlyCountOnClothing() {
-        // "300 GS" is grams and "PC/PS" is PlayStation: the same tokens outside clothing are not sizes.
         assertThat(resolver.resolver("", "Isopure Zero Carb Protein 450 GS", "Suplemento", "suplementos")).isEmpty();
         assertThat(resolver.resolver("", "Auriculares Corsair HS80 PC/PS/MAC", "Auriculares", "tecnologia")).isEmpty();
         assertThat(resolver.resolver("", "Zapatillas Puma R78 V Ps", "Zapatilla", "indumentaria")).isEqualTo("infantil");
@@ -47,7 +46,6 @@ class GenderResolverKidsSuffixTest {
 
     @Test
     void kidsWordsInsideLongerWordsAreNotKids() {
-        // teaNINA, argiNINA, alaNINA, femeNINO, BEBEr: the kids word is a fragment, not a word.
         assertThat(resolver.resolver("", "L-teanina Cafeína Vitamina B6 Brain Focus", "Suplemento", "suplementos")).isEmpty();
         assertThat(resolver.resolver("", "STAR NUTRITION L-ARGININA GH 150 GRS", "Suplemento", "suplementos")).isEmpty();
         assertThat(resolver.resolver("", "RAW Beta Alanina en polvo 312g", "Suplemento", "suplementos")).isEmpty();

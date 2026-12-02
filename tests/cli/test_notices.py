@@ -1,4 +1,3 @@
-"""CloudflareNotices: the always-on listener behind the console's Cloudflare lines."""
 from __future__ import annotations
 
 import threading
@@ -11,8 +10,6 @@ WAIT = 5
 
 
 class _Follower:
-    """Yields its events, then parks until closed, like a live stream."""
-
     def __init__(self, *events, raises=None):
         self._events = list(events)
         self._raises = raises

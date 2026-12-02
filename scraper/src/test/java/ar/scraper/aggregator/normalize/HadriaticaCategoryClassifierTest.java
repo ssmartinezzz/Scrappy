@@ -10,13 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Every name below is a real product title from hadriatica.com (or, for the "must not move" cases,
- * a title from a tech/home site that shares a noun with it).
- *
- * <p>Game titles have no leading noun ("Xenoblade Chronicles 2 - Nintendo Switch 2"), so
- * {@code Videojuego} is decided by a platform signal, and only when no accessory noun is the object.</p>
- */
 @Epic("Normalization")
 @Feature("Category classification")
 @Story("gaming and collectible categories")

@@ -17,13 +17,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Kevingston is a custom PHP storefront, not VTEX. Its listing is a form-encoded {@code POST
- * /api/v1/products} that answers {@code {code, msg, data:{page, per_page, count_page, count_datatotal,
- * data[]}}}, 36 rows per page. An empty {@code category} returns the whole catalogue; each row says
- * which section it belongs to in {@code idcategory} (1 = hombres, 2 = mujer), which is the gender hint.
- * {@code baseUrl} is the storefront root.
- */
 public class KevingstonPage extends StorePage implements CatalogPage {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -40,7 +33,6 @@ public class KevingstonPage extends StorePage implements CatalogPage {
     private static final Pattern IMG_DATA_SRC = Pattern.compile("<img[^>]*?\\sdata-src=\"([^\"]+)\"");
     private static final Pattern IMG_SRC = Pattern.compile("<img[^>]*?\\ssrc=\"([^\"]+)\"");
 
-    /** {@code crudos} counts every row the API sent, before stock and price band, to compare against {@code total}. */
     record Listado(List<Product> productos, int total, int crudos, int paginas) {}
 
     public KevingstonPage(Page page, int timeoutMs, String sitio, String baseUrl,
@@ -88,7 +80,6 @@ public class KevingstonPage extends StorePage implements CatalogPage {
         }
         JsonNode datos = root == null ? null : root.path("data");
         JsonNode filas = datos == null ? null : datos.path("data");
-        // The API sends these counters as strings ("1105"), so read them as text.
         int total = datos == null ? 0 : datos.path("count_datatotal").asInt(0);
         int paginas = datos == null ? 0 : datos.path("count_page").asInt(0);
         if (filas == null || !filas.isArray() || total <= 0 || paginas <= 0)
@@ -122,10 +113,6 @@ public class KevingstonPage extends StorePage implements CatalogPage {
         return new Listado(productos, total, filas.size(), paginas);
     }
 
-    /**
-     * Only an explicit 0 is out of stock; 34 of 1548 rows carry {@code "stock": null}, which the
-     * site still lists for sale but is no stock signal, so it stays unknown (null).
-     */
     private static Boolean enStock(JsonNode n) {
         JsonNode stock = n.path("stock");
         if (stock.isNull() || stock.isMissingNode()) return null;
@@ -140,7 +127,6 @@ public class KevingstonPage extends StorePage implements CatalogPage {
         };
     }
 
-    /** {@code image} is null on some rows; the card html then has the photo, lazy-loaded in {@code data-src}. */
     private static String imagen(JsonNode n) {
         String directa = n.path("image").asText("");
         if (!directa.isBlank()) return directa;

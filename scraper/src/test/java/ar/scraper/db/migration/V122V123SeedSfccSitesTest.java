@@ -16,7 +16,6 @@ import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The platform value is pinned by V121PlatformSfccTest; the per-site seed sync by SitioSeedSyncTest. */
 @DisplayName("V122 / V123 — Dexter and Moov: sfcc seeds, curated accessory leaves, contained rollbacks")
 class V122V123SeedSfccSitesTest extends PostgresTestBase {
 
@@ -45,7 +44,6 @@ class V122V123SeedSfccSitesTest extends PostgresTestBase {
         }
     }
 
-    /** The test base truncates sitio_categoria between tests, so the migration is applied again (it is an upsert). */
     private Map<String, Integer> leavesPerCategory(String key, String archivo) throws Exception {
         Map<String, Integer> porCategoria = new LinkedHashMap<>();
         try (Connection c = dataSource().getConnection(); Statement st = c.createStatement()) {

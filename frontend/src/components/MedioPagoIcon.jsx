@@ -1,13 +1,5 @@
-// Monogramas PROPIOS de cada medio de pago, dibujados a mano (forma, color de
-// marca e iniciales): no son los logos oficiales ni se descarga nada. Las claves
-// son los nombres canónicos del seed `medio_pago` (V101) tal cual — con la misma
-// ortografía y tildes. El color de cada uno es un token CSS (`--medio-*` en
-// styles.css). Un medio sin monograma cae al glifo genérico de tarjeta: nunca se
-// inventa una marca (CODE-5).
-
 const TXT = { fontFamily: 'Segoe UI, system-ui, sans-serif', fontWeight: 800, textAnchor: 'middle' };
 
-// Cuadrado redondeado de color de marca + contenido blanco.
 function Chapa({ token, children }) {
   return (
     <>
@@ -36,7 +28,6 @@ const MONOGRAMAS = {
   ),
   Santander: () => (
     <Chapa token="--medio-santander">
-      {/* llama: gota con el vértice arriba */}
       <path d="M12 3.5c1.2 3 4.6 5.2 4.6 9.2a4.6 4.6 0 0 1-9.2 0c0-1.7.7-2.9 1.6-3.9.2 1.2.8 1.9 1.5 2.2C10.1 8.4 10.7 5.6 12 3.5Z"
             fill="#fff" />
     </Chapa>

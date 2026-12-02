@@ -10,16 +10,6 @@ import {
 } from '../lib/serieHistorial';
 import { anexarSeries, masBarato, recortarAVentana, vigentesEn } from '../lib/serieComparada';
 
-/**
- * Vista dedicada del historial de precios de un producto.
- *
- * Se entra por el handle corto (`producto_key`, V25), no por la URL entera ni
- * por un id sustituto. La URL como query param era ilegible; un id habría sido
- * una identidad nueva, y no habría movido una sola forma normal — `productos.url`
- * ya es la clave primaria. El handle es un alias de presentación: 16 hex
- * derivados de la url por una columna generada, con índice único atrás.
- */
-
 function precioCorto(v) {
   if (v >= 1e6) return `$${(v / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })}M`;
   if (v >= 1e3) return `$${(v / 1e3).toLocaleString('es-AR', { maximumFractionDigits: 1 })}k`;
@@ -102,8 +92,6 @@ export default function PriceHistoryPage() {
   const [distribucion, setDistribucion] = useState(null);
   const [hermanos, setHermanos] = useState([]);
 
-  // Un solo registro alcanza: un precio que nunca cambió es una recta hasta
-  // hoy. Lo único que no se dibuja es una ventana de cero días.
   const puntosApi = data?.historial?.puntos;
   const serie = useMemo(() => {
     if (!puntosApi?.length) return null;
@@ -120,14 +108,12 @@ export default function PriceHistoryPage() {
       .finally(() => setLoading(false));
   }, [key]);
 
-  // Optional context: a failed or empty /api/tendencias just drops the median.
   useEffect(() => {
     fetchTendencias()
       .then(r => setDistribucion(r.data?.distribucionCategorias ?? null))
       .catch(() => setDistribucion(null));
   }, []);
 
-  // Optional: a failed or pending comparison leaves the single-store chart.
   useEffect(() => {
     setHermanos([]);
     if (!key) return;
@@ -189,7 +175,6 @@ export default function PriceHistoryPage() {
   );
 }
 
-// Cheaper is good news for a buyer: down is green, up is red.
 const TONOS = {
   '-1': { texto: 'text-success', trazo: 'var(--g)' },
   0:    { texto: 'text-t4',      trazo: 'var(--p)' },
@@ -278,8 +263,6 @@ function GraficoHistorial({ serie, rango, onRango, precioActual, categoria, actu
           <ChartTooltip content={<TooltipPrecio actual={actual} color={color} extras={extras}/>}
                         cursor={{ strokeDasharray: '3 3', stroke: 'var(--t4)', strokeOpacity: 0.5 }}/>
 
-          {/* La curva une los cambios (connectNulls salta los días sin
-              ancla); el tooltip lee `vigente`, el precio que rigió ese día. */}
           <Area type="monotone" dataKey="precio" connectNulls stroke={color} strokeWidth={2}
                 fill="url(#phGradient)" dot={<PuntoReal/>} activeDot={false}
                 isAnimationActive={false}/>

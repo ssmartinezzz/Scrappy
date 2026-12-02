@@ -16,21 +16,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * user-accounts-and-roles, slice 2 — the access token.
- *
- * <p>The assertion that matters most is the negative one: <b>the token carries
- * no role claim</b>. A role inside a signed token cannot be revoked before it
- * expires, so an account demoted from ADMIN would keep its powers for the rest
- * of the token's life while the database says otherwise. The role is therefore
- * re-read from the database on every request (slice 7), and this test exists so
- * that nobody "optimises" that query away by putting the role back in the
- * token.</p>
- *
- * <p>Expiry is exercised through an injected {@link Clock} rather than by
- * sleeping: a test that waits fifteen minutes does not get run, and one that
- * waits a second is flaky on a loaded machine.</p>
- */
 @Epic("Security")
 @Feature("Access tokens")
 @Story("HS256 access token carrying a subject and nothing else")

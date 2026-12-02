@@ -182,7 +182,6 @@ class ScraperServiceCierreTest {
         var parche = new ArrayList<Thread>();
         var lecturas = new java.util.concurrent.atomic.AtomicInteger();
         when(productos.cargarProductos()).thenAnswer(i -> {
-            // The first read is the per-site refresh while scraping; the second is the closing reload.
             if (lecturas.incrementAndGet() < 2) return catalogo;
             Thread t = Thread.ofVirtual().start(() -> s.eliminarProductoDeMemoria("u/2"));
             parche.add(t);

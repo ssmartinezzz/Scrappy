@@ -3,11 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { CompareModal } from '@/components/CompareComponents';
 
-// close-1nf-and-3nf-foundation (design DD1/DD7): precioOrig is a number or
-// null now — `p.precioOrig || '—'` used to work by accident when it was a
-// formatted string; a bare number renders unformatted (no thousands
-// separator, no "ARS $" prefix), inconsistent with every other price on
-// the page.
 describe('CompareModal — precioOrig numérico', () => {
   it('formatea el precio original con fmt(), no lo imprime pelado', () => {
     const items = [

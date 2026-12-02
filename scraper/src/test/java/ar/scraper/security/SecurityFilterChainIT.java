@@ -37,24 +37,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * user-accounts-and-roles, slice 7 — the chain actually enforces the table.
- *
- * <p><b>Filters are ON.</b> No {@code standaloneSetup}, no
- * {@code addFilters = false}: both make a test structurally incapable of proving
- * anything about authorization, which is why the ~68 existing controller unit
- * tests are declared unable to speak to it. This one loads a real Spring context
- * with the real {@link SecurityConfig}, the real {@link JwtAuthFilter} and real
- * signed tokens.</p>
- *
- * <p>The handlers under test are a fixture rather than the production
- * controllers, and deliberately so: what is under test here is the <b>chain</b>,
- * and pulling in real controllers would drag their twelve collaborators along
- * without proving anything more about it. That the real routes line up with the
- * table is a different question, proved separately and by reflection in
- * {@link RouteCoverageTest} — two properties, two tests, neither pretending to
- * cover the other.</p>
- */
 @WebMvcTest(controllers = SecurityFilterChainIT.RutasDePrueba.class)
 @Import({SecurityConfig.class, JwtAuthFilter.class, TokenService.class,
         SecurityFilterChainIT.RutasDePrueba.class})
@@ -80,7 +62,6 @@ class SecurityFilterChainIT {
     @MockitoBean
     private UsuarioRepository usuarios;
 
-    /** Mirrors the paths under test. See the class javadoc for why this is a fixture. */
     @RestController
     static class RutasDePrueba {
         @GetMapping("/api/status")            String status()      { return "{}"; }
@@ -116,8 +97,6 @@ class SecurityFilterChainIT {
         return tokens.emitir(id);
     }
 
-    // ── 7.10 · deny by default ───────────────────────────────────────────────
-
     @Test
     @DisplayName("no token at all: even GET /api/status is 401")
     void withoutATokenEvenStatusIsRefused() throws Exception {
@@ -145,8 +124,6 @@ class SecurityFilterChainIT {
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED).content("List-Unsubscribe=One-Click"))
                 .andExpect(status().isOk());
     }
-
-    // ── 7.17 · the ADMIN matrix ──────────────────────────────────────────────
 
     @Test
     @DisplayName("a VIEWER is refused every ADMIN-exclusive route")
@@ -184,8 +161,6 @@ class SecurityFilterChainIT {
                 .andExpect(status().isForbidden());
     }
 
-    // ── 7.18 · the VIEWER baseline ───────────────────────────────────────────
-
     @Test
     @DisplayName("a VIEWER reaches every read surface, including the two ML reads")
     void viewerReachesTheReadBaseline() throws Exception {
@@ -218,8 +193,6 @@ class SecurityFilterChainIT {
                 .andExpect(status().isOk());
     }
 
-    // ── 7.11 / 7.12 / 7.13 · what the token is NOT allowed to decide ─────────
-
     @Test
     @DisplayName("a forged role in the body or in a header is ignored")
     void forgedRoleClaimsAreIgnored() throws Exception {
@@ -241,8 +214,6 @@ class SecurityFilterChainIT {
         mockMvc.perform(get("/api/data").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
-        // The row stops coming back — which is what activo = FALSE looks like
-        // from the filter's side.
         when(usuarios.autorizacionDe(any())).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/data").header("Authorization", "Bearer " + token))
@@ -270,18 +241,9 @@ class SecurityFilterChainIT {
                 .andExpect(status().isUnauthorized());
     }
 
-    // ── 7.8 · the /error forward must not be swallowed ───────────────────────
-
     @Test
     @DisplayName("an ERROR dispatch is not blocked by denyAll()")
     void theErrorForwardIsNotBlockedByDenyAll() throws Exception {
-        // Asserted on the DISPATCH TYPE rather than by throwing from a handler:
-        // MockMvc rethrows the exception instead of running the container's error
-        // dispatch, so a throwing handler proves nothing about /error here.
-        //
-        // The property that matters: Boot forwards unhandled errors to /error,
-        // that forward matches no policy row, and denyAll() would turn every
-        // genuine 500 into a confusing 403 that hides the original failure.
         mockMvc.perform(get("/error").with(request -> {
                     request.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);
                     return request;
@@ -310,8 +272,6 @@ class SecurityFilterChainIT {
                     }
                 });
     }
-
-    // ── 7.15 · hostile path forms ────────────────────────────────────────────
 
     @Test
     @DisplayName("traversal and encoded forms do not sneak past an ADMIN rule")

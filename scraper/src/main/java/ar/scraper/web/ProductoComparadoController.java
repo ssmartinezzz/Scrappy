@@ -23,10 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The same article in the other stores, for the multi-line price-history chart. "Same article" is
- * the cached multi-site grouping, so a product outside the in-memory snapshot has no siblings.
- */
 @RestController
 @RequestMapping("/api")
 public class ProductoComparadoController {

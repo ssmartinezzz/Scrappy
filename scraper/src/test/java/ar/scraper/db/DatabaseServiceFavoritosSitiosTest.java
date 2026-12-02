@@ -17,21 +17,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
-/**
- * Unit tests for the null primary-key fail-fast guard added to
- * {@link DatabaseService#guardarFavorito} and {@link DatabaseService#guardarSitio}.
- * {@code favoritos.url} and {@code sitios_dinamicos.nombre} are declared
- * {@code TEXT PRIMARY KEY}, which SQLite does NOT enforce as NOT NULL — a null
- * key would silently insert an untargetable orphan row without this guard.
- * Uses a real (temp-file) SQLite connection via the package-private
- * {@code initEn(path)} test seam, mirroring {@link DatabaseServicePresetTest}.
- *
- * <p>normalize-db-schema-fks-1nf, slice A.1 (V4): {@code favoritos.url} is now
- * FK-bound to {@code productos(url)} (RESTRICT, NOT VALID), so
- * {@code guardarFavoritoWithValidParamsInsertsNormally} must seed the
- * referenced product first — a favourite for a nonexistent product is no
- * longer a valid state.</p>
- */
 @Epic("Persistence")
 @Feature("Favoritos / Sitios dinamicos")
 @Story("Null primary-key fail-fast guard")
@@ -107,14 +92,6 @@ class DatabaseServiceFavoritosSitiosTest extends PostgresTestBase {
         assertThat(db.cargarSitiosDinamicos().get(0).get("plataforma")).isEqualTo("shopify");
     }
 
-    /**
-     * The owner every personal read and write is scoped by since slice 8.
-     *
-     * <p>A method rather than a field: {@code PostgresTestBase} truncates between
-     * tests, so a cached id would point at a row that no longer exists. Seeding is
-     * idempotent, so calling it repeatedly costs three cheap queries and is always
-     * correct.</p>
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

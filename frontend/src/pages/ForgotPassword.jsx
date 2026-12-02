@@ -1,11 +1,3 @@
-// frontend-auth-ui, Phase 6 (design D7 / spec frontend-password-reset).
-// POST /api/auth/password-reset/request ALWAYS answers 202 with the same
-// body, whatever the address — real, unknown, malformed, or an email-less
-// service/bootstrap account (docs/API_REFERENCE.md). This screen therefore
-// never branches on the submitted address: there is no code path that COULD
-// single one out. The bootstrap-admin-has-no-email caveat lives only in
-// docs/FRONTEND_AUTH_CONTRACT.md — never here, telling an anonymous visitor
-// which accounts are resettable would leak the account model.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -43,8 +35,6 @@ export default function ForgotPassword() {
     }
 
     setSubmitting(false);
-    // The backend's 202 body is uniform by design; this screen adds no
-    // branching of its own on top of it — same message every time.
     setSubmitted(true);
   }
 

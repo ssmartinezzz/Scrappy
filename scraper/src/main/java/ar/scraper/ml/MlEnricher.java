@@ -22,7 +22,6 @@ import org.apache.commons.lang3.StringUtils;
 public class MlEnricher {
 
     private static final Logger LOG = LoggerFactory.getLogger(MlEnricher.class);
-    /** The generator must not close the file the caller still owns. */
     private static final JsonFactory FACTORY =
             new JsonFactory().disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);
 
@@ -81,14 +80,8 @@ public class MlEnricher {
                     generoFinal = gML;
                     generosRellenados++;
                 }
-                // "unisex" de imagen (sentinel bajo-umbral) deja el género en blanco
             }
 
-            // ── Atributos visuales derivados de imagen (fit/estampado/escote/color) ── RELY-001
-            // fix: aditivo por campo, no un reemplazo incondicional. ml_pipeline.py solo puebla
-            // estas 4 keys para el subconjunto gateado por needs_image_fallback (capado a 400 por
-            // run) — el resto del score trae blank/missing en estos campos aunque el producto SÍ
-            // tenga visual persistido de un run anterior o del backfill CLI.
             Product.VisualAttrs visualPrevio = p.visual() != null ? p.visual() : Product.VisualAttrs.EMPTY;
             Product.VisualAttrs visual = new Product.VisualAttrs(
                     valorScoreOPrevio(s.path("fit").asText(""), visualPrevio.fit()),
@@ -119,12 +112,10 @@ public class MlEnricher {
         return valorPrevio != null ? valorPrevio : "";
     }
 
-    /** The rows the pipeline scores, produced onto its input file by {@link PythonRunner#ejecutarEscribiendo(ProductosParaMl)}. */
     public ProductosParaMl productosParaMl(List<Product> productos) {
         return out -> escribirProductos(productos, out);
     }
 
-    /** The same bytes {@link #productosParaMl} writes, for callers that want them in memory. */
     public String serializarProductos(List<Product> productos) {
         try {
             var bytes = new ByteArrayOutputStream();
@@ -136,11 +127,6 @@ public class MlEnricher {
         }
     }
 
-    /**
-     * Through a {@code Writer}, not the generator's own UTF-8 path: that one escapes surrogate pairs as
-     * six-character u-escapes where the document has always carried the character itself. The strict
-     * encoder keeps a lone surrogate an error, as it was when the string was written to the file.
-     */
     private static void escribirProductos(List<Product> productos, OutputStream out) throws IOException {
         var codificador = StandardCharsets.UTF_8.newEncoder()
                 .onMalformedInput(CodingErrorAction.REPORT)

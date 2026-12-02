@@ -21,13 +21,8 @@ public abstract class BasePage {
     protected final Page page;
     protected final int timeoutMs;
 
-    /**
-     * Ceiling for the best-effort networkidle settle, deliberately decoupled from the page timeout.
-     * Sites that never reach network idle (analytics beacons, polling, open sockets:
-     */
     static final int NETWORK_IDLE_MAX_MS = 8_000;
 
-    /** The main-resource response; null when the page cannot tell (that is unknown, not a failure). */
     protected Response navigateTo(String url) {
         Response respuesta = page.navigate(url, new Page.NavigateOptions()
                 .setTimeout(timeoutMs)
@@ -42,7 +37,6 @@ public abstract class BasePage {
         return respuesta;
     }
 
-    /** A non-2xx answer to a navigation the catalog depends on. */
     static final class RespuestaHttpException extends RuntimeException {
         private final int status;
 
@@ -55,7 +49,6 @@ public abstract class BasePage {
             return status;
         }
 
-        /** 403/429 is the store refusing us, which a retry minutes later will not change. */
         private static String mensaje(int status) {
             return status == 403 || status == 429
                     ? SiteYieldGuard.MARCA_BLOQUEO + " (HTTP " + status + ")"
@@ -67,27 +60,16 @@ public abstract class BasePage {
     static final int RETRY_AFTER_DEFECTO_S = 10;
     static final int REINTENTOS_429 = 2;
 
-    /**
-     * Ceiling for all the 429 waiting one page object does, so a site that throttles every page
-     * cannot spend the per-site timeout asleep.
-     */
     static final long ESPERA_429_TOTAL_MAX_MS = 180_000;
 
     private long espera429Ms;
 
     private CloudflareSolver cloudflare;
 
-    /** Lets a 403 Cloudflare challenge mid-crawl fetch a fresh clearance instead of cutting the site. */
     public void usarCloudflare(CloudflareSolver solver) {
         this.cloudflare = solver;
     }
 
-    /**
-     * Navigates and demands a 2xx. A 429 waits out Retry-After (capped) and retries a bounded
-     * number of times; any other non-2xx, or a 429 that persists, throws. A 404 past the first
-     * page is how a catalog ends, not a failure. A null response is unknown and passes.
-     * A Cloudflare challenge gets one clearance refresh per URL; the solver caps them per run.
-     */
     protected void navegarExigiendoOk(String url, int pagina) {
         boolean refrescado = false;
         for (int intento = 0; ; intento++) {
@@ -130,14 +112,9 @@ public abstract class BasePage {
 
     private static final int MAX_MOTIVO = 200;
 
-    /** Total attempts, first one included. */
     static final int NAV_INTENTOS = 3;
     static final int NAV_ESPERA_MS = 1_500;
 
-    /**
-     * Retries only {@code net::ERR_*}: a dropped connection or a network switch heals on its own.
-     * A timeout already burned the page budget, and a closed target never comes back.
-     */
     protected Response navigateConReintentos(String url) {
         for (int intento = 1; ; intento++) {
             try {
@@ -156,22 +133,18 @@ public abstract class BasePage {
 
     private String truncamiento;
 
-    /** Null unless a pagination loop gave up on an error: what was kept is a partial catalog. */
     public String truncamiento() {
         return truncamiento;
     }
 
-    /** For a fallback that replaces the whole attempt: the cut it recorded no longer describes the result. */
     protected void limpiarTruncamiento() {
         truncamiento = null;
     }
 
-    /** Keeps the first cut only; later ones are usually the same outage seen again. */
     protected void registrarTruncamiento(int pagina, Exception e) {
         registrarCorte("paginación cortada en p" + pagina, e);
     }
 
-    /** For a cut that is not a page of a listing, such as the store's home. */
     protected void registrarTruncamiento(String donde, Exception e) {
         registrarCorte("catálogo cortado en " + donde, e);
     }
@@ -213,24 +186,12 @@ public abstract class BasePage {
         return List.of();
     }
 
-    /**
-     * JS Promise that scrolls down in 600 px increments and resolves when the image count stops
-     * growing (stable DOM) or after 20 checks — whichever comes first.
-     */
-    /** Gap between polls while the grid settles. */
     static final int SCROLL_POLL_MS = 250;
 
-    /** Consecutive quiet polls required before the page is called settled. */
     static final int SCROLL_STABLE_POLLS = 4;
 
-    /** Hard ceiling, so a genuinely infinite feed cannot stall the whole run. */
     static final int SCROLL_MAX_MS = 20000;
 
-    /**
-     * The previous heuristic advanced a fixed 600 px per poll and gave up after 20 polls, so it
-     * could never travel past 12 000 px however long the page was, and it treated a plateau in the
-     * image count as "done" even while the document was still growing.
-     */
     private static final String SCROLL_JS = """
             () => new Promise(resolve => {
               const STEP_MS = %d, STABLE = %d, MAX_MS = %d;
@@ -273,7 +234,6 @@ public abstract class BasePage {
         return (String) page.evaluate(SHADOW_DOM_JS);
     }
 
-    /** Un challenge de Cloudflare no es un catálogo vacío (captura real en fixtures/cloudflare). */
     static boolean esBloqueoCloudflare(String html) {
         if (StringUtils.isBlank(html)) return false;
         return html.contains("challenge-platform")
@@ -288,7 +248,6 @@ public abstract class BasePage {
             String trimmed = raw.replaceAll("[^0-9.,]", "").trim();
             if (trimmed.isBlank()) return Optional.empty();
 
-            // Si es un entero sin separadores, parsear directo
             if (trimmed.matches("\\d+")) {
                 double v = Double.parseDouble(trimmed);
                 return v > 0 ? Optional.of(v) : Optional.empty();
@@ -298,7 +257,6 @@ public abstract class BasePage {
             if (s.contains(".") && s.contains(",")) {
                 s = s.replace(".", "").replace(",", ".");
             } else if (s.contains(",") && !s.contains(".")) {
-                // 12500,00 → decimal con coma (poco común en AR pero por si acaso)
                 long commas = s.chars().filter(c -> c == ',').count();
                 s = commas == 1 ? s.replace(",", ".") : s.replace(",", "");
             } else if (s.contains(".") && !s.contains(",")) {
@@ -307,7 +265,6 @@ public abstract class BasePage {
                     s = s.replace(".", "");
                 } else {
                     int dotPos = s.indexOf('.');
-                    // Si hay exactamente 3 dígitos después del punto → separador de miles
                     if (s.length() - dotPos - 1 == 3) s = s.replace(".", "");
                 }
             }

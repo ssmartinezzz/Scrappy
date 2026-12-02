@@ -1,6 +1,5 @@
 package ar.scraper.aggregator.normalize;
 
-/** Toys that are collected rather than played with. Runs before the garden and garment families. */
 final class ColeccionablesClassifier implements FamiliaClassifier {
 
     @Override

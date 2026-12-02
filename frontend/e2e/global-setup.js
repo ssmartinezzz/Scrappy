@@ -1,11 +1,3 @@
-// Creates the VIEWER this suite drives, through the real API.
-//
-// Through POST /api/usuarios as an ADMIN rather than by writing SQL: the
-// endpoint is the shipped path, and a row inserted behind its back would not
-// prove the path works. The account is uniquely named per run, because
-// DELETE /api/usuarios/{username} DEACTIVATES rather than deletes (see
-// UsuarioAdminEndpoints, "Deactivate, never delete") and a fixed name would
-// collide with its own deactivated corpse on the next run.
 import crypto from 'node:crypto';
 
 import { API_ORIGIN, APP_ORIGIN, apiLogin, writeAccounts } from './accounts.js';

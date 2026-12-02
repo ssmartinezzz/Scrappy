@@ -20,19 +20,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * {@code 'VCP'}, {@code 'vcp'} and {@code 'Vcp'} are the same site, and {@code productos.sitio_key}
- * is a generated column carrying {@code sitioKey()}'s normalization.
- */
 @Repository
 class SitiosRepository implements SitiosPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(SitiosRepository.class);
 
-    /**
-     * Mirrors the CHECK domain on {@code sitio.plataforma} — an untrusted client value must not
-     * abort the write.
-     */
     static final Set<String> PLATAFORMAS_VALIDAS = Set.of(
             "tiendanube", "shopify", "vtex", "vaypol", "woocommerce",
             "monkyforce", "maximus", "fullh4rd", "compragamer",

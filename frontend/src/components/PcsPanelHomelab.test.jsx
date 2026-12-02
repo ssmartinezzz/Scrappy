@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PcsPanel from '@/components/PcsPanel';
 import { fetchIndices, fetchPcPreferencia, fetchPcsBuilder, savePcPreferencia } from '@/api';
 
-// Mismo seam que PcsPanel.test.jsx: se mockea el módulo de api, no global.fetch.
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal()),
   fetchPcsBuilder: vi.fn(),

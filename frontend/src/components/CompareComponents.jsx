@@ -1,4 +1,3 @@
-// CompareBar.jsx
 import { fmt } from '../api';
 
 export function CompareBar({ items, onRemove, onClear, onCompare }) {
@@ -22,7 +21,6 @@ export function CompareBar({ items, onRemove, onClear, onCompare }) {
   );
 }
 
-// `hl` gets the cheapest price so the row table needs no per-render closure.
 const ROWS = [
   { label: 'Imagen',       fn: p => p.img ? <img src={p.img} alt={p.nombre} style={{ width:'100%', aspectRatio:'1', objectFit:'cover' }} /> : null },
   { label: 'Nombre',       fn: p => <strong>{p.nombre}</strong> },
@@ -37,12 +35,10 @@ const ROWS = [
   { label: 'Link',         fn: p => p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer" style={{ color:'var(--p2)' }}>Abrir ↗</a> : '—' },
 ];
 
-// CompareModal.jsx
 export function CompareModal({ items, onClose }) {
   const minPrecio = Math.min(...items.map(p => p.precio));
   return (
     <div className="compare-modal-backdrop">
-      {/* Clicking outside the panel closes it; a real button, so it is reachable without a mouse too. */}
       <button type="button" className="compare-modal-scrim" aria-label="Cerrar comparación" onClick={onClose} />
       <div className="compare-modal-inner">
         <div className="compare-modal-header">

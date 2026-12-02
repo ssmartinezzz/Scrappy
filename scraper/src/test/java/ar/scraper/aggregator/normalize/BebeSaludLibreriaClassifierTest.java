@@ -9,7 +9,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** V144: Artículo de Bebé, Salud and Librería, each rule with the negative next to it. Every name is a catalogue row (2026-11-26). */
 @Epic("Normalization")
 @Feature("Category classification")
 @DisplayName("Artículo de Bebé, Salud and Librería — category over real names")

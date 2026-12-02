@@ -1,10 +1,3 @@
-"""Always-on listener for the backend's `scrape.cloudflare` events.
-
-`watch` only follows the stream while a scrape is being watched; a Cloudflare
-barrier is worth a console line even when nobody is. This keeps its own
-follower alive from `start` until `stop`/quit and hands each notice to `emit`.
-The backend takes seconds to boot, so connection trouble is retried silently.
-"""
 from __future__ import annotations
 
 import threading
@@ -61,7 +54,7 @@ class CloudflareNotices:
         while not stop.is_set():
             try:
                 self._follow_once(stop)
-            except Exception:  # noqa: BLE001 - a notice listener must never take the console down
+            except Exception:  # noqa: BLE001
                 pass
             stop.wait(self._retry)
 

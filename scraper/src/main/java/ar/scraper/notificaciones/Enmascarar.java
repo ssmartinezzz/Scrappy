@@ -7,7 +7,6 @@ public final class Enmascarar {
     private Enmascarar() {
     }
 
-    /** Enough to debug, not enough to identify. */
     public static String direccion(String direccion) {
         if (StringUtils.isBlank(direccion)) {
             return "(vacío)";

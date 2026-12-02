@@ -7,7 +7,6 @@ function Ruta() {
   return <output data-testid="ruta">{useLocation().pathname}</output>;
 }
 
-// PicksPanel reads its step from the URL, so every test mounts it under the same `picks/*` route App.jsx declares.
 export function renderPicks(ruta = '/picks', props = {}) {
   return render(
     <MemoryRouter initialEntries={[ruta]}>

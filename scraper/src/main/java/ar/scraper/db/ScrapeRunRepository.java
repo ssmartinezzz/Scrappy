@@ -26,20 +26,11 @@ import java.util.Optional;
 import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * {@code started_at} is the reader-isolation bound, the site rows are the authoritative site set
- * for a resume, and a row left {@code RUNNING} with no {@code finished_at} is how a crash is
- * detected on the next boot.
- */
 @Repository
 class ScrapeRunRepository implements ScrapeRunPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(ScrapeRunRepository.class);
 
-    /**
-     * The one spelling of the site-key normalization, byte-identical to
-     * {@code R__sp_upsert_run.sql:97} and to {@code productos.sitio_key}'s generation expression.
-     */
     private static final String SITIO_KEY_SQL =
             "lower(regexp_replace(?, '[^a-zA-Z0-9]', '', 'g'))";
 
@@ -49,11 +40,6 @@ class ScrapeRunRepository implements ScrapeRunPort {
         this.jdbc = new JdbcTemplate(dataSource);
     }
 
-    /**
-     * Opens a run and enrolls its sites as {@code PENDING}, in one transaction: a run whose site
-     * rows failed to land would report an empty site set to a later resume, which reads as "nothing
-     * left to do".
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public long crear(UUID scrapeUuid, Instant startedAt, UUID triggeredBy, Long cronJobId, Collection<String> sitios) {
@@ -145,11 +131,6 @@ class ScrapeRunRepository implements ScrapeRunPort {
         });
     }
 
-    /**
-     * The terminal status and {@code finished_at} go in the same statement because
-     * {@code ck_scrape_run_running_iff_unfinished} rejects any row where they disagree — they
-     * cannot be written apart even by accident.
-     */
     @Override
     public void finalizar(long runId, String status, int productosCount, Instant finishedAt) {
         Sql.traducir(() -> finalizarSql(runId, status, productosCount, finishedAt));
@@ -168,10 +149,6 @@ class ScrapeRunRepository implements ScrapeRunPort {
         });
     }
 
-    /**
-     * Marking is also what keeps the signal single-valued: without it a second restart would find
-     * two runs still claiming to be live, and "the interrupted run" would stop naming one thing.
-     */
     @Override
     public List<Long> marcarInterrumpidosAlArrancar(Instant cuando) {
         return Sql.traducir(() -> marcarInterrumpidosAlArrancarSql(cuando));
@@ -194,10 +171,6 @@ class ScrapeRunRepository implements ScrapeRunPort {
         return ids;
     }
 
-    /**
-     * Most recent rather than "all of them": two interrupted runs mean two crashes, and resuming
-     * the older one would re-scrape against a bound a newer run already moved past.
-     */
     @Override
     public Optional<CorridaInterrumpida> ultimaInterrumpida() {
         return Sql.traducir(() -> ultimaInterrumpidaSql());
@@ -239,11 +212,6 @@ class ScrapeRunRepository implements ScrapeRunPort {
         return out;
     }
 
-    /**
-     * A new run row would make both name only the resumed half — the sweep would then see the first
-     * half's products as absent and deactivate them, which is strictly worse than the interruption
-     * it was meant to repair.
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void reabrir(long runId) {
@@ -258,11 +226,6 @@ class ScrapeRunRepository implements ScrapeRunPort {
                 """, runId);
     }
 
-    /**
-     * {@code finished_at} is filled only when missing. A run marked INTERRUPTED at boot already has
-     * one — the moment the interruption was noticed — and overwriting it would move the end of a
-     * run that ended days ago.
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public List<Long> descartarInterrumpidas(Instant cuando) {
@@ -290,10 +253,6 @@ class ScrapeRunRepository implements ScrapeRunPort {
         return ids;
     }
 
-    /**
-     * The comparison runs in SQL, normalizing the current names with the same expression that
-     * produced the stored keys.
-     */
     @Override
     public List<String> marcarAusentesDelRegistro(long runId, java.util.Collection<String> nombresActuales) {
         return Sql.traducir(() -> marcarAusentesDelRegistroSql(runId, nombresActuales));
@@ -323,11 +282,6 @@ class ScrapeRunRepository implements ScrapeRunPort {
         return out;
     }
 
-    /**
-     * {@code COMPLETED}, not "any run": on a fresh install the first run is itself a run, so "any"
-     * would apply the bound while nothing can satisfy {@code touched_at < started_at} and the
-     * reader would get an empty screen.
-     */
     @Override
     public boolean existeCorridaCompletada() {
         return Sql.traducir(() -> existeCorridaCompletadaSql());
@@ -360,8 +314,6 @@ class ScrapeRunRepository implements ScrapeRunPort {
     }
 
     private List<UltimaCorrida.SitioFallido> sitiosFallidos(long runId) {
-        // The registry name comes from `sitio`: sitio_key is the lossy normalization and is not
-        // what the scrape selection matches on.
         String sql = """
             SELECT s.nombre, rs.error, COALESCE(rs.error = ?, false) AS por_deadline
               FROM scrape_run_site rs JOIN sitio s ON s.sitio_key = rs.sitio_key
@@ -392,11 +344,6 @@ class ScrapeRunRepository implements ScrapeRunPort {
         });
     }
 
-    /**
-     * An untruncated {@code started_at} would therefore make {@code touched_at >= started_at}
-     * exclude every row touched during the run's own first second — and the soft-delete union built
-     * on that predicate would read those products as absent and deactivate them.
-     */
     private static Instant truncarAlSegundo(Instant instante) {
         return instante.truncatedTo(ChronoUnit.SECONDS);
     }

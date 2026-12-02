@@ -20,13 +20,11 @@ class EjesTecnicosLatenciaTest {
 
     @Test
     void menorLatenciaGanaAunqueLaOtraTengaMasMhz() {
-        // 6000 CL30 = 10.0 ns; 6400 CL40 = 12.5 ns
         primeroGana(ram(2, 6000, 30, 32), ram(2, 6400, 40, 32));
     }
 
     @Test
     void mismaLatenciaEnNsDesempataPorMhz() {
-        // 6000 CL30 = 10.0 ns = 4800 CL24
         primeroGana(ram(2, 6000, 30, 32), ram(2, 4800, 24, 32));
     }
 

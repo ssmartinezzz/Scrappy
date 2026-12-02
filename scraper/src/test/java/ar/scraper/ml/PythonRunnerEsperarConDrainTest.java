@@ -15,23 +15,6 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Regression tests for RESI-001: {@code PythonRunner#esperarConDrain}, the
- * bounded-read/timeout seam backing both sequenced phase methods
- * ({@code ejecutarFaseEntrenamientoSecuenciada}/{@code ejecutarFaseBackfillSecuenciada}).
- *
- * <p>Unlike the rest of the {@code PythonRunner} test family (which never
- * spawns a real process — see {@link PythonRunnerGpuFlagTest}'s javadoc),
- * this class deliberately spawns REAL, short-lived {@code cmd.exe} child
- * processes: the bug this fixes ("stdout read to EOF with a blocking
- * {@code readLine()} loop BEFORE {@code proc.waitFor(timeout)} is ever
- * reached") can only be demonstrated with a live process whose stdout stays
- * open-but-silent, which a never-started {@code ProcessBuilder} assertion
- * cannot exercise. No Python interpreter is required — {@code cmd.exe} is
- * always present on Windows CI/dev machines. The {@code cmd.exe} dependency
- * makes this class Windows-only; the product itself ships as a Windows
- * installer, so Linux CI skipping these does not reduce shipped coverage.</p>
- */
 @Epic("ML Pipeline")
 @Feature("Python Runner")
 @Story("Bounded subprocess read + timeout (RESI-001)")
@@ -44,14 +27,6 @@ class PythonRunnerEsperarConDrainTest {
     @Test
     @DisplayName("times out promptly when the child stays alive with silent stdout, instead of blocking forever")
     void timesOutPromptlyWhenChildStaysAliveWithSilentStdout() throws Exception {
-        // Stays alive ~4-5s (5 pings, ~1s apart) with its own stdout fully
-        // redirected to NUL — Java's Process sees an open stdout stream that
-        // never produces a byte and never closes until the child exits. This
-        // is exactly the "cold model-weight download that emits no progress"
-        // shape RESI-001 fixes: with the OLD code (blocking readLine() loop
-        // BEFORE waitFor), a 300ms timeout would never even be evaluated —
-        // the calling thread would block for the full ~4-5s ping duration
-        // (or forever, for a truly silent+never-exiting child).
         ProcessBuilder pb = new ProcessBuilder("cmd", "/c", "ping -n 5 127.0.0.1 >NUL");
         Process proc = pb.start();
 
@@ -62,11 +37,8 @@ class PythonRunnerEsperarConDrainTest {
 
         assertThat(resultado.finished()).isFalse();
         assertThat(resultado.exitCode()).isEqualTo(-1);
-        // Must return well before the ping's ~4-5s natural completion — proves
-        // waitFor(timeout) was actually reached and evaluated, not starved
-        // behind a blocking stdout read.
         assertThat(elapsedMs).isLessThan(3000);
-        assertThat(proc.isAlive()).isFalse(); // destroyForcibly() was called
+        assertThat(proc.isAlive()).isFalse();
     }
 
     @Test

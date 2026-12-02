@@ -16,33 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * user-accounts-and-roles, slice 1 — the invariants {@code V26} encodes in the
- * schema itself rather than in application code.
- *
- * <p>Three of these are deliberately DB-level rather than service-level, and
- * the reason is the same in each case: application code can be bypassed by a
- * second writer, a migration, or a {@code psql} session, and every one of
- * these invariants is a security property.</p>
- *
- * <ul>
- *   <li>The {@code rol} vocabulary is closed by CHECK so no code path can
- *       invent a third role — the authorization matrix only knows two.</li>
- *   <li>{@code CHECK (NOT es_servicio OR email IS NULL)} makes
- *       service-account non-resettability a <b>schema invariant</b>: the
- *       password-reset flow looks accounts up by email, and an account with no
- *       email cannot be found by it. That is stronger than an
- *       {@code if (es_servicio) return;} somebody can forget.</li>
- *   <li>The CASCADEs mean deleting a user cannot leave a live refresh token or
- *       a dangling role grant behind.</li>
- * </ul>
- *
- * <p>Real Postgres enforcement via {@link PostgresTestBase}, no mocks. The
- * negative cases assert the exact <b>SQLState</b>, not just {@code SQLException}:
- * an insert into a table that does not exist yet throws {@code SQLException}
- * too, so the looser assertion goes green before the migration is written —
- * a test passing for the wrong reason, which is worse than no test.</p>
- */
 @Epic("Persistence")
 @Feature("Account schema")
 @Story("V26 — closed role vocabulary, email uniqueness, service-account invariant, cascades")
@@ -51,8 +24,6 @@ class SchemaConstraintsTest extends PostgresTestBase {
 
     private static final String CHECK_VIOLATION  = "23514";
     private static final String UNIQUE_VIOLATION = "23505";
-
-    // ── 1.1 · rol vocabulary is closed ───────────────────────────────────────
 
     @Test
     @DisplayName("rol CHECK accepts ADMIN and VIEWER")
@@ -76,8 +47,6 @@ class SchemaConstraintsTest extends PostgresTestBase {
                 .extracting(e -> ((SQLException) e).getSQLState())
                 .isEqualTo(CHECK_VIOLATION);
     }
-
-    // ── 1.2 · email is unique only when present ──────────────────────────────
 
     @Test
     @DisplayName("two accounts with email IS NULL both insert")
@@ -109,8 +78,6 @@ class SchemaConstraintsTest extends PostgresTestBase {
                 .isEqualTo(CHECK_VIOLATION);
     }
 
-    // ── 1.3 · service accounts have no email, enforced by the schema ─────────
-
     @Test
     @DisplayName("a service account with an email is rejected by CHECK")
     void serviceAccountCannotHaveAnEmail() {
@@ -131,8 +98,6 @@ class SchemaConstraintsTest extends PostgresTestBase {
                         + "VALUES ('cli', NULL, 'x', TRUE)"))
                 .doesNotThrowAnyException();
     }
-
-    // ── 1.4 · deleting a user cascades ───────────────────────────────────────
 
     @Test
     @DisplayName("deleting a usuario cascades usuario_rol, refresh_token and password_reset_token")
@@ -169,8 +134,6 @@ class SchemaConstraintsTest extends PostgresTestBase {
             }
         }
     }
-
-    // ── helpers ──────────────────────────────────────────────────────────────
 
     private void insertarUsuario(String username, String email) throws Exception {
         try (Connection c = dataSource().getConnection();

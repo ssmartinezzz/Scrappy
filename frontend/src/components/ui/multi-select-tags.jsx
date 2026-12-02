@@ -1,12 +1,3 @@
-// Grouped, animated tag-picker — controlled presentational primitive.
-// Renders a "Seleccionados" row (shared-element chips) above N group
-// sections, each showing only its unselected tags. A tag mounts in
-// EXACTLY ONE place at a time (its group OR the selected row), so the
-// single-instance `layoutId` invariant holds and framer-motion animates
-// the chip flying between the two locations.
-//
-// Fully controlled: no internal selection state. Consumer owns the
-// `selected` Set and reacts to `onToggle`.
 import * as React from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
@@ -53,10 +44,6 @@ const MultiSelectTags = React.forwardRef(({
   selected,
   onToggle,
   selectedLabel = 'Seleccionados',
-  // Opt-in: pins the "Seleccionados" row to the top while the groups scroll under it.
-  // Only meaningful when the consumer puts this component inside a scroll container —
-  // it is the nearest scrolling ancestor that a sticky element sticks to. Off by
-  // default so a consumer that scrolls with the page keeps the plain flow.
   stickySelected = false,
   id,
   className,

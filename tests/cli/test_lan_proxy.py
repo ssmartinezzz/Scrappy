@@ -1,4 +1,3 @@
-"""The CLI owns the LAN proxy: cert, nginx and lifecycle, no side script."""
 import pytest
 
 import cli.core.lan_proxy as lan_proxy_module
@@ -26,8 +25,6 @@ def cfg(tmp_path):
 
 
 class FakeDocker:
-    """Records argv instead of running it."""
-
     def __init__(self, *, present=True, failures=()):
         self.present = present
         self.failures = set(failures)
@@ -57,8 +54,6 @@ def test_the_conf_routes_each_tls_port_at_its_service(cfg):
 
 
 def test_the_conf_forwards_the_headers_the_backend_needs(cfg):
-    """Without X-Forwarded-Proto the backend never sees the request as secure,
-    and the Secure refresh cookie is dropped by the browser."""
     conf = nginx_conf(cfg, tls_frontend=8443, tls_backend=8444, ca_port=8081)
 
     assert "proxy_set_header X-Forwarded-Proto https;" in conf
@@ -66,8 +61,6 @@ def test_the_conf_forwards_the_headers_the_backend_needs(cfg):
 
 
 def test_the_conf_redirects_plain_http_on_the_tls_ports(cfg):
-    """Typing a bare IP makes the browser try http:// first; without this it
-    dead-ends on a 400 that says nothing on a phone."""
     conf = nginx_conf(cfg, tls_frontend=8443, tls_backend=8444, ca_port=8081)
 
     assert conf.count("error_page 497") == 2
@@ -80,8 +73,6 @@ def test_the_ca_port_serves_only_the_ca(cfg):
 
 
 def test_start_runs_the_proxy_on_the_host_network(cfg):
-    """A bridge network makes the peer a 172.x address, and the backend only
-    trusts forwarded headers from loopback — every header would be discarded."""
     docker = FakeDocker()
     (cfg.repo_root / "_tools" / "lan-proxy").mkdir(parents=True)
 
@@ -113,7 +104,7 @@ def test_without_docker_it_says_so_instead_of_failing_obscurely(cfg):
 def test_stop_is_quiet_when_nothing_is_running(cfg):
     docker = FakeDocker(failures={"rm"})
 
-    stop_proxy(cfg, runner=docker)  # no levanta
+    stop_proxy(cfg, runner=docker)
 
 
 def test_ensure_cert_writes_a_cert_and_key(cfg):
@@ -127,9 +118,6 @@ def test_ensure_cert_writes_a_cert_and_key(cfg):
 
 
 def test_stop_touches_no_container_when_this_repo_never_started_one(cfg):
-    """The test suite exercises `stop`, and `stop` calls this. Without a guard
-    it would run `docker rm -f` for real against the developer's machine —
-    which is exactly what happened before this test existed."""
     docker = FakeDocker()
 
     stop_proxy(cfg, runner=docker)
@@ -148,11 +136,6 @@ def test_stop_removes_the_container_once_this_repo_started_one(cfg):
 
 
 def test_a_test_path_that_reaches_real_docker_fails_loudly():
-    """Every test in this suite passes a fake `runner=`. If a future call
-    site forgets it, this is the last line of defense: the autouse fixture
-    in `conftest.py` makes the real `_run_docker` raise instead of shelling
-    out — this test calls it directly, with no override, to prove the guard
-    itself works."""
     with pytest.raises(RuntimeError) as exc:
         lan_proxy_module._run_docker(["docker", "version"])
 
@@ -160,10 +143,6 @@ def test_a_test_path_that_reaches_real_docker_fails_loudly():
 
 
 def test_ca_urls_paths_match_the_nginx_locations(cfg):
-    """Both-directions coupling test (same guard shape as
-    `OpenApiRouteCoverageTest`): every path `ca_urls` hands out has to be a
-    location nginx actually serves, or the report tells the device to fetch
-    a URL nginx 404s — the exact defect that shipped in the doc."""
     urls = ca_urls("192.0.2.10", ca_port=8081)
     conf = nginx_conf(cfg, tls_frontend=8443, tls_backend=8444, ca_port=8081)
 
@@ -184,15 +163,10 @@ def test_preflight_raises_when_docker_is_absent(monkeypatch):
 def test_preflight_is_silent_when_docker_is_present(monkeypatch):
     monkeypatch.setattr(lan_proxy_module.shutil, "which", lambda name: "/usr/bin/docker")
 
-    preflight()  # no raise
+    preflight()
 
 
 def test_start_proxy_without_an_explicit_runner_still_hits_the_guard(cfg):
-    """The dangerous call site: a caller that forgets `runner=` entirely and
-    falls through to the real default. A default bound at function-def time
-    would capture the pre-patch `_run_docker` and slip past the fixture
-    above — this proves the guard covers that path too, not just a direct
-    call to `_run_docker`."""
     (cfg.repo_root / "_tools" / "lan-proxy").mkdir(parents=True)
 
     with pytest.raises(RuntimeError):

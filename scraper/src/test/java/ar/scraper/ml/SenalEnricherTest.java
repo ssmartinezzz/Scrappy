@@ -23,14 +23,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for {@link SenalEnricher} orchestration logic: batch historial
- * loading + resolving a date-range deflator per product before delegating to
- * the pure {@link SenalCalculator#compute}. {@link HistorialPort} and
- * {@link IndiceService} are mocked since SenalEnricher's only job is to wire
- * batch-fetched data into the pure calculator — the calculator's branch logic
- * is already covered by {@link SenalCalculatorTest}.
- */
 @Epic("ML Pipeline")
 @Feature("Señales de Compra")
 @Story("Enricher")
@@ -60,7 +52,7 @@ class SenalEnricherTest {
         List<HistorialEntry> historialEntries = List.of(
                 new HistorialEntry("2026-01-01", 1000.0),
                 new HistorialEntry("2026-02-01", 1200.0),
-                new HistorialEntry("2026-03-01", 800.0) // current = historical min -> comprar_ahora
+                new HistorialEntry("2026-03-01", 800.0)
         );
         when(historial.getHistorialPrecios(anyList())).thenReturn(
                 Map.of("https://site.com/p1", historialEntries));
@@ -77,9 +69,6 @@ class SenalEnricherTest {
 
     @Test
     void resolvesDeflactorFromHistorialDatesNotFromPointCount() {
-        // Four points inside one week, one anchor 9 months earlier — COUNT-based
-        // ("13 points back") would pick the wrong anchor; DATE must pick the
-        // oldest and newest points regardless of how many sit in between.
         HistorialPort historial = Mockito.mock(HistorialPort.class);
         IndiceService indices = Mockito.mock(IndiceService.class);
 
@@ -124,7 +113,6 @@ class SenalEnricherTest {
         HistorialPort historial = Mockito.mock(HistorialPort.class);
         IndiceService indices = Mockito.mock(IndiceService.class);
 
-        // Batch map does not contain this product's URL at all (no historial rows).
         when(historial.getHistorialPrecios(anyList())).thenReturn(Map.of());
 
         SenalEnricher enricher = new SenalEnricher(historial, indices);
@@ -138,8 +126,6 @@ class SenalEnricherTest {
 
     @Test
     void batchLoadsHistorialOnceForAllProductsNotPerProduct() {
-        // Proves no N+1: getHistorialPrecios(List) is called exactly once
-        // regardless of how many products are enriched.
         HistorialPort historial = Mockito.mock(HistorialPort.class);
         IndiceService indices = Mockito.mock(IndiceService.class);
 
@@ -182,8 +168,6 @@ class SenalEnricherTest {
 
     @Test
     void packProductPreservesCantidadUnidadesAfterEnrichment() {
-        // Regression for PR2: withSenal() previously rebuilt Product via the
-        // 16-arg legacy constructor, silently resetting cantidadUnidades to 1.
         HistorialPort historial = Mockito.mock(HistorialPort.class);
         IndiceService indices = Mockito.mock(IndiceService.class);
 
@@ -219,9 +203,6 @@ class SenalEnricherTest {
 
     @Test
     void productPreservesVisualAttrsAfterEnrichment() {
-        // Regression for fashion-image-classification PR1: withSenal() previously
-        // rebuilt Product via the 18-arg legacy constructor, silently resetting
-        // visual to VisualAttrs.EMPTY.
         HistorialPort historial = Mockito.mock(HistorialPort.class);
         IndiceService indices = Mockito.mock(IndiceService.class);
 

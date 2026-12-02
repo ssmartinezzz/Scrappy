@@ -4,21 +4,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * DSN translation and the models/HF cache roots. All of it is pure — {@code envModelsRoot} is an
- * explicit parameter rather than a {@code System.getenv} read precisely so tests can inject a value
- * without mutating the JVM environment.
- */
 final class PythonEnv {
 
     private PythonEnv() {}
 
-    /**
-     * Translates the JVM's own {@code DATABASE_URL} (JDBC format —
-     * {@code jdbc:postgresql://host:port/db}, required by Spring's
-     * {@code spring.datasource.url}/HikariCP) into a libpq/psycopg2-compatible DSN
-     * ({@code postgresql://host:port/db[?user=...&password=...]}) for the Python subprocess env.
-     */
     static String toPsycopgDsn(String jdbcOrPlainUrl, String username, String password) {
         if (jdbcOrPlainUrl == null) {
             return null;
@@ -45,11 +34,6 @@ final class PythonEnv {
         return workDir.resolve("_models").toString();
     }
 
-    /**
-     * {@code <modelsRoot>/marqo} — same shape the installer pins and {@code ml_embeddings.py}'s own
-     * fallback ({@code _default_hf_home()}), derived from {@code SCRAPER_MODELS_ROOT} rather than a
-     * DB file path.
-     */
     static String hfHomeParaModelsRoot(String modelsRoot) {
         return Paths.get(modelsRoot).resolve("marqo").toString();
     }

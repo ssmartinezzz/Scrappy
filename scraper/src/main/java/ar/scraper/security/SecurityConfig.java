@@ -15,11 +15,6 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import lombok.RequiredArgsConstructor;
 
-/**
- * A route not named in {@link ApiRoutePolicy#TABLE} is refused. {@code denyAll()} rather than a
- * catch-all {@code /** -> authenticated}: with two roles, an admin endpoint nobody wrote a rule for
- * would quietly be VIEWER-reachable.
- */
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor

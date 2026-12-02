@@ -15,17 +15,6 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Magento 2 storefront (Las Pepas). The listing is server-rendered: {@code li.product-item-info} cards, 12 per
- * page, {@code ?p=N}, and a page past the end has no cards. {@code baseUrl} plus {@code extraUrls} are catalogue
- * URLs, each paged until a page has no cards (or repeats the previous one).
- *
- * <p>Somos Rex prices a card as {@code defaultPromoPrice} (its promo layer) instead of {@code finalPrice}.
- *
- * <p>The same product is listed under several catalogue paths ({@code /ss27/ver-todo/x-09} and
- * {@code /shop/carteras/ver-todo-carteras/x-09}), so the crawl dedups on the last path segment and keeps the first
- * url, not on the url the upsert keys on.
- */
 public class MagentoPage extends StorePage implements CatalogPage {
 
     private static final String MARCADOR_TARJETA = "<li class=\"item product";
@@ -37,13 +26,8 @@ public class MagentoPage extends StorePage implements CatalogPage {
     private static final Pattern IMG = Pattern.compile("<img\\b[^>]*>");
     private static final Pattern ATRIBUTO_SRC = Pattern.compile("\\ssrc=\"([^\"]+)\"");
     private static final Pattern ATRIBUTO_DATA_SRC = Pattern.compile("\\sdata-src=\"([^\"]+)\"");
-    // The dog line is named for its target ("PARA PERROS") or its brand word ("GUAU"); a print that merely says
-    // "perro" on a blouse is a human item.
     private static final Pattern MASCOTA = Pattern.compile("(?iu)\\bguau\\b|\\bpara perros?\\b");
     private static final Pattern PARA_NINOS = Pattern.compile("(?iu)\\bpara ni(?:ñ|n)(?:a|o)s\\b");
-    // Magento's listing template shows this block instead of the add-to-cart form when the product is not
-    // saleable. The reverse (a form on the card) is not read as "in stock": the theme's quick-buy form is not
-    // known to disappear on a sold-out card, so a card without the marker stays unknown.
     private static final Pattern NO_DISPONIBLE = Pattern.compile("class=\"[^\"]*\\bstock\\b[^\"]*\\bunavailable\\b");
     private static final String RUTA_MASCOTAS = "/shop/pets/";
     private static final String RUTA_INFANTIL = "/pepas-mini/";
@@ -51,7 +35,6 @@ public class MagentoPage extends StorePage implements CatalogPage {
     private final List<String> extraUrls;
     private final int maxPaginas;
 
-    /** {@code tarjetas} counts every card on the page, before the price band and the pets filter. */
     record Listado(List<Product> productos, int tarjetas) {}
 
     public MagentoPage(Page page, int timeoutMs, String sitio, String baseUrl,
@@ -69,10 +52,6 @@ public class MagentoPage extends StorePage implements CatalogPage {
         });
     }
 
-    /**
-     * A catalogue that fails once others have collected products is a cut, not a failed site: rethrowing there
-     * discarded a whole run's worth of products when the browser died mid-crawl.
-     */
     List<Product> scrapeAll(Function<String, String> htmlDe) {
         List<Product> result = new ArrayList<>();
         Set<String> vistas = new HashSet<>();
@@ -98,7 +77,6 @@ public class MagentoPage extends StorePage implements CatalogPage {
         return List.copyOf(urls);
     }
 
-    /** Pages one catalogue into {@code result}; {@code htmlDe} fetches a page's html by url. */
     void crawlCatalogo(String catalogo, Function<String, String> htmlDe, Set<String> vistas, List<Product> result) {
         Set<String> paginaPrevia = Set.of();
         for (int p = 1; p <= maxPaginas; p++) {
@@ -163,8 +141,6 @@ public class MagentoPage extends StorePage implements CatalogPage {
         return urls;
     }
 
-    // The kids line has its own catalogue and its products' urls carry it; names are a weaker signal because
-    // "mini" also names adult items (mini skirt, mini bag) and not every kids item says "para niñas".
     private static boolean esInfantil(String url, String nombre) {
         return url.contains(RUTA_INFANTIL) || PARA_NINOS.matcher(nombre).find();
     }
@@ -188,7 +164,6 @@ public class MagentoPage extends StorePage implements CatalogPage {
         return null;
     }
 
-    /** The gallery's first slide has the real {@code src}; the rest are lazy ({@code src} is a data: gif). */
     private static String imagen(String card) {
         Matcher imgs = IMG.matcher(card);
         while (imgs.find()) {

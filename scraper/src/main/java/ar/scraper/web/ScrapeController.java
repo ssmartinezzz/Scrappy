@@ -25,14 +25,11 @@ public class ScrapeController {
         return ResponseEntity.ok(ApiResponse.ok(statusView.snapshot()));
     }
 
-    /** Informs only: detecting an interrupted run does not resume it. */
     @GetMapping("/scrape/interrupted")
     public ResponseEntity<ApiResponse<ScrapeDtos.Interrumpida>> interrumpida() {
         var det = service.getInterrumpida();
         var b = ScrapeDtos.Interrumpida.builder().hayInterrumpida(det != null);
         if (det != null) {
-            // Skipped sites are named on purpose: a site removed from the registry since the crash
-            // cannot be resumed, and dropping it silently is worse.
             b.uuid(det.uuid().toString())
                     .startedAt(det.startedAt().toString())
                     .soloFaltaLaPasadaFinal(det.soloFaltaLaPasadaFinal())
@@ -43,7 +40,6 @@ public class ScrapeController {
         return ResponseEntity.ok(ApiResponse.ok(b.build()));
     }
 
-    /** Informs only: the sites of the last completed run that ended in ERROR, deadline cuts first. */
     @GetMapping("/scrape/last-run/failed")
     public ResponseEntity<ApiResponse<ScrapeDtos.UltimaCorridaFallos>> ultimaCorridaFallida() {
         var run = service.getUltimaCorridaCompletada();

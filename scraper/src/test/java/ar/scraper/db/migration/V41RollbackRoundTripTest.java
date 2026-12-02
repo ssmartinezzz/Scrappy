@@ -10,12 +10,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@code V41}'s rollback is documented in {@code docs/DATABASE.md} (a shipped migration is
- * byte-frozen — see {@code DocumentedRollback}); this executes that exact block inside a
- * transaction that always rolls back. V41 is the newest migration, so the block runs against
- * the full schema, and it is the first block a chain of rollbacks runs.
- */
 @DisplayName("V41 migration — the documented rollback actually runs, and is contained")
 class V41RollbackRoundTripTest extends PostgresTestBase {
 

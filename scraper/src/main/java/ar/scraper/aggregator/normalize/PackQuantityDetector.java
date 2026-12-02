@@ -19,11 +19,6 @@ public class PackQuantityDetector {
     private static final Pattern PACK_KEYWORD_COUNT = Pattern.compile(
         "\\b(?:pack|combo|set|kit)\\s*(?:de\\s*)?x?\\s*(\\d{1,2})\\b");
 
-    /**
-     * El hueco entre keyword y "xN" se limita a 20 caracteres para que un "x2" perdido en otra
-     * parte de un título largo (otro producto, otro talle) no se acople falsamente con un
-     * "pack"/"combo" lejano y no relacionado.
-     */
     private static final Pattern KEYWORD_NEAR_X_COUNT = Pattern.compile(
         "\\b(?:pack|combo|set|kit)\\b.{0,20}?\\bx\\s*(\\d{1,2})\\b");
 
@@ -54,12 +49,6 @@ public class PackQuantityDetector {
         }
     }
 
-    /**
-     * Usados SOLO por la detección de cantidad — la clasificación de categoría "Conjunto" sigue
-     * usando el check booleano laxo a propósito; ahí un falso positivo es cosmético (categoría mal
-     * etiquetada), pero en cantidad un falso positivo corrompe el precio unitario, así que acá
-     * exigimos además un conector explícito (ver {@link #COMBO_CONNECTOR}).
-     */
     private static final Pattern COMBO_CONNECTOR = Pattern.compile("\\+|/|\\by\\b|\\be\\b");
 
     private static final int MAX_COMBO_CONNECTOR_GAP = 30;
@@ -76,12 +65,6 @@ public class PackQuantityDetector {
         return bestIdx == -1 ? null : new int[] { bestIdx, bestIdx + bestLen };
     }
 
-    /**
-     * Requiere que el texto ENTRE el final de una prenda y el inicio de la otra contenga un
-     * conector (ver {@link #COMBO_CONNECTOR}) y que esa distancia no supere
-     * {@link #MAX_COMBO_CONNECTOR_GAP} caracteres — sin esto, "Buzo Canguro Jogger Hombre" (un solo
-     * buzo cuyo corte se describe como "jogger") se detectaba falsamente como pack de 2.
-     */
     private boolean matchesTorsoPiernasComboConConector(String t) {
         int[] torso = firstMatchSpan(t, GarmentTaxonomy.TORSO_KEYWORDS_FLAT);
         int[] piernas = firstMatchSpan(t, GarmentTaxonomy.PIERNAS_KEYWORDS_FLAT);
@@ -94,15 +77,12 @@ public class PackQuantityDetector {
         return COMBO_CONNECTOR.matcher(t.substring(gapStart, gapEnd)).find();
     }
 
-    /** Orden de prioridad: */
     public int detectar(String texto, String categoriaResuelta) {
         if (StringUtils.isBlank(texto)) return 1;
         if (NonTextileGuard.esClaramenteNoTextil(texto)) return 1;
 
         String t = " " + AccentStripper.strip(texto.toLowerCase()) + " ";
 
-        // Guards negativos primero: rangos de talle y conteo de colores nunca deben colarse como
-        // cantidad, sin importar qué patrón los matchee.
         if (esRangoDeTalle(t) || esConteoDeColor(t)) return 1;
 
         Integer porKeyword = extraerCantidad(PACK_KEYWORD_COUNT, t);
@@ -127,10 +107,6 @@ public class PackQuantityDetector {
         return m.find() ? Integer.parseInt(m.group(1)) : null;
     }
 
-    /**
-     * Adyacencia estricta: el número y la prenda deben estar separados solo por un espacio,
-     * evitando que un número de modelo/talle alejado del sustantivo se cuele.
-     */
     private Integer detectarPrendaPluralAdyacente(String t) {
         for (Pattern adyacente : GARMENT_PLURAL_PATTERNS) {
             Integer cantidad = extraerCantidad(adyacente, t);

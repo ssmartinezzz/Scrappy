@@ -11,10 +11,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * The production automaton is built once, in a static initialiser, so only a freshly built small one
- * can pin its construction. Results are read as "which keyword groups matched".
- */
 @Epic("Normalization")
 @Feature("Keyword matching")
 @DisplayName("AutomataAhoCorasick — which keyword groups a text contains or starts with")

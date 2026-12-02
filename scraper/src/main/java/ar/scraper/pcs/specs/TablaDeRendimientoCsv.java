@@ -10,10 +10,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/**
- * {@code clave,puntaje,muestras} tables under {@code pcs/benchmarks/}. A missing resource abstains on
- * every key, so the ladder decides as if there were no benchmarks; a malformed one fails at load.
- */
 public final class TablaDeRendimientoCsv implements TablaDeRendimiento {
 
     private static final String ENCABEZADO = "clave,puntaje,muestras";

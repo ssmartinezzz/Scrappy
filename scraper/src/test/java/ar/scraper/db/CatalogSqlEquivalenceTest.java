@@ -18,22 +18,6 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * `sql-catalog-filtering` — the safety net for moving `/api/data`'s filters
- * from Java to SQL.
- *
- * <p>Each test runs the SAME filter twice over the SAME dataset: once through
- * the reference implementation (the in-memory predicates `/api/data` has always
- * used, copied here verbatim as an oracle) and once through
- * {@link CatalogQueryRepository}. The two must agree on the exact set of URLs.
- * Anything else — a filter that quietly widens, a default that stops applying,
- * a case-sensitivity that flips — shows up as a diff instead of as a support
- * ticket about a product that disappeared from the catalog.</p>
- *
- * <p>The dataset is deliberately awkward: mixed casing, accents, packs, missing
- * ML segments, products with no sizes at all, categories that are prefixes of
- * each other, and a name containing a SQL wildcard.</p>
- */
 @Epic("Persistence")
 @Feature("Catalog query")
 @Story("SQL filtering matches the in-memory filtering it replaces")
@@ -51,8 +35,6 @@ class CatalogSqlEquivalenceTest extends PostgresTestBase {
         dataset = dataset();
         db.upsertProductos(dataset);
     }
-
-    // ─── los casos ──────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("Sin filtros: el mismo catálogo activo")
@@ -149,8 +131,6 @@ class CatalogSqlEquivalenceTest extends PostgresTestBase {
         assertThat(p.productos().get(0).ml().badge()).isEqualTo("all_time_low");
     }
 
-    // ─── el oráculo: los predicados que /api/data usó siempre ────────────────
-
     private void verificarEquivalencia(CatalogFilter f) {
         List<String> esperadas = referencia(f).stream().map(Product::url).sorted().toList();
 
@@ -163,7 +143,6 @@ class CatalogSqlEquivalenceTest extends PostgresTestBase {
         assertThat(pagina.total()).as("el total también").isEqualTo(esperadas.size());
     }
 
-    /** Copia literal de la lógica de CatalogoController.aplicarFiltros. */
     private List<Product> referencia(CatalogFilter f) {
         return dataset.stream().filter(p -> {
             if (noVacio(f.sitio()) && !safe(p.sitio()).equalsIgnoreCase(f.sitio())) return false;
@@ -222,14 +201,10 @@ class CatalogSqlEquivalenceTest extends PostgresTestBase {
     private static boolean noVacia(List<String> l) { return l != null && !l.isEmpty(); }
     private static String safe(String s) { return s != null ? s : ""; }
 
-    // ─── dataset ────────────────────────────────────────────────────────────
-
     private List<Product> dataset() {
         return List.of(
                 producto("https://s.com/1", "Remera básica", 1500, "Freres", "Remera", "hombre",
                         List.of("S", "M"), List.of("trending"), "Nike", 1, "standard"),
-                // genero en minúscula: el CHECK de V6 rechaza "Hombre", y el
-                // case-insensitive que importa probar es el del FILTRO, no el del dato.
                 producto("https://s.com/2", "REMERA oversize", 2500, "Freres", "Remera", "hombre",
                         List.of("L"), List.of(), "Adidas", 1, "premium"),
                 producto("https://s.com/3", "Zapatilla urbana", 45000, "VCP", "Zapatilla", "mujer",

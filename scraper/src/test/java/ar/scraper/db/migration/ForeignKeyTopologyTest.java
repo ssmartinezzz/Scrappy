@@ -24,15 +24,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * normalize-db-schema-fks-1nf, slice A.1 (V4).
- *
- * <p>Covers spec "db-referential-integrity" — FK topology on
- * {@code productos(url)}: {@code precio_historico}/{@code precios_externos}
- * CASCADE, {@code favoritos} RESTRICT, {@code agent_reclassify_audit}
- * deliberately unbound (design D8). Exercises real Postgres FK enforcement
- * via {@link PostgresTestBase}, no mocks.</p>
- */
 @Epic("Persistence")
 @Feature("Referential integrity")
 @Story("FK topology on productos(url) — V4")
@@ -139,14 +130,6 @@ class ForeignKeyTopologyTest extends PostgresTestBase {
         assertThat(contar("agent_reclassify_audit", "url", url)).isEqualTo(1);
     }
 
-    /**
-     * The owner every personal read and write is scoped by since slice 8.
-     *
-     * <p>A method rather than a field: {@code PostgresTestBase} truncates between
-     * tests, so a cached id would point at a row that no longer exists. Seeding is
-     * idempotent, so calling it repeatedly costs three cheap queries and is always
-     * correct.</p>
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

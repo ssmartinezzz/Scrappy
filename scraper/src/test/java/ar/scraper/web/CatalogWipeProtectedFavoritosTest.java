@@ -30,20 +30,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/**
- * normalize-db-schema-fks-1nf, slice A.1 (V4).
- *
- * <p>Covers spec "db-referential-integrity" — Catalog-wipe contract:
- * {@code DELETE /api/db/productos} MUST return 409 with the blocking
- * favourite count and delete nothing when a {@code favoritos} row still
- * references a live product (no {@code ?force=} override), and MUST
- * otherwise succeed and cascade. Exercises the real
- * {@link DbAdminController}/{@link DatabaseService} write path against a real
- * Postgres via {@link PostgresTestBase} — only {@link ScraperService} and
- * {@link ResultAggregator} are mocked (same seam as
- * {@code ScrapeControllerTest}), so the FK RESTRICT surfaces exactly
- * as it would in production.</p>
- */
 @Epic("REST API")
 @Feature("Sitios / Config / Wiring")
 @Story("DELETE /api/db/productos — protected by live favoritos")
@@ -128,14 +114,6 @@ class CatalogWipeProtectedFavoritosTest extends PostgresTestBase {
         assertThat(contar("precio_historico")).isZero();
     }
 
-    /**
-     * The owner every personal read and write is scoped by since slice 8.
-     *
-     * <p>A method rather than a field: {@code PostgresTestBase} truncates between
-     * tests, so a cached id would point at a row that no longer exists. Seeding is
-     * idempotent, so calling it repeatedly costs three cheap queries and is always
-     * correct.</p>
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

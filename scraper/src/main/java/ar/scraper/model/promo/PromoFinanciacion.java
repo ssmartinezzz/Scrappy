@@ -7,22 +7,12 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/**
- * One payment promo. The site is not part of it: the caller carries it. Invariants are the ones of
- * the {@code promo_financiacion} CHECKs, so an invalid promo never reaches the database. Equality is
- * the natural key of {@code uq_promo_financiacion_natural}; vigencia and source text do not count.
- *
- * <p>{@code redMedioPago} is the card network the promo requires on top of {@code medioPago}: "12 sin
- * interés con Macro (Visa)" is Macro + Visa, valid for a Macro Visa and for no other card. Null means
- * any card of the medio. The database accepts only a {@code tarjeta} network there.
- */
 public record PromoFinanciacion(String medioPago, TipoMedio tipoMedio, String redMedioPago, TipoPromo tipo,
                                 Integer cuotas, BigDecimal pct, Alcance alcance, LocalDate vigenciaDesde,
                                 LocalDate vigenciaHasta, String textoFuente) {
 
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
 
-    /** A promo with no card-network requirement ({@code redMedioPago} null). */
     public PromoFinanciacion(String medioPago, TipoMedio tipoMedio, TipoPromo tipo, Integer cuotas,
                              BigDecimal pct, Alcance alcance, LocalDate vigenciaDesde,
                              LocalDate vigenciaHasta, String textoFuente) {

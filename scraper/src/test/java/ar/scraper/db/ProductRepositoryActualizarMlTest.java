@@ -44,7 +44,6 @@ class ProductRepositoryActualizarMlTest extends PostgresTestBase {
         assertThat(a.ml().badges()).containsExactly("below_market", "verified_deal");
         assertThat(repo.buscar(CatalogFilter.todo().conBadge("all_time_low"), "precio", 1, 50).total()).isZero();
         assertThat(repo.buscar(CatalogFilter.todo().conBadge("below_market"), "precio", 1, 50).total()).isEqualTo(1);
-        // untouched neighbour, and no product was inserted
         assertThat(db.productos().obtenerProducto("https://s.com/b").orElseThrow().ml().badges())
                 .containsExactly("trending");
         assertThat(db.productos().obtenerProducto("https://s.com/no-existe")).isEmpty();

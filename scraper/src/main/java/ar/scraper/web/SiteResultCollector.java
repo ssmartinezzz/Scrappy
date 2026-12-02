@@ -12,10 +12,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
-/**
- * The exit condition is "every site answered", never "N waits elapsed": a per-site timeout retries
- * the same wait.
- */
 final class SiteResultCollector {
 
     private static final Logger RUN_LOG = LoggerFactory.getLogger("ar.scraper.run");
@@ -27,7 +23,6 @@ final class SiteResultCollector {
             long deadlineGlobalMs, long timeoutPorSitioS, long granularidadMs, long graceMs,
             AtomicBoolean cancelado, Consumer<ScrapeResult> onResultado) {
         List<ScrapeResult> resultados = new ArrayList<>();
-        // A task that threw instead of returning never yields a result, but it did answer.
         int respondidos = 0;
 
         while (respondidos < totalSitios) {
@@ -66,8 +61,6 @@ final class SiteResultCollector {
             }
         }
 
-        // Sites that finished while the collector was busy (onResultado runs serially and does
-        // DB work) sit in the queue. Leaving them there would report a completed site as cut.
         if (!cancelado.get() && !Thread.currentThread().isInterrupted()) {
             drenarTerminados(ecs, resultados, onResultado);
         }

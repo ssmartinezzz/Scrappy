@@ -16,7 +16,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** {@link PcBuildJson} — null strings serialize as "", specs block is nested per pick. */
 class PcBuildJsonTest {
 
     @Test

@@ -3,7 +3,6 @@ import MedioPagoIcon from './MedioPagoIcon';
 
 const ALCANCE = { sitio: 'Todo el sitio', producto: 'Este producto' };
 
-// Sección del panel de detalle. Sin promos no hay sección (vacío = sin opinión).
 export default function PromosDetalle({ promos }) {
   const lista = (promos ?? []).filter(p => textoPromoLarga(p));
   if (lista.length === 0) return null;

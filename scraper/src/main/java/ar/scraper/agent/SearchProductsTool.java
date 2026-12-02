@@ -19,11 +19,6 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.function.Predicate;
 
-/**
- * {@code search_products(query?, categoria?, genero?, excluir?, precioMin?, precioMax?, enOferta?, limit=10)}
- * — queries the REAL current catalog snapshot ({@link CatalogSnapshotPort#getLastResult()}), never
- * fabricated data.
- */
 @Component
 public class SearchProductsTool implements CatalogTool {
 
@@ -43,7 +38,6 @@ public class SearchProductsTool implements CatalogTool {
     private final CatalogSnapshotPort catalogo;
     private final PoliticaStock politicaStock;
 
-    /** Default stock policy (7 days, system clock): for callers that build the tool by hand. */
     public SearchProductsTool(CatalogSnapshotPort catalogo) {
         this(catalogo, PoliticaStock.porDefecto());
     }
@@ -109,8 +103,6 @@ public class SearchProductsTool implements CatalogTool {
 
     @Override
     public ToolResult execute(JsonNode args) {
-        // Un argumento inventado (marca, ddr…) descartado en silencio hace que el modelo presente
-        // como respuesta una búsqueda que no aplicó su criterio: se rechaza antes de filtrar nada.
         List<String> desconocidas = new ArrayList<>();
         args.fieldNames().forEachRemaining(k -> { if (!ARGUMENTOS.contains(k)) desconocidas.add(k); });
         if (!desconocidas.isEmpty()) {
@@ -131,7 +123,6 @@ public class SearchProductsTool implements CatalogTool {
         if (enOferta) tokens.removeIf(t -> PALABRAS_OFERTA.contains(t.stem()));
         if (tokens.size() > MAX_TERMINOS) tokens = tokens.subList(0, MAX_TERMINOS);
 
-        // `excluir` (y `enOferta`) on its own is not a criterion:
         boolean hayCriterio = !tokens.isEmpty() || !categoria.isBlank() || !genero.isBlank()
                 || precioMin != null || precioMax != null;
         if (!hayCriterio) {
@@ -161,8 +152,6 @@ public class SearchProductsTool implements CatalogTool {
                     "No hay datos de catálogo disponibles todavía — ejecutá un scraping primero.");
         }
 
-        // Filtros duros primero (categoría o su familia, género, precio, excluir, oferta); recién
-        // después el texto.
         List<Product> productos = result.productos();
         Predicate<Product> filtro = filtroDuro(categoria, genero, excluir, precioMin, precioMax, enOferta);
         List<Integer> candidatos = new ArrayList<>();
@@ -194,8 +183,6 @@ public class SearchProductsTool implements CatalogTool {
             }
         }
 
-        // El orden va ANTES del límite: si no, "las mejores ofertas" serían las primeras N del
-        // catálogo. List.sort es estable: los empates conservan el orden del catálogo.
         final double[] sc = score;
         Comparator<Integer> orden = null;
         if (sc != null) orden = Comparator.comparingDouble((Integer i) -> sc[i]).reversed();
@@ -217,8 +204,6 @@ public class SearchProductsTool implements CatalogTool {
             n.put("categoria", p.categoria());
             n.put("subCategoria", p.subCategoria());
             n.put("marca", p.marca());
-            // genero viaja en el resultado desde que se puede filtrar por él: sin esto el modelo no
-            // puede reportar sobre qué filtró, ni verificar lo que devolvió.
             n.put("genero", p.genero());
             n.put("precio", p.precio());
             n.put("stock", politicaStock.estado(p).wire());
@@ -228,7 +213,6 @@ public class SearchProductsTool implements CatalogTool {
             }
             if (score != null) {
                 n.put("relevancia", Math.round(score[i] * 100) / 100.0);
-                // Las filas estrictas no llevan bandera: sólo las parciales se marcan.
                 if (parcial) {
                     n.put("coincidencia", "parcial");
                     ArrayNode faltan = n.putArray("terminosFaltantes");
@@ -249,9 +233,6 @@ public class SearchProductsTool implements CatalogTool {
 
         return p -> {
             if (enOferta && !enDescuento(p)) return false;
-            // "Zapatilla" abarca "Zapatilla Running/Urbana…" (el modelo pide el tipo genérico y la
-            // taxonomía lo subdivide), pero el prefijo termina en palabra completa — "Remera" no se
-            // lleva "Buzo Remera" ni "Remerón".
             if (!categoria.isBlank() && !enFamilia(categoria, nullToEmpty(p.categoria()))) return false;
             if (!genero.isBlank() && !genero.equalsIgnoreCase(nullToEmpty(p.genero()))) return false;
             if (precioMin != null && p.precio() < precioMin) return false;
@@ -285,7 +266,6 @@ public class SearchProductsTool implements CatalogTool {
         return out;
     }
 
-    /** Igual (sin mayúsculas) o empieza con {@code familia + " "}. */
     private static boolean enFamilia(String familia, String categoria) {
         return categoria.equalsIgnoreCase(familia)
                 || (categoria.length() > familia.length()
@@ -298,7 +278,6 @@ public class SearchProductsTool implements CatalogTool {
         return p.precioOriginal() != null && p.precioOriginal() > p.precio();
     }
 
-    /** Fracción descontada (0..1); 0 si no hay descuento real. */
     private static double descuento(Product p) {
         return enDescuento(p) ? 1 - p.precio() / p.precioOriginal() : 0;
     }

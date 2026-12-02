@@ -26,13 +26,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for the extraction-metrics validation pass added to
- * {@link ResultAggregator#agregar(List)}.
- *
- * All infrastructure (normalizer, ML pipeline, DB, signal enrichers) is mocked
- * so the test focuses exclusively on the validation / stats logic.
- */
 @Epic("Aggregation & Grouping")
 @Feature("Metrics")
 @DisplayName("ResultAggregator — extraction-metrics validation pass")
@@ -64,14 +57,12 @@ class ResultAggregatorMetricsTest {
         categoriaStats                    = mock(CategoriaStatsPort.class);
         productos            = mock(ProductPort.class);
 
-        // Pass-through mocks — return the input list unchanged
         when(normalizer.normalizar(anyList())).thenAnswer(inv -> inv.getArgument(0));
         when(mlEnricher.productosParaMl(anyList())).thenReturn(out -> { });
         when(pythonRunner.ejecutarEscribiendo(any())).thenReturn(null);
         when(mlEnricher.enriquecer(anyList(), any())).thenAnswer(inv -> inv.getArgument(0));
         when(senalEnricher.enriquecer(anyList())).thenAnswer(inv -> inv.getArgument(0));
         when(financiacionEnricher.enriquecer(anyList())).thenAnswer(inv -> inv.getArgument(0));
-        // Void methods (upsertProductos, guardarMlOutput, etc.) default to no-op on mock
 
         aggregator = new ResultAggregator(
                 normalizer, pythonRunner, mlEnricher, senalEnricher, financiacionEnricher,
@@ -79,7 +70,6 @@ class ResultAggregatorMetricsTest {
                 productos);
     }
 
-    /** Convenience: create a minimal Product using the 9-arg legacy constructor. */
     private Product product(String nombre, double precio, String url) {
         return Product.builder()
                 .sitio("TestSite")
@@ -94,13 +84,11 @@ class ResultAggregatorMetricsTest {
                 .build();
     }
 
-    // ── Scenario (a): mixed valid/invalid ────────────────────────────────────
-
     @Test
     void mixedValidAndInvalid_statsCountsAndFilteredListAreCorrect() {
         Product valid    = product("Remera Basica", 1500, "http://test.com/1");
-        Product zeroPr   = product("Zapatilla", 0,    "http://test.com/2");   // invalid: precio=0
-        Product blankUrl = product("Campera", 800,     "");                   // invalid: url blank
+        Product zeroPr   = product("Zapatilla", 0,    "http://test.com/2");
+        Product blankUrl = product("Campera", 800,     "");
 
         ScrapeResult scrapeResult = new ScrapeResult("TestSite",
                 List.of(valid, zeroPr, blankUrl), null, 100);
@@ -114,12 +102,9 @@ class ResultAggregatorMetricsTest {
         assertThat(stats.valid()).isEqualTo(1);
         assertThat(stats.misses()).isEqualTo(2);
 
-        // Invalid products must not appear in the returned producto list
         assertThat(result.productos()).hasSize(1);
         assertThat(result.productos().get(0).url()).isEqualTo("http://test.com/1");
     }
-
-    // ── Scenario (b): all valid ───────────────────────────────────────────────
 
     @Test
     void allValidProducts_zeroMisses() {
@@ -139,8 +124,6 @@ class ResultAggregatorMetricsTest {
         assertThat(stats.misses()).isEqualTo(0);
     }
 
-    // ── Scenario (c): null url ────────────────────────────────────────────────
-
     @Test
     void nullUrl_isCountedAsMissAndExcludedFromPipeline() {
         Product nullUrl = product("Buzo Nike", 3000, null);
@@ -158,12 +141,6 @@ class ResultAggregatorMetricsTest {
         assertThat(stats.misses()).isEqualTo(1);
         assertThat(result.productos()).isEmpty();
     }
-
-    // ── Approval tests for Work Unit 9 decomposition (written BEFORE the
-    //    agregar() named-method split — capture current behavior so the
-    //    refactor can be verified as behavior-preserving) ─────────────────────
-
-    // ── deduplicarYOrdenar: dedup by sitio + normalized nombre, keep first ───
 
     @Test
     void duplicateSiteAndNormalizedNombre_keepsOnlyFirstOccurrence() {
@@ -195,9 +172,6 @@ class ResultAggregatorMetricsTest {
         assertThat(result.productos().get(0).url()).isEqualTo("http://test.com/cheap");
         assertThat(result.productos().get(1).url()).isEqualTo("http://test.com/expensive");
     }
-
-    // ── persistirCategoriasRefinadas: snapshot pre-ML categoria (from
-    //    `normalizados`), diff against post-ML categoria (from `enriquecidos`) ─
 
     @Test
     void categoriaChangedByMl_persistedAndCountedInLastCatRefinadas() {
@@ -273,10 +247,6 @@ class ResultAggregatorMetricsTest {
         assertThat(aggregator.getLastCatRefinadas()).isEqualTo(0);
     }
 
-    // ── T5.5/T5.6 risk (flagged in PR1 judgment-day): end-to-end coverage
-    //    that SenalEnricher/FinanciacionEnricher don't drop p.visual() when
-    //    wired for real (not mocked) through the full agregar() pipeline ──
-
     @Test
     void visualAttrsFromMlEnricherSurviveSenalAndFinanciacionEnrichmentEndToEnd() {
         Product raw = product("Buzo con visual", 20000, "http://test.com/visual-e2e");
@@ -306,9 +276,6 @@ class ResultAggregatorMetricsTest {
                 .build();
         when(mlEnricher.enriquecer(anyList(), any())).thenReturn(List.of(mlEnriquecido));
 
-        // Real (not mocked) SenalEnricher + FinanciacionEnricher — the concrete
-        // regression surface for the PR1-flagged risk: their withSenal()/
-        // withFinan() rebuild Product and previously reset visual to EMPTY.
         HistorialPort historial = mock(HistorialPort.class);
         when(historial.getHistorialPrecios(anyList())).thenReturn(Map.of());
         IndiceService indices = mock(IndiceService.class);

@@ -14,11 +14,11 @@ class ExtrapoladorTest {
     void ipcComponeLaUltimaVariacionMensualObservada() {
         Serie serie = new Serie(Indice.IPC, List.of(
                 new PuntoIndice(Indice.IPC, LocalDate.parse("2026-01-31"), 100.0),
-                new PuntoIndice(Indice.IPC, LocalDate.parse("2026-02-28"), 110.0))); // +10% ese mes
+                new PuntoIndice(Indice.IPC, LocalDate.parse("2026-02-28"), 110.0)));
 
         double proyectado = Extrapolador.proyectar(serie, LocalDate.parse("2026-03-30"));
 
-        assertThat(proyectado).isCloseTo(121.0, within(0.5)); // ~110 * 1.10
+        assertThat(proyectado).isCloseTo(121.0, within(0.5));
     }
 
     @Test

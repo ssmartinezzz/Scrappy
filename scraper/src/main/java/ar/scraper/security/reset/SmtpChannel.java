@@ -13,7 +13,6 @@ import jakarta.annotation.PostConstruct;
 import java.util.Properties;
 import org.apache.commons.lang3.StringUtils;
 
-/** Opt-in SMTP delivery, selected with {@code PASSWORD_RESET_CHANNEL=smtp}. */
 @Component
 @ConditionalOnProperty(name = "password.reset.channel", havingValue = "smtp")
 public class SmtpChannel implements PasswordResetChannel {
@@ -78,7 +77,6 @@ public class SmtpChannel implements PasswordResetChannel {
         return impl;
     }
 
-    /** Enough to debug, not enough to identify. */
     static String enmascarar(String direccion) {
         if (StringUtils.isBlank(direccion)) {
             return "(vacío)";

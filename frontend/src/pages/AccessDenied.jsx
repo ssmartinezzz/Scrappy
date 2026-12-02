@@ -1,7 +1,3 @@
-// frontend-auth-ui, Phase 5 (design D6). An explicit screen for a permission
-// gap — never a silent redirect (spec: "Deep link to an ADMIN route is
-// explicit, not silent"). Reused both by RequireRole (Phase 7 route gating)
-// and anywhere a 403 needs a permissions-denied UI instead of a refresh loop.
 import { ShieldAlert } from 'lucide-react';
 
 export default function AccessDenied() {

@@ -120,18 +120,18 @@ class PasadaDeTiendaTest {
         var incompleto = new PasadaDeTienda.Listado(Set.of(8), 100, 96);
         var r = new PasadaDeTienda.Resultado(Map.of("1", "titulo"), Map.of(), List.of(completo, incompleto), 2);
 
-        assertThat(r.stock("1", 99, 0)).isTrue();            // listed, even in an uncovered category
-        assertThat(r.stock("2", 7, 0)).isFalse();             // absent, quantity 0
-        assertThat(r.stock("2", 7, 10)).isFalse();            // absent, quantity 10
-        assertThat(r.stock("2", 7, 11)).isNull();             // absent, 11-99
+        assertThat(r.stock("1", 99, 0)).isTrue();
+        assertThat(r.stock("2", 7, 0)).isFalse();
+        assertThat(r.stock("2", 7, 10)).isFalse();
+        assertThat(r.stock("2", 7, 11)).isNull();
         assertThat(r.stock("2", 7, 99)).isNull();
-        assertThat(r.stock("2", 7, 100)).isNull();            // absent, >= 100
+        assertThat(r.stock("2", 7, 100)).isNull();
         assertThat(r.stock("2", 7, 99999)).isNull();
-        assertThat(r.stock("2", 7, null)).isNull();           // no quantity from the API
-        assertThat(r.stock("2", 8, 0)).isNull();              // listing captured 96% < 97%
-        assertThat(r.stock("2", 99, 0)).isNull();             // no listing covers the category
+        assertThat(r.stock("2", 7, null)).isNull();
+        assertThat(r.stock("2", 8, 0)).isNull();
+        assertThat(r.stock("2", 99, 0)).isNull();
         assertThat(r.stock("2", null, 0)).isNull();
-        assertThat(r.stock(null, 7, 0)).isFalse();            // no code, covered: can only be absent
+        assertThat(r.stock(null, 7, 0)).isFalse();
     }
 
     @Test

@@ -116,8 +116,6 @@ class ContextoDeArmadoTest {
         assertThat(contexto.wattsMin()).isEqualTo(650);
     }
 
-    // ── T3a: gamaPedida + certificacionMinima ────────────────────────────
-
     @Test
     @DisplayName("inicial(wattsMin) alone means no gama was requested — null, never Gama.DESCONOCIDA")
     void inicialSinGamaDejaGamaPedidaNulaYCertificacionNinguna() {
@@ -146,8 +144,6 @@ class ContextoDeArmadoTest {
         assertThat(contexto.gamaPedida()).isEqualTo(Gama.ALTA);
         assertThat(contexto.certificacionMinima()).isEqualTo(Certificacion.GOLD);
     }
-
-    // ── T4a: preferencias pedidas ────────────────────────────────────────
 
     @Test
     @DisplayName("inicial(wattsMin) alone means no preferences were requested — NINGUNA")
@@ -185,8 +181,6 @@ class ContextoDeArmadoTest {
         assertThat(contexto.preferencias()).isEqualTo(prefs);
     }
 
-    // ── T13, pc-builder-homelab: socketsConCpuElegible ───────────────────
-
     @Test
     @DisplayName("inicial(wattsMin) alone means no platform restriction — empty set")
     void inicialSinSocketsConCpuElegibleDejaVacio() {
@@ -222,8 +216,6 @@ class ContextoDeArmadoTest {
 
         assertThat(contexto.socketsConCpuElegible()).containsExactly("AM4");
     }
-
-    // ── T18, pc-builder-homelab: sinPresupuesto (modo "top top") ─────────
 
     @Test
     @DisplayName("every pre-T18 inicial overload means sinPresupuesto=false — con presupuesto, byte a byte igual que antes")

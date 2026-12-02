@@ -17,10 +17,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
-/**
- * Every other event is delivered immediately and, when progress is pending, AFTER flushing it, so a
- * listener never sees a terminal status before the last progress that preceded it.
- */
 @Component
 public class InProcessStatusEvents implements StatusEvents {
 

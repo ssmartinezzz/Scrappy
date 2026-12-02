@@ -34,11 +34,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Builders assemble something to buy: a confirmed sold-out candidate is not eligible by default, however cheap.
- * Unknown stock stays eligible (CODE-5). {@code incluirSinStock=true} opts back in. Scoring is untouched: this is a
- * candidate filter.
- */
 @DisplayName("Armadores — candidatos sin stock")
 class BuildersStockTest {
 
@@ -70,14 +65,10 @@ class BuildersStockTest {
         when(service.getLastResult()).thenReturn(new AggregatedResult(List.of(ps), Map.of(), Map.of(), null, 0, 0));
     }
 
-    // ── PC builder ───────────────────────────────────────────────────────
-
     private PcsController pcs() {
         return new PcsController(service, new PcBuilder(), null, null, new ActorResolver(), POLITICA);
     }
 
-    // With presupuesto 0 ("sin presupuesto") the builder prefers the priciest part of a slot, so the sold-out
-    // candidate is the 500k one: only the stock filter can keep it out of the build.
     private String urlDelCpu(boolean incluirSinStock) {
         var resp = pcs().builder(0, false, "", "", "", "", "", "", null, null, null, "", "", null, "", null, "",
                 incluirSinStock);
@@ -125,8 +116,6 @@ class BuildersStockTest {
         assertThat(Wire.data(resp).get("picks").get(0).get("url").asText()).isEqualTo("https://t/en");
     }
 
-    // ── Supplements ──────────────────────────────────────────────────────
-
     @SuppressWarnings("unchecked")
     private List<Product> candidatosDeSuplementos(boolean incluirSinStock) {
         OutfitService outfits = mock(OutfitService.class);
@@ -160,8 +149,6 @@ class BuildersStockTest {
         assertThat(candidatosDeSuplementos(true)).extracting(Product::url)
                 .containsExactly("https://t/sin", "https://t/en", "https://t/desc");
     }
-
-    // ── Outfits ──────────────────────────────────────────────────────────
 
     @SuppressWarnings("unchecked")
     private List<Product> candidatosDeOutfit(boolean incluirSinStock) {

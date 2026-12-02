@@ -7,12 +7,6 @@ import ProductGrid from './ProductGrid';
 
 const PAGE_SIZE = 48;
 
-// Routed page for /analisis/oportunidades/:badge — deep-linkable, bookmarkable,
-// shareable full paginated listing of every product holding a given badge
-// (spec "Drill-Down Full Paginated Listing" / "Badge drill-down deep link").
-// Owns its own fetch/local state (ADR-1 pattern,
-// mounts cold, no lifted AppLayout state) but paginates via /api/data?badge=
-// (like the main catalog) instead of the capped /api/mejores preview.
 export default function OportunidadesBadgePage({ onProductClick }) {
   const { badge } = useParams();
   const navigate = useNavigate();
@@ -40,9 +34,6 @@ export default function OportunidadesBadgePage({ onProductClick }) {
       const base = replace ? [] : prev;
       const seen = new Set(base.map(x => x.url));
       const merged = [...base, ...nuevos.filter(x => !seen.has(x.url))];
-      // hasMore derived from the merged length computed HERE (server total,
-      // not the stale closure over `prods` from when loadPage was created) —
-      // avoids the infinite-scroll desync class of bug on large catalogs.
       setHasMore(merged.length < totalNuevo);
       return merged;
     });
@@ -51,9 +42,6 @@ export default function OportunidadesBadgePage({ onProductClick }) {
   }, [badge, rubro]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    // Reset the in-flight guard too: a fetch for the PREVIOUS badge may still
-    // be pending when the user navigates to a new one, and the stale guard
-    // would silently drop this badge's first load.
     loadingRef.current = false;
     setProds([]);
     setPage(0);

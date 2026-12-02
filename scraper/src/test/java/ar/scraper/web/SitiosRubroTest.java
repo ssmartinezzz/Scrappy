@@ -22,14 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests verifying that {@code GET /api/sitios} includes a non-null
- * {@code rubro} field for every object in the {@code base[]} array.
- *
- * <p>Mirrors the {@link CatalogoPrecioRangeTest} convention: {@code SitiosController}
- * is instantiated as a plain POJO with Mockito-mocked collaborators.
- * No {@code @WebMvcTest} or full Spring context is required.</p>
- */
 @Epic("REST API")
 @Feature("Filtros / Facets")
 @Story("Sitios rubro")

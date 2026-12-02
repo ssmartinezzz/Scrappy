@@ -6,12 +6,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Las cuatro preferencias que agrega la fase 9, en el dominio y en el cable:
- * {@code capacidadMinimaGb}, {@code tamanioGabinete}, {@code tipoCooler} y
- * {@code wattsMinimos}. Todas nullable = "no pedida" (D1 de la fase 7), y
- * ningún centinela de abstención es un valor pedible.
- */
 @DisplayName("PreferenciasDeArmado + PreferenciasWire — las cuatro preferencias de la fase 9")
 class PreferenciasFase9Test {
 
@@ -25,7 +19,6 @@ class PreferenciasFase9Test {
 
     @Test
     void elConstructorDe6ArgsDeLaFase7DefaulteaLoNuevoANoPedido() {
-        // CODE-2: todo caller de la forma anterior sigue compilando.
         PreferenciasDeArmado p = new PreferenciasDeArmado("DDR5", "AMD", "NVIDIA",
                 TipoAlmacenamiento.NVME, Boolean.TRUE, Boolean.TRUE);
 
@@ -55,8 +48,6 @@ class PreferenciasFase9Test {
                 null, null, null, -1))
                 .isInstanceOf(IllegalArgumentException.class);
     }
-
-    // ── cable ────────────────────────────────────────────────────────────
 
     @Test
     void elCableDelTamanioEsMiniMidFull() {
@@ -109,8 +100,6 @@ class PreferenciasFase9Test {
         assertThat(PreferenciasWire.parse(null, null, null, null, null, null))
                 .isEqualTo(PreferenciasDeArmado.NINGUNA);
     }
-
-    // ── ramMinimaGb ──────────────────────────────────────────────────────
 
     @Test
     void ramMinimaGbEsUnPisoNoPositivoSeRechazaYNuloEsNoPedida() {

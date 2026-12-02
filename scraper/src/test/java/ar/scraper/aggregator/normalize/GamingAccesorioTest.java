@@ -9,10 +9,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Names from the real catalogue. V135 repeats the token rules of GamingReglas in SQL and V135GamingAgreementTest runs both
- * over the same names, so a case added here that changes a rule needs the same change in the migration.
- */
 @Epic("Normalization")
 @Feature("Gaming classification")
 @DisplayName("Gaming — Accesorio Gaming, console, controller and game, and their platform subs")

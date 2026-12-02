@@ -1,6 +1,3 @@
-// The identity control's own suite. Topbar.test.jsx still covers that the
-// control is wired into the row; this file covers what the control itself
-// promises — initials, role, and that logout runs exactly once.
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -15,8 +12,6 @@ describe('iniciales', () => {
     expect(iniciales('valeria')).toBe('VA');
   });
 
-  // A compound username is the reason this is not `slice(0, 2)`: "sa" says
-  // nothing, "SM" reads as a person.
   it.each(['santi.martinez', 'santi_martinez', 'santi-martinez', 'santi martinez'])(
     'takes one letter per part of %s', (username) => {
       expect(iniciales(username)).toBe('SM');
@@ -58,8 +53,6 @@ describe('UserMenu', () => {
     expect(logout).toHaveBeenCalledTimes(1);
   });
 
-  // The menu is closed by default: logout must not be one stray click away,
-  // and the row must not carry its width on a phone.
   it('keeps logout out of the DOM until the menu is opened', () => {
     useAuth.mockReturnValue({ identity: { username: 'valeria', roles: ['VIEWER'] }, logout: vi.fn() });
 

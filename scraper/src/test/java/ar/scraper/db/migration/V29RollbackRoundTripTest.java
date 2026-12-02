@@ -13,22 +13,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * scrape-run-persistence-and-resume, slice 1 (task 1.3).
- *
- * <p>An applied Flyway migration is byte-frozen — adding so much as a comment
- * to a shipped {@code .sql} breaks checksum validation and the backend stops
- * booting — so {@code V29}'s rollback is documented in {@code docs/DATABASE.md}
- * instead. A documented rollback nobody runs is a guess, so this reads that
- * exact block from the doc and executes it against the real migrated schema
- * inside a transaction that is always rolled back.</p>
- *
- * <p>For a pure {@code DROP} the interesting property is not losslessness,
- * it is <b>containment</b>: the block must remove exactly its own two tables
- * and take nothing else with it. That is why the documented SQL drops the
- * child explicitly rather than reaching for {@code CASCADE}, which would
- * silently follow whatever comes to depend on these tables later.</p>
- */
 @Epic("Persistence")
 @Feature("Scrape run tracking")
 @Story("V29 rollback runs, and takes nothing but its own two tables")
@@ -48,8 +32,6 @@ class V29RollbackRoundTripTest extends PostgresTestBase {
                 assertThat(existeTabla(st, "scrape_run_site")).isFalse();
                 assertThat(existeTabla(st, "scrape_run")).isFalse();
 
-                // The containment half. `sitio` is the one the FK pointed at, so
-                // it is the table a stray CASCADE would have taken.
                 assertThat(existeTabla(st, "sitio"))
                         .as("the rollback must not follow its own FK outwards")
                         .isTrue();

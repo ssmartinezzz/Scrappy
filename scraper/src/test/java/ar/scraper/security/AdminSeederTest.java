@@ -17,24 +17,6 @@ import java.sql.Statement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * user-accounts-and-roles, slice 2 — bootstrap seeding.
- *
- * <p>Two behaviours here are safety properties rather than conveniences.</p>
- *
- * <p><b>The seeder never overwrites an existing password hash.</b> It runs on
- * every boot, so an overwriting seeder would silently reset the admin password
- * back to whatever the environment says on each restart — undoing a password
- * change without telling anyone, and making the environment variable a
- * permanent back door rather than an initial value.</p>
- *
- * <p><b>It refuses the placeholder from {@code .env.example}.</b> The single
- * most likely way this project gets deployed with a known-to-the-world admin
- * password is somebody copying the example file and never editing it. Refusing
- * that exact string costs nothing and closes the common case; it warns loudly
- * rather than failing, because refusing to start leaves the operator with an
- * application they cannot log into and no explanation.</p>
- */
 @Epic("Security")
 @Feature("Bootstrap seeding")
 @Story("AdminSeeder — idempotent, non-overwriting, placeholder-refusing")

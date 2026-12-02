@@ -12,19 +12,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * "Regenerar" did nothing.
- *
- * <p>The button re-sent an identical request, and since the pick ranking was made
- * fully deterministic (marca → price-per-unit → baseMlScore → url) to stop the
- * builder returning a different supplement on every request, the server answered
- * byte-identically. The fix for one complaint created the other.</p>
- *
- * <p>Re-introducing randomness would just restore the first bug. Instead the caller
- * says what it has already been shown, and the builder offers the next best —
- * deterministic, and it actually progresses. Same shape as the outfit builder's
- * slot-swap {@code excluirUrls}.</p>
- */
 @Epic("Outfit Orchestration")
 @Feature("Supplement combo")
 @Story("Regenerate")
@@ -66,8 +53,6 @@ class SupplementComboExcluirTest {
     @Test
     @DisplayName("without exclusions the pick is still stable across calls")
     void sinExclusionesElPickSigueSiendoEstable() {
-        // The determinism that broke regenerate is deliberate and must survive:
-        // two identical requests still answer identically.
         assertThat(urlElegida(Set.of())).isEqualTo(urlElegida(Set.of()));
     }
 
@@ -93,8 +78,6 @@ class SupplementComboExcluirTest {
     @Test
     @DisplayName("once everything is excluded it cycles instead of emptying the row")
     void alAgotarseElPoolVuelveAEmpezarEnVezDeVaciarse() {
-        // A blank row is worse product than a repeat: the user asked for a stack of
-        // supplements, not for the panel to shrink as they click.
         String todo = urlElegida(Set.of(a.url(), b.url(), c.url()));
 
         assertThat(todo).isNotNull();

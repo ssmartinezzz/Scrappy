@@ -6,10 +6,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Brands recognised inside a product name, for rows whose {@code marca} is blank. Chip makers
- * (nvidia, amd, intel, geforce, radeon) are deliberately absent: they are not the seller's brand.
- */
 final class NameBrands {
 
     private static final Map<String, String> ALIAS = Map.of(
@@ -36,7 +32,6 @@ final class NameBrands {
 
     private NameBrands() {}
 
-    /** Brands are whole [a-z0-9] runs (or two runs joined by one space/hyphen), so no regex is needed. */
     static Set<String> of(String nombre) {
         Set<String> out = new HashSet<>();
         int n = nombre.length();

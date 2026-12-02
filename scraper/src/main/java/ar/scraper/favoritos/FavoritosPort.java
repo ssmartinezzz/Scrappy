@@ -4,10 +4,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Every operation is scoped to the owning user: there is deliberately no unscoped variant (see
- * FavoritosRepository).
- */
 public interface FavoritosPort {
 
     void guardarFavorito(UUID usuarioId, String url, String sitio, String nombre);

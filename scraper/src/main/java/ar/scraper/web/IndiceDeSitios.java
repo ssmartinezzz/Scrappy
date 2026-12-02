@@ -6,10 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * A site's slot in the run's progress list, matched by site key: the run lists {@code vcp}, the
- * scraper reports {@code Vcp}.
- */
 final class IndiceDeSitios {
 
     private final Map<String, Integer> porClave = new HashMap<>();

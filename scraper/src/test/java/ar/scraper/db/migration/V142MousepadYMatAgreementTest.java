@@ -66,7 +66,6 @@ class V142MousepadYMatAgreementTest extends PostgresTestBase {
                     boolean esDesk = ESCRITORIO.equals(f[0]);
                     String categoria = esDesk ? ESCRITORIO : NUEVA;
                     String sub = subs.resolver(f[1], categoria);
-                    // V148 owns the Gamer desks (V142 predates them): the migration under test only writes Motorizado.
                     if (esDesk && "Gamer".equals(sub)) sub = "";
                     String rubro = esDesk && sub.isEmpty() ? TECNOLOGIA : rubros.resolver("v142", categoria, TECNOLOGIA, sub);
                     esperadas.put(url, categoria + "|" + sub + "|" + rubro);
@@ -274,14 +273,12 @@ class V142MousepadYMatAgreementTest extends PostgresTestBase {
         return text(st, "SELECT categoria || '/' || sub_categoria || '/' || rubro || '/' || activo FROM productos WHERE url = '" + URL + sufijo + "'");
     }
 
-    /** A store forced to tecnologia: the case pisa_forzado exists for. */
     private static RubroResolver rubroEnTiendaDeTecnologia() {
         SiteRegistry registry = SiteRegistry.forTesting(Map.of("v142", new SiteRegistry.Sitio(
                 "v142", "v142", "vtex", false, TECNOLOGIA, "config", false, null)));
         return TestRubros.resolver(registry);
     }
 
-    /** The database is at the latest version, where the old categories are already gone: the test puts them back inside its own transaction. */
     private void enTransaccion(Cuerpo cuerpo) throws Exception {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);

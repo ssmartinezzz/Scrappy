@@ -14,7 +14,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** V48 — {@code preferencia_armador.gastar_todo} round-trips and defaults to false. */
 class PreferenciaArmadorGastarTodoRepositoryTest extends PostgresTestBase {
 
     private PreferenciaArmadorPort repository;

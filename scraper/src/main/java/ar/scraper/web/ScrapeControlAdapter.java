@@ -10,11 +10,6 @@ import java.util.Set;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
-/**
- * No es un bean mas que envuelve a {@code ScraperService} por prolijidad: el flag de GPU no vive en
- * {@code ScraperService} — vive en {@code PythonRunner} — y la banda de precio vive en
- * {@code ScraperConfig}.
- */
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class ScrapeControlAdapter implements ScrapeControlPort {

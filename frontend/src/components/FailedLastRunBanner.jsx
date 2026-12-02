@@ -3,7 +3,6 @@ import { cn } from '../lib/utils';
 
 const MAX_ERROR = 80;
 
-// scrape_run_site.error can be a whole Playwright stack trace; the banner names the cause only.
 function resumenError(error) {
   const texto = String(error);
   const mensaje = /message='([^\n']+)/.exec(texto);

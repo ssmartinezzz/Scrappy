@@ -27,8 +27,6 @@ class CatalogKeysetTest extends PostgresTestBase {
     void setUp() {
         DatabaseService db = TestDatabaseServices.create(dataSource());
         repo = new CatalogQueryRepository(dataSource(), db.siteRegistry());
-        // 130 products of one brand with only 7 distinct prices, so every page boundary lands inside a tie group,
-        // plus 20 of another brand that must never leak in.
         for (int i = 0; i < 130; i++) sembrados.add(producto("http://x.test/n" + String.format("%03d", i), "Nike", 1000 + (i % 7) * 500));
         for (int i = 0; i < 20; i++) sembrados.add(producto("http://x.test/a" + String.format("%03d", i), "Adidas", 1000 + (i % 3) * 500));
         db.upsertProductos(List.copyOf(sembrados));

@@ -15,7 +15,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Just enough SMTP to receive messages in a test; no dependency on a mail-server library. */
 final class FakeSmtpServer implements AutoCloseable {
 
     private final ServerSocket socket;
@@ -32,7 +31,6 @@ final class FakeSmtpServer implements AutoCloseable {
         this(new ServerSocket(0));
     }
 
-    /** Implicit TLS (SMTPS): the handshake happens before the 220 greeting. */
     FakeSmtpServer(SSLContext tls) throws IOException {
         this(tls.getServerSocketFactory().createServerSocket(0));
     }
@@ -56,27 +54,22 @@ final class FakeSmtpServer implements AutoCloseable {
         return destinatarios;
     }
 
-    /** Every command line the client sent outside a DATA body, in order. */
     List<String> comandos() {
         return comandos;
     }
 
-    /** Connections accepted so far: a batch that reuses its connection adds exactly one. */
     int conexiones() {
         return conexiones.get();
     }
 
-    /** The server answers 550 to this recipient, as a mailbox that does not exist would. */
     void rechazar(String direccion) {
         rechazados.add(direccion.toLowerCase());
     }
 
-    /** The server answers 451, as a greylisting or overloaded server would. */
     void rechazarTemporalmente(String direccion) {
         temporales.add(direccion.toLowerCase());
     }
 
-    /** Advertises AUTH and answers 535 to any credentials, as a provider that wants an app password does. */
     void rechazarCredenciales() {
         rechazaCredenciales = true;
     }

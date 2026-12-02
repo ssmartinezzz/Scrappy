@@ -54,10 +54,6 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-/**
- * The stream against a real Tomcat and the real security chain. MockMvc cannot see what happens when
- * the container re-dispatches a finished async request, nor how a client that does not read behaves.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         classes = SseRealPortTest.Ctx.class,
         properties = {
@@ -140,7 +136,6 @@ class SseRealPortTest {
         return b;
     }
 
-    /** Reads the stream on a background thread so a test can publish while it is open. */
     private final class Reading {
         final List<String> lines = new CopyOnWriteArrayList<>();
         final AtomicReference<Throwable> failure = new AtomicReference<>();
@@ -276,7 +271,6 @@ class SseRealPortTest {
                 int n;
                 while ((n = in.read(buf)) != -1) text.append(new String(buf, 0, n, StandardCharsets.UTF_8));
             } catch (IOException endOfStream) {
-                // the emitter timeout closes the stream; whatever arrived is what we assert on
             }
             String all = text.toString();
 

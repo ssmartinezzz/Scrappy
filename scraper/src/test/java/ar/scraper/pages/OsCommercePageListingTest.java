@@ -25,11 +25,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * fix-zero-yield-tech-sites, C5 (spec: {@code tech-site-catalog-coverage} /
- * Venex Scraped Through an osCommerce Reader With Leaf-Category Pagination,
- * design D5/D6).
- */
 @Epic("Scraping Engine")
 @Feature("Tech stores")
 @Story("Venex reads osCommerce leaf-category listings, not the landing page")
@@ -49,9 +44,6 @@ class OsCommercePageListingTest {
     @Test
     @DisplayName("sin stock a $999.999 es el placeholder de Venex, no un precio: la card se descarta")
     void descartaElPlaceholderSinStock() {
-        // Medido en /componentes-de-pc/microprocesadores (2026-10-15): el Ryzen 9 7900X3D sin
-        // stock figuraba a 999999, y en agosto ~40 productos Fantech pasaron un dia a 999999 y
-        // volvieron a $11k-$150k, con historial y bajas falsas de -99%.
         List<Product> result = OsCommercePage.parseListing(
                 cardVenex("17362", "Microprocesador CPU AMD Ryzen 9 7900X3D", "999999", true),
                 "Venex", BASE_URL, "Microprocesadores", MIN, MAX);
@@ -110,14 +102,6 @@ class OsCommercePageListingTest {
     @DisplayName("parsea tambien la forma que sirve page.content() en produccion: "
             + "onclick con comillas dobles y el JSON con &quot; en vez de comillas simples + JSON crudo")
     void parsesChromiumSerializedAttributeForm() {
-        // BasePage.navigateTo() + page.content() en producción devuelve el DOM
-        // SERIALIZADO por Chromium, no el HTML crudo que sirve el servidor: los
-        // atributos se normalizan a comillas dobles y las comillas internas del
-        // JSON de onclick se escapan como entidad &quot;. Medido en vivo contra
-        // venex.com.ar (2026-08-13): un parser que sólo reconoce
-        // onclick='enhancedClick({"id":...})' (comilla simple, como sirve el
-        // curl crudo) rinde 0 productos contra la página real vista por
-        // Playwright — este es el caso que lo prueba.
         String chromiumSerializedCard = """
                 <div class="product-box" style="">
                     <div class="product-box-media">
@@ -139,12 +123,6 @@ class OsCommercePageListingTest {
     @Test
     @DisplayName("un nombre con pulgadas escapadas (15.6\\\") NO tira la card — forma cruda del servidor")
     void parsesEscapedInchMarkInRawServerForm() {
-        // Medido en vivo contra venex.com.ar/notebooks/ (2026-08-15): 99 cards
-        // en la pagina, 58 parseadas, 41 DESCARTADAS EN SILENCIO. Todas las
-        // descartadas tienen la comilla de pulgadas escapada dentro de `name`,
-        // que corta el grupo "name":"([^"]*)" a mitad de camino y hace fallar el
-        // match entero. Monitores y notebooks son las categorias mas golpeadas:
-        // ahi las pulgadas estan en practicamente cada nombre.
         String card = """
                 <div class="product-box" >
                     <div class="product-box-media">
@@ -169,9 +147,6 @@ class OsCommercePageListingTest {
     @Test
     @DisplayName("un nombre con pulgadas escapadas NO tira la card — forma serializada por Chromium")
     void parsesEscapedInchMarkInChromiumSerializedForm() {
-        // La misma card como la sirve page.content(): atributo en comillas dobles
-        // y cada comilla del JSON como &quot;. La pulgada escapada queda
-        // literalmente como \\&quot; — el backslash sobrevive a la entidad.
         String card = """
                 <div class="product-box" >
                     <div class="product-box-media">
@@ -207,7 +182,7 @@ class OsCommercePageListingTest {
     void excludesOutOfPriceBoundItems() {
         List<Product> result = OsCommercePage.parseListing(
                 LEAF_PAGE1, "Venex", BASE_URL, "Placas de Video", 200_000, 1_000_000);
-        assertThat(result).hasSize(11); // excluye el soporte de $99.990
+        assertThat(result).hasSize(11);
         assertThat(result.stream().map(Product::nombre))
                 .noneMatch(n -> n.contains("Soporte para GPU"));
     }
@@ -313,8 +288,6 @@ class OsCommercePageListingTest {
     @DisplayName("crawl multi-pagina: se detiene tambien si una pagina repite productos ya vistos")
     void crawlStopsOnRepeatedPageEvenWithoutAnEmptyPage() {
         Page mockPage = Mockito.mock(Page.class);
-        // Venex, medido en vivo, NUNCA devuelve una pagina vacia pasado el final real:
-        // repite el contenido de la ultima pagina indefinidamente.
         when(mockPage.content()).thenReturn(LEAF_PAGE1, LEAF_PAGE1, LEAF_PAGE1);
 
         OsCommercePage osCommercePage = new OsCommercePage(
@@ -326,13 +299,6 @@ class OsCommercePageListingTest {
         verify(mockPage, times(2)).navigate(anyString(), any());
     }
 
-    // ─── helpers ───────────────────────────────────────────────────────────
-
-    /**
-     * Venex renders every listing item from one template, so the fixtures keep
-     * that template once ({@code product-box.html}) plus one row per product.
-     */
-    /** One listing card as venex.com.ar serves it, with the "Sin stock" label where the site puts it. */
     private static String cardVenex(String id, String nombre, String precio, boolean sinStock) {
         return """
                 <div class="product-box" >

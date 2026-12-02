@@ -8,7 +8,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** V144: the sub of a washing machine, cooker, fridge, heater and water heater over real catalogue names. */
 @Epic("Normalization")
 @Feature("Sub-category")
 @DisplayName("Grandes electrodomésticos — sub-category by noun, in the precedence the vocabulary lists")

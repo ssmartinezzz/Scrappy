@@ -21,7 +21,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Real payloads, read through each page class: the promos land on {@code Product.promos}. */
 @Epic("Scraping")
 @Feature("Payment promos")
 @DisplayName("Pages — product-scoped payment promos from the payload already in hand")

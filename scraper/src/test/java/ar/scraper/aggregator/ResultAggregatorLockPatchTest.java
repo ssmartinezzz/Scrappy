@@ -25,25 +25,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * manual-classification-lock, Phase 5 (task 5.3) — mirrors
- * {@link ResultAggregatorRenormalizarTest}'s mocked-collaborator structure.
- *
- * <p>Proves the in-memory pipeline fix (design problem 3): SQL enforcement
- * alone (V3's {@code sp_upsert_run} guards) is authoritative for
- * persistence, but {@code ScraperService.lastResult} — served directly by
- * {@code GET /api/data}/{@code GET /api/mejores} — is built from THIS run's
- * in-memory list, not re-read from the DB. Without
- * {@code ResultAggregator.aplicarBloqueos}, a locked product's classification
- * would revert in the API response until the next restart even though the
- * database itself was never touched.</p>
- *
- * <p>Applied twice per design: (1) before ML scoring, so a locked product is
- * scored inside the human's category peer group and
- * {@code persistirCategoriasRefinadas}'s diff stays truthful; (2) after
- * stage-1b, because the visual classifier can override {@code categoria}
- * on its own.</p>
- */
 @Epic("Aggregation & Grouping")
 @Feature("Manual classification lock")
 @DisplayName("ResultAggregator — aplicarBloqueos patches the in-memory pipeline")
@@ -110,8 +91,6 @@ class ResultAggregatorLockPatchTest {
                 .build();
     }
 
-    // ─── Pure function: aplicarBloqueos ─────────────────────────────────────
-
     @Test
     @DisplayName("aplicarBloqueos overrides categoria/subCategoria/marca/genero/rubro for a locked product")
     void aplicarBloqueosOverridesLockedFieldsOnly() {
@@ -129,7 +108,6 @@ class ResultAggregatorLockPatchTest {
         assertThat(result.marca()).isEqualTo("Adidas");
         assertThat(result.genero()).isEqualTo("mujer");
         assertThat(result.rubro()).isEqualTo("indumentaria");
-        // Untouched fields preserved
         assertThat(result.url()).isEqualTo(locked.url());
         assertThat(result.precio()).isEqualTo(locked.precio());
         assertThat(result.talles()).isEqualTo(locked.talles());
@@ -157,8 +135,6 @@ class ResultAggregatorLockPatchTest {
         assertThat(ResultAggregator.aplicarBloqueos(List.of(p), Map.of())).containsExactly(p);
     }
 
-    // ─── Integration through agregar(): reaches ML input, survives stage-1b ──
-
     @Test
     @DisplayName("locked classification reaches ML input (before scoring) and lands in the returned AggregatedResult")
     void lockedClassificationReachesMlInputAndTheFinalResult() {
@@ -170,21 +146,15 @@ class ResultAggregatorLockPatchTest {
         when(productos.cargarClasificacionBloqueada()).thenReturn(
                 Map.of(url, new ClasificacionBloqueada("Buzo", "urbano", "Adidas", "mujer", "indumentaria")));
 
-        // Stage-1b is a pass-through here — proves the LOCK (not stage-1b) is
-        // what determines the final categoria.
         when(mlEnricher.enriquecer(anyList(), any())).thenAnswer(inv -> inv.getArgument(0));
 
         ResultAggregator.AggregatedResult result = aggregator.agregar(List.of(scrapeResult));
 
-        // Reached ML input: productosParaMl was built with the LOCKED
-        // categoria, not the machine's "Zapatilla" — the peer group ML scores
-        // against is truthful.
         ArgumentCaptor<List<Product>> serializados = ArgumentCaptor.forClass(List.class);
         verify(mlEnricher).productosParaMl(serializados.capture());
         assertThat(serializados.getValue()).hasSize(1);
         assertThat(serializados.getValue().get(0).categoria()).isEqualTo("Buzo");
 
-        // Lands in the final result.
         assertThat(result.productos()).hasSize(1);
         Product finalProduct = result.productos().get(0);
         assertThat(finalProduct.categoria()).isEqualTo("Buzo");
@@ -192,7 +162,6 @@ class ResultAggregatorLockPatchTest {
         assertThat(finalProduct.marca()).isEqualTo("Adidas");
         assertThat(finalProduct.genero()).isEqualTo("mujer");
 
-        // Facets reflect the corrected (locked) categoria.
         assertThat(result.facets().categorias()).containsEntry("Buzo", 1L);
         assertThat(result.facets().categorias()).doesNotContainKey("Zapatilla");
     }
@@ -208,8 +177,6 @@ class ResultAggregatorLockPatchTest {
         when(productos.cargarClasificacionBloqueada()).thenReturn(
                 Map.of(url, new ClasificacionBloqueada("Buzo", "urbano", "Adidas", "mujer", "indumentaria")));
 
-        // Stage-1b demonstrably overrides categoria on its own (visual
-        // classifier gate) — simulate it reverting to the machine's guess.
         Product overriddenByStage1b = producto(url, "Pantalón", "trekking", "Puma", "unisex", "tecnologia");
         when(mlEnricher.enriquecer(anyList(), any())).thenReturn(List.of(overriddenByStage1b));
 
@@ -217,7 +184,6 @@ class ResultAggregatorLockPatchTest {
 
         assertThat(result.productos()).hasSize(1);
         Product finalProduct = result.productos().get(0);
-        // The lock wins over stage-1b's override — applied AGAIN after enriquecer.
         assertThat(finalProduct.categoria()).isEqualTo("Buzo");
         assertThat(finalProduct.subCategoria()).isEqualTo("urbano");
         assertThat(finalProduct.marca()).isEqualTo("Adidas");
@@ -233,7 +199,6 @@ class ResultAggregatorLockPatchTest {
 
         when(normalizer.normalizar(anyList())).thenAnswer(inv -> inv.getArgument(0));
         when(mlEnricher.enriquecer(anyList(), any())).thenAnswer(inv -> inv.getArgument(0));
-        // productos.cargarClasificacionBloqueada() left UNSTUBBED — Mockito default is null.
 
         ResultAggregator.AggregatedResult result = aggregator.agregar(List.of(scrapeResult));
 

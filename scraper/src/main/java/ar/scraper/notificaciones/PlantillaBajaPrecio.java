@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Rendering only: no mail transport, no persistence. */
 @Component
 public class PlantillaBajaPrecio {
 
@@ -31,7 +30,6 @@ public class PlantillaBajaPrecio {
     private final String itemHtml = leer("mail/baja-precio-item.html");
     private final String enlaceAvisos;
 
-    /** {@code baseFrontend} is the public origin of the web app; the footer links to where the opt-out lives. */
     public PlantillaBajaPrecio(@Value("${password.reset.link-base}") String baseFrontend) {
         String origen = StringUtils.removeEnd(enlaceSeguro(baseFrontend), "/");
         this.enlaceAvisos = "#".equals(origen) ? "" : origen + "/favoritos";
@@ -41,7 +39,6 @@ public class PlantillaBajaPrecio {
         return renderizar(bajas, null);
     }
 
-    /** {@code enlaceBaja} is the one-click unsubscribe URL; null or non-http(s) leaves the line out. */
     public CorreoRenderizado renderizar(List<BajaReclamada> bajas, String enlaceBaja) {
         List<BajaReclamada> ordenadas = bajas.stream()
                 .sorted(Comparator.comparingDouble(PlantillaBajaPrecio::porcentajeDeBaja).reversed())
@@ -76,7 +73,6 @@ public class PlantillaBajaPrecio {
         return new CorreoRenderizado(asunto, html, texto.toString().stripTrailing() + pieTexto + "\n");
     }
 
-    /** Scraped text in a line-oriented part: a line break would let it start a line of its own. */
     private static String enUnaLinea(String valor) {
         return SALTOS.matcher(StringUtils.defaultString(valor)).replaceAll(" ");
     }
@@ -91,13 +87,11 @@ public class PlantillaBajaPrecio {
         return "$ " + formato.format(monto);
     }
 
-    /** A product URL is scraped data; only http(s) may become a link. */
     private static String enlaceSeguro(String url) {
         String limpia = StringUtils.strip(StringUtils.defaultString(url));
         return StringUtils.startsWithAny(limpia.toLowerCase(Locale.ROOT), "http://", "https://") ? limpia : "#";
     }
 
-    /** One pass over the template, so a value that looks like a placeholder is never substituted again. */
     private static String sustituir(String plantilla, Map<String, String> valores) {
         Matcher m = PLACEHOLDER.matcher(plantilla);
         StringBuilder out = new StringBuilder();

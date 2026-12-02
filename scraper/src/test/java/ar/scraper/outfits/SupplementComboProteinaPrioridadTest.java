@@ -13,13 +13,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Category preference inside the "Proteína en Polvo" pick, added once V32 split the
- * bucket into {@code Proteína Isolada} / {@code Proteína} / {@code Proteína Vegetal}.
- *
- * <p>The three categories are not interchangeable to a buyer, so the pick stopped
- * treating them as one pool: the isolate wins, plant protein is last resort.</p>
- */
 @Epic("Outfit Orchestration")
 @Feature("Supplements / Style")
 @Story("Protein category preference")

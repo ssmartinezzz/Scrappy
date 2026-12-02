@@ -6,10 +6,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.Map;
 
-/**
- * If the builder were inlined in both, a change to {@code deltaPct} would silently apply to one
- * chart and not the other, and nothing would go red.
- */
 public final class HistorialJson {
 
     private HistorialJson() {}

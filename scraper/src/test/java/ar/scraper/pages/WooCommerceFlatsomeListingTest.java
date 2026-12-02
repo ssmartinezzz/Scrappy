@@ -21,7 +21,6 @@ import java.nio.charset.StandardCharsets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** Flatsome renders WooCommerce cards as div.type-product, not li.product (fixture: notebookspro). */
 @Epic("Scraping Engine")
 @Feature("WooCommerce Parsing")
 @Story("Flatsome theme listing")
@@ -90,8 +89,6 @@ class WooCommerceFlatsomeListingTest {
     @Test
     @DisplayName("a static /tienda/ page with a product shortcode loses to the real shop archive")
     void prefersTheShopArchiveOverAStaticPageWithProducts() {
-        // notebookspro: /tienda/ is a WordPress page (page-id-5137) showing 8 fixed products with no
-        // pagination; the shop archive (body.post-type-archive-product) is /productos/.
         try (Page p = browser.newPage()) {
             p.route("https://tienda.test/**", route -> {
                 String url = route.request().url();

@@ -19,36 +19,24 @@ function mlBannerText(mlBanner) {
 export default function Topbar({
   meta, facets, rubroFiltro,
   onRubroChange, onReScrape,
-  // frontend-auth-ui Phase 7 (design D6): hidden, not disabled — a VIEWER
-  // never sees the scrape trigger, since POST /api/scrape is ADMIN
-  // (ApiRoutePolicy.TABLE). Defaults false so a caller that forgets the prop
-  // fails closed, not open.
   canScrape = false,
-  // perf/dedupe-load-requests: this used to be fetched here (GET /api/status
-  // + GET /api/ml/estado), duplicating AppLayout's own reads of both. AppLayout
-  // now builds the same { st, ml } shape once and hands it down; `null` (the
-  // default) just means no banner yet, same as before either read resolved.
   mlBanner = null,
 }) {
   const rubrosMap = facets?.rubros      || {};
   const total     = meta?.total         || 0;
 
-  // Solo mostrar rubros que tienen productos (o todos por defecto)
   const rubros = RUBROS.filter(r =>
     r.key === '' || (rubrosMap[r.key] || 0) > 0
   );
 
-  // The stream's training state wins once it has spoken; the one read covers a stream that has not.
   const [firstRead, setFirstRead] = useState(null);
   useEffect(() => {
     let alive = true;
-    // The read is already caught above, so the chain cannot reject.
     void fetchMlResultado().catch(() => null).then(r => { if (alive) setFirstRead(r); });
     return () => { alive = false; };
   }, []);
   const mlStatus = useMlStatus().resultado ?? firstRead;
 
-  // IPC/USD widget data
   const [indices, setIndices] = useState(null);
   useEffect(() => {
     fetchIndices()
@@ -58,19 +46,9 @@ export default function Topbar({
 
   return (
     <div className="topbar-root flex-shrink-0 bg-s1 border-b border-border">
-      {/* Row 1: Logo + Rubro tabs.
-          The row does not wrap and `body` is `overflow-x: hidden`, so anything
-          past the viewport is CLIPPED, not scrollable — and the identity
-          control sits last. Measured at 390px with five rubros: the tabs alone
-          run 660px and pushed the user menu to x=752, entirely off a phone
-          screen, i.e. no way to log out. The tab strip is the only elastic
-          part, so it is the part that scrolls (`min-w-0` is what actually lets
-          a flex child shrink below its content); the brand and the right-hand
-          cluster stay pinned and visible. */}
       <div className="flex items-center gap-1 px-2 py-[.45rem]">
         <BrandLockup className="mr-2 shrink-0" />
 
-        {/* Rubro tabs */}
         <div className="flex min-w-0 flex-1 gap-[3px] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {rubros.map(r => {
             const count = r.key ? rubrosMap[r.key] || 0 : total;
@@ -93,7 +71,6 @@ export default function Topbar({
           })}
         </div>
 
-        {/* ML Training indicator — hidden below md (topbar-meta) */}
         {mlStatus?.running && (
           <div className="topbar-meta items-center gap-[5px] ml-1 rounded-full px-[10px] py-[3px]
                           bg-[color-mix(in_srgb,var(--p)_18%,transparent)] border border-[color-mix(in_srgb,var(--p)_40%,transparent)]
@@ -120,21 +97,16 @@ export default function Topbar({
         )}
         <style>{`@keyframes mlpulse{0%,100%{opacity:1}50%{opacity:.55}}`}</style>
 
-        {/* IPC/USD ring badge — hidden below md (topbar-meta), same as the
-            text widget it replaces, so it never fights row 1's non-wrapping
-            layout for space (CLAUDE.md gotcha topbar-row-clips-the-user-menu). */}
         <div className="topbar-meta">
           <IpcBadge size="sm" ipc={indices?.ipc} usd={indices?.usd} />
         </div>
 
-        {/* ML Banner — hidden below md (topbar-meta) */}
         {mlBanner && (
           <div className="ml-banner topbar-meta">
             {mlBannerText(mlBanner)}
           </div>
         )}
 
-        {/* Re-scrape button + user menu */}
         <div className="ml-auto flex shrink-0 items-center gap-[6px] pl-1">
           {canScrape && (
             <button onClick={onReScrape}

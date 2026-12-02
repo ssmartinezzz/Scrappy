@@ -7,12 +7,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Verifies that {@link BaseScraper#STEALTH_INIT_SCRIPT} contains all required
- * browser fingerprint spoofing properties.
- *
- * These are pure constant assertions — no Playwright instance needed.
- */
 @Epic("Scraping Engine")
 @Feature("Stealth / Anti-bot")
 @DisplayName("BaseScraper — stealth init script fingerprint spoofing")

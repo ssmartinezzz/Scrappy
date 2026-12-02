@@ -1,8 +1,3 @@
-// frontend-auth-ui, Phase 6 (tasks 6.4-6.6 RED / spec frontend-password-reset).
-// The token arrives in `location.hash`, never the query string, and MUST be
-// stripped via history.replaceState BEFORE any network call whatsoever — the
-// ordering test below pins that by asserting inside the fetch mock itself
-// (the moment the network call fires), not merely on the end state.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -44,15 +39,11 @@ describe('ResetPassword — fragment handling (task 6.4: ordering, not just end 
     window.location.hash = '#token=abc123';
 
     global.fetch = vi.fn().mockImplementation(async () => {
-      // Pinned INSIDE the mock: if replaceState had not already run by the
-      // moment this fires, the hash would still carry the token here.
       expect(window.location.hash).toBe('');
       return confirmOk();
     });
 
     renderResetPassword();
-    // Cleared on mount, well before any submit — but the real proof is the
-    // in-mock assertion above, which fires at the actual network-call moment.
     expect(window.location.hash).toBe('');
 
     await fillAndSubmit('unapasslarga');

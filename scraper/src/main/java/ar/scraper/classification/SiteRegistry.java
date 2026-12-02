@@ -35,13 +35,11 @@ public final class SiteRegistry {
         reload();
     }
 
-    /** Builds a registry over an already-resolved cache — classpath-only tests, no DB. */
     public static SiteRegistry forTesting(Map<String, Sitio> seed) {
         Map<String, Sitio> copia = Map.copyOf(seed);
         return new SiteRegistry(() -> copia);
     }
 
-    /** Re-reads {@code sitio} in full and swaps the cache atomically. */
     public void reload() {
         try {
             this.porSitioKey = Map.copyOf(source.cargar());
@@ -50,14 +48,12 @@ public final class SiteRegistry {
         }
     }
 
-    /** A miss returns the abstention defaults, never a guess. */
     public Sitio porKey(String sitioKey) {
         Sitio found = porSitioKey.get(sitioKey);
         if (found != null) return found;
         return new Sitio(sitioKey, sitioKey, ABSTENCION_PLATAFORMA, false, null, "historico", false, null);
     }
 
-    /** The run's site name: sitio.nombre when the site is registered, the fallback otherwise. */
     public String nombreVisible(String sitioKey, String fallback) {
         Sitio found = porSitioKey.get(sitioKey);
         return found != null ? found.nombre() : fallback;
@@ -79,7 +75,6 @@ public final class SiteRegistry {
         return porKey(sitioKey).rubroPorDefecto();
     }
 
-    /** A single-brand store: the brand IS the site, so its nombre is the brand. */
     public boolean esMonomarca(String sitioKey) {
         return porKey(sitioKey).monomarca();
     }

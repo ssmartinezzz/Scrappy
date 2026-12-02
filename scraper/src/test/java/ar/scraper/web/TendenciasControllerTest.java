@@ -26,16 +26,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * close-1nf-and-3nf-foundation, Phase 3 (V16, design DD6).
- *
- * <p>{@code /api/tendencias}'s {@code distribucionCategorias.<cat>} shape MUST
- * be unchanged after {@code categoria_stats} flattens from a JSON blob to 12
- * typed columns: same 12 keys, same rounding (cv to 1 decimal, the other 11
- * integral). {@code TendenciasController.tendencias} stops calling
- * {@code readTree(payload)} and builds the node field by field instead — this
- * pins that the two paths produce byte-identical JSON.</p>
- */
 @Epic("REST API")
 @Feature("Tendencias / ML Ops")
 @Story("distribucionCategorias shape survives the V16 flatten")

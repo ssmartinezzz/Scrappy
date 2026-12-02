@@ -18,10 +18,6 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * What a build memoizes per catalog list (categories, pools, parsed specs) must never change a build: a warm memo, a
- * cold one, another list, a concurrent request and a dropped memo all give the same {@link PcBuild}.
- */
 class PcBuilderMemoTest {
 
     private static final String[][] PLANTILLAS = {

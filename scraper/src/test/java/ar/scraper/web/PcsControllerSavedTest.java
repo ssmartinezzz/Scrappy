@@ -63,8 +63,6 @@ class PcsControllerSavedTest {
                         "watts", 650, "capacidadGb", 32, "tipoMemoria", "DIMM"));
     }
 
-    // ── POST /api/pcs/save ─────────────────────────────────────────────────
-
     @Test
     void savePcValidPayloadPersistsAndReturnsIdAndOk() {
         when(pcsGuardadas.guardarPc(any(), eq("Mi PC"), anyList(), eq(500000.0), eq(true), eq(650000.0), any()))
@@ -197,8 +195,6 @@ class PcsControllerSavedTest {
         verify(pcsGuardadas, never()).guardarPc(any(), any(), anyList(), anyDouble(), anyBoolean(), anyDouble(), any());
     }
 
-    // ── GET /api/pcs/saved ──────────────────────────────────────────────────
-
     @Test
     void getSavedPcsReturnsListFromDb() {
         Map<String, Object> pc1 = Map.of("id", 1, "nombre", "PC 1", "totalEstimado", 100.0);
@@ -210,8 +206,6 @@ class PcsControllerSavedTest {
         assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(Wire.data(resp)).hasSize(2);
     }
-
-    // ── DELETE /api/pcs/saved/{id} ─────────────────────────────────────────
 
     @Test
     void deleteSavedPcFoundReturnsOkTrue() {
@@ -235,8 +229,6 @@ class PcsControllerSavedTest {
         JsonNode body = Wire.data(resp);
         assertThat(body.path("ok").asBoolean()).isFalse();
     }
-
-    // ── PATCH /api/pcs/saved/{id}/nombre ───────────────────────────────────
 
     @Test
     void renameSavedPcValidPayloadUpdatesAndReturnsOk() {

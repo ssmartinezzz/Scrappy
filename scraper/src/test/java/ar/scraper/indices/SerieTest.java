@@ -8,12 +8,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-/**
- * {@code valorEn}/{@code variacionHace} resolve strictly by DATE — the bug this
- * area replaces ({@code SenalCalculator}/{@code SenalEnricher} treating
- * {@code size()-13} as "12 months ago") is a wrong unit test away from
- * recurring, so every scenario here uses irregular point spacing on purpose.
- */
 class SerieTest {
 
     private static PuntoIndice punto(String fecha, double valor) {
@@ -42,8 +36,6 @@ class SerieTest {
 
     @Test
     void variacionHaceIgnoraCuantosPuntosHayEnElMedio() {
-        // Four price-change-shaped points inside the same single month, plus
-        // the anchor a month earlier — COUNT says "5 points ago", DATE says "1 month".
         Serie serie = new Serie(Indice.IPC, List.of(
                 punto("2026-01-31", 100.0),
                 punto("2026-02-01", 100.0),
@@ -77,7 +69,7 @@ class SerieTest {
 
         assertThat(d.confianza()).isEqualTo(Confianza.EXTRAPOLADO);
         assertThat(d.diasExtrapolados()).isEqualTo(30);
-        assertThat(d.factor()).isGreaterThan(1.1); // compounded one more month of +10%
+        assertThat(d.factor()).isGreaterThan(1.1);
     }
 
     @Test

@@ -13,7 +13,6 @@ const SEGMENTOS = [
   { k:'luxury',   l:'👑 Luxury',  c: SEG_COLORS.luxury },
 ];
 
-// ─── Collapsible section (moved from Sidebar.jsx) ─────────────────────────────
 function Section({ title, count, children, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
@@ -37,7 +36,6 @@ function Section({ title, count, children, defaultOpen = true }) {
   );
 }
 
-// ─── Pill button (moved from Sidebar.jsx) ──────────────────────────────────────
 function Pill({ label, count, active, color, onClick, size }) {
   return (
     <button
@@ -61,15 +59,6 @@ function Pill({ label, count, active, color, onClick, size }) {
   );
 }
 
-// ─── CatalogoFilterBar ──────────────────────────────────────────────────────────
-// Catálogo-scoped sticky filter sub-bar. Renders ONLY inside CatalogoRoute
-// (see AppLayout.jsx) — never mounted globally. Categoría/Marca/Género are
-// always-visible primary controls; everything else lives in a shared "más
-// filtros" Sheet panel (Talle, Badge ML, Segmento, Gymrat, Packs, Actividad).
-// Consumes AppLayout's filter state/dispatch via useOutletContext — no props
-// needed besides `hidden` (scroll-direction visibility, computed by the
-// caller's useStickyFilterBar so the hero-height ResizeObserver can share a
-// single wrapping ref around <SearchHero/>).
 function CatGroup({ title, items, selected, onToggle }) {
   if (!items.length) return null;
   return (
@@ -105,12 +94,10 @@ export default function CatalogoFilterBar({ hidden }) {
 
   const topMarcas = useMemo(() => sortByCountDesc(marcas).slice(0, 20), [marcas]);
 
-  // activePanel drives the ONE shared Sheet (Spec/Design: one bar, one Sheet).
-  const [activePanel, setActivePanel] = useState(null); // 'cat' | 'marca' | 'mas' | null
+  const [activePanel, setActivePanel] = useState(null);
   const closePanel = () => setActivePanel(null);
 
   const onFilter = (payload) => {
-    // gymSubcatFiltro is client-side only — do not reset pagination
     if ('gymSubcatFiltro' in payload) set(payload);
     else setFilter(payload);
   };
@@ -120,15 +107,11 @@ export default function CatalogoFilterBar({ hidden }) {
   const onToggleMarca  = v => dispatch({ type:'TOGGLE_MARCA', v });
   const onReset = () => { dispatch({ type:'RESET_FILTERS' }); closePanel(); };
 
-  // Controlled local strings for the price inputs so external resets (Limpiar)
-  // visibly clear them — uncontrolled defaultValue would not react to prop changes.
   const [precioMinStr, setPrecioMinStr] = useState(S.precioMin ?? '');
   const [precioMaxStr, setPrecioMaxStr] = useState(S.precioMax ?? '');
   useEffect(() => { setPrecioMinStr(S.precioMin ?? ''); }, [S.precioMin]);
   useEffect(() => { setPrecioMaxStr(S.precioMax ?? ''); }, [S.precioMax]);
 
-  // Empty string means "blur with an invalid/cleared value" -> clear the filter.
-  // Clamp to >= 0: a price floor/ceiling can't be negative.
   const commitPrecio = (v) => {
     if (v === '') return undefined;
     const n = Number(v);
@@ -138,7 +121,6 @@ export default function CatalogoFilterBar({ hidden }) {
   const catCount   = S.categorias?.length || 0;
   const marcaCount = S.marca?.length || 0;
 
-  // Secondary (overflow panel) active-filter count — drives the "más filtros N" badge.
   const secondaryCount = (S.talles?.length || 0)
     + (S.badge ? 1 : 0)
     + (S.segment ? 1 : 0)
@@ -154,7 +136,6 @@ export default function CatalogoFilterBar({ hidden }) {
 
   const activeCount = catCount + marcaCount + secondaryCount + (S.genero ? 1 : 0);
 
-  // Agrupar categorías semánticamente (moved from Sidebar.jsx, unchanged logic)
   const { calzado, superior, inferior, tech, suppl, accesorio, otros } = useMemo(() => {
     const grp = (regex) => Object.entries(cats).filter(([k]) => regex.test(k));
     const calzado   = grp(/zapatilla|bota|ojota/i);
@@ -251,7 +232,6 @@ export default function CatalogoFilterBar({ hidden }) {
 
             {activePanel === 'mas' && (
               <>
-                {/* Precio */}
                 <Section title="Precio">
                   <div className="flex items-center gap-1.5">
                     <input
@@ -276,7 +256,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </div>
                 </Section>
 
-                {/* Talle */}
                 {Object.keys(talles).length > 0 && (
                   <Section title="Talle" count={S.talles?.length || 0}>
                     {Object.entries(talles).map(([t, n]) => (
@@ -287,7 +266,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </Section>
                 )}
 
-                {/* ML Badge */}
                 {Object.keys(badges).length > 0 && (
                   <Section title="🏷 Precio ML">
                     {Object.entries(BADGE_LABELS).map(([k, lbl]) => {
@@ -302,7 +280,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </Section>
                 )}
 
-                {/* Segmento */}
                 <Section title="Segmento">
                   <div className="flex flex-wrap gap-1">
                     {SEGMENTOS.map(({ k, l, c }) => (
@@ -323,7 +300,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </div>
                 </Section>
 
-                {/* Gymrat / Modo GYM */}
                 {gymratCount > 0 && (
                   <Section title="🏋️ Modo GYM">
                     <Pill
@@ -355,7 +331,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </Section>
                 )}
 
-                {/* Packs / Combos */}
                 {packCount > 0 && (
                   <Section title="📦 Packs">
                     <Pill
@@ -368,7 +343,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </Section>
                 )}
 
-                {/* Actividad (subcategory activity/sport dimension) */}
                 {Object.keys(subCategorias).length > 0 && (
                   <Section title="🎯 Actividad" count={S.subCategoria?.length || 0} defaultOpen={false}>
                     {Object.entries(subCategorias).map(([sc, n]) => (
@@ -379,7 +353,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </Section>
                 )}
 
-                {/* Fit */}
                 {Object.keys(fits).length > 0 && (
                   <Section title="Fit">
                     {Object.entries(fits).map(([v, n]) => (
@@ -390,7 +363,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </Section>
                 )}
 
-                {/* Estampado */}
                 {Object.keys(estampados).length > 0 && (
                   <Section title="Estampado">
                     {Object.entries(estampados).map(([v, n]) => (
@@ -401,7 +373,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </Section>
                 )}
 
-                {/* Deporte */}
                 {Object.keys(deportes).length > 0 && (
                   <Section title="Deporte">
                     {Object.entries(deportes).map(([v, n]) => (
@@ -412,7 +383,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </Section>
                 )}
 
-                {/* Escote */}
                 {Object.keys(escotes).length > 0 && (
                   <Section title="Escote">
                     {Object.entries(escotes).map(([v, n]) => (
@@ -423,7 +393,6 @@ export default function CatalogoFilterBar({ hidden }) {
                   </Section>
                 )}
 
-                {/* Color */}
                 {Object.keys(colorDominantes).length > 0 && (
                   <Section title="Color">
                     {Object.entries(colorDominantes).map(([v, n]) => (

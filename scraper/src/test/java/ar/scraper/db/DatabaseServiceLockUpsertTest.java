@@ -17,18 +17,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * manual-classification-lock, Phase 2 (task 2.2).
- *
- * <p>Proves the SQL enforcement (V3's {@code sp_upsert_run} CASE guards) end
- * to end against a real PostgreSQL instance: once a product is locked
- * (simulated here via a direct UPDATE, since the human write path that
- * actually sets the lock is Phase 3's job), a re-upsert carrying different
- * title-derived classification values must NOT change {@code categoria},
- * {@code sub_categoria}, {@code marca}, {@code genero} or {@code rubro} —
- * while every volatile column keeps updating, an unlocked product is
- * unaffected, and the lock survives a soft-delete + reactivation cycle.</p>
- */
 @Epic("Persistence")
 @Feature("Manual classification lock")
 @Story("sp_upsert_run CASE guards preserve a locked classification")
@@ -48,8 +36,6 @@ class DatabaseServiceLockUpsertTest extends PostgresTestBase {
                 List.of("M", "L"));
     }
 
-    /** Overload taking explicit talles, so a test can prove a volatile column actually
-     *  changed instead of asserting a value that was already there before the upsert. */
     private Product producto(String url, String categoria, String subCategoria, String marca,
                               String genero, String rubro, double precio, String nombre,
                               List<String> talles) {
@@ -143,9 +129,6 @@ class DatabaseServiceLockUpsertTest extends PostgresTestBase {
                         List.of("M", "L"))));
         lockProduct(url, "local");
 
-        // Every volatile value below differs from the pre-lock one on purpose: asserting a
-        // value the row already held would pass even if the column were wrongly CASE-guarded
-        // in sp_upsert_run, so the assertion would prove nothing.
         db.upsertProductos(List.of(
                 producto(url, "Pantalón", "trekking", "Adidas", "mujer", "tecnologia", 18500.0, "Remera nueva",
                         List.of("S", "XL"))));
@@ -164,12 +147,10 @@ class DatabaseServiceLockUpsertTest extends PostgresTestBase {
                 producto(url, "Remera", "running", "Nike", "hombre", "indumentaria", 15000.0, "Remera Nike")));
         lockProduct(url, "local");
 
-        // Run without this URL present -> soft-deleted (activo=0).
         db.upsertProductos(List.of(
                 producto("https://site.com/other-product", "Zapatilla", "", "Puma", "unisex",
                         "indumentaria", 5000.0, "Otra")));
 
-        // Run with a different title-derived classification -> reactivation.
         db.upsertProductos(List.of(
                 producto(url, "Pantalón", "trekking", "Adidas", "mujer", "tecnologia", 16000.0, "Remera Nike")));
 

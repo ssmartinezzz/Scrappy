@@ -35,8 +35,6 @@ describe('authedFetch — 401 triggers exactly one shared refresh per burst', ()
       const u = String(url);
       if (u.includes('/api/auth/refresh')) return refreshOk();
       if (u.includes('/api/auth/me')) return jsonResponse({ username: 'v', roles: ['VIEWER'] });
-      // Every data call gets a 401 on the FIRST attempt (no Authorization header yet reflects new token),
-      // then succeeds once retried with the refreshed token.
       const auth = (init?.headers instanceof Headers) ? init.headers.get('Authorization') : init?.headers?.Authorization;
       if (auth === 'Bearer new-token') return jsonResponse({ ok: true });
       return response401();
@@ -65,7 +63,7 @@ describe('authedFetch — 401 vs 403', () => {
     expect(res.status).toBe(403);
     const refreshCalls = global.fetch.mock.calls.filter(c => String(c[0]).includes('/api/auth/refresh'));
     expect(refreshCalls).toHaveLength(0);
-    expect(global.fetch).toHaveBeenCalledTimes(1); // no retry attempted either
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('the ORIGINAL 401 response is returned when the refresh itself fails — never a fabricated one', async () => {
@@ -80,7 +78,7 @@ describe('authedFetch — 401 vs 403', () => {
 
     const res = await authedFetch('/api/data');
 
-    expect(res).toBe(original401); // identity, not just shape
+    expect(res).toBe(original401);
     expect(res.status).toBe(401);
   });
 
@@ -89,13 +87,13 @@ describe('authedFetch — 401 vs 403', () => {
     global.fetch = vi.fn().mockImplementation(async (url) => {
       if (String(url).includes('/api/auth/refresh')) return refreshOk();
       if (String(url).includes('/api/auth/me')) return jsonResponse({ username: 'v', roles: [] });
-      return response401(); // data endpoint always 401s, even after "refresh"
+      return response401();
     });
 
     await authedFetch('/api/data');
 
     const dataCalls = global.fetch.mock.calls.filter(c => String(c[0]) === '/api/data');
-    expect(dataCalls).toHaveLength(2); // original + exactly one retry, never more
+    expect(dataCalls).toHaveLength(2);
   });
 });
 
@@ -137,10 +135,6 @@ describe('authedFetch — untouched response contract', () => {
   });
 });
 
-// apidocs-public-filtered-document: GET /api/openapi.yaml became PERMIT, so
-// the console's loadContract() now runs through authedFetch with no session
-// at all. Nothing in authedFetch was changed for it — this pins the behaviour
-// that made a special case unnecessary.
 describe('authedFetch — anonymous, no session', () => {
   it('sends no Authorization header and never touches /api/auth/refresh on a 200', async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => 'openapi: 3.1.0' });

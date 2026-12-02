@@ -1,7 +1,3 @@
-// shadcn/ui Badge primitive — ported to JSX + project tokens. Static status
-// pill (no hover states; used as a non-interactive indicator). Slash-opacity
-// modifiers (bg-primary/80) emit nothing against this config's var() tokens,
-// so variants use solid token backgrounds or color-mix.
 import * as React from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '@/lib/utils';

@@ -2,7 +2,6 @@ package ar.scraper.pcs;
 
 import org.apache.commons.lang3.StringUtils;
 
-/** Blank/null is the default, {@link ModoPresupuesto#AHORRAR}, like {@link UsoWire}. */
 public final class ModoPresupuestoWire {
 
     private ModoPresupuestoWire() {}

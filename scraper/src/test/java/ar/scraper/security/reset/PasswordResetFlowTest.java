@@ -26,16 +26,6 @@ import java.util.concurrent.Executor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 6 — the reset flow end to end, against a real
- * database.
- *
- * <p>The dispatch runs on the calling thread here (an inline {@link Executor}),
- * which is a test seam, not the production shape: in production it goes to a
- * virtual thread precisely so the response can be written before any of this
- * happens. Running it inline is what lets these tests assert on the outcome
- * without sleeping.</p>
- */
 @Epic("Security")
 @Feature("Password reset")
 @Story("Request, deliver, confirm — and tell nobody whether the address exists")
@@ -71,8 +61,6 @@ class PasswordResetFlowTest extends PostgresTestBase {
                 "http://localhost:5173", INLINE), TestTransactions.manager(dataSource()));
     }
 
-    // ── enumeration ──────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("a real address gets a link; an unknown one gets nothing, and neither is told")
     void onlyARealAddressProducesALink() {
@@ -91,7 +79,6 @@ class PasswordResetFlowTest extends PostgresTestBase {
     void serviceAccountsAreExcludedByTheSchemaNotByACheck() throws Exception {
         usuarios.crear("cli", null, hasher.hash("x"), true);
 
-        // The CHECK from V26 makes the alternative unrepresentable.
         try (Connection c = dataSource().getConnection();
              Statement st = c.createStatement()) {
             assertThat(st.executeUpdate(
@@ -124,8 +111,6 @@ class PasswordResetFlowTest extends PostgresTestBase {
         assertThat(canal.enviados).hasSize(1);
     }
 
-    // ── the link ─────────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("the token rides in the fragment, never the query string")
     void theTokenIsInTheFragment() {
@@ -149,8 +134,6 @@ class PasswordResetFlowTest extends PostgresTestBase {
         assertThat(token.length()).isGreaterThanOrEqualTo(40);
     }
 
-    // ── rate limiting ────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("past the per-address limit no further link is minted, and nobody is told")
     void theAddressLimitStopsDelivery() throws Exception {
@@ -165,8 +148,6 @@ class PasswordResetFlowTest extends PostgresTestBase {
                 .as("a limited request must not even mint a token")
                 .isEqualTo(ResetRateLimiter.POR_DIRECCION_POR_HORA);
     }
-
-    // ── confirm ──────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("confirming changes the password and lets the old one stop working")
@@ -287,8 +268,6 @@ class PasswordResetFlowTest extends PostgresTestBase {
         assertThat(service.confirmar("", "una-password-nueva")).isFalse();
     }
 
-    // ── delivery failure ─────────────────────────────────────────────────────
-
     @Test
     @DisplayName("a channel that throws does not break the flow and does not reach the caller")
     void aThrowingChannelIsContained() throws Exception {
@@ -296,8 +275,6 @@ class PasswordResetFlowTest extends PostgresTestBase {
             throw new IllegalStateException("el relay se cayó");
         });
 
-        // In production the 202 has already been written by this point; the test
-        // asserts the dispatch itself survives rather than taking the process down.
         conCanalRoto.solicitar("ana@example.com", "1.2.3.4");
 
         assertThat(contarTokens())
@@ -305,9 +282,6 @@ class PasswordResetFlowTest extends PostgresTestBase {
                 .isEqualTo(1);
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
-    /** Counts how often the Argon2 hash runs, to prove it is skipped on invalid input. */
     private static final class HasherQueCuenta extends PasswordHasher {
         int veces = 0;
 

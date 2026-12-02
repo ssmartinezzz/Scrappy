@@ -13,21 +13,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Admission control for the scoring pipeline ({@link PythonRunner#ejecutar}).
- *
- * <p>Why a reservation at all: {@code ejecutar} resolves THREE fixed paths in
- * the process cwd — {@code ml_productos.json}, {@code ml_output.json} and
- * {@code ml_historial.json} — and hands them to the subprocess as argv.
- * Two concurrent scoring runs therefore write each other's files. The scrape
- * path reaches {@code ejecutar} through {@code ResultAggregator}, and
- * {@code POST /api/ml/aplicar} reached it from an unguarded virtual thread,
- * so "a scrape in flight + an admin clicking aplicar" was enough to corrupt
- * both runs with nothing failing loudly.
- *
- * <p>The reservation mirrors {@code intentarReservarSecuenciaIndiceVisual}
- * (the training slot): CAS, so a burst can never have two winners.
- */
 @Epic("ML Pipeline")
 @Feature("Python Runner")
 @Story("Scoring admission control")
@@ -76,9 +61,6 @@ class PythonRunnerScoringGuardTest {
     void rejectedRunLeavesTheHoldersReservationIntact() {
         runner.conReservaDeScoring(() -> {
             runner.conReservaDeScoring(() -> "rechazado");
-            // El rechazado no puede liberar una reserva que nunca tomó: si lo
-            // hiciera, un tercer llamado entraría en paralelo con este cuerpo,
-            // que es exactamente la colisión que el guard existe para cerrar.
             assertThat(runner.isScoringEnCurso()).isTrue();
             return null;
         });
@@ -109,9 +91,6 @@ class PythonRunnerScoringGuardTest {
                     largada.await();
                     runner.conReservaDeScoring(() -> {
                         ganadores.incrementAndGet();
-                        // Retener el slot hasta que los 16 hayan intentado, para
-                        // que el conteo no dependa de que el ganador termine
-                        // antes de que el siguiente llegue al CAS.
                         try { sueltenElSlot.await(1, TimeUnit.SECONDS); }
                         catch (InterruptedException e) { Thread.currentThread().interrupt(); }
                         return null;
@@ -125,7 +104,6 @@ class PythonRunnerScoringGuardTest {
         }
 
         largada.countDown();
-        // Dar tiempo a que los 15 perdedores rebote contra el CAS y salgan.
         Thread.sleep(150);
         sueltenElSlot.countDown();
 

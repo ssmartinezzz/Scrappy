@@ -1,4 +1,3 @@
-"""cli.core.smtp_setup — the SMTP dialogue, headless."""
 from __future__ import annotations
 
 import time

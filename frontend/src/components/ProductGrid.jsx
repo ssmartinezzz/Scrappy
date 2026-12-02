@@ -2,18 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react
 import ProductCard from './ProductCard';
 import ProductGridSkeleton from './ProductGridSkeleton';
 
-// Clamp the bottom-only IntersectionObserver margin to viewport height so a
-// fast/fling scroll on tablets can't outrun the trigger before the fetch
-// resolves (ADR-3). min 600px keeps the old baseline feel on short viewports;
-// max ~2400px avoids runaway margins on very tall/desktop screens.
 export function computeBottomMargin(innerHeight) {
   const raw = Math.round((innerHeight || 0) * 1.75);
   return Math.min(2400, Math.max(600, raw));
 }
 
-// Fill-until-overflow recheck (ADR-4): true when the sentinel is still
-// within reach of the viewport + margin, meaning the page isn't tall enough
-// yet to naturally push it out of range.
 export function sentinelNeedsFill(rect, innerHeight, margin) {
   if (!rect) return false;
   return rect.top <= (innerHeight || 0) + (margin || 0);
@@ -28,8 +21,6 @@ export default function ProductGrid({
   const comparaUrls  = new Set(comparar.map(p => p.url));
   const favoritoUrls = new Set((favoritos || []).map(f => f.url));
 
-  // Refs kept fresh so the observer callback + fill-recheck never close over
-  // stale props/state (ADR-2).
   const hasMoreRef    = useRef(hasMore);
   const loadingRef    = useRef(loading);
   const onLoadMoreRef = useRef(onLoadMore);
@@ -41,8 +32,6 @@ export default function ProductGrid({
   const marginRef    = useRef(computeBottomMargin(typeof window !== 'undefined' ? window.innerHeight : 0));
   const sentinelNodeRef = useRef(null);
 
-  // Single fetch-in-flight guard, independent from the async onLoadMore
-  // identity — mirrors the mutex already present in AppLayout's loadingRef.
   const pendingRef = useRef(false);
 
   const triggerLoadMore = useCallback(() => {
@@ -53,13 +42,9 @@ export default function ProductGrid({
       setLoading(false);
       pendingRef.current = false;
     }).catch(() => {
-      // The loader reports its own failure; the guard above is already released.
     });
   }, []);
 
-  // Build the IntersectionObserver ONCE per mount (ADR-2). The callback
-  // reads refs, never closure-captured props, so it survives every
-  // loading/hasMore/onLoadMore identity change without teardown/rebuild.
   useEffect(() => {
     const observer = new IntersectionObserver(
       entries => {
@@ -69,20 +54,12 @@ export default function ProductGrid({
     );
     observerRef.current = observer;
     if (sentinelNodeRef.current) observer.observe(sentinelNodeRef.current);
-    // Disconnect via the ref (not the closure-local `observer`) so unmount
-    // always tears down the CURRENT instance — the resize handler below may
-    // have replaced observerRef.current with a newer observer since this
-    // effect ran (REL-002).
     return () => {
       observerRef.current?.disconnect();
       observerRef.current = null;
     };
   }, [triggerLoadMore]);
 
-  // Recompute the margin on resize (throttled via rAF) without recreating
-  // the observer instance — IntersectionObserver doesn't expose a way to
-  // mutate rootMargin in place, so we recreate lazily only when the
-  // computed margin actually changes.
   useEffect(() => {
     let raf = null;
     function onResize() {
@@ -110,9 +87,6 @@ export default function ProductGrid({
     };
   }, [triggerLoadMore]);
 
-  // Callback-ref: the sentinel unmounts/remounts across the empty↔populated
-  // state transition (filter reset), so attach/detach must happen here
-  // instead of a plain mount-only effect (ADR-2).
   const sentinelRef = useCallback(node => {
     const observer = observerRef.current;
     if (sentinelNodeRef.current && observer) observer.unobserve(sentinelNodeRef.current);
@@ -120,10 +94,6 @@ export default function ProductGrid({
     if (node && observer) observer.observe(node);
   }, []);
 
-  // Fill-until-overflow recheck (ADR-4): after an append, if the sentinel is
-  // still within trigger range (page too short to push it out), fire
-  // another guarded load. Naturally stops once content overflows or
-  // hasMore is false.
   useLayoutEffect(() => {
     if (!hasMoreRef.current) return;
     const node = sentinelNodeRef.current;
@@ -169,7 +139,6 @@ export default function ProductGrid({
         ))}
       </div>
 
-      {/* Infinite scroll sentinel */}
       <div ref={sentinelRef} style={{ height:1, marginTop:16 }}/>
 
       {loading && hasMore && <ProductGridSkeleton />}

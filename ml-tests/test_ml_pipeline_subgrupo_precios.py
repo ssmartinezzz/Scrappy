@@ -1,10 +1,4 @@
 # -*- coding: utf-8 -*-
-"""Los precios se puntúan contra su sub_categoria (sólo subs de tipo, con >= MIN_GROUP filas); todo producto
-sigue aportando a su categoría, así que quien no tiene sub conserva su puntaje.
-
-Los precios son los reales de Samsung Argentina (scrape 2026-11-19): 39 teléfonos de mediana $1,2M contra
-187 accesorios de mediana $85k. Con una sola distribución, hasta el teléfono más barato queda en el p62.
-"""
 import json
 import statistics
 from collections import defaultdict
@@ -47,7 +41,6 @@ def test_sin_sub_la_clave_es_la_de_siempre():
 
 
 def test_cualquier_categoria_se_parte_por_su_sub_de_tipo():
-    """Cooler líquida (mediana $222k) y pasta ($16,8k) no comparten distribución."""
     filas = [('cooler', 'liquida', 222000)] * 12 + [('cooler', 'pasta', 16800)] * 12
     assert _clave(('cooler', 'liquida', 1), filas) == 'tech|cooler|liquida'
     assert _clave(('cooler', 'pasta', 1), filas) == 'tech|cooler|pasta'
@@ -55,7 +48,6 @@ def test_cualquier_categoria_se_parte_por_su_sub_de_tipo():
 
 
 def test_una_etiqueta_de_deporte_no_parte_la_distribucion():
-    """`running` sobre una remera o `hockey` sobre Alimentos (1 fila a $666k) son etiquetas por nombre, no tipos."""
     filas = [('remera', 'running', 50000)] * 30
     assert _clave(('remera', 'running', 1), filas, rubro='indumentaria') == 'remera'
     assert _clave(('alimentos', 'hockey', 1), [('alimentos', 'hockey', 1)] * 12, rubro='indumentaria') == 'alimentos'
@@ -78,12 +70,11 @@ def test_celular_con_sub_chica_cae_a_la_categoria():
     tel, fun = _celulares()
     raro = ('celular', 'soporte', 15000)
     filas = tel + fun + [raro] * (ml_pipeline.MIN_GROUP - 1)
-    assert _clave(raro, filas) == 'tech|celular'  # sub con < MIN_GROUP filas: la categoría
+    assert _clave(raro, filas) == 'tech|celular'
     assert _clave(('celular', '', 1), filas) == 'tech|celular'
 
 
 def test_el_telefono_mas_barato_deja_de_estar_en_el_p62():
-    """Distribución real de Samsung: mezclada, el más barato es p62; partida, es el piso de los teléfonos."""
     telefonos = [(float(p)) for p in
                  [499999, 599999, 699999, 799999, 899999, 899999, 999999, 1099999, 1199999, 1199999, 1299999,
                   1399999, 1499999, 1699999, 1799999, 1999999, 2199999, 2699999, 2799999]]
@@ -99,7 +90,6 @@ def test_el_telefono_mas_barato_deja_de_estar_en_el_p62():
 
 
 def test_main_puntua_cada_sub_contra_su_propio_grupo(tmp_path, monkeypatch):
-    """Corrida real de main(): 12 teléfonos y 25 fundas; el teléfono más barato no queda en lo más alto."""
     monkeypatch.chdir(tmp_path)
     filas = []
     for i in range(12):
@@ -122,7 +112,6 @@ def test_main_puntua_cada_sub_contra_su_propio_grupo(tmp_path, monkeypatch):
 
 
 def test_quien_no_tiene_sub_conserva_el_puntaje_de_siempre(tmp_path, monkeypatch):
-    """Los sin sub se puntúan contra la categoría ENTERA (también los que tienen sub aportan a ella)."""
     monkeypatch.chdir(tmp_path)
     def fila(i, sub, precio):
         return {'url': f'http://c/{i}', 'nombre': f'Cooler {i}', 'precio': precio, 'categoria': 'Cooler',

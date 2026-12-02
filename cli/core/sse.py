@@ -1,10 +1,3 @@
-"""Server-sent events client for `GET /api/events` (stdlib only).
-
-`parse_sse` is the pure wire-format parser. `EventFollower` layers the
-session on top: it authenticates through `RestClient`, reconnects with backoff
-and re-reads `GET /api/status` on every `resync` and every reconnect, so a
-consumer only ever sees full-state `status` events plus the incremental ones.
-"""
 from __future__ import annotations
 
 import json
@@ -19,8 +12,6 @@ EVENTS_PATH = "/api/events"
 BACKOFF_SECONDS = (1.0, 2.0, 4.0, 8.0, 15.0)
 MAX_FAILURES = 6
 
-# Everything else on the stream (ml.status, db.changed) is not scrape state.
-# `scrape.cloudflare` is no state either: only the notice follower reads it.
 _FOLLOWED = {"scrape.status", "scrape.progress", "scrape.cloudflare"}
 
 
@@ -32,18 +23,11 @@ class SseEvent:
 
 @dataclass(frozen=True)
 class StreamEvent:
-    """What the follower yields. `status` carries a full `/api/status`
-    payload; `reconnecting` carries `{attempt, error}`; the rest are the
-    server's own `scrape.status` / `scrape.progress` payloads."""
-
     name: str
     data: Any
 
 
 def parse_sse(lines: Iterable[bytes]) -> Iterator[SseEvent]:
-    """Yield one `SseEvent` per blank-line-terminated block. Comments (`:`),
-    `id` and `retry` are ignored; an event cut off before its blank line is
-    dropped, as the SSE spec says."""
     name = "message"
     data: list[str] = []
     for raw in lines:
@@ -65,9 +49,6 @@ def parse_sse(lines: Iterable[bytes]) -> Iterator[SseEvent]:
 
 
 class EventFollower:
-    """Follows the status stream until `close()` or until the backend stays
-    unreachable for `max_failures` consecutive attempts."""
-
     def __init__(
         self,
         rest,
@@ -84,7 +65,6 @@ class EventFollower:
         self._response = None
 
     def close(self) -> None:
-        """Safe from any thread; also unblocks a read waiting on the socket."""
         self._stop.set()
         response = self._response
         if response is not None:

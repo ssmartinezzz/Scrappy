@@ -6,11 +6,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Wire↔domain mapping for {@code uso} (CODE-6/DOC-1, pc-builder-homelab
- * D3). Unlike {@link GamaWire}, blank/null is a real default (GAMING), not
- * "not requested" — {@link Uso} has no null/abstention state.
- */
 class UsoWireTest {
 
     @Test

@@ -10,18 +10,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The "Proteína" bucket used to be the widest net in {@code clasificarNutricion}
- * and it ran near the top, so it swallowed 61 of its own 201 rows (30%, measured
- * against the live catalog on 2026-09-02). Every name asserted here is a real
- * catalog row, not an invented one.
- *
- * <p>Three token families caused it, and two of them are BRANDS that happen to
- * contain a protein word: "MYPROTEIN"/"The Protein Lab" (17 rows) and
- * "Natural Whey" (13 rows, a supplement brand that sells no whey at all in this
- * catalog). The third was {@code "concentrate"}, which matched "Ultra
- * Concentrate" on fat burners.</p>
- */
 @Epic("Normalization")
 @Feature("Category")
 @DisplayName("CategoryClassifier — the protein bucket: narrowing and split")
@@ -211,12 +199,6 @@ class CategoryClassifierProteinaTest {
         }
     }
 
-    /**
-     * Both branches of the split were caught stealing rows during the same change
-     * that introduced them, and both for the same reason the whole ticket exists:
-     * an adjective on the packaging is not a product noun. They now need a protein
-     * head to co-occur ({@code esContextoProteina}).
-     */
     @Nested
     @DisplayName("A dietary claim is not a product noun either")
     class TierBNecesitaCabezaDeProteina {
@@ -263,12 +245,6 @@ class CategoryClassifierProteinaTest {
         }
     }
 
-    /**
-     * A product line whose NAME means "isolated protein" does not have to spell
-     * "isolate". Three of the catalog's isolates were invisible to the keyword set
-     * for that reason, and one of them was the only isolate ENA sells — which made
-     * the top preferred brand permanently unable to win the protein pick.
-     */
     @Nested
     @DisplayName("Isolate product lines that never say \"isolate\"")
     class LineasDeProductoIsoladas {

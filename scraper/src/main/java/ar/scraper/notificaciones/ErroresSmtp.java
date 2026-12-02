@@ -47,10 +47,6 @@ final class ErroresSmtp {
                 "Revisá el log del backend.");
     }
 
-    /**
-     * Masks every address in a provider's text, whoever it belongs to: a 4xx can quote the sender or a
-     * third party. A scan outward from each '@' rather than a regex, so it costs one pass over any input.
-     */
     static String sinDirecciones(String texto) {
         StringBuilder salida = new StringBuilder(texto.length());
         int copiado = 0;

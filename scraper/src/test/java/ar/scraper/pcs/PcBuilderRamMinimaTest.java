@@ -26,7 +26,6 @@ class PcBuilderRamMinimaTest {
         return new PreferenciasDeArmado(null, null, null, null, null, null, null, null, null, null, gb);
     }
 
-    // El eje de RAM prefiere el kit rápido (6000 MHz) al grande (5200 MHz) cuando nadie pide GB.
     private final List<Product> catalogo = List.of(
             ram("Memoria RAM Corsair Vengeance DDR5 16GB (2x8GB) 6000MHz", 90_000, "https://t/16"),
             ram("Memoria RAM Kingston Fury DDR5 32GB (2x16GB) 5200MHz", 150_000, "https://t/32"));

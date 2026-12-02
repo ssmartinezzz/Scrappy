@@ -16,11 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Keys not in {@link CategoryGroups#canonicalCategories()} are filtered out before binding — never
- * sent to the database at all — so one stray key from the pipeline cannot trip the FK and roll back
- * the whole run's stats.
- */
 @Repository
 class CategoriaStatsRepository implements CategoriaStatsPort {
 

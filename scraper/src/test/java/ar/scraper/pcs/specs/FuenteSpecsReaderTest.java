@@ -31,8 +31,6 @@ class FuenteSpecsReaderTest {
 
     @Test
     void bronceEnEspanolTambienEsBronze() {
-        // Forma real ya presente en el catalogo (ver TechSpecsParserTest):
-        // algunos sitios escriben "Bronce" en vez del nombre oficial "Bronze".
         TechSpecs t = leer("Outlet Fuente Aerocool Cylon 600w 80+ Bronce");
 
         assertThat(t.certificacion()).isEqualTo(Certificacion.BRONZE);
@@ -66,14 +64,11 @@ class FuenteSpecsReaderTest {
 
     @Test
     void sinMencionDeCertificacionEsNinguna() {
-        // "FB550-LX" no tiene que leerse como una certificacion.
         TechSpecs t = leer("Fuente LNZ 550W FB550-LX");
 
         assertThat(t.certificacion()).isEqualTo(Certificacion.NINGUNA);
         assertThat(t.watts()).isEqualTo(550);
     }
-
-    // ── abstencion por campo: Fuente solo llena watts + certificacion ────
 
     @Test
     void fuenteSoloLlenaWattsYCertificacion() {

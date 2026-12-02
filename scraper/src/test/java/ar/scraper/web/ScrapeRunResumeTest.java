@@ -29,27 +29,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * scrape-run-persistence-and-resume, slice 5 (tasks 5.2, 5.4) — detection is a
- * flag, and the resume the operator asks for.
- *
- * <p>Two rules are asserted here because breaking either is silent:</p>
- * <ul>
- *   <li><b>Detection never starts anything.</b> A restart that resumed work
- *       nobody asked for would be worse than the crash it reacts to — the server
- *       may have been restarted precisely to stop it scraping.</li>
- *   <li><b>A resume reuses the original run row.</b> Its {@code started_at} is
- *       the reader bound and the scope of the final sweep; a fresh row would make
- *       both name only the resumed half, and the sweep would then read the first
- *       half's products as absent and deactivate them.</li>
- * </ul>
- *
- * <p><b>Not exercised here, deliberately</b>: the path where sites are still
- * pending launches real browsers against live stores. Its database half is
- * asserted in {@code ScrapeRunResumeRepositoryTest} and the wiring is verified
- * against a real process. What runs here is the crash-during-aggregation case,
- * which owes only the final sweep and touches no network.</p>
- */
 @Epic("Scraping")
 @Feature("Resume")
 @Story("Detection flags; resume reuses the original run")
@@ -150,23 +129,9 @@ class ScrapeRunResumeTest extends PostgresTestBase {
         assertThat(estadoDelRun(runId)).isEqualTo("COMPLETED");
     }
 
-    /**
-     * El agujero que ninguna de las dos ramas podía ver sola: el slice 4 cuelga
-     * el aislamiento del lector de {@code abrirRun}, y una retoma no pasa por
-     * ahí. Sin esto, reanudar sirve el catálogo a medio rearmar durante todo el
-     * scrape — en el escenario donde más importa, porque una retoma corre sobre
-     * un catálogo que ya quedó a medias.
-     *
-     * <p>Se observa DURANTE la corrida retomada, no después: al cerrarla el
-     * aislamiento se suelta, así que un assert al final no distingue "aisló y
-     * soltó" de "nunca aisló".</p>
-     */
     @Test
     @DisplayName("a resumed run isolates the reader too, and on the ORIGINAL bound")
     void unaRetomaTambienAislaAlLector() throws Exception {
-        // D6: la cota queda suprimida hasta que exista una corrida COMPLETED, o
-        // una instalación nueva serviría una pantalla vacía. Con la cota
-        // suprimida este test no probaría nada.
         long previa = db.crearScrapeRun(UUID.randomUUID(),
                 Instant.parse("2026-08-24T10:00:00Z"), null, null, List.of("freres"));
         db.finalizarScrapeRun(previa, "COMPLETED", 1, Instant.parse("2026-08-24T11:00:00Z"));
@@ -208,13 +173,6 @@ class ScrapeRunResumeTest extends PostgresTestBase {
         assertThat(service.getLastResult()).isSameAs(rearmado);
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
-    /**
-     * The resume runs on its own thread, so the assertions need it to have
-     * landed. Polling rather than a fixed sleep: a sleep long enough to be safe
-     * is a slow test, and one short enough to be fast is a flaky one.
-     */
     private void esperarA(ScraperStatus esperado) throws Exception {
         long limite = System.currentTimeMillis() + 20_000;
         while (System.currentTimeMillis() < limite) {

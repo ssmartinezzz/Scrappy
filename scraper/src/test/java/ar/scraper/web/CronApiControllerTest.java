@@ -24,14 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for the {@code /api/cron} REST layer (scraper-cronjobs PR1,
- * Phase 6). {@code CronApiController} is a plain {@code @RestController}
- * POJO — like every other controller test in this codebase, it is
- * instantiated directly with Mockito-mocked collaborators rather than via a
- * Spring MVC test slice (no {@code @WebMvcTest} convention exists in this
- * project — see {@code FinanciacionControllerTest}).
- */
 @Epic("Cron Scheduling")
 @Feature("REST API")
 @Story("Cron REST")
@@ -52,7 +44,6 @@ class CronApiControllerTest {
         cronJobService = mock(CronJobService.class);
         db = mock(CronPort.class);
         controller = new CronApiController(cronJobService, db);
-        // Valid unless a test overrides it — keeps the "happy path" tests terse.
         when(cronJobService.isValidCronExpr(anyString())).thenReturn(true);
     }
 
@@ -74,8 +65,6 @@ class CronApiControllerTest {
                 "enabled", true);
     }
 
-    // ── GET /api/cron ────────────────────────────────────────────────────────
-
     @Test
     void listReturnsAllJobs() {
         when(db.listCronJobs()).thenReturn(List.of(job(1), job(2)));
@@ -89,8 +78,6 @@ class CronApiControllerTest {
         assertThat(body.get(0).path("name").asText()).isEqualTo("Nightly");
         assertThat(body.get(0).path("sitios")).hasSize(2);
     }
-
-    // ── GET /api/cron/{id} ───────────────────────────────────────────────────
 
     @Test
     void getReturnsJobWhenPresent() {
@@ -116,8 +103,6 @@ class CronApiControllerTest {
         JsonNode body = Wire.data(resp);
         assertThat(body.path("ok").asBoolean()).isFalse();
     }
-
-    // ── POST /api/cron ───────────────────────────────────────────────────────
 
     @Test
     void createHappyPathDelegatesToServiceAndReturnsCreatedJob() {
@@ -163,8 +148,6 @@ class CronApiControllerTest {
                 anyBoolean(), anyBoolean(), any(), anyBoolean());
     }
 
-    // ── PUT /api/cron/{id} ───────────────────────────────────────────────────
-
     @Test
     void updateHappyPathDelegatesToServiceAndReturnsUpdatedJob() {
         when(db.getCronJob(1L)).thenReturn(Optional.of(job(1)));
@@ -206,8 +189,6 @@ class CronApiControllerTest {
                 any(), anyBoolean(), anyBoolean(), any(), anyBoolean());
     }
 
-    // ── DELETE /api/cron/{id} ────────────────────────────────────────────────
-
     @Test
     void deleteHappyPathReturnsOk() {
         when(db.deleteCronJob(1)).thenReturn(true);
@@ -229,8 +210,6 @@ class CronApiControllerTest {
         assertThat(resp.getStatusCode().value()).isEqualTo(404);
     }
 
-    // ── GET /api/cron/{id}/executions ───────────────────────────────────────
-
     @Test
     void listExecutionsReturnsExecutionsForJobWithDefaultLimit() {
         CronExecution e1 = new CronExecution(1, 7, "2026-07-05T03:00:00", "2026-07-05T03:05:00",
@@ -244,13 +223,8 @@ class CronApiControllerTest {
         assertThat(body).hasSize(1);
         assertThat(body.get(0).path("status").asText()).isEqualTo("success");
         assertThat(body.get(0).path("durationMs").asInt()).isEqualTo(300000);
-        // No separate execution-detail endpoint exists in this batch (out of scope,
-        // see apply-progress), so logOutput is included directly in the list —
-        // otherwise it would be permanently unreachable via REST.
         assertThat(body.get(0).path("logOutput").asText()).isEqualTo("some captured log");
     }
-
-    // ── POST /api/cron/{id}/run-now ──────────────────────────────────────────
 
     @Test
     void runNowReturns404WhenJobAbsent() {

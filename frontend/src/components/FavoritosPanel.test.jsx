@@ -4,12 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import FavoritosPanel from '@/components/FavoritosPanel';
 
-// nav-guardados-armadores (D1/D2/D6): /armadores se borró y sus dos colecciones
-// se mudaron acá. Una PC guardada se trata EXACTAMENTE como un outfit: slide de
-// colección en el carrusel y tarjeta con renombrar/eliminar en la lista. Este
-// archivo es el contrato de ArmadoresPanel.test.jsx portado, más lo que
-// /favoritos ya hacía con los productos.
-
 const outfit = (id, nombre = 'Outfit 1') => ({
   id, nombre, totalEstimado: 50000, createdAt: '2026-09-18T00:00:00Z',
   slots: [{ nombre: 'Remera negra', img: 'https://img/r.jpg', sitio: 'freres', precio: 25000 }],
@@ -73,9 +67,6 @@ describe('FavoritosPanel — carrusel: una PC es un slide de colección, igual q
     const user = userEvent.setup();
     render(<FavoritosPanel favoritos={[]} savedOutfits={[]} savedPcs={[pc(1, 'PC A')]} />);
 
-    // El carrusel activa en UN click si el slide ya está centrado, y en dos si
-    // hay que traerlo al frente primero (el paso de preview del coverflow).
-    // Con una sola PC, es el slide centrado.
     const slide = screen.getByLabelText('PC A');
     await user.click(slide);
 
@@ -88,11 +79,11 @@ describe('FavoritosPanel — carrusel: una PC es un slide de colección, igual q
     const user = userEvent.setup();
     render(<FavoritosPanel favoritos={[]} savedOutfits={[outfit(1, 'Outfit A')]} savedPcs={[pc(1, 'PC A')]} />);
 
-    const slideOutfit = screen.getByLabelText('Outfit A'); // centrado: un click
+    const slideOutfit = screen.getByLabelText('Outfit A');
     await user.click(slideOutfit);
     expect(slideOutfit).toHaveAttribute('aria-expanded', 'true');
 
-    const slidePc = screen.getByLabelText('PC A'); // fuera de centro: dos
+    const slidePc = screen.getByLabelText('PC A');
     await user.click(slidePc);
     await user.click(slidePc);
 

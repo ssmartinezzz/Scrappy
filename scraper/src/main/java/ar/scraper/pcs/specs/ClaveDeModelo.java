@@ -6,12 +6,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * The canonical model key a benchmark table is looked up by: family, tier and model number WITH its
- * suffix ({@code ti}, {@code xt}, {@code x3d}, {@code f}…), because the suffix is exactly what the
- * gama/nivel ladder cannot tell apart. Contract shared with {@code scripts/benchmarks} through the
- * golden fixture {@code pcs/benchmarks/claves.csv}.
- */
 final class ClaveDeModelo {
 
     private ClaveDeModelo() {
@@ -37,14 +31,12 @@ final class ClaveDeModelo {
         return "";
     }
 
-    /** Families are tried in a fixed order, each at its first occurrence: "GT 710 ... RTX 3060" is an RTX. */
     static String gpu(Tokens tokens) {
         List<String> t = despegados(tokens.array());
         for (String familia : FAMILIAS_GPU) {
             for (int i = 0; i + 1 < t.size(); i++) {
                 if (!t.get(i).equals(familia) || !esNumeroDe(familia, t.get(i + 1))) continue;
                 String sufijo = sufijo(familia, t, i + 2);
-                // "Rx9070 Oc 12gb Gre": la GRE es el único sufijo que aparece suelto lejos del número.
                 if (sufijo.isEmpty() && familia.equals("rx") && tokens.has("gre")) sufijo = "gre";
                 return familia + "-" + t.get(i + 1) + (sufijo.isEmpty() ? "" : "-" + sufijo);
             }
@@ -52,10 +44,6 @@ final class ClaveDeModelo {
         return "";
     }
 
-    /**
-     * "Rtx5070" → rtx 5070, "5060ti" → 5060 ti. A glued suffix right after another split one stays
-     * glued, as the regex reading this replaced did, so every key stays byte-identical.
-     */
     private static List<String> despegados(String[] tokens) {
         List<String> sinFamiliaPegada = new ArrayList<>(tokens.length + 2);
         for (String t : tokens) {

@@ -17,20 +17,11 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 
-/**
- * El estado vive en SQLite ({@code cron_jobs.next_run_at}) — no hay registro en memoria de
- * {@code ScheduledFuture}s, así que un reinicio del proceso es transparente.
- */
 @RequiredArgsConstructor
 public class CronJobService {
 
     private static final Logger LOG = LoggerFactory.getLogger(CronJobService.class);
 
-    /**
-     * ISO local date-time SIEMPRE con segundos (a diferencia de {@code LocalDateTime.toString()},
-     * que los omite cuando son {@code:00}) — necesario para que {@code nextRunAt}/{@code lastRunAt}
-     * sean consistentes y parseables por {@link LocalDateTime#parse(CharSequence)}.
-     */
     static final DateTimeFormatter ISO_SECONDS = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
     private final CronPort db;
@@ -38,7 +29,6 @@ public class CronJobService {
     private final Clock clock;
     private final CronSchedule schedule;
 
-    /** Evita disparar el mismo job dos veces si un tick tarda más que el intervalo. */
     private final Set<Long> inFlight = ConcurrentHashMap.newKeySet();
 
     public String computeNextRun(String cronExpr, ZonedDateTime from) {
@@ -72,11 +62,6 @@ public class CronJobService {
         }
     }
 
-    /**
-     * Despacha UN job en un hilo virtual — usado tanto por {@link #tick()} como por
-     * {@link #triggerNow(long)}, así ambos caminos comparten exactamente el mismo comportamiento
-     * asíncrono (nada bloquea al llamador) y el mismo manejo de errores/rescheduling.
-     */
     private void dispatchAsync(CronJob job) {
         Thread.ofVirtual().start(() -> {
             try {
@@ -92,11 +77,6 @@ public class CronJobService {
 
     public enum RunNowResult { NOT_FOUND, BUSY, STARTED }
 
-    /**
-     * Debe ser NO BLOQUEANTE — un hilo HTTP no puede esperar hasta 2h a que
-     * {@link CronJobRunner#runJob} termine — así que el trabajo real se despacha en un hilo virtual
-     * y este método retorna de inmediato.
-     */
     public RunNowResult triggerNow(long id) {
         Optional<CronJob> maybeJob = db.getCronJob(id);
         if (maybeJob.isEmpty()) return RunNowResult.NOT_FOUND;
@@ -107,10 +87,6 @@ public class CronJobService {
         return RunNowResult.STARTED;
     }
 
-    /**
-     * Filtra los jobs {@code enabled} cuyo {@code nextRunAt} sea nulo (nunca calculado) o ya haya
-     * pasado.
-     */
     List<CronJob> dueJobs(List<CronJob> jobs, ZonedDateTime now) {
         ZoneId zone = now.getZone();
         List<CronJob> due = new ArrayList<>();
@@ -123,11 +99,6 @@ public class CronJobService {
         return due;
     }
 
-    /**
-     * Sin offset ({@code 2026-07-05T03:00:00}) cuando viene recién salido de
-     * {@link #computeNextRun}, que nombra una hora LOCAL. Es la forma que se ESCRIBE, no la que se
-     * lee.
-     */
     private ZonedDateTime parseAsZoned(String iso, ZoneId zone) {
         try {
             return OffsetDateTime.parse(iso).atZoneSameInstant(zone);

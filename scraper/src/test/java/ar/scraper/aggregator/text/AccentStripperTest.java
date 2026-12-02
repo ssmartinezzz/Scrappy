@@ -10,25 +10,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Characterization tests for {@link AccentStripper}, which had none despite
- * being the shared normalization step behind ten production classes:
- * {@code BrandExtractor}, {@code GenderResolver}, {@code GymratTagger},
- * {@code SubcategoryResolver}, {@code PackQuantityDetector},
- * {@code ProductIdentity}, {@code JaccardSimilarity}, {@code MetaIntents} and
- * the agent's {@code SearchProductsTool}.
- *
- * <p>That reach is exactly why it was worth making fast — it sits on both the
- * per-request comparator path and the per-scrape normalization path — and
- * exactly why it could not be made fast without pinning its behaviour first.
- * The original was a chain of six {@code String.replaceAll} calls: six freshly
- * compiled {@code Pattern}s and six intermediate strings on every call.</p>
- *
- * <p>The uppercase cases below are not an oversight being enshrined: the class
- * javadoc states callers lower-case their input first, and the original regexes
- * only ever targeted lowercase accented characters. Any rewrite has to keep
- * leaving uppercase alone, so it is pinned.</p>
- */
 @Epic("Aggregation & Grouping")
 @Feature("Normalización de texto")
 @Story("AccentStripper")
@@ -109,8 +90,6 @@ class AccentStripperTest {
     @Test
     @DisplayName("no altera acentos que el original nunca contempló (â, ê, ç)")
     void noAlteraAcentosNoContemplados() {
-        // El chain original solo cubria agudo/grave/dieresis. Circunflejo y
-        // cedilla quedaban intactos, y tienen que seguir quedando.
         assertThat(AccentStripper.strip("â")).isEqualTo("â");
         assertThat(AccentStripper.strip("ê")).isEqualTo("ê");
         assertThat(AccentStripper.strip("ç")).isEqualTo("ç");

@@ -21,15 +21,6 @@ import java.util.logging.Logger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * `catalog-facets-perf`, T1 — the RED that catches a regression back to eight
- * separate scans.
- *
- * <p>Counts every statement {@link CatalogQueryRepository#facetas()} prepares
- * directly against {@code productos} (excluding the two child-table JOINs,
- * which stay separate by design). Before this change it was 8 — one per
- * facet. One {@code GROUPING SETS} pass makes it 1.</p>
- */
 @Epic("Persistence")
 @Feature("Catalog query")
 @Story("Facets scan productos once, not once per facet")
@@ -62,8 +53,6 @@ class CatalogFacetsQueryCountTest extends PostgresTestBase {
                 .isEqualTo(1);
     }
 
-    // ─── counting DataSource: dynamic proxy so we don't hand-implement 40 JDBC methods ──
-
     private static DataSource countingDataSource(DataSource delegate, AtomicInteger counter) {
         return (DataSource) Proxy.newProxyInstance(
                 DataSource.class.getClassLoader(),
@@ -81,8 +70,6 @@ class CatalogFacetsQueryCountTest extends PostgresTestBase {
         InvocationHandler handler = (proxy, method, args) -> {
             if ("prepareStatement".equals(method.getName()) && args != null && args.length > 0
                     && args[0] instanceof String sql) {
-                // Direct scans of productos, not the child-table JOINs (talle/badge) —
-                // those stay as their own two queries by design.
                 if (sql.contains("FROM productos") && !sql.contains("JOIN productos")) {
                     counter.incrementAndGet();
                 }

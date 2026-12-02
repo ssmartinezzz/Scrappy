@@ -14,7 +14,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Replays V83's own SQL over seeded rows. Names are real rows from the dev database (2026-11-10). */
 @DisplayName("V83 — swim shorts and trunks stored as Short/Calzoncillos become Malla")
 class V83MallaShortDeBanoTest extends PostgresTestBase {
 
@@ -83,7 +82,6 @@ class V83MallaShortDeBanoTest extends PostgresTestBase {
         enTransaccion(st -> st.execute(DocumentedRollback.sqlFor("V83")));
     }
 
-    /** What the classifier produced before this change, so the migration has something to realign. */
     private static String categoriaPrevia(String nombre) {
         String n = nombre.toLowerCase();
         if (n.startsWith("bermuda")) return "Bermuda";

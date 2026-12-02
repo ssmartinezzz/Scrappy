@@ -6,11 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link EjesTecnicos} — los dos ejes que profundiza la fase 9 (D6):
- * el radiador dentro del cooler y los watts dentro de la fuente. Los dos
- * respetan la regla de siempre: la abstención va ÚLTIMA (D7).
- */
 @DisplayName("EjesTecnicos — radiador (COOLER) y watts (FUENTE), fase 9")
 class EjesTecnicosFase9Test {
 
@@ -22,12 +17,8 @@ class EjesTecnicosFase9Test {
         return TechSpecs.builder().watts(watts).certificacion(cert).build();
     }
 
-    // ── COOLER: tipo → radiador desc ─────────────────────────────────────
-
     @Test
     void elTipoSigueMandandoPorEncimaDelRadiador() {
-        // Una AIO sin radiador legible le gana igual a un cooler de aire:
-        // el eje nuevo es el SEGUNDO, no el primero.
         assertThat(EjesTecnicos.COOLER.compare(cooler(TipoCooler.LIQUIDO, 0), cooler(TipoCooler.AIRE, 0)))
                 .isNegative();
     }
@@ -40,7 +31,6 @@ class EjesTecnicosFase9Test {
 
     @Test
     void unaLiquidaSinRadiadorLegibleVaDespuesDeUnaQueLoDeclara() {
-        // D7: 0 es abstención y va última dentro de su escalón, nunca primera.
         assertThat(EjesTecnicos.COOLER.compare(cooler(TipoCooler.LIQUIDO, 0), cooler(TipoCooler.LIQUIDO, 240)))
                 .isPositive();
     }
@@ -50,13 +40,8 @@ class EjesTecnicosFase9Test {
         assertThat(EjesTecnicos.COOLER.compare(cooler(TipoCooler.AIRE, 0), cooler(TipoCooler.AIRE, 0))).isZero();
     }
 
-    // ── FUENTE: certificación → watts desc ───────────────────────────────
-
     @Test
     void laCertificacionSigueMandandoPorEncimaDeLosWatts() {
-        // Una GOLD de 650W le gana a una NINGUNA de 1200W: el eje nuevo es
-        // el SEGUNDO. Antes de esto la fuente rankeaba por certificación sola
-        // y entre dos GOLD ganaba la más barata, que es la de menos watts.
         assertThat(EjesTecnicos.FUENTE.compare(fuente(Certificacion.GOLD, 650), fuente(Certificacion.NINGUNA, 1200)))
                 .isNegative();
     }
@@ -69,7 +54,6 @@ class EjesTecnicosFase9Test {
 
     @Test
     void unaFuenteSinWattsLegiblesVaDespuesDeUnaQueLosDeclara() {
-        // D7 otra vez: 7 de 354 filas del catálogo no declaran watts.
         assertThat(EjesTecnicos.FUENTE.compare(fuente(Certificacion.GOLD, 0), fuente(Certificacion.GOLD, 550)))
                 .isPositive();
     }

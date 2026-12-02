@@ -9,7 +9,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Presupuesto 1M, gama ALTA, sin GPU: mother cuota 171 428, cpu cuota 285 714. */
 class PcBuilderGastarTodoTest {
 
     private static final double PRESUPUESTO = 1_000_000;
@@ -57,7 +56,6 @@ class PcBuilderGastarTodoTest {
         return producto(nombre, precio, "Motherboard", url);
     }
 
-    /** X870 at 200k does not fit next to the CPU inside mother+cpu cuotas (456k), so Ahorrar skips it. */
     private static List<Product> catalogoBase() {
         return List.of(
                 mother("Motherboard Gigabyte A620M H DDR5 AM5", 80_000, A620),

@@ -31,9 +31,7 @@ public class PrecioHistoricoExporter implements HistorialParaMl {
 
     private static final Logger LOG = LoggerFactory.getLogger(PrecioHistoricoExporter.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    /** El archivo que el ML escribía cuando era dueño del historial; nombre distinto al derivado. */
     static final String LEGACY = "precio_historico.json";
-    /** El pipeline retiene 60 puntos por producto. */
     static final int VENTANA_DIAS = 60;
 
     private final HistorialPort historial;
@@ -56,7 +54,6 @@ public class PrecioHistoricoExporter implements HistorialParaMl {
         prepararCon(hist, () -> urlsDe(MAPPER.getFactory().createParser(productosJson)));
     }
 
-    /** Recorre el archivo con un parser: el catálogo serializado no se carga como árbol. */
     @Override
     public void preparar(Path hist, Path productos) {
         prepararCon(hist, () -> urlsDe(MAPPER.getFactory().createParser(productos.toFile())));
@@ -86,10 +83,6 @@ public class PrecioHistoricoExporter implements HistorialParaMl {
         }
     }
 
-    /**
-     * El derivado lleva otro nombre, así que un {@code precio_historico.json} sólo puede ser el que
-     * dejaba el ML. Se aparta y se retira recién cuando la tabla lo absorbió.
-     */
     private void importarLegacy(Path hist) {
         Path legacy = hist.resolveSibling(LEGACY);
         Path pendiente = vecino(legacy, ".legacy");
@@ -137,7 +130,6 @@ public class PrecioHistoricoExporter implements HistorialParaMl {
         MAPPER.writeValue(hist.toFile(), diario);
     }
 
-    /** The distinct, non-blank {@code url} of each element of a JSON array, in first-seen order. */
     private static List<String> urlsDe(JsonParser parser) throws IOException {
         Set<String> urls = new LinkedHashSet<>();
         try (parser) {

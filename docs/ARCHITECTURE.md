@@ -484,7 +484,7 @@ F2 construyó.
 `Impresión`, `Mousepad`, `Joystick`, `Micrófono`, `UPS`, `Tablet`, `Cámara`,
 `Reloj`) y dos de equipamiento deportivo (`Pelota`, `Paleta`)— entran al canon,
 y el orden del bloque tech de `CategoryClassifier` pasa a estar justificado
-producto por producto en su propio javadoc.
+producto por producto en `docs/GOTCHAS.md` (el sustantivo líder).
 
 **Razón**: `Otros` tenía 2.974 de las 16.830 filas activas — el 14% del
 catálogo. La lectura fácil era "hay productos raros"; la medición dijo otra
@@ -1040,8 +1040,8 @@ forma equivocada acá.** En una LAN el propio cliente vive adentro de
 `192.168/16`: cualquiera en la wifi manda un `X-Forwarded-For` inventado y se
 mueve de balde en el rate limit a voluntad. Por eso
 `server.tomcat.remoteip.internal-proxies` queda restringido a **loopback** —
-sólo un proxy corriendo en esta misma máquina—, que es la allowlist concreta que
-el javadoc de `LoginRateLimiter` venía pidiendo. Se abre con
+sólo un proxy corriendo en esta misma máquina—, que es la allowlist concreta de
+proxies de confianza. Se abre con
 `APP_TRUSTED_PROXIES` el día que el proxy viva en otro host, y ese día el valor
 es la IP de ese proxy, no un rango.
 

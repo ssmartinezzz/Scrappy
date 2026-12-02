@@ -1,9 +1,3 @@
-"""Etiqueta la muestra A CIEGAS con el modelo local, restringido al canon.
-
-D3 del documento de feature: el modelo NUNCA ve `productos.categoria`. Si la
-viera, anclaría en ella y el acuerdo medido no significaría nada. La etiqueta
-actual se lee acá sólo para escribirla en la salida y compararla después.
-"""
 import json, os, sys, time, urllib.request
 
 S = os.environ["S"]
@@ -28,7 +22,6 @@ def ask(nombre, estricto=False):
     return json.loads(urllib.request.urlopen(req, timeout=300).read()).get("response", "").strip()
 
 def normalizar(raw):
-    """Acepta sólo el canon. Devuelve (label|None, raw)."""
     t = raw.strip().strip('"').strip("'").strip(".")
     if t in canon_set: return t, raw
     if t.lower() in canon_lower: return canon_lower[t.lower()], raw
@@ -50,8 +43,8 @@ for i, (url, nombre, rubro, cat_actual) in enumerate(filas, 1):
     if label == cat_actual: acuerdos += 1
     out.write(json.dumps({
         "url": url, "nombre": nombre, "rubro": rubro,
-        "categoria_actual": cat_actual,      # la del clasificador por keywords
-        "categoria_modelo": label,           # None = el modelo no produjo nada del canon
+        "categoria_actual": cat_actual,
+        "categoria_modelo": label,
         "acuerdo": label == cat_actual,
         "reintentado": reintentado,
         "crudo": None if label and not reintentado else raw,

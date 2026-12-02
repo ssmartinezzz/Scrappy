@@ -6,10 +6,6 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Duration;
 
-/**
- * Three sliding windows over reset requests, consulted inside the async task and never on the
- * request thread.
- */
 @Component
 public class ResetRateLimiter {
 
@@ -26,15 +22,12 @@ public class ResetRateLimiter {
     }
 
     public boolean permitir(String direccion, String ip) {
-        // Every counter is consumed, not short-circuited: an attacker must not be able to keep
-        // their IP budget intact by tripping the address limit first.
         boolean direccionOk = ventanas.registrar("d:" + hash(direccion), POR_DIRECCION_POR_HORA);
         boolean ipOk = ventanas.registrar("i:" + (ip == null ? "?" : ip), POR_IP_POR_HORA);
         boolean globalOk = ventanas.registrar(CLAVE_GLOBAL, GLOBAL_POR_HORA);
         return direccionOk && ipOk && globalOk;
     }
 
-    /** Sólo para tests. */
     int clavesEnMemoria() {
         return ventanas.claves();
     }

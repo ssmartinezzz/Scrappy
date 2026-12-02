@@ -94,7 +94,7 @@ class TiendanubeSitePromoSourceTest {
 
         assertThat(r.leido()).isTrue();
         assertThat(r.promos()).extracting(SitePromoFixtures::resumen)
-                .contains("Transferencia|DESCUENTO|null|10.00"); // still proven by the banner text
+                .contains("Transferencia|DESCUENTO|null|10.00");
         assertThat(resumen(r.promos().get(0))).doesNotContain("50.00");
     }
 }

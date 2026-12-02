@@ -8,7 +8,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The per-request sub filter is one O(n) pass over a single category's ranking; this pins that it stays cheap. */
 class MarcasPicksSubFiltroCostoTest {
 
     @Test

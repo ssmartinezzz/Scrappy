@@ -1,5 +1,3 @@
-// shadcn/ui Table primitive — ported from the reference TSX to JSX + this
-// project's design tokens (muted-foreground -> t4, muted -> s3, border stays).
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 

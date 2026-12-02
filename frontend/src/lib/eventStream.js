@@ -3,13 +3,6 @@ const RETRY_CAP_MS = 30000;
 const WATCHDOG_MS = 45000;
 const MIN_HEALTHY_MS = 5000;
 
-/**
- * Incremental Server-Sent Events parser. `EventSource` cannot send an
- * Authorization header, so the stream is read by hand and has to honour the
- * wire format itself: a CR or LF or CRLF ends a line (the pair may be split
- * across two chunks), `:` opens a comment, consecutive `data:` lines join with
- * `\n`, and a blank line dispatches the event.
- */
 export function createSseParser(onMessage) {
   let buffer = '';
   let event = '';
@@ -52,7 +45,6 @@ export function createSseParser(onMessage) {
         if (c !== '\n' && c !== '\r') continue;
         line(buffer.slice(start, i));
         start = i + 1;
-        // A CR may be the first half of a CRLF whose LF arrives in the next chunk.
         if (c === '\r') skipLf = true;
       }
       buffer = buffer.slice(start);
@@ -60,7 +52,6 @@ export function createSseParser(onMessage) {
   };
 }
 
-/** Full jitter: a random point in [0, min(cap, base * 2^(failures-1))). */
 export function backoffDelay(failures, random = Math.random, base = RETRY_BASE_MS, cap = RETRY_CAP_MS) {
   const ceiling = Math.min(cap, base * 2 ** Math.max(0, failures - 1));
   return Math.floor(random() * ceiling);
@@ -73,24 +64,6 @@ function sleepUnlessAborted(ms, signal) {
   });
 }
 
-/**
- * Keeps ONE status stream open until `close()`: reads `open()`'s body, decodes
- * each event's JSON and reconnects on its own.
- *
- * - `open({ signal, headers })` must return a fetch Response; in the app it is
- *   authedFetch, so an expired token is refreshed before the stream starts.
- * - A 401 (after that single refresh) or a 403 ends it for good and is reported
- *   as `closed`: retrying cannot fix either, and the auth layer owns the logout.
- * - Anything else retries with full-jitter backoff, reset by the first frame of
- *   a connection. The server closing a healthy stream (it does, every 10
- *   minutes) reconnects at once and is not reported as a failure.
- * - A connection that delivers no bytes for `watchdogMs` is aborted: the
- *   server pings every 15 s, so silence means a dead link that TCP has not
- *   noticed yet.
- *
- * `onState` receives `{ phase: 'connecting' | 'live' | 'reconnecting' | 'closed' }`
- * plus `attempt` and `retryInMs` while reconnecting and `reason` once closed.
- */
 export function connectEventStream({
   open,
   onEvent,
@@ -157,7 +130,6 @@ export function connectEventStream({
     }
   }
 
-  // `attempt` turns every failure into an outcome, so the loop itself does not reject.
   void (async () => {
     onState({ phase: 'connecting' });
     while (!lifetime.signal.aborted) {

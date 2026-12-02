@@ -14,21 +14,11 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * add-inpro-office-store: {@code oficina} como cuarto rubro.
- *
- * <p>La rama nueva de {@link RubroResolver} es un espejo exacto de la de
- * {@code tecnologia} —incluido el guard {@code !catEsTextil}— y eso es
- * deliberado, no copiar y pegar: una tienda de rubro único que además vende una
- * remera con su logo tiene que dar {@code indumentaria} para esa remera. El
- * sitio fuerza el rubro de lo que le es propio, no de todo lo que toca.</p>
- */
 @Epic("Normalization")
 @Feature("Rubro")
 @DisplayName("RubroResolver — el rubro oficina")
 class RubroResolverOficinaTest {
 
-    /** Un registry con INPRO (rubro forzado) y un sitio de moda sin forzar. */
     private static RubroResolver resolver() {
         Map<String, SiteRegistry.Sitio> cache = new LinkedHashMap<>();
         cache.put("inpro", new SiteRegistry.Sitio(

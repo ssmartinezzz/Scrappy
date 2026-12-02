@@ -6,10 +6,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Wire↔domain mapping shared by the builder endpoint, the preferencia
- * endpoints and propose_pc's tool schema (CODE-6/DOC-1, pc-builder-gama T6).
- */
 class GamaWireTest {
 
     @Test

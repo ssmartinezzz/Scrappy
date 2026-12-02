@@ -18,20 +18,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * scrape-run-persistence-and-resume, slice 5 (tasks 5.1, 5.4) — reading and
- * reopening the run a dead process left behind.
- *
- * <p>The load-bearing property is that a resume <b>reuses the original run
- * row</b> instead of opening a new one. That is what keeps the reader bound
- * honest across the interruption: {@code started_at} is preserved, so readers
- * stay isolated from <i>both</i> halves rather than only the second, and the
- * final soft-delete pass — which derives its scope from
- * {@code touched_at >= started_at} — spans the whole run without anyone
- * widening a site list by hand. Opening a second run would need a
- * {@code resumed_from} column and would make the bound name only half the
- * work.</p>
- */
 @Epic("Persistence")
 @Feature("Resume")
 @Story("Reading the interrupted run and reopening it in place")
@@ -50,8 +36,7 @@ class ScrapeRunResumeRepositoryTest extends PostgresTestBase {
                 List.of("freres", "midway", "batuk", "tussy"));
         repo().marcarSitioTerminado(runId, "freres", "DONE", 120, null, Instant.now());
         repo().marcarSitioTerminado(runId, "midway", "ERROR", 0, "timeout", Instant.now());
-        repo().marcarSitioEnCurso(runId, "batuk", Instant.now());   // moría acá
-        // tussy queda PENDING: nunca le tocó el turno
+        repo().marcarSitioEnCurso(runId, "batuk", Instant.now());
 
         repo().marcarInterrumpidosAlArrancar(Instant.now());
 
@@ -77,9 +62,6 @@ class ScrapeRunResumeRepositoryTest extends PostgresTestBase {
 
         repo().marcarInterrumpidosAlArrancar(Instant.now());
 
-        // The case that gets forgotten: the crash landed in the ML/aggregation
-        // pass, after every site was already scraped. Re-scraping here is pure
-        // wasted work — the resume owes only the final pass.
         assertThat(repo().ultimaInterrumpida().orElseThrow().pendientes()).isEmpty();
     }
 
@@ -144,10 +126,6 @@ class ScrapeRunResumeRepositoryTest extends PostgresTestBase {
                 List.of("Full H4rd"));
         repo().marcarInterrumpidosAlArrancar(Instant.now());
 
-        // El registro devuelve el nombre para mostrar, no la clave. Si la
-        // comparación no normalizara, "Full H4rd" no matchearía con la clave
-        // guardada `fullh4rd`, el sitio se marcaría SKIPPED y desaparecería en
-        // silencio de una retoma que lo debía.
         assertThat(repo().marcarAusentesDelRegistro(runId, List.of("Full H4rd")))
                 .as("mismo sitio, misma clave: no falta del registro")
                 .isEmpty();
@@ -165,8 +143,6 @@ class ScrapeRunResumeRepositoryTest extends PostgresTestBase {
 
         assertThat(repo().ultimaInterrumpida()).isEmpty();
     }
-
-    // ── helpers ──────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("the last completed run names its ERROR sites, deadline cuts first")

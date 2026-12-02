@@ -18,30 +18,20 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * What every sub_categoria backfill migration (V128, V129) must prove: the SQL and the Java resolver write the same value over a
- * fixture of real catalogue names, a locked row is not touched, an inactive row is, a row of another category keeps its sub, and the
- * documented rollback empties what the migration wrote. {@code renormalizar} rewrites the sub from Java, so any drift silently flips
- * stored values. A subclass names its migration, its fixture and one example row for each behaviour.
- */
 abstract class AbstractSubcategoryBackfillTest extends PostgresTestBase {
 
-    /** A row written with {@code categoria}, whose Java sub is {@code sub} (empty for "no sub"). */
     protected record Muestra(String nombre, String categoria, String sub) {}
 
     private record Fila(String url, String categoria, String nombre) {}
 
-    /** {@code "V128"}: the documented rollback block and the URL prefix of the rows this test writes. */
     protected abstract String version();
 
     protected abstract String migrationPath();
 
     protected abstract String fixturePath();
 
-    /** A name the migration would sub, in a category it handles. */
     protected abstract Muestra muestra();
 
-    /** A category the migration does not handle: a row there keeps whatever sub it had. */
     protected abstract String categoriaAjena();
 
     @Test

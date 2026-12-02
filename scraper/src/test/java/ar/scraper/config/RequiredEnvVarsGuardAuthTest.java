@@ -17,24 +17,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * user-accounts-and-roles, slice 2 — the five authentication variables join the
- * fail-fast guard.
- *
- * <p>They are required rather than defaulted because this repository is public:
- * a working default for a JWT signing secret or a bootstrap admin password
- * would be shared by every clone, which is the same as having no secret at all.
- * Failing to start, naming the variable, is the only safe behaviour.</p>
- *
- * <p><b>Blank is rejected here, unlike {@code DATABASE_PASSWORD}.</b> The
- * existing guard deliberately treats an explicitly-empty value as present,
- * because the installer writes an empty password for local trust-auth Postgres
- * — a real configuration choice. No such analogue exists for a signing secret
- * or an admin password: an empty one is not a choice, it is an unsigned token
- * and an account anybody can log into. The two rules differ because the two
- * situations differ, and this test pins both halves so neither drifts into the
- * other.</p>
- */
 @Epic("Configuration")
 @Feature("Environment-only config fail-fast")
 @Story("RequiredEnvVarsGuard — authentication variables")
@@ -43,12 +25,6 @@ class RequiredEnvVarsGuardAuthTest {
 
     private final RequiredEnvVarsGuard guard = new RequiredEnvVarsGuard();
 
-    /**
-     * The four auth secrets that are unconditionally required. Admin password is
-     * conditional — it is only required when the admin account doesn't exist in
-     * the database yet — so it is tested separately in
-     * {@link #existingAdminSkipsPasswordRequirement}.
-     */
     private static final String[] UNCONDITIONAL_AUTH_VARS = {
             "AUTH_JWT_SECRET",
             "ADMIN_BOOTSTRAP_USERNAME",
@@ -146,7 +122,6 @@ class RequiredEnvVarsGuardAuthTest {
             st.execute("DELETE FROM usuario WHERE username = '" + adminUsername + "'");
             st.execute("INSERT INTO usuario (username, password_hash) VALUES ('" + adminUsername + "', 'hash')");
         } catch (Exception e) {
-            // No local Postgres — skip this integration test
             return;
         }
 
@@ -181,8 +156,6 @@ class RequiredEnvVarsGuardAuthTest {
                         .contains("CLI_SERVICE_ACCOUNT_PASSWORD"));
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
     private static final Map<String, String> ENTORNO_COMPLETO = Map.of(
             "DATABASE_URL", "jdbc:postgresql://127.0.0.1:1/no-existe",
             "DATABASE_USERNAME", "postgres",
@@ -198,7 +171,6 @@ class RequiredEnvVarsGuardAuthTest {
         return entornoSin();
     }
 
-    /** {@link MockEnvironment} cannot unset a key, so "absent" is built by omission. */
     private static MockEnvironment entornoSin(String... ausentes) {
         Set<String> omitidas = Set.of(ausentes);
         MockEnvironment env = new MockEnvironment();

@@ -1,10 +1,6 @@
 import { fmt, BADGE_LABELS } from '../api';
 import { TIPO_META, SEMANTIC } from '../lib/colors';
 
-// Extracted VERBATIM from PicksPanel.jsx CatDetail (formerly inline in the
-// removed .picks-pick-list grid) — zero visual diff. Shared by CategoryPicksView
-// (used by the /picks/<rubro>/<categoria> detail) via
-// CategoryPicksCarousel's renderItem. Keeps all .picks-pick-* plain-CSS classes.
 export default function PickCard({ pick, mediana, onClick }) {
   const m = TIPO_META[pick.tipo] || TIPO_META.valor;
   const unitVal = pick.precioUnitario ?? pick.precio;
@@ -23,7 +19,6 @@ export default function PickCard({ pick, mediana, onClick }) {
       onMouseOut={e => e.currentTarget.style.borderColor = `color-mix(in srgb, ${m.color} 20%, transparent)`}
       onBlur={e => e.currentTarget.style.borderColor = `color-mix(in srgb, ${m.color} 20%, transparent)`}>
 
-      {/* Imagen grande arriba + rank en overlay */}
       <div className="picks-pick-imgwrap">
         {pick.img
           ? <img src={pick.img} alt={pick.nombre} loading="lazy"
@@ -33,7 +28,6 @@ export default function PickCard({ pick, mediana, onClick }) {
         <span className="picks-pick-rank" title={m.label}>{m.icon}</span>
       </div>
 
-      {/* Cuerpo: etiqueta, nombre, meta, precio al fondo */}
       <div className="picks-pick-body">
         <div className="picks-pick-label" style={{ color: m.color }}>
           {m.label}

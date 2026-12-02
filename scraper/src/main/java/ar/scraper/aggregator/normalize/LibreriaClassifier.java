@@ -2,12 +2,6 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.regex.Pattern;
 
-/**
- * School and office stationery: notebooks, binders, pencil cases, paper, agendas, pens, markers, staplers, calculators and art
- * supplies sold by the stationer's. It runs LAST in the name families, so a notebook computer, a pet "carpeta" or a makeup pencil
- * (claimed earlier) never get here. A name is stationery when it LEADS with the piece; a word that is also a hardware or beauty
- * noun ("carpeta", "block", "lapiz", "clips") needs a stationery word beside it.
- */
 final class LibreriaClassifier implements FamiliaClassifier {
 
     static final String CATEGORIA = "Librería";
@@ -29,7 +23,6 @@ final class LibreriaClassifier implements FamiliaClassifier {
             " (?:labial|labios|cejas|ojos|corrector|optico|stylus|multimetro|grabador|cortaceramica|carpintero|carpinteria|mascotas?|perros?"
             + "|adiestramiento|nasal|ropa|night light|cemento|membrana|aluminio|acero|plegable|medir|metalica) ");
 
-    /** A 3D pen is a "lápiz" sold with coloured filaments. */
     private static final Pattern NO_ES_UN_LAPIZ = Pattern.compile(" (?:3d|3dpen|filamentos?) ");
 
     @Override
@@ -38,7 +31,6 @@ final class LibreriaClassifier implements FamiliaClassifier {
         return esDeLibreria(t) ? CATEGORIA : "";
     }
 
-    /** The name leads with stationery. It also runs where the non-textile guard abstains ("Libreta Aros Premium" has "aros"). */
     static boolean esDeLibreria(TextoClasificable texto) {
         return esDeLibreria(GamingReglas.tokens(texto.normalizado()));
     }

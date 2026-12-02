@@ -40,7 +40,6 @@ class OutfitServiceSupplementBudgetTest {
 
     @Test
     void noBudgetOverloadDelegatesToZeroBudget() {
-        // ENA brand → deterministic selection; price=99999 must not be filtered when budget=0
         Product whey = suplemento("Whey Protein 1kg", 99999, "ENA");
         Allure.parameter("presupuesto", 0);
 
@@ -55,7 +54,6 @@ class OutfitServiceSupplementBudgetTest {
 
     @Test
     void budgetZeroDoesNotFilterCandidates() {
-        // ENA has brand priority; budget=0 must not filter expensive product
         Product cheap = suplemento("Whey Protein Basica 1kg", 500, "");
         Product expensive = suplemento("Whey Isolate Premium 2kg", 50000, "ENA");
         Allure.parameter("presupuesto", 0);
@@ -68,7 +66,6 @@ class OutfitServiceSupplementBudgetTest {
 
     @Test
     void budgetFiltersToAffordableCandidate() {
-        // budget=2000; only the 1000-price product is affordable
         Product cheap = suplemento("Whey Protein Basica 1kg", 1000, "");
         Product expensive = suplemento("Whey Isolate Pro 2kg", 50000, "");
         Allure.parameter("presupuesto", 2000);
@@ -81,8 +78,6 @@ class OutfitServiceSupplementBudgetTest {
 
     @Test
     void budgetExhaustedPicksCheapestAvailable() {
-        // Budget=2000; Proteina=3000 (no affordable → picks cheapest=3000, remaining=0).
-        // Creatina=1000 (no affordable since remaining=0 → picks cheapest=1000 anyway).
         Product whey = suplemento("Whey Protein 1kg", 3000, "");
         Product creatina = suplemento("Creatina Monohidratada 300g", 1000, "");
         Allure.parameter("presupuesto", 2000);
@@ -96,8 +91,6 @@ class OutfitServiceSupplementBudgetTest {
 
     @Test
     void budgetDecreasesAcrossSlots() {
-        // Budget=3000; Proteina=2000 (fits, remaining=1000).
-        // Creatina: 500 fits remaining, 1500 does not → 500 must be selected.
         Product whey = suplemento("Whey Protein 1kg", 2000, "");
         Product creatina500 = suplemento("Creatina Monohidratada 300g", 500, "");
         Product creatina1500 = suplemento("Creatine Monohydrate 500g", 1500, "");
@@ -115,8 +108,6 @@ class OutfitServiceSupplementBudgetTest {
 
     @Test
     void noCandidatesForSubtipoSkipsSlot() {
-        // Only a Proteína product — no Creatina/Quemador/Magnesio candidates.
-        // The combo must have exactly 1 entry, not 4 with nulls.
         Product whey = suplemento("Whey Protein 1kg", 5000, "ENA");
 
         List<OutfitService.SupplementPick> combo = service.armarComboSuplementos(List.of(whey), 0);

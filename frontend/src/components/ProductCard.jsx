@@ -7,18 +7,13 @@ import PromoBadge, { MediosPago } from './PromoBadge';
 import { ImageWithFallback } from './ui/image-with-fallback';
 import { thumbSrcSet, thumbUrl } from '../lib/thumb';
 
-// Rendered card width per .grid breakpoint in styles.css (2 columns on phones,
-// minmax(150px) from 560px, minmax(200px) from 900px).
 const CARD_IMG_SIZES = '(min-width: 900px) 260px, (min-width: 560px) 220px, 50vw';
 
-// Derive gym sub-label from product data (ADR-1: computed in frontend, not stored)
 function gymSubcat(product) {
   if (!product?.gymrat) return null;
   return (product.categoria ? product.categoria : 'Ropa') + ' Gym';
 }
 
-// Badge compacto de señal de compra — sourced del precompute embebido en /api/data.
-// Sin request adicional. Oculto cuando no hay señal confiable (null/sin_datos).
 function SenalBadge({ senal, compact }) {
   if (!senal?.senal || senal.senal === 'sin_datos') return null;
   const cfg = SEÑAL_CONFIG[senal.senal];
@@ -34,11 +29,8 @@ function SenalBadge({ senal, compact }) {
   );
 }
 
-// Ahorro del precio unitario del pack vs la mediana de la categoría
 function PackBadge({ product: p, catStats, compact }) {
   if (!p.esPack) return null;
-  // catStats está keyeado por la categoria CANÓNICA desde V16 (design DD6),
-  // no por la salida de normCat — normCat sigue vivo solo para slugify/URLs.
   const st = catStats?.[p.categoria];
   let ahorro = null;
   if (st?.median > 0 && p.precioUnitario > 0) {
@@ -57,7 +49,6 @@ function PackBadge({ product: p, catStats, compact }) {
   );
 }
 
-// Barra de posición en la distribución (si tenemos stats de categoría)
 function PriceBar({ precio, catStats, categoria }) {
   const st = catStats?.[categoria];
   if (!st) return null;
@@ -72,13 +63,6 @@ function PriceBar({ precio, catStats, categoria }) {
   );
 }
 
-// Jerarquía visual de badges (footer de la card, debajo de "Ver producto"):
-// UN badge primario con el chip grande (ML badge si existe, sino Señal de
-// compra) + un cluster secundario compacto (icon-forward) con el resto,
-// capeado a 3 + "+N". Cada badge preserva su condición de visibilidad
-// original (p.ej. SenalBadge oculto sin señal confiable, PackBadge solo si
-// esPack) — solo cambia el PESO visual y a qué slot (primario/secundario) va
-// cada uno.
 function BadgeCluster({ p, ml, badge, catStats }) {
   const hasSenal = p.senal?.senal && p.senal.senal !== 'sin_datos' && SEÑAL_CONFIG[p.senal.senal];
 
@@ -86,8 +70,6 @@ function BadgeCluster({ p, ml, badge, catStats }) {
   if (badge) primary = <span key="ml" className={`badge-ml badge-${ml.badge}`}>{badge}</span>;
   else if (hasSenal) primary = <SenalBadge key="senal" senal={p.senal} />;
 
-  // Secondary ML badge (badges-oportunidades-revamp — spec "Multi-Badge
-  // Display Rules": card shows the principal badge + at most 1 secondary).
   const secondaryBadgeKey = ml.badges?.[1];
   const secondaryBadgeLabel = secondaryBadgeKey && BADGE_LABELS[secondaryBadgeKey];
 
@@ -138,16 +120,14 @@ const ProductCard = memo(function ProductCard({
   const badge = ml.badge && BADGE_LABELS[ml.badge];
 
   function handleCardClick(e) {
-    // No abrir detalle si se hace click en botones específicos
     if (e.target.closest('.card-compare-btn') ||
         e.target.closest('.card-fav-btn') ||
         e.target.closest('.card-delete-btn') ||
         e.target.closest('.ver-btn')) return;
-    onOpenDetail(p);  // ← pasa el objeto directo, sin URL lookup
+    onOpenDetail(p);
   }
 
   function handleCardKeyDown(e) {
-    // Only keys aimed at the card itself: inner buttons handle their own Enter/Space.
     if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     onOpenDetail(p);
@@ -160,7 +140,6 @@ const ProductCard = memo(function ProductCard({
 
   function handleFavoritoClick(e) {
     e.stopPropagation();
-    // Fire and forget: the parent flips the heart optimistically and the next favoritos load re-syncs.
     Promise.resolve(isFavorito
       ? removeFavorito(p.url)
       : addFavorito({ url: p.url, sitio: p.sitio, nombre: p.nombre })).catch(() => {});
@@ -177,9 +156,6 @@ const ProductCard = memo(function ProductCard({
   return (
     <div className={`card${esSinStock(p) ? ' card-sin-stock' : ''}`} role="button" tabIndex={0}
          onClick={handleCardClick} onKeyDown={handleCardKeyDown}>
-      {/* Imagen — fixed aspect-ratio crop (letterbox-safe for inconsistent
-          third-party photos); onError fallback keeps a neutral placeholder
-          + site-name so the card stays usable even with a broken image. */}
       <div className="card-img-wrap aspect-[3/4]">
         <ImageWithFallback
           src={thumbUrl(p.img, 480) ?? p.img}
@@ -194,7 +170,6 @@ const ProductCard = memo(function ProductCard({
           fallback={<><span>👕</span><span className="text-[.6rem] text-t4">{p.sitio}</span></>}
         />
 
-        {/* Cluster favorito + comparar — unificado bottom-right de la foto */}
         <div className="absolute bottom-2 right-2 z-[3] flex gap-1.5">
           <button
             className={`card-fav-btn ${isFavorito ? 'added' : ''}`}
@@ -216,7 +191,6 @@ const ProductCard = memo(function ProductCard({
         </div>
       </div>
 
-      {/* Body */}
       <div className="card-body">
         <p className="card-name">{p.nombre}</p>
 
@@ -230,10 +204,6 @@ const ProductCard = memo(function ProductCard({
         )}
 
         <div className="card-prices">
-          {/* precioOrig llega del backend como número o null (D1/DD7) — el
-              parser regex que vivía acá era la tercera implementación
-              disagreeing con PrecioParser (Java) y sp_parse_precio_ar (SQL);
-              ya no hace falta ninguna, fmt() alcanza. */}
           {p.precioOrig != null && (
             <div className="card-price-orig">ARS ${fmt(p.precioOrig)}</div>
           )}
@@ -253,20 +223,15 @@ const ProductCard = memo(function ProductCard({
           </a>
         )}
 
-        {/* Badges abajo del todo — separados de la foto para no tapar el
-            producto ni competir visualmente con él */}
         <div className="card-badges-footer">
           <span className="badge-sitio">{p.sitio}</span>
           {p.descuento && <span className="badge-oferta">OFERTA</span>}
           <StockBadge product={p} />
           <PromoBadge product={p} />
           <BadgeCluster p={p} ml={ml} badge={badge} catStats={catStats} />
-          {/* Medios de pago que acepta el sitio, en el orden del servidor */}
           <MediosPago medios={p.medios} />
         </div>
 
-        {/* Cue: toda la card (salvo los botones explícitos) es clickeable para
-            abrir el detalle */}
         <span className="card-detail-hint" aria-hidden="true">📊 Ver detalle</span>
       </div>
     </div>

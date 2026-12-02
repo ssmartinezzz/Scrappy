@@ -14,14 +14,6 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * "Regenerar" kept showing Syntha-6.
- *
- * <p>BSN is a hard filter, and regenerating only excluded the URLs already seen: with
- * several BSN tubs in the catalog (sizes, flavours, sites), every click landed on
- * another BSN and ENA, Star and Gold never showed up. Rotation is by brand now — BSN
- * first, then the unseen brand with the best $/g.</p>
- */
 @Epic("Outfit Orchestration")
 @Feature("Supplement combo")
 @Story("Regenerate")
@@ -70,11 +62,10 @@ class SupplementComboRotacionDeMarcaTest {
             whey("BSN", "BSN Syntha-6 907g", 60000),
             whey("BSN", "BSN Syntha-6 Isolate 907g", 70000),
             whey("BSN", "BSN Syntha-6 2270g", 140000),
-            whey("ENA", "Whey ENA 1kg", 30000),              // 30/g
-            whey("Star Nutrition", "Whey Star 1kg", 20000),  // 20/g
-            whey("Gold Nutrition", "Whey Gold 1kg", 25000)); // 25/g
+            whey("ENA", "Whey ENA 1kg", 30000),
+            whey("Star Nutrition", "Whey Star 1kg", 20000),
+            whey("Gold Nutrition", "Whey Gold 1kg", 25000));
 
-    /** Marcas mostradas en {@code clicks} requests seguidos, como hace el panel. */
     private List<String> marcasEnSecuencia(List<Product> catalogo, String tipo, int clicks) {
         List<String> vistas = new ArrayList<>();
         List<String> marcas = new ArrayList<>();

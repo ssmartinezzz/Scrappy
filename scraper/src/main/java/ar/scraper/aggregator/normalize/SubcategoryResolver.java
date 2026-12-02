@@ -10,10 +10,6 @@ import java.util.Map;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * The local accent-normalization helper now delegates to {@link AccentStripper#strip} (ADR-4)
- * instead of duplicating the 6-replacement regex chain.
- */
 @Component
 public class SubcategoryResolver {
 
@@ -22,11 +18,6 @@ public class SubcategoryResolver {
         HogarSubcategoryResolver.REGLAS, CamaSubcategoryResolver.REGLAS, HerramientaSubcategoryResolver.REGLAS,
         BicicletaSubcategoryResolver.REGLAS, GrandesElectroSubcategoryResolver.REGLAS);
 
-    /**
-     * {@code entry[1..n]} = keywords to match (accent/case-insensitive, space-padded for
-     * word-boundary safety). An entry with only one element (no keywords) acts as an unconditional
-     * default for that category.
-     */
     private static final Map<String, List<String[]>> SUBCATEG_TIER1;
     static {
         SUBCATEG_TIER1 = new LinkedHashMap<>();
@@ -83,7 +74,6 @@ public class SubcategoryResolver {
             new String[]{"triangular",  "triangular", "triangulo"},
             new String[]{"bralette",    "bralette"}
         ));
-        // Sportline sells socks by cut: invisibles (14 rows), soquetes (5) and caña alta / caña baja (3 each).
         SUBCATEG_TIER1.put("Toalla", Arrays.<String[]>asList(
             new String[]{"Bata", "bata", "batas"}
         ));
@@ -197,7 +187,6 @@ public class SubcategoryResolver {
             new String[]{"snapback", "snapback"},
             new String[]{"visera",   "visera"}
         ));
-        // The franchise of a trading card game; the first match wins. Sub-categories are lowercase, like the chips.
         SUBCATEG_TIER1.put("TCG", Arrays.<String[]>asList(
             new String[]{"pokemon",     "pokemon"},
             new String[]{"dragon ball", "dragon ball"},
@@ -218,7 +207,6 @@ public class SubcategoryResolver {
                                   "frieren", "fullmetal alchemist", "demon slayer", "yu yu hakusho", "inio asano",
                                   "the legend of zelda 03:"}
         ));
-        // First match wins, so a name that mentions both an eau de parfum and an eau de toilette is a parfum.
         SUBCATEG_TIER1.put("Perfume", Arrays.<String[]>asList(
             new String[]{"Extracto",         "extrait", "extracto"},
             new String[]{"Eau de Parfum",    "eau de parfum", "edp", "parfum"},
@@ -226,7 +214,6 @@ public class SubcategoryResolver {
             new String[]{"Body Splash",      "body splash", "body mist", "splash"},
             new String[]{"Colonia",          "colonia", "eau de cologne"}
         ));
-        // Beauty (V113). Labios before Ojos: a lip liner ("delineador de labios") is not an eye product.
         SUBCATEG_TIER1.put("Maquillaje", Arrays.<String[]>asList(
             new String[]{"Labios", "labial", "labiales", "pintalabios", "lip", "gloss", "brillo", "delineador de labios"},
             new String[]{"Uñas",   "esmalte", "esmaltes", "unas", "semipermanente"},
@@ -244,9 +231,6 @@ public class SubcategoryResolver {
             new String[]{"Acondicionador", "acondicionador", "enjuague"},
             new String[]{"Tratamiento",    "mascara", "mascarilla", "tratamiento", "ampolla", "ampollas", "keratina", "botox", "peinar"}
         ));
-        // Chairs, lowercase like the PC subs of V103. Order is precedence: a gaming chair is gamer before office ("silla gamer de
-        // escritorio"), a baby chair is infantil before its eames/tulip model, a camping banqueta is exterior before banqueta.
-        // "plegable" alone is the weakest garden signal, so it comes last: "silla de comedor plegable" is comedor.
         SUBCATEG_TIER1.put("Silla", Arrays.<String[]>asList(
             new String[]{"gamer",    "gamer", "gamers", "gaming", "throne"},
             new String[]{"oficina",  "oficina", "ergonomica", "ergonomico", "ejecutiva", "ejecutivo", "escritorio", "operativa",
@@ -258,7 +242,6 @@ public class SubcategoryResolver {
             new String[]{"comedor",  "comedor", "cocina", "eames", "eams", "tulip", "banqueta", "banquetas", "banquito", "taburete",
                                      "taburetes", "stool", "bar", "mecedora", "desayunadora", "barra", "comedor/jardin"},
             new String[]{"exterior", "plegable", "plegables"},
-            // Last, so it never changes a chair the entries above already placed: the materials and sale words of a dining chair.
             new String[]{"comedor",  "plastica", "plastico", "plasticas", "plasticos", "polipropileno", "pp", "madera", "maderas",
                                      "tapizada", "tapizadas", "tapizado", "tapizados", "apilable", "apilables", "nordica", "nordicas",
                                      "tolix", "eucalipto", "pino", "haya", "metal", "acero", "aluminio", "1 cuerpo", "1 plaza",
@@ -270,17 +253,15 @@ public class SubcategoryResolver {
         ));
     }
 
-    /** Beauty categories take no sport sub either: "Shampoo Running" names a shampoo. */
     private static final Set<String> SIN_DEPORTE_BELLEZA = Set.of("Maquillaje", "Cuidado de la Piel", "Cuidado del Cabello");
 
-    /** Evaluated in order after tier-1 produces no match. */
     private static final List<String[]> SUBCATEG_TIER2 = Arrays.<String[]>asList(
         new String[]{"natación",   "natacion", "swimming", "swim cap"},
         new String[]{"hockey",     "hockey"},
         new String[]{"fútbol",     "futbol", "football"},
         new String[]{"pádel",      "padel"},
         new String[]{"tenis",      "tenis", "tennis"},
-        new String[]{"running",    "running", "runner"},    // guard: skipped if categoria contains "running"
+        new String[]{"running",    "running", "runner"},
         new String[]{"vóley",      "voley", "volleyball"},
         new String[]{"básquet",    "basket", "basketball", "basquet"},
         new String[]{"handball",   "handball"},
@@ -290,10 +271,6 @@ public class SubcategoryResolver {
         new String[]{"snowboarding",  "snowboard", "snowboarding"}
     );
 
-    /**
-     * Technology categories never get a sport sub: tier 2 is for garments, and "Mario Tennis" is not a tennis product.
-     * V103 clears stale sport subs on exactly this set. Reloj is out on purpose: a running watch is a sport product.
-     */
     static final Set<String> TECNOLOGIA_SIN_DEPORTE;
     static {
         TECNOLOGIA_SIN_DEPORTE = Set.of("CPU", "Motherboard", "RAM", "GPU", "Auricular", "PC", "Gabinete",
@@ -303,13 +280,8 @@ public class SubcategoryResolver {
             "Escritorio", "Accesorio Gaming");
     }
 
-    /**
-     * {@code ""} — never {@code null}. All comparison is accent/case-insensitive (via
-     * {@link #normalizarAcentos}).
-     */
     public String resolver(String nombre, String categoria) {
         if (StringUtils.isBlank(nombre) || categoria == null) return "";
-        // Space-padded, accent-normalized name — enables safe word-boundary matching
         String n = " " + normalizarAcentos(nombre) + " ";
 
         if (hardware.handles(categoria)) return hardware.resolver(categoria, nombre);
@@ -342,13 +314,10 @@ public class SubcategoryResolver {
             }
         }
 
-        // A watch with no smart or sport word: the sport tier below is not for it either.
         if (RelojReglas.handles(categoria)) return RelojReglas.analogico(nombre);
 
-        // Same for a Funko: "Funko Pop! Alien 3 - Ripley & The Runner" is not a running product.
         if ("Juguete".equals(categoria) && n.contains(" funko")) return "";
 
-        // The sport tier is for garments; "Perfume Hockey Club" is not a hockey product, nor is a card or a LEGO set.
         if ("Perfume".equals(categoria) || "TCG".equals(categoria) || "LEGO".equals(categoria) || SIN_DEPORTE_BELLEZA.contains(categoria)) return "";
 
         if (TECNOLOGIA_SIN_DEPORTE.contains(categoria)) return "";
@@ -356,7 +325,6 @@ public class SubcategoryResolver {
         String catNorm = normalizarAcentos(categoria);
         for (String[] entry : SUBCATEG_TIER2) {
             String subcat = entry[0];
-            // Running guard: skip when categoria already contains "running"
             if ("running".equals(subcat) && catNorm.contains("running")) continue;
             for (int i = 1; i < entry.length; i++) {
                 if (n.contains(" " + entry[i] + " ")) {
@@ -368,7 +336,6 @@ public class SubcategoryResolver {
         return "";
     }
 
-    /** Sub of a phone row: what it is (the keyword that comes first in the name wins), or Smartphone when it reads as a phone. */
     private static final String[][] SUB_CELULAR = {
         {"Repuesto", " boton ", " tapa trasera ", " puerto de carga ", " bandeja ", " repuesto ", " kit de reparacion ", " modulo "},
         {"Funda", " funda ", " fundas ", " case ", " carcasa ", " carcasas ", " estuche ", " cover ", " bumper ", " forro "},
@@ -380,7 +347,6 @@ public class SubcategoryResolver {
     private static final java.util.regex.Pattern SENAL_DE_TELEFONO = java.util.regex.Pattern.compile(
         " (?:celular|celulares|smartphone|smartphones|iphone|galaxy [asmzf]\\d{1,3}|galaxy z|moto [ge]\\d*|redmi|poco|5g|4g)\\b| galaxy xcover|\\d+ ?gb ");
 
-    /** A charger that is a power bank. V140 repeats this regex over the stored rows: keep the two in step. */
     private static final java.util.regex.Pattern POWER_BANK = java.util.regex.Pattern.compile(
         " (?:power ?banks?|baterias? externas?|bateria portatil|external batter(?:y|ies)|portable charger)(?![a-z0-9])| cargador(?:es)? portatil(?![a-z0-9])|[0-9] ?mah(?![a-z0-9])");
 
@@ -398,7 +364,6 @@ public class SubcategoryResolver {
         return SENAL_DE_TELEFONO.matcher(n).find() ? "Smartphone" : "";
     }
 
-    /** Device an Apple accessory is for; the one named first wins. AirTag has no sub: it is not an AirPods thing. */
     private static final String[][] SUB_ACCESORIO_APPLE = {
         {"iPad", " ipad ", " apple pencil "},
         {"MacBook", " macbook ", " imac ", " para mac "},

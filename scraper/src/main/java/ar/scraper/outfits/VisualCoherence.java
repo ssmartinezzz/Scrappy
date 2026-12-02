@@ -7,19 +7,10 @@ import java.util.Map;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Pure and static, like {@link OutfitRules} and {@link FeedbackModels}, and for the same reason:
- * all three assemblers need it ({@code OutfitService.armar}, the MCKP solver and the greedy
- * fallback), so it belongs to none of them.
- */
 final class VisualCoherence {
 
     private VisualCoherence() {}
 
-    /**
-     * Chromatic palette in hue order, wrapping — the colour wheel, as far as the fixed Spanish
-     * palette in {@code ml_embeddings.py} resolves it.
-     */
     private static final List<String> RUEDA_CROMATICA = List.of(
             "rojo", "naranja", "amarillo", "verde", "celeste", "azul", "violeta", "rosa");
 
@@ -30,11 +21,6 @@ final class VisualCoherence {
 
     private static final Set<String> FITS_EXTREMOS = Set.of("oversize", "entallado");
 
-    /**
-     * A cap or a sneaker can be classified "oversize" by an image model, but that is not a
-     * silhouette decision the wearer made, so those slots are exempt from the fit rule (they still
-     * take part in the print and colour rules).
-     */
     private static boolean fitRelevante(String slot) {
         return slot != null
                 && (slot.startsWith(OutfitService.SLOT_TORSO)
@@ -45,10 +31,6 @@ final class VisualCoherence {
     private static final double PENALIZACION_FIT       = 0.7;
     private static final double PENALIZACION_COLOR     = 0.7;
 
-    /**
-     * Coherence of {@code candidato} against the garments already locked into the outfit, as a
-     * multiplier in {@code (0, 1]}..
-     */
     static double coherencia(String slot, Product candidato, Map<String, Product> elegidos) {
         if (candidato == null || elegidos == null || elegidos.isEmpty()) return 1.0;
 
@@ -71,7 +53,6 @@ final class VisualCoherence {
         return coherencia;
     }
 
-    /** "liso" and "" never clash. */
     private static boolean chocaEstampado(Product.VisualAttrs a, Product.VisualAttrs b) {
         return "estampado".equals(a.estampado()) && "estampado".equals(b.estampado());
     }

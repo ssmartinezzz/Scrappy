@@ -5,11 +5,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link EjesTecnicos} — one named comparator per slot's non-price axis.
- * {@link CriterioPorEjesTecnicos} always appends precio/url after these;
- * these tests only pin the axis order and the abstention-last rule.
- */
 @DisplayName("EjesTecnicos — technical-quality axes, abstention always ranks last")
 class EjesTecnicosTest {
 
@@ -47,9 +42,6 @@ class EjesTecnicosTest {
         return TechSpecs.builder().ddr(ddr).socketsSoportados(java.util.List.of()).tierChipset(tierChipset).build();
     }
 
-    // La marca es parte de la fixture desde D2: `generacion` sola no es
-    // comparable (14 de Intel y 9 de AMD no son la misma magnitud), así que
-    // el eje la normaliza a un año y sin marca abstiene.
     private static TechSpecs conCpuGeneracion(Gama gama, int generacion) {
         return conCpuChip(gama, 0, "INTEL", generacion);
     }
@@ -98,8 +90,6 @@ class EjesTecnicosTest {
                 .build();
     }
 
-    // ── CPU / GPU: gama desc, DESCONOCIDA siempre última ─────────────────
-
     @Test
     void cpuPrefiereAltaSobreMedia() {
         assertThat(EjesTecnicos.CPU.compare(conGama(Gama.ALTA), conGama(Gama.MEDIA))).isNegative();
@@ -121,8 +111,6 @@ class EjesTecnicosTest {
         assertThat(EjesTecnicos.GPU.compare(conGama(Gama.ALTA), conGama(Gama.DESCONOCIDA))).isNegative();
     }
 
-    // ── CPU: gama → generación desc, abstención (0) última (D4) ─────────
-
     @Test
     void cpuEmpataGamaDesempataPorGeneracionDesc() {
         assertThat(EjesTecnicos.CPU.compare(conCpuGeneracion(Gama.ALTA, 14), conCpuGeneracion(Gama.ALTA, 12)))
@@ -137,12 +125,9 @@ class EjesTecnicosTest {
 
     @Test
     void cpuLaGamaSigueGanandoleALaGeneracion() {
-        // Una ALTA de generación vieja le gana a una MEDIA de generación nueva.
         assertThat(EjesTecnicos.CPU.compare(conCpuGeneracion(Gama.ALTA, 9), conCpuGeneracion(Gama.MEDIA, 14)))
                 .isNegative();
     }
-
-    // ── GPU: gama → generación desc → VRAM desc (D4) ─────────────────────
 
     @Test
     void gpuEmpataGamaDesempataPorGeneracionDesc() {
@@ -159,20 +144,14 @@ class EjesTecnicosTest {
         assertThat(EjesTecnicos.GPU.compare(conGpu(Gama.ALTA, 5, 8), conGpu(Gama.ALTA, 0, 24))).isNegative();
     }
 
-    // ── nivel: el escalón DENTRO de la gama, comparable entre marcas (D1) ─
-
     @Test
     void cpuEmpataGamaDesempataPorNivelDesc() {
-        // i9/Ryzen 9 (nivel 9) le gana a i7/Ryzen 7 (nivel 7) dentro de ALTA.
         assertThat(EjesTecnicos.CPU.compare(conCpuNivel(Gama.ALTA, 9, 9), conCpuNivel(Gama.ALTA, 7, 14)))
                 .isNegative();
     }
 
     @Test
     void cpuElNivelLeGanaALaGeneracion() {
-        // El caso del usuario: un Ryzen 9 de la serie 9000 le gana a un i7 de
-        // 14ª. Antes de D1 ganaba el i7 porque 14 > 9, comparando magnitudes
-        // de marcas distintas.
         assertThat(EjesTecnicos.CPU.compare(conCpuNivel(Gama.ALTA, 9, 9), conCpuNivel(Gama.ALTA, 7, 14)))
                 .isNegative();
     }
@@ -191,7 +170,6 @@ class EjesTecnicosTest {
 
     @Test
     void gpuEmpataGamaDesempataPorNivelDesc() {
-        // RTX 5080 (nivel 80) le gana a RX 9070 (nivel 70): las dos son ALTA.
         assertThat(EjesTecnicos.GPU.compare(conGpuNivel(Gama.ALTA, 80, 5, 16), conGpuNivel(Gama.ALTA, 70, 9, 16)))
                 .isNegative();
     }
@@ -208,12 +186,8 @@ class EjesTecnicosTest {
         assertThat(EjesTecnicos.RAM.compare(conRam("DDR2", 0, 8), conRam("", 0, 8))).isNegative();
     }
 
-    // ── recencia: la generación se compara como AÑO, nunca cruda (D2) ────
-
     @Test
     void cpuComparaGeneracionesDeMarcasDistintasPorRecencia() {
-        // Ryzen 9 serie 9000 (2024) contra i9 de 14ª (2023): mismo nivel, y
-        // gana el más nuevo. Con el número crudo ganaba el i9 porque 14 > 9.
         TechSpecs ryzen9 = conCpuChip(Gama.ALTA, 9, "AMD", 9);
         TechSpecs i9 = conCpuChip(Gama.ALTA, 9, "INTEL", 14);
         assertThat(EjesTecnicos.CPU.compare(ryzen9, i9)).isNegative();
@@ -221,8 +195,6 @@ class EjesTecnicosTest {
 
     @Test
     void cpuElNivelLeGanaALaRecencia() {
-        // Un i9 de 14ª (2023) le gana a un Ryzen 7 de la serie 9000 (2024):
-        // en CPU el escalón de familia es estable y manda sobre el año.
         TechSpecs i9 = conCpuChip(Gama.ALTA, 9, "INTEL", 14);
         TechSpecs ryzen7 = conCpuChip(Gama.ALTA, 7, "AMD", 9);
         assertThat(EjesTecnicos.CPU.compare(i9, ryzen7)).isNegative();
@@ -230,8 +202,6 @@ class EjesTecnicosTest {
 
     @Test
     void cpuSinMarcaLaGeneracionAbstiene() {
-        // Sin marca el número no tiene escala: abstención, última (D13) —
-        // nunca comparado crudo contra el de otra marca.
         TechSpecs sinMarca = conCpuChip(Gama.ALTA, 9, "", 14);
         TechSpecs conMarca = conCpuChip(Gama.ALTA, 9, "AMD", 3);
         assertThat(EjesTecnicos.CPU.compare(conMarca, sinMarca)).isNegative();
@@ -239,9 +209,6 @@ class EjesTecnicosTest {
 
     @Test
     void gpuLaRecenciaLeGanaAlNivel() {
-        // RTX 5080 (2025, nivel 80) contra RX 6900 XT (2020, nivel 90): en
-        // GPU el x90 de hace cinco años no es comparable con el x80 de hoy,
-        // así que el año va ANTES que el nivel — al revés que en CPU.
         TechSpecs rtx5080 = conGpuChip(Gama.ALTA, 80, "NVIDIA", 5, 16);
         TechSpecs rx6900 = conGpuChip(Gama.ALTA, 90, "AMD", 6, 16);
         assertThat(EjesTecnicos.GPU.compare(rtx5080, rx6900)).isNegative();
@@ -249,7 +216,6 @@ class EjesTecnicosTest {
 
     @Test
     void gpuEmpataElAnioDesempataPorNivel() {
-        // RTX 5080 contra RX 9070: las dos de 2025, gana el escalón más alto.
         TechSpecs rtx5080 = conGpuChip(Gama.ALTA, 80, "NVIDIA", 5, 16);
         TechSpecs rx9070 = conGpuChip(Gama.ALTA, 70, "AMD", 9, 16);
         assertThat(EjesTecnicos.GPU.compare(rtx5080, rx9070)).isNegative();
@@ -261,8 +227,6 @@ class EjesTecnicosTest {
         TechSpecs conMarca = conGpuChip(Gama.ALTA, 50, "NVIDIA", 2, 8);
         assertThat(EjesTecnicos.GPU.compare(conMarca, sinMarca)).isNegative();
     }
-
-    // ── Fuente: certificación desc ───────────────────────────────────────
 
     @Test
     void fuentePrefiereGoldSobreBronze() {
@@ -276,8 +240,6 @@ class EjesTecnicosTest {
                 .isNegative();
     }
 
-    // ── Gabinete: sin ejes, siempre empata (sólo precio decide) ──────────
-
     @Test
     void gabineteSiempreEmpata() {
         TechSpecs a = TechSpecs.builder().formFactor("ATX").build();
@@ -285,8 +247,6 @@ class EjesTecnicosTest {
 
         assertThat(EjesTecnicos.GABINETE.compare(a, b)).isZero();
     }
-
-    // ── Cooler: LIQUIDO desc sobre AIRE, DESCONOCIDO siempre última (T4d-2) ─
 
     private static TechSpecs conTipoCooler(TipoCooler tipo) {
         return TechSpecs.builder().socketsSoportados(java.util.List.of()).tipoCooler(tipo).build();
@@ -305,8 +265,6 @@ class EjesTecnicosTest {
         assertThat(EjesTecnicos.COOLER.compare(conTipoCooler(TipoCooler.DESCONOCIDO), conTipoCooler(TipoCooler.LIQUIDO)))
                 .isPositive();
     }
-
-    // ── Almacenamiento: tipo desc (NVME > SSD > HDD > DESCONOCIDO) → GB desc ─
 
     @Test
     void almacenamientoPrefiereNvmeSobreSsd() {
@@ -336,8 +294,6 @@ class EjesTecnicosTest {
                 conTipoAlmacenamiento(TipoAlmacenamiento.SSD, 500))).isNegative();
     }
 
-    // ── RAM: DDR desc → MHz desc → GB desc ───────────────────────────────
-
     @Test
     void ramPrefiereDdr5SobreDdr4() {
         assertThat(EjesTecnicos.RAM.compare(conRam("DDR5", 0, 16), conRam("DDR4", 0, 16))).isNegative();
@@ -363,11 +319,8 @@ class EjesTecnicosTest {
         assertThat(EjesTecnicos.RAM.compare(conRam("DDR4", 3200, 32), conRam("DDR4", 3200, 16))).isNegative();
     }
 
-    // ── RAM: módulos (kit) va ANTES que MHz — D4 ──────────────────────────
-
     @Test
     void ramPrefiereMasModulosSobreMenosAunqueLaOtraTengaMasMhz() {
-        // Un kit dual-channel le gana a un stick único más rápido.
         assertThat(EjesTecnicos.RAM.compare(
                 conRamModulos("DDR5", 2, 3200, 16),
                 conRamModulos("DDR5", 1, 6000, 16))).isNegative();
@@ -387,8 +340,6 @@ class EjesTecnicosTest {
                 conRamModulos("DDR5", 2, 3200, 16))).isNegative();
     }
 
-    // ── Motherboard: DDR desc, derivada del socket cuando no la declara ──
-
     @Test
     void motherUsaLaDdrDeclarada() {
         assertThat(EjesTecnicos.MOTHER.compare(conMother("", "DDR5"), conMother("", "DDR4"))).isNegative();
@@ -396,18 +347,13 @@ class EjesTecnicosTest {
 
     @Test
     void motherDerivaLaDdrDelSocketCuandoNoLaDeclara() {
-        // AM5 -> DDR5 derivada, AM4 -> DDR4 derivada (misma tabla que ContextoDeArmado).
         assertThat(EjesTecnicos.MOTHER.compare(conMother("AM5", ""), conMother("AM4", ""))).isNegative();
     }
 
     @Test
     void motherConDdrIndeterminadaVaUltima() {
-        // LGA1700 es plataforma mixta (phase-1): no deriva a ninguna DDR, y
-        // ese "" tiene que perder incluso contra un socket con DDR derivada.
         assertThat(EjesTecnicos.MOTHER.compare(conMother("AM4", ""), conMother("LGA1700", ""))).isNegative();
     }
-
-    // ── Motherboard: DDR → tier de chipset (X/Z=1 < B=2 < A/H=3, 0 última) — D4 ─
 
     @Test
     void motherEmpataDdrDesempataPorTierChipset() {
@@ -426,36 +372,29 @@ class EjesTecnicosTest {
 
     @Test
     void motherLaDdrSigueGanandoleAlTierDeChipset() {
-        // Una DDR5 de tier bajo le gana a una DDR4 de tier alto.
         assertThat(EjesTecnicos.MOTHER.compare(conMotherTier("DDR5", 3), conMotherTier("DDR4", 1))).isNegative();
     }
 
-    // ── Motherboard: tier de chipset RELATIVO a la gama pedida — D9 ──────
-
     @Test
     void motherConGamaMediaPrefiereBSobreXZ() {
-        // MEDIA -> target=2 (B); B (tier=2, distancia 0) esta mas cerca que X/Z (tier=1, distancia 1).
         assertThat(EjesTecnicos.mother(Gama.MEDIA).compare(conMotherTier("DDR5", 2), conMotherTier("DDR5", 1)))
                 .isNegative();
     }
 
     @Test
     void motherConGamaMediaPrefiereBSobreAyH() {
-        // B (tier=2, distancia 0) esta mas cerca del target MEDIA=2 que A/H (tier=3, distancia 1).
         assertThat(EjesTecnicos.mother(Gama.MEDIA).compare(conMotherTier("DDR5", 2), conMotherTier("DDR5", 3)))
                 .isNegative();
     }
 
     @Test
     void motherConGamaBajaPrefiereAyHSobreB() {
-        // BAJA -> target=3 (A/H); A/H (tier=3, distancia 0) le gana a B (tier=2, distancia 1).
         assertThat(EjesTecnicos.mother(Gama.BAJA).compare(conMotherTier("DDR5", 3), conMotherTier("DDR5", 2)))
                 .isNegative();
     }
 
     @Test
     void motherSinGamaPedidaMantieneElOrdenAbsolutoDeT3() {
-        // gamaPedida == null: sin target, vuelve al orden absoluto de T3 (X/Z < B < A/H).
         assertThat(EjesTecnicos.mother(null).compare(conMotherTier("DDR5", 1), conMotherTier("DDR5", 2)))
                 .isNegative();
     }
@@ -468,7 +407,6 @@ class EjesTecnicosTest {
 
     @Test
     void motherConGamaMediaLaDdrSigueGanandoleAlTierDeChipset() {
-        // Una DDR5 lejos del target le gana a una DDR4 en el target exacto.
         assertThat(EjesTecnicos.mother(Gama.MEDIA).compare(conMotherTier("DDR5", 1), conMotherTier("DDR4", 2)))
                 .isNegative();
     }

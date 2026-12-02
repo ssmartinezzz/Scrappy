@@ -20,7 +20,6 @@ class CatalogOrdenMercadoTest extends PostgresTestBase {
     void setUp() {
         DatabaseService db = TestDatabaseServices.create(dataSource());
         repo = new CatalogQueryRepository(dataSource(), db.siteRegistry());
-        // Prices run opposite to the score, so a fall-through to precio_asc cannot pass by luck.
         var stats = db.upsertProductos(List.of(
                 producto("https://s.com/b-caro-en-su-mercado", 100, 90),
                 producto("https://s.com/a-barato-en-su-mercado", 9000, 5),

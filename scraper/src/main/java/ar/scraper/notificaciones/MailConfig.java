@@ -5,7 +5,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** The feature turns on by itself when {@code SMTP_HOST} is set; there is no separate flag. */
 @Configuration
 public class MailConfig {
 

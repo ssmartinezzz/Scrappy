@@ -4,10 +4,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/**
- * NOT registered in {@link ar.scraper.config.RequiredEnvVarsGuard#REQUIRED_VARS} — see
- * {@code RequiredEnvVarsGuardLlmTest}.
- */
 @Component
 public class AgentConfig {
 

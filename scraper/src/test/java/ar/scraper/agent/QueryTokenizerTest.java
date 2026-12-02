@@ -58,7 +58,7 @@ class QueryTokenizerTest {
         assertThat(QueryTokenizer.stem("remeras")).isEqualTo("remera");
         assertThat(QueryTokenizer.stem("lentes")).isEqualTo("lente");
         assertThat(QueryTokenizer.stem("buzos")).isEqualTo("buzo");
-        assertThat(QueryTokenizer.stem("gris")).isEqualTo("gris");   // < 5 chars
+        assertThat(QueryTokenizer.stem("gris")).isEqualTo("gris");
         assertThat(QueryTokenizer.stem("mas")).isEqualTo("mas");
     }
 
@@ -75,7 +75,6 @@ class QueryTokenizerTest {
     void productTermsUseTheSameStemming() {
         assertThat(QueryTokenizer.terms("Zapatillas Running 1 TB")).contains("zapatilla", "running", "1tb");
         assertThat(stems("zapatilla")).isEqualTo(List.of("zapatilla"));
-        // product text keeps function words: field length is part of the BM25 normalization
         assertThat(QueryTokenizer.terms("Remera de Algodón")).containsExactly("remera", "de", "algodon");
     }
 
@@ -83,7 +82,6 @@ class QueryTokenizerTest {
     @DisplayName("product text keeps the loose words AND the glued number+unit form")
     void productTermsKeepBothForms() {
         assertThat(QueryTokenizer.terms("SSD 1 TB")).containsExactly("ssd", "1", "tb", "1tb");
-        // a model code followed by a word must not hide the word
         assertThat(QueryTokenizer.terms("WD SA510 SATA III")).contains("sata", "sa510sata");
     }
 

@@ -1,12 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseFechaApi, formatFecha, formatFechaHora } from './fechas';
 
-// normalize-db-schema-fks-1nf, slice A.4. Since V8 every timestamp column is
-// TIMESTAMPTZ and the backend renders it as UTC ISO-8601 ("2026-08-11T20:15:00Z").
-// Before this slice the frontend hardcoded TWO different assumptions about the
-// wire format — cron fields "contain a T", saved outfits "contain a space" —
-// and each site broke on the other one's shape.
-
 describe('parseFechaApi', () => {
   it('parses the UTC ISO-8601 the API emits now', () => {
     const d = parseFechaApi('2026-08-11T20:15:00Z');
@@ -15,8 +9,6 @@ describe('parseFechaApi', () => {
   });
 
   it('still parses the legacy space-separated format', () => {
-    // Rows written before V8 keep flowing through the same components while a
-    // page is open; a value the API used to emit must not render "Invalid Date".
     const d = parseFechaApi('2026-08-11 20:15:00');
     expect(d).toBeInstanceOf(Date);
     expect(d.getFullYear()).toBe(2026);

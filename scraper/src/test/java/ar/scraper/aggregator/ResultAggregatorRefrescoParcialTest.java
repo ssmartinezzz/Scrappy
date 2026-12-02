@@ -28,30 +28,6 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * {@link ResultAggregator#fromDBParcial} — the progressive in-run catalog
- * refresh.
- *
- * <p><b>Why this exists.</b> {@code ScraperService.ejecutarScraping} refreshes
- * the in-memory catalog every time a site finishes, so the dashboard fills up
- * while the run is still going. It did that by calling {@link
- * ResultAggregator#fromDB}, which re-enriches the WHOLE catalog — including a
- * price-history query covering every product in it. With 23 active sites that
- * is 23 full-catalog history loads per run, when only one site's products can
- * possibly have changed.</p>
- *
- * <p>{@code fromDBParcial} re-enriches only the URLs the finished site just
- * wrote and carries the previous snapshot's signals over for everything else.
- * The database stays the source of truth for every product <em>field</em> —
- * the products still come from {@code cargarProductos()} — so the only thing
- * being reused is the two derived signals, and only for products whose inputs
- * demonstrably did not change.</p>
- *
- * <p>The load-bearing test is {@link
- * #soloLosProductosRefrescadosLleganAlEnricher()}: it pins the cost model
- * itself. Delete it and the optimization can silently revert to full
- * re-enrichment while every other assertion here still passes.</p>
- */
 @Epic("Aggregation & Grouping")
 @Feature("Refresco parcial durante el scraping")
 @Story("fromDBParcial")
@@ -77,10 +53,6 @@ class ResultAggregatorRefrescoParcialTest {
         mlOutput                          = mock(MlOutputPort.class);
         categoriaStats                    = mock(CategoriaStatsPort.class);
 
-        // Default doubles: deterministic pure functions of the product, exactly
-        // like the real enrichers (same product + same history -> same signal).
-        // That is what makes carry-over and re-enrichment indistinguishable in
-        // the equivalence test — and it SHOULD be indistinguishable.
         when(senalEnricher.enriquecer(anyList())).thenAnswer(inv -> sellarSenal(inv.getArgument(0), 1));
         when(financiacionEnricher.enriquecer(anyList())).thenAnswer(inv -> sellarFinan(inv.getArgument(0), 1));
 
@@ -89,8 +61,6 @@ class ResultAggregatorRefrescoParcialTest {
                 mlOutput, categoriaStats,
                 mock(ar.scraper.catalog.ProductPort.class));
     }
-
-    // ─── Fixtures ────────────────────────────────────────────────────────────
 
     @Step("Build product {url} from site {sitio} at price {precio}")
     private static Product producto(String sitio, String url, double precio, String categoria) {
@@ -116,7 +86,6 @@ class ResultAggregatorRefrescoParcialTest {
                 .build();
     }
 
-    /** Stamps a buy signal derived from the product, tagged with {@code pasada}. */
     private static List<Product> sellarSenal(List<Product> productos, int pasada) {
         List<Product> out = new ArrayList<>(productos.size());
         for (Product p : productos) {
@@ -126,7 +95,6 @@ class ResultAggregatorRefrescoParcialTest {
         return out;
     }
 
-    /** Stamps a financing signal derived from the product, tagged with {@code pasada}. */
     private static List<Product> sellarFinan(List<Product> productos, int pasada) {
         List<Product> out = new ArrayList<>(productos.size());
         for (Product p : productos) {
@@ -160,7 +128,6 @@ class ResultAggregatorRefrescoParcialTest {
                 .build();
     }
 
-    /** The catalog as {@code cargarProductos()} returns it: active rows, price ascending. */
     private static List<Product> catalogoDb(Product... productos) {
         List<Product> lista = new ArrayList<>(List.of(productos));
         lista.sort(Comparator.comparingDouble(Product::precio));
@@ -170,8 +137,6 @@ class ResultAggregatorRefrescoParcialTest {
     private static Product buscar(AggregatedResult r, String url) {
         return r.productos().stream().filter(p -> url.equals(p.url())).findFirst().orElseThrow();
     }
-
-    // ─── Equivalence against fromDB, the oracle ──────────────────────────────
 
     @Test
     @DisplayName("produces the same snapshot fromDB would, when the reused signals are still valid")
@@ -192,8 +157,6 @@ class ResultAggregatorRefrescoParcialTest {
         assertThat(parcial.minPrecio()).isEqualTo(completo.minPrecio());
         assertThat(parcial.maxPrecio()).isEqualTo(completo.maxPrecio());
     }
-
-    // ─── The cost model itself ───────────────────────────────────────────────
 
     @Test
     @DisplayName("only the refreshed URLs reach the enricher — the whole point of the method")
@@ -234,13 +197,9 @@ class ResultAggregatorRefrescoParcialTest {
         assertThat(captor.getValue()).isEmpty();
     }
 
-    // ─── Carry-over semantics ────────────────────────────────────────────────
-
     @Test
     @DisplayName("an untouched product keeps the signals computed on the previous refresh")
     void productoIntactoConservaLasSenalesDelRefrescoAnterior() {
-        // Enrichers now return a DIFFERENT value on every call, so a recomputed
-        // signal is distinguishable from a carried-over one.
         AtomicInteger pasada = new AtomicInteger(0);
         when(senalEnricher.enriquecer(anyList()))
                 .thenAnswer(inv -> sellarSenal(inv.getArgument(0), pasada.incrementAndGet()));
@@ -271,9 +230,6 @@ class ResultAggregatorRefrescoParcialTest {
                 producto("midway", "u/2", 2000, "Buzo"));
         AggregatedResult previo = aggregator.fromDB(catalogo);
 
-        // Same URL, reclassified and repriced in the database by something else
-        // (an agent reclassification, a cron run). fromDBParcial reuses the
-        // SIGNAL, never the stale product.
         List<Product> catalogoNuevo = catalogoDb(
                 producto("freres", "u/1", 1500, "Camperas"),
                 producto("midway", "u/2", 2000, "Buzo"));
@@ -292,8 +248,6 @@ class ResultAggregatorRefrescoParcialTest {
         List<Product> catalogoPrevio = catalogoDb(producto("freres", "u/1", 1000, "Remera"));
         AggregatedResult previo = aggregator.fromDB(catalogoPrevio);
 
-        // u/9 was reactivated in the DB by this run's upsert but never lived in
-        // memory: there is no signal to carry over, so it has to be computed.
         List<Product> catalogoNuevo = catalogoDb(
                 producto("freres", "u/1", 1000, "Remera"),
                 producto("midway", "u/9", 900, "Buzo"));
@@ -316,8 +270,6 @@ class ResultAggregatorRefrescoParcialTest {
 
         assertThat(parcial.productos()).extracting(Product::url).containsExactly("u/1");
     }
-
-    // ─── Derived payload is recomputed, never carried over ───────────────────
 
     @Test
     @DisplayName("facets, per-site counts and the price range are recomputed over the merged catalog")
@@ -353,8 +305,6 @@ class ResultAggregatorRefrescoParcialTest {
 
         assertThat(parcial.productos()).extracting(Product::url).containsExactly("u/2", "u/1", "u/3");
     }
-
-    // ─── Degradation ─────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("with no previous snapshot it falls back to a full fromDB")

@@ -16,21 +16,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Regression tests for RELY-001 (4R correction round, fashion-image-classification
- * PR5): {@code upsertProductos}'s {@code ON CONFLICT} clause previously did a blind
- * {@code fit = excluded.fit} (and the other 3 visual columns), so a regular scrape
- * whose ML pass didn't gate a product into the {@code needs_image_fallback} subset
- * (ml_pipeline.py caps that subset at 400 per run) would arrive with blank visual
- * fields and silently wipe out previously-persisted values — including values
- * written by an earlier run or by the backfill CLI ({@code ml_embeddings.py}).
- *
- * <p>The fix: {@code COALESCE(NULLIF(excluded.x,''), x)} per visual column, so a
- * blank incoming value preserves whatever is already in the row.</p>
- *
- * <p>Uses a real (temp-file) SQLite connection via the package-private
- * {@code initEn(path)} test seam, mirroring {@link DatabaseServiceCantidadUnidadesTest}.</p>
- */
 @Epic("Persistence")
 @Feature("Visual attributes")
 @Story("RELY-001: additive-preserve upsert of fit/estampado/escote/color_dominante")
@@ -83,10 +68,6 @@ class DatabaseServiceVisualAttrsPreserveTest extends PostgresTestBase {
 
         db.upsertProductos(List.of(productoConVisual(url, visualInicial)));
 
-        // Simulates a later regular scrape whose ML pass did NOT gate this
-        // product into the needs_image_fallback subset this run — score
-        // entry (and therefore MlEnricher's rebuilt Product) carries blank
-        // visual fields.
         db.upsertProductos(List.of(productoConVisual(url, Product.VisualAttrs.EMPTY)));
 
         List<Product> cargados = db.cargarProductos();

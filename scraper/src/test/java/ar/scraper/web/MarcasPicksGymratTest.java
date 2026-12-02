@@ -24,7 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** {@code gymrat} is an orthogonal filter on /api/mejores: it never becomes a rubro. */
 class MarcasPicksGymratTest {
 
     private ScraperService service;
@@ -40,7 +39,6 @@ class MarcasPicksGymratTest {
                 producto("c", "Remera", "indumentaria", false, "Sitio", "Marca"),
                 producto("d", "Proteina", "suplementos", true, "Vaypol", "Under Armour"),
                 producto("e", "Proteina", "suplementos", false, "Sitio", "Marca"),
-                // gymrat by the tagger, but not one of the /picks gym brands
                 producto("f", "Remera", "indumentaria", true, "Vaypol", "Nike"),
                 producto("g", "Short", "indumentaria", true, "Vaypol", "adidas"));
         service = mock(ScraperService.class);

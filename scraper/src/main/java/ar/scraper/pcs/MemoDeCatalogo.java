@@ -10,13 +10,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-/**
- * What a PC build derives from the catalog alone, kept per catalog list instance: the products of each category, the
- * pools without combos and the parsed {@link TechSpecs} of every product in them. The snapshot list is replaced on
- * load and never mutated, so its identity keys the memo; a list that is a different instance (or has another size) gets
- * a new one. The single holder keeps the list only weakly and is dropped when the catalog changes, so an old snapshot
- * is not kept alive beyond what the memo itself references (the products of the PC categories that were asked for).
- */
 final class MemoDeCatalogo {
 
     private static volatile MemoDeCatalogo actual;
@@ -42,7 +35,6 @@ final class MemoDeCatalogo {
         actual = null;
     }
 
-    /** The category's products with the soft filters of a build applied: excluded urls, then combos. */
     List<Product> pool(List<Product> catalogo, String categoria, Set<String> excluir) {
         Categoria c = categoria(catalogo, categoria);
         if (excluir.isEmpty()) return c.sinExclusion;
@@ -52,12 +44,10 @@ final class MemoDeCatalogo {
         return frescosSinCombos.isEmpty() ? frescos : frescosSinCombos;
     }
 
-    /** The category's products as the catalog lists them, before any soft filter. */
     List<Product> todos(List<Product> catalogo, String categoria) {
         return categoria(catalogo, categoria).todos;
     }
 
-    /** Parsed once per product of a requested category; any other product is parsed on the spot. */
     TechSpecs specsDe(Product producto) {
         Categoria c = producto.categoria() == null ? null : categorias.get(producto.categoria());
         TechSpecs memorizado = c == null ? null : c.specs.get(producto);
@@ -72,7 +62,6 @@ final class MemoDeCatalogo {
         final List<Product> todos;
         final List<Product> sinCombos;
         final List<Product> sinExclusion;
-        /** Written only here, before publication, and read-only afterwards. */
         final Map<Product, TechSpecs> specs = new IdentityHashMap<>();
 
         Categoria(List<Product> catalogo, String nombre) {

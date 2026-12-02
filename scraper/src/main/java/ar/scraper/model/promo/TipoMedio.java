@@ -3,7 +3,6 @@ package ar.scraper.model.promo;
 import java.util.Arrays;
 import java.util.Optional;
 
-/** Mirrors the {@code medio_pago.tipo} CHECK. */
 public enum TipoMedio {
     BANCO("banco"),
     BILLETERA("billetera"),

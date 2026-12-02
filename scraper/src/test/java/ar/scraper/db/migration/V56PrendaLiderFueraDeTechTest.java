@@ -12,10 +12,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Flyway already ran V56 against an empty catalog, so the test replays the migration's own SQL
- * over seeded rows. Names are real rows from the dev database (2026-10-27).
- */
 @DisplayName("V56 — clothing-led names leave hardware categories, and nothing else moves")
 class V56PrendaLiderFueraDeTechTest extends PostgresTestBase {
 

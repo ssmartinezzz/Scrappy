@@ -8,7 +8,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Real names from the Oncity scrape (2026-11-19) and Las Pepas / dev-catalogue fragrances; the vetoes are the dev-catalogue and Oncity leaks. */
 @DisplayName("Belleza — Maquillaje, Cuidado de la Piel, Cuidado del Cabello")
 class BellezaClassifierTest {
 

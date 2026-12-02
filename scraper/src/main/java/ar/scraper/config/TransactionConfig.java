@@ -16,10 +16,6 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import javax.sql.DataSource;
 
-/**
- * Class-based proxies on purpose: an explicit {@code @EnableTransactionManagement} makes Boot's
- * auto-configuration back off, and the default would be JDK proxies.
- */
 @Configuration
 @EnableConfigurationProperties(DataSourceProperties.class)
 @EnableTransactionManagement(proxyTargetClass = true)

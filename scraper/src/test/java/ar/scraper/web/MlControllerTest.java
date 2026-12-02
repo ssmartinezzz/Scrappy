@@ -36,9 +36,6 @@ class MlControllerTest {
     private ScraperService service;
     private ResultAggregator aggregator;
     private DatabaseService db;
-    // Named productPort (not `productos`) — the class already has a local
-    // `List<Product> productos` variable in a test method; reusing the name
-    // for the field would shadow it there.
     private ProductPort productPort;
     private PythonRunner pythonRunner;
     private MlController controller;
@@ -59,8 +56,6 @@ class MlControllerTest {
         controller = new MlController(service, db.mlOutput(), db.productos(), aggregator, pythonRunner,
                 new MlEstadoView(service, db.productos(), pythonRunner));
     }
-
-    // ── GET /api/ml/estado ───────────────────────────────────────────────
 
     @Test
     void mlEstadoReturnsTrainingStatusFields() {
@@ -90,10 +85,6 @@ class MlControllerTest {
         assertThat(body.path("training").get("phase").asText()).isEqualTo("training");
     }
 
-    // T6.3/T6.4: /api/ml/estado additionally reports embeddingsCount + coverage
-    // against the current catalog, and the "training"/"embedding" macro phase
-    // values from T5.4's sequencing entrypoint pass through unchanged — all
-    // additive, existing fields (hasTextModel/hasImageModel/training.*) unaffected.
     @Test
     void mlEstadoReturnsEmbeddingsCountAndCoverage() {
         when(pythonRunner.getTrainingStatus())
@@ -121,10 +112,8 @@ class MlControllerTest {
         JsonNode body = Wire.data(resp);
 
         assertThat(resp.getStatusCode().value()).isEqualTo(200);
-        // Existing fields remain intact
         assertThat(body.has("hasTextModel")).isTrue();
         assertThat(body.path("training").get("phase").asText()).isEqualTo("idle");
-        // New additive fields
         assertThat(body.get("embeddingsCount").asLong()).isEqualTo(75L);
         assertThat(body.get("totalProductos").asInt()).isEqualTo(100);
         assertThat(body.get("coveragePct").asDouble()).isEqualTo(75.0);
@@ -159,8 +148,6 @@ class MlControllerTest {
         assertThat(body.path("training").get("running").asBoolean()).isTrue();
     }
 
-    // ── GET /api/ml/resultado ────────────────────────────────────────────
-
     @Test
     void mlResultadoReturnsDoneTrueWhenTrainingFinished() {
         when(pythonRunner.getTrainingStatus())
@@ -185,8 +172,6 @@ class MlControllerTest {
         assertThat(body.get("phase").asText()).isEqualTo("idle");
     }
 
-    // ── POST /api/ml/entrenar ────────────────────────────────────────────
-
     @Test
     void mlEntrenarReturns400WhenTrainingAlreadyRunning() {
         when(pythonRunner.isTrainingRunning()).thenReturn(true);
@@ -201,11 +186,6 @@ class MlControllerTest {
                 .construirIndiceVisualEnBackground(anyBoolean(), anyBoolean(), anyInt(), anyBoolean());
     }
 
-    // T6.1/T6.2: /api/ml/entrenar drives the T5.4 sequencing entrypoint
-    // (construirIndiceVisualEnBackground), which runs text re-training FIRST
-    // then the embeddings backfill on ONE background thread — never the
-    // standalone entrenarEnBackground path (still LIVE for post-scrape
-    // auto-training via ResultAggregator, just not this endpoint's path).
     @Test
     void mlEntrenarReturnsStartedWhenIdle() {
         when(pythonRunner.isTrainingRunning()).thenReturn(false);
@@ -221,10 +201,6 @@ class MlControllerTest {
         verify(pythonRunner, never()).entrenarEnBackground(anyBoolean(), anyBoolean(), anyInt());
     }
 
-    // RESI-002 ≡ RELY-001 (4R PR6 follow-up): two near-simultaneous POSTs can
-    // both pass the isTrainingRunning() pre-check; the atomic CAS inside
-    // construirIndiceVisualEnBackground picks one winner. The loser's request
-    // is NOT started — it must get a 409 Conflict, never a false 200 "started".
     @Test
     void mlEntrenarReturns409WhenLosingTheStartRace() {
         when(pythonRunner.isTrainingRunning()).thenReturn(false);
@@ -242,10 +218,6 @@ class MlControllerTest {
     @Test
     void mlEntrenarDoesNotBlockOnConstruirIndiceVisualEnBackgroundCall() {
         when(pythonRunner.isTrainingRunning()).thenReturn(false);
-        // Simulates the real contract: construirIndiceVisualEnBackground itself
-        // dispatches to a background thread and returns immediately (true =
-        // reservation won) — the controller must never await any callback/latch,
-        // just delegate and respond "started" synchronously.
         when(pythonRunner.construirIndiceVisualEnBackground(anyBoolean(), anyBoolean(), anyInt(), anyBoolean()))
                 .thenReturn(true);
 
@@ -257,8 +229,6 @@ class MlControllerTest {
         assertThat(elapsedMs).isLessThan(500);
         verify(pythonRunner).construirIndiceVisualEnBackground(eq(true), eq(true), eq(8), eq(true));
     }
-
-    // ── POST /api/ml/aplicar ─────────────────────────────────────────────
 
     @Test
     void mlAplicarReturns400WhenNoDataLoaded() {
@@ -311,8 +281,6 @@ class MlControllerTest {
         var resp = Wire.answer(() -> controller.mlAplicar());
         JsonNode error = Wire.error(resp);
 
-        // El scrape es el dueño prioritario del pipeline: comparten los tres
-        // archivos fijos del cwd, así que aplicar NO puede colarse encima.
         assertThat(resp.getStatusCode().value()).isEqualTo(409);
         assertThat(error.get("code").asText()).isEqualTo("scrape_en_curso");
         assertThat(error.get("message").asText()).contains("scraping");
@@ -333,8 +301,6 @@ class MlControllerTest {
         assertThat(error.get("message").asText()).contains("ML");
         verify(pythonRunner, never()).ejecutarEscribiendo(any());
     }
-
-    // ── POST /api/ml/renormalizar ────────────────────────────────────────
 
     @Test
     void mlRenormalizarDelegatesToTheServiceAndReturnsResult() {

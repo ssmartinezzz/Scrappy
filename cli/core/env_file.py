@@ -1,15 +1,3 @@
-"""Template-driven `.env` generation (LD-2 / ADR-003, design.md §3).
-
-`.env.example` is the schema. The known ("computed") keys get real values
-derived from the resolved `Config`; the keys in `GENERATED_KEYS` get a freshly
-minted secret, sticky across regeneration; every other key passes through with
-its example default. Generation is create-if-absent + additive-reconcile +
-never-overwrite-existing-keys, with an explicit `--regenerate`/`--force`
-escape hatch. Secret values (`DATABASE_PASSWORD`) are written to disk but
-NEVER logged — only key *names* are ever logged, never values, which is a
-strictly stronger guarantee than the spec's "no log line contains the
-DATABASE_PASSWORD value" requirement.
-"""
 from __future__ import annotations
 
 import logging
@@ -26,8 +14,6 @@ from cli.core.errors import EnvGenError
 
 logger = logging.getLogger(__name__)
 
-# Credential-bearing keys — documented here so any future caller building a
-# custom logger knows which keys must never be logged by value.
 SECRET_KEYS = frozenset({
     "DATABASE_PASSWORD",
     "AUTH_JWT_SECRET",
@@ -36,32 +22,17 @@ SECRET_KEYS = frozenset({
     "SMTP_PASSWORD",
 })
 
-# Secrets the installer MINTS instead of asking for, because nobody ever types
-# them: the backend signs with one and the CLI reads the other out of `.env`.
-# A placeholder in either would simply survive forever, and a placeholder
-# signing secret in a public repository is the same as no signature at all.
-#
-# `ADMIN_BOOTSTRAP_PASSWORD` is deliberately NOT here. A human has to choose it
-# and then log in with it; generating one would leave the operator holding an
-# account whose password lives only in a file nobody told them to open. The
-# backend refuses to seed while its placeholder is still in place.
 GENERATED_KEYS = frozenset({"AUTH_JWT_SECRET", "CLI_SERVICE_ACCOUNT_PASSWORD"})
 
-# 48 bytes of entropy, url-safe. HS256 wants at least 32 bytes of key; the
-# margin costs nothing and removes the question.
 _SECRET_BYTES = 48
 
 
 def generate_secret() -> str:
-    """A fresh high-entropy secret for one installation."""
     return secrets.token_urlsafe(_SECRET_BYTES)
 
 
 @dataclass(frozen=True)
 class _CommentLine:
-    """A verbatim line from `.env.example` that isn't a `KEY=value` pair
-    (comment, blank line, or malformed line) — preserved as-is on write."""
-
     text: str
 
 
@@ -75,7 +46,6 @@ _SchemaLine = Union[_CommentLine, _KeyLine]
 
 
 def parse_keys(example_path: Path) -> list[_SchemaLine]:
-    """Parse `.env.example` into an ordered, comment-preserving schema."""
     if not example_path.is_file():
         raise EnvGenError(
             f"Template file not found: {example_path}",
@@ -93,8 +63,6 @@ def parse_keys(example_path: Path) -> list[_SchemaLine]:
 
 
 def parse_env(env_path: Path) -> dict[str, str]:
-    """Parse an existing `.env` into a flat `key -> value` dict (comments
-    and blank/malformed lines are ignored). Returns `{}` if absent."""
     values: dict[str, str] = {}
     if not env_path.is_file():
         return values
@@ -108,15 +76,7 @@ def parse_env(env_path: Path) -> dict[str, str]:
 
 
 def compute_defaults(cfg: Config) -> dict[str, str]:
-    """Build the CLI-known computed key set from a resolved `Config`
-    (installer-provisioned Postgres port, resolved repo paths, service
-    ports) — the set named in env-file-generation's "Create-If-Absent Env
-    Generation" requirement."""
     models_root = cfg.repo_root / "scraper" / "_models"
-    # Origins are overridable so the same generator serves a loopback install
-    # and one reached over TLS from another device. FRONTEND accepts a
-    # comma-separated list (CORS allow-list); APP_OPEN_URL takes its first
-    # entry, since a browser can only be pointed at one.
     frontend = os.environ.get(
         "SCRAPPY_FRONTEND_ORIGIN", f"http://localhost:{cfg.ports.frontend}"
     ).strip()
@@ -126,7 +86,7 @@ def compute_defaults(cfg: Config) -> dict[str, str]:
     return {
         "DATABASE_URL": f"jdbc:postgresql://localhost:{cfg.ports.postgres}/scraper",
         "DATABASE_USERNAME": "postgres",
-        "DATABASE_PASSWORD": "",  # portable Postgres is provisioned with `initdb -A trust`
+        "DATABASE_PASSWORD": "",
         "SCRAPER_MODELS_ROOT": str(models_root),
         "APP_CORS_ALLOWED_ORIGINS": frontend,
         "VITE_API_BASE_URL": backend,
@@ -148,25 +108,11 @@ def generate_env(
     computed: dict[str, str],
     force: bool = False,
 ) -> None:
-    """Create or reconcile `.env` against the `.env.example` schema.
-
-    - No `.env`, or `force=True`: write every schema key fresh — computed
-      values win, everything else passes through with its example default.
-    - Existing `.env`, `force=False`: only append keys present in the
-      schema but absent from `.env`; every existing key/value is left
-      byte-identical (never touched, never reordered, never rewritten).
-    """
     if env_path.resolve().parent != example_path.resolve().parent:
         raise ValueError(f"{env_path} is not next to its template {example_path}")
     schema = parse_keys(example_path)
 
     if force or not env_path.is_file():
-        # A regeneration must NOT rotate a secret that has already been issued.
-        # The backend's seeder never overwrites an existing password hash, so a
-        # rotated CLI_SERVICE_ACCOUNT_PASSWORD would leave this file and the
-        # database disagreeing and every cronjob failing to authenticate against
-        # a configuration that looks perfectly correct. Same for the signing
-        # secret: rotating it logs every session out with no explanation.
         ya_emitidos = {
             key: value
             for key, value in parse_env(env_path).items()
@@ -210,13 +156,6 @@ def generate_env(
 
 
 def update_env(env_path: Path, values: dict[str, str]) -> None:
-    """Set `values` in an existing `.env`: a present key is rewritten in
-    place (every occurrence, so the last-one-wins reader agrees with the
-    first), an absent one is appended. Comments, blank lines and ordering are kept,
-    and so are the file's permissions, except that writing a secret key clamps
-    them to owner-only (a password must not stay world-readable). The write is atomic (temp file in the same
-    directory, then `os.replace`), so a crash can never leave a half-written
-    file holding a password."""
     for key, value in values.items():
         if any(c in value for c in "\r\n\x00"):
             raise ValueError(f"{key}: el valor no puede contener saltos de línea ni NUL")

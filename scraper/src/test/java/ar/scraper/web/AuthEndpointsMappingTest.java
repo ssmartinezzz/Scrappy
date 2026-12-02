@@ -29,20 +29,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * user-accounts-and-roles, slice 2 — proves the route exists.
- *
- * <p>{@link AuthEndpointsLoginTest} covers what login <i>does</i>, against a
- * real database and a real hash, by calling the endpoint directly. That leaves
- * one thing unproven: that the method is actually reachable at
- * {@code POST /api/auth/login}. A mapping typo would sail past every assertion
- * there and only surface when a client tried to log in.</p>
- *
- * <p>This test loads the web layer alone — no {@code IndiceRefreshJob} fetching
- * INDEC at context refresh, no Flyway, no database — and asserts the route and
- * its method. The collaborators are mocked precisely because their behaviour is
- * not what is under test here.</p>
- */
 @WebMvcTest(controllers = AuthEndpoints.class)
 @Import({SecurityConfig.class, JwtAuthFilter.class})
 @TestPropertySource(properties = "auth.jwt.secret=un-secreto-de-al-menos-32-bytes-para-hs256")
@@ -85,11 +71,6 @@ class AuthEndpointsMappingTest {
     @Test
     @DisplayName("GET /api/auth/login is refused before it ever reaches a mapping")
     void loginIsPostOnly() throws Exception {
-        // Before enforcement this was a 405: the route existed, the verb did not.
-        // Now the policy table permits only POST on this path, so an unlisted verb
-        // never reaches a mapping — it is refused by the chain first. Anonymous, so
-        // 401 ("authenticate") rather than 403 ("you may not"): the two are
-        // deliberately different answers, and this is the entry point doing its job.
         mockMvc.perform(get("/api/auth/login"))
                 .andExpect(status().isUnauthorized());
     }

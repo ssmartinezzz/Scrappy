@@ -18,12 +18,6 @@ import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Batch-loads price history for the whole product list in a single DB round-trip (avoiding the N+1
- * that a per-product {@code getHistorialPrecios(String)} call would cause), resolves a date-range
- * deflator per product via {@link IndiceService}, then delegates the classification itself to the
- * pure {@link SenalCalculator}.
- */
 @Component
 @RequiredArgsConstructor
 public class SenalEnricher {
@@ -61,11 +55,6 @@ public class SenalEnricher {
         return result;
     }
 
-    /**
-     * The anchor is the same {@code sorted.get(max(0, size-13))} point {@link SenalCalculator}
-     * classifies against — but here it resolves that point's DATE, not a months-ago guess from how
-     * many rows happen to exist.
-     */
     private SenalCompra clasificar(List<HistorialEntry> puntos, String rubro, String categoria) {
         if (puntos == null || puntos.isEmpty()) return SenalCompra.EMPTY;
 

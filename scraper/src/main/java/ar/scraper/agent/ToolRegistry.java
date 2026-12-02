@@ -9,7 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Registers the exactly-4 read-only catalog tools: */
 @Component
 public class ToolRegistry {
 
@@ -29,12 +28,6 @@ public class ToolRegistry {
         return tools.values().stream().map(CatalogTool::spec).toList();
     }
 
-    /**
-     * Used when replaying a client-supplied trace: an unknown name there is dropped BEFORE
-     * execution rather than run through {@link #execute}, whose "Herramienta desconocida" error is
-     * meant for a model self-correcting inside the loop — injecting it into a replayed transcript
-     * would teach the model a failure it never actually made.
-     */
     public boolean knows(String name) {
         return tools.containsKey(name);
     }

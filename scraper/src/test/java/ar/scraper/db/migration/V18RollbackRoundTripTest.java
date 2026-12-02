@@ -13,18 +13,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation, Phase 5 (V18, design DD3).
- *
- * <p>Same contract as the other {@code V*RollbackRoundTripTest}s: applied
- * Flyway migrations are byte-frozen, so V18's rollback lives in
- * {@code docs/DATABASE.md} and this test executes that exact block
- * against the real schema inside a transaction it always rolls back.</p>
- *
- * <p>Trivial by construction: {@code sitio} is read by nothing in this slice
- * (design DD3), so {@code DROP TABLE sitio} loses no downstream behavior —
- * only the table itself, which is exactly what the design says it is.</p>
- */
 @Epic("Persistence")
 @Feature("Site registry")
 @Story("V18 rollback drops the sitio table cleanly")
@@ -49,8 +37,6 @@ class V18RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    // ─── helpers ───────────────────────────────────────────────────────────
-
     private static boolean tableExists(Statement st, String tabla) throws Exception {
         try (ResultSet rs = st.executeQuery(
                 "SELECT table_name FROM information_schema.tables "
@@ -59,7 +45,6 @@ class V18RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    /** El bloque de rollback documentado en {@code docs/DATABASE.md}, verbatim. */
     private static String rollbackSql() {
         return DocumentedRollback.sqlFor("V18");
     }

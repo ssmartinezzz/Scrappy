@@ -26,18 +26,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * fix-zero-yield-tech-sites, C6 (spec: {@code tech-site-catalog-coverage} /
- * Maximus, including the R1 loud-failure scenario — the highest-risk piece
- * of this whole change).
- *
- * <p>Confirmed live against maximus.com.ar (2026-08-13): a cookie-less POST
- * to {@code /wfmWebSite2.aspx/wsNRW_Script} returns HTTP 200 with
- * {@code {"d":"-2, Módulo GlobalBluePoint© GBPScripts NO ADQUIRIDO."}} — the
- * gate can't be detected from the status code, only from {@code d}'s shape.
- * A session-carrying call (cookies minted by a prior category-page GET)
- * returns the real paginated payload.</p>
- */
 @Epic("Scraping Engine")
 @Feature("Tech stores")
 @Story("Maximus reads its session-gated page-method API, never silently as empty")
@@ -48,8 +36,6 @@ class TechStorePageMaximusTest {
     private static final String CAT48_PAGE2 = readFixture("cat48-page2.json");
     private static final String CAT48_PAGE3 = readFixture("cat48-page3.json");
     private static final String SESSION_GATE_D = readFixture("session-gate.json");
-
-    // ─── parseMaximusPayload — pure ───────────────────────────────────────
 
     @Test
     @DisplayName("un payload de pagina exitosa parsea page/pagesTotal/itemsTotal/items")
@@ -93,8 +79,6 @@ class TechStorePageMaximusTest {
                 .isInstanceOf(MaximusPayloadException.class);
     }
 
-    // ─── crawlMaximusCategory — pagination loop, Mockito-mocked Page ──────
-
     @Test
     @DisplayName("crawl multi-pagina: 20+20+19=59 productos, 3 llamadas a la API, se detiene en pagesTotal")
     void crawlAccumulatesAcrossPagesAndStopsAtPagesTotal() {
@@ -123,8 +107,6 @@ class TechStorePageMaximusTest {
                 mockPage, 30000, "Maximus", "https://www.maximus.com.ar",
                 0, 100_000_000, TechStorePage.TechStoreType.MAXIMUS);
 
-        // pagesTotal=3 en la fixture, pero solo la pagina 1 está mockeada —
-        // igual alcanza para probar que ya no rinde 0.
         List<Product> result = techStorePage.crawlMaximusCategory(48, new HashSet<>());
         assertThat(result).isNotEmpty();
     }
@@ -133,7 +115,6 @@ class TechStorePageMaximusTest {
     @DisplayName("el session-gate en medio de un crawl se propaga como excepcion, NUNCA como lista vacia silenciosa")
     void crawlPropagatesTheSessionGateException() {
         Page mockPage = Mockito.mock(Page.class);
-        // Página 1 exitosa, página 2 pierde la sesión (gate) — simula el caso real.
         when(mockPage.evaluate(anyString(), any()))
                 .thenReturn(wrapD(CAT48_PAGE1), wrapSessionGate());
 
@@ -145,8 +126,6 @@ class TechStorePageMaximusTest {
         assertThatThrownBy(() -> techStorePage.crawlMaximusCategory(48, vistas))
                 .isInstanceOf(MaximusPayloadException.class);
     }
-
-    // ─── field mapping ─────────────────────────────────────────────────────
 
     @Test
     @DisplayName("precio = prli_price_original; precioOriginal = strikeThroughPrice_original SOLO si es realmente mayor")
@@ -195,12 +174,6 @@ class TechStorePageMaximusTest {
     @Test
     @DisplayName("imagen = /Temp/App_WebSite/App_PictureFiles/Items/{item_code4web}_600.jpg")
     void derivesImageUrlFromItemCode4Web() {
-        // El item NO trae un campo de imagen, pero SI trae la clave con la que
-        // el propio sitio la arma. Verificado en vivo (2026-08-15) con HEAD
-        // sobre las 121 filas de las CAT 48/56/68/3/10: 121/121 en 200. El
-        // comentario viejo del codigo ("ninguna key del item la trae") describia
-        // mal el presente y por eso los 745 productos de Maximus se guardaban
-        // sin imagen (DOC-3).
         Page mockPage = Mockito.mock(Page.class);
         when(mockPage.evaluate(anyString(), any())).thenReturn(wrapD(CAT48_PAGE1));
         TechStorePage techStorePage = new TechStorePage(
@@ -227,7 +200,6 @@ class TechStorePageMaximusTest {
         assertThat(result).allSatisfy(p -> assertThat(p.imagenUrl()).isEmpty());
     }
 
-    /** Dos items validos en todo lo demas: uno con {@code item_code4web} vacio, otro sin la key. */
     private static final String SIN_ITEM_CODE = """
             {"data":{"page":1,"pagesTotal":1,"itemsTotal":2,"items":[
               {"item_id":90001,"item_code4web":"","item_desc":"Gabinete Sin Codigo",
@@ -235,8 +207,6 @@ class TechStorePageMaximusTest {
               {"item_id":90002,"item_desc":"Gabinete Sin La Key",
                "item_desc4link":"Gabinete-Sin-La-Key","prli_price_original":120000}
             ]}}""";
-
-    // ─── category id discovery ──────────────────────────────────────────────
 
     @Test
     @DisplayName("descubre ids de categoria desde CAT= en el nav de la home")
@@ -249,8 +219,6 @@ class TechStorePageMaximusTest {
         assertThat(ids).containsExactlyInAnyOrder(48, 56);
     }
 
-    // ─── helpers ───────────────────────────────────────────────────────────
-
     private static Product productoPorId(List<Product> productos, String itemId) {
         return productos.stream()
                 .filter(p -> p.url().contains("ITEM=" + itemId + "/"))
@@ -258,7 +226,6 @@ class TechStorePageMaximusTest {
                 .orElseThrow(() -> new AssertionError("No se encontro item_id=" + itemId));
     }
 
-    /** Wraps a bare `d`-value JSON object as the outer `{"d": "..."}` envelope the API actually returns. */
     private static String wrapD(String dValueJson) {
         return "{\"d\": " + toJsonStringLiteral(dValueJson) + "}";
     }

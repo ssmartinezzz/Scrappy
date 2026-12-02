@@ -22,16 +22,11 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * "I forgot my password", from request to new password. The lookup, the rate limiter and the
- * delivery attempt all happen afterwards, on another thread.
- */
 @Service
 public class PasswordResetService {
 
     private static final Logger LOG = LoggerFactory.getLogger(PasswordResetService.class);
 
-    /** Short on purpose: this is a live credential travelling through somebody's inbox. */
     public static final Duration VIDA_DEL_TOKEN = Duration.ofMinutes(30);
 
     private static final int TOKEN_BYTES = 32;
@@ -85,7 +80,6 @@ public class PasswordResetService {
         ejecutor.execute(() -> despachar(normalizada, ip));
     }
 
-    /** Everything account-dependent lives here, off the request thread. */
     void despachar(String direccion, String ip) {
         try {
             if (!limiter.permitir(direccion, ip)) {
@@ -100,23 +94,14 @@ public class PasswordResetService {
             tokens.crear(cuenta.get().id(), token, reloj.instant().plus(VIDA_DEL_TOKEN));
             canal.enviar(direccion, enlaceDe(token));
         } catch (Exception e) {
-            // Nothing here can reach the caller — the response was written long ago — so a failure
-            // that stayed silent would be invisible forever.
             LOG.error("[RESET] falló el despacho del reseteo: {}", e.getMessage(), e);
         }
     }
 
-    /** The token rides in the URL fragment, not the query string. */
     private String enlaceDe(String token) {
         return baseDelEnlace.replaceAll("/+$", "") + "/reset-password#token=" + token;
     }
 
-    /**
-     * Consumes the token and changes the password, or reports failure. The {@code false} branches
-     * mark the transaction rollback-only: a token consumed by a call that then fails to change the
-     * password must not stay consumed..
-     */
-    /** Argon2id is memory-hard; this bounds the work per call and is far above any real password. */
     private static final int MAX_PASSWORD = 200;
 
     @Transactional(rollbackFor = Exception.class)
@@ -127,8 +112,6 @@ public class PasswordResetService {
         }
         Instant ahora = reloj.instant();
 
-        // Consume the token BEFORE hashing: hashing first let an anonymous caller with any garbage
-        // token spend a full Argon2id round per request, a cheap way to exhaust CPU and the pool.
         Optional<UUID> duenio = tokens.consumir(token, ahora);
         if (duenio.isEmpty()) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
@@ -149,9 +132,6 @@ public class PasswordResetService {
     private String aleatorio() {
         byte[] buffer = new byte[TOKEN_BYTES];
         random.nextBytes(buffer);
-        // Opaque and high-entropy, deliberately not a JWT: it has to be checked against the
-        // revocation table on every use, so a self-describing token would carry claims nobody is
-        // allowed to trust anyway.
         return Base64.getUrlEncoder().withoutPadding().encodeToString(buffer);
     }
 }

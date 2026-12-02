@@ -5,12 +5,6 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import DetailPanel from '@/components/DetailPanel';
 import { fetchHistorial, fetchProductoDetalle } from '@/api';
 
-// close-1nf-and-3nf-foundation (design DD6/V16): /api/tendencias emits
-// distribucionCategorias keyed by the CANONICAL categoria (Title Case,
-// "Remera"), not norm_cat's lowercase output ("remera") — catStats lookups
-// must use the raw categoria directly.
-// DetailPanel linkea a /historial?url= con un <Link>, asi que necesita contexto
-// de Router. No es ceremonia del test: es la dependencia nueva del componente.
 function renderPanel(product, catStats) {
   return render(
     <MemoryRouter>
@@ -43,9 +37,6 @@ describe('DetailPanel — catStats se busca por categoria canónica, no por norm
 
     renderPanel(product, catStats);
 
-    // "Distribución en {categoria}" y el bloque Mediana/Media/Moda/CV están
-    // gateados por `st` truthy — sólo aparecen si la búsqueda en catStats
-    // encontró algo.
     expect(screen.getByText('Distribución en Remera')).toBeInTheDocument();
   });
 
@@ -85,14 +76,11 @@ describe('DetailPanel — link a la vista de historial', () => {
     renderPanel({ ...base, key: 'a1b2c3d4e5f60718', url: 'https://site.com/a b?x=1&y=2' }, {});
 
     const link = screen.getByRole('link', { name: /Ver historial completo/ });
-    // Corta y estable: nada de la url percent-encodeada entra en la ruta.
     expect(link).toHaveAttribute('href', '/historial/a1b2c3d4e5f60718');
     expect(link.getAttribute('href')).not.toContain('site.com');
   });
 
   it('sin handle no ofrece el link', () => {
-    // Una fila vieja de un cliente cacheado puede no traer `key` todavía; el
-    // panel no ofrece un link roto por eso.
     renderPanel({ ...base, key: undefined }, {});
 
     expect(screen.queryByRole('link', { name: /Ver historial completo/ })).not.toBeInTheDocument();
@@ -162,7 +150,7 @@ describe('DetailPanel — promos y medios de pago', () => {
 
     expect(await screen.findByText('Promos y medios de pago')).toBeInTheDocument();
     expect(screen.getByText('15% de descuento')).toBeInTheDocument();
-    expect(screen.getByText('SSD 1TB')).toBeInTheDocument(); // la foto de la fila no se pisa
+    expect(screen.getByText('SSD 1TB')).toBeInTheDocument();
   });
 
   it('sin promos no hay sección', async () => {

@@ -2,7 +2,6 @@ package ar.scraper.pcs.capacidad;
 
 import java.util.List;
 
-/** GPU by VRAM: each real card size is its own bucket, with open ends so no value is dropped. */
 public final class NivelGpu extends NivelPorEscalones {
 
     private static final List<Escalon> ESCALONES = List.of(

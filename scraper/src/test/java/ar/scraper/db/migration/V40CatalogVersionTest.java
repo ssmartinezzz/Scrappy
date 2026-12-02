@@ -19,10 +19,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@code catalog-facets-perf}, T2 — {@code catalog_version} bumps once per
- * transaction, on every table T3's cache depends on, and never on a rollback.
- */
 @Epic("Persistence")
 @Feature("Catalog query")
 @Story("catalog_version tracks every write the facet/resumen cache depends on")
@@ -162,8 +158,6 @@ class V40CatalogVersionTest extends PostgresTestBase {
                 List.of(productoConTallesYBadges("https://v40.test/nuevos", "Remera", "Sitio40")), null);
         assertThat(stats.nuevos()).isGreaterThan(0);
     }
-
-    // ─── helpers ────────────────────────────────────────────────────────────
 
     private long leerVersion() throws Exception {
         try (Connection c = dataSource().getConnection();

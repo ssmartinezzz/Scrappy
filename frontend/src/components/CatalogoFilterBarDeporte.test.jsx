@@ -1,5 +1,3 @@
-// The Deporte chips live in the "Más filtros" sheet and ride on AppLayout's
-// real filter state, so the tests go through AppLayout and watch /api/data.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';

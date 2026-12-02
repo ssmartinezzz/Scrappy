@@ -50,8 +50,6 @@ public final class MotherboardSpecsReader implements LectorDeSpecs {
 
         String explicit = tokens.formFactorExplicito();
         if (!explicit.isEmpty()) return explicit;
-        // A recognized chipset with no size suffix (bare, or an "e"-only Extreme tier) and no
-        // explicit form-factor word is a full-size board — the modal default in this catalog.
         if (chipsetToken != null) return "ATX";
         return "";
     }
@@ -62,7 +60,6 @@ public final class MotherboardSpecsReader implements LectorDeSpecs {
         return "";
     }
 
-    /** X/Z=1 (top), B=2, A/H=3, sin chipset legible=0 (abstención). B840 is A620 silicon (PCIe 3.0, no CPU OC). */
     private static int tierChipset(String chipsetToken) {
         if (chipsetToken == null) return 0;
         if (chipsetToken.startsWith("b840")) return 3;

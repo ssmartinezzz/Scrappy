@@ -1,5 +1,3 @@
-// Panel plegable de /admin/manage/users: estado del SMTP (sólo lectura) y mail de prueba.
-// La configuración vive en el entorno del backend; acá no se edita ni se ve ningún secreto.
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Mail } from 'lucide-react';
 
@@ -44,12 +42,11 @@ function Estado({ estado }) {
 
 export default function CorreoSalientePanel() {
   const [abierto, setAbierto]   = useState(false);
-  const [estado, setEstado]     = useState(undefined);   // undefined = sin leer, null = falló
+  const [estado, setEstado]     = useState(undefined);
   const [destino, setDestino]   = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [resultado, setResultado] = useState(null);      // { ok, mensaje, pista }
+  const [resultado, setResultado] = useState(null);
 
-  // Se lee al abrir por primera vez: la pantalla de cuentas no depende del SMTP.
   useEffect(() => {
     if (!abierto || estado !== undefined) return;
     fetchEstadoSmtp().then(setEstado, () => setEstado(null));

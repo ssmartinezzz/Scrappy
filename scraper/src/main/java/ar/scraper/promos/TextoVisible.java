@@ -13,12 +13,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Visible text of a page as one line per block, plus the {@code alt}/{@code title} of images (bank
- * promos are often a picture whose alt text is the only signal). Only lines that look like a payment
- * promo survive, and anything inside a product card or shelf is skipped: "3 cuotas sin interés de
- * $20.000" on a card is that product's price line, not a store-wide promo.
- */
 final class TextoVisible {
 
     private static final int LINEA_MAX = 400;

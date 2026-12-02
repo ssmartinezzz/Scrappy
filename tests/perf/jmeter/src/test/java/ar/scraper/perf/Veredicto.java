@@ -5,17 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 import us.abstracta.jmeter.javadsl.core.TestPlanStats;
 
-/**
- * Cuándo está mal: el presupuesto por endpoint decide si el test pasa.
- *
- * <p>Sin esto el plan corre, imprime un reporte lindo y termina en verde pase
- * lo que pase. Un test que no puede ponerse rojo no es un test.
- */
 final class Veredicto {
 
   private Veredicto() {}
 
-  /** Falla nombrando TODOS los endpoints que se pasaron, no sólo el primero. */
   static void dentroDePresupuesto(TestPlanStats stats) {
     List<String> fallas = new ArrayList<>();
 
@@ -31,8 +24,6 @@ final class Veredicto {
       }
     }
 
-    // Un error bajo carga no es "lento", es roto. Se chequea aparte del tiempo:
-    // un endpoint que falla rápido tiene un p95 excelente.
     long errores = stats.overall().errorsCount();
     long total = stats.overall().samplesCount();
     if (total == 0) {

@@ -1,11 +1,3 @@
-// perf/dedupe-load-requests: the /api/tendencias effect used to be keyed on
-// [S.scrapeStatus] alone, which fired once for the reducer's 'IDLE' seed and
-// once more the instant the mount status read arrived — never a real "a
-// scrape just finished" signal. These tests exercise the fixed effect
-// directly through AppLayout's own outlet-context `set` (the same setter
-// startPolling uses at ~AppLayout.jsx:746) rather than through the full
-// splash -> catalogo flow, since nothing currently wires AppLayout's own
-// startPolling to a route.
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router-dom';
@@ -30,16 +22,11 @@ function baseRouter() {
     if (u.includes('/api/outfits/saved')) return Promise.resolve(jsonResponse([]));
     if (u.includes('/api/pcs/saved'))     return Promise.resolve(jsonResponse([]));
     if (u.includes('/api/tendencias'))    return Promise.resolve(jsonResponse({}));
-    // Load-first-page effect (AppLayout.jsx ~664) fires on every mount since
-    // `pag` starts at 1 — unrelated to this file's tendencias-only concern.
     if (u.includes('/api/data'))          return Promise.resolve(jsonResponse({ productos: [], meta: {} }));
     throw new Error(`unexpected fetch in AppLayout test: ${u}`);
   });
 }
 
-// Stands in for a real route under AppLayout's <Outlet>, exposing `set` the
-// same way startPolling (AppLayout.jsx:746) would call it on a real status
-// transition.
 function ProbeRoute() {
   const { set } = useOutletContext();
   return (
@@ -106,9 +93,6 @@ describe('AppLayout — /api/tendencias refetches only on a real RUNNING -> fini
   });
 });
 
-// The mount status read lands first and moves scrapeStatus off its 'IDLE'
-// seed; the effect's cleanup used to cancel the still-pending mount fetch, so
-// catStats never loaded and no card ever drew its price bar.
 function CatStatsProbe() {
   const { S } = useOutletContext();
   return <span>cats:{Object.keys(S.catStats || {}).length}</span>;
@@ -147,7 +131,6 @@ describe('AppLayout — catStats survives a status read that lands first', () =>
 
     expect(await screen.findByText('cats:0')).toBeInTheDocument();
     await waitFor(() => expect(releaseTendencias).toBeTypeOf('function'));
-    // Let the status read land and re-render before tendencias answers.
     await act(async () => { await new Promise(r => setTimeout(r, 50)); });
     await act(async () => { releaseTendencias(); });
 

@@ -20,21 +20,6 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 2 — adoption of the rows that existed before
- * anybody had an account.
- *
- * <p>{@code V26} could not give the existing favourites an owner, because at
- * migration time no user row existed yet. Adoption closes that gap right after
- * the bootstrap admin is seeded, in the same startup. It matters more than it
- * looks: from slice 8 onward a scoped read is
- * {@code WHERE usuario_id = :subject}, and {@code NULL} is never equal to
- * anything, so a row that was never adopted becomes invisible to <b>everybody</b>
- * rather than visible to everybody. That is the safe direction to fail in — an
- * invisible row can be adopted and reappears, whereas a leaked one cannot be
- * un-leaked — but it is still a user's favourites silently vanishing, so the
- * upgrade path is tested rather than assumed.</p>
- */
 @Epic("Persistence")
 @Feature("Data ownership")
 @Story("Pre-existing personal rows are adopted by the bootstrap admin")
@@ -155,9 +140,6 @@ class AdoptionTest extends PostgresTestBase {
         }
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
-    /** The state an installation upgrading from before this change is in. */
     private void sembrarFilasSinDueno() throws Exception {
         try (Connection c = dataSource().getConnection();
              Statement st = c.createStatement()) {
@@ -168,8 +150,6 @@ class AdoptionTest extends PostgresTestBase {
                     + "VALUES ('https://site.com/viejo', 'Sitio', 'P', 100, true, now(), now())");
             st.execute("INSERT INTO favoritos (url, sitio, nombre, added_at) "
                     + "VALUES ('https://site.com/viejo', 'Sitio', 'Viejo', now())");
-            // V14 normalizó slots_json/suplementos_json a saved_outfit_item y las
-            // soltó — la tabla padre ya no guarda documentos.
             st.execute("INSERT INTO saved_outfits (nombre, total_estimado, created_at) "
                     + "VALUES ('Outfit viejo', 0, now())");
             st.execute("INSERT INTO outfit_feedback_item (slot, url, liked, estilo, created_at) "

@@ -2,11 +2,6 @@ package ar.scraper.pcs;
 
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * {@code tipoAlmacenamiento}'s wire word for {@link TipoAlmacenamiento#SSD} is {@code "sata"}, not
- * {@code "ssd"} — the wire vocabulary names the interface a user shops by, not the enum's own Java
- * name.
- */
 public final class PreferenciasWire {
 
     private PreferenciasWire() {}

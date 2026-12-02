@@ -14,7 +14,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Replays V88's own SQL over seeded rows (names from the dev catalog, 2026-11-10). */
 @DisplayName("V88 — Top / Top Deportivo categories, realignment of tops, canilleras and tubeless sealant")
 class V88TopYTopDeportivoTest extends PostgresTestBase {
 
@@ -148,7 +147,6 @@ class V88TopYTopDeportivoTest extends PostgresTestBase {
                 while (rs.next()) {
                     String esperada = clasificador.normalizarCategoria("", rs.getString(1));
                     String guardada = rs.getString(2);
-                    // Rows the classifier sends outside the top family (Remera, tanks) are the next scrape's job.
                     if (List.of("Top", "Top Deportivo", "Corpino").contains(esperada)) {
                         assertThat(guardada).as(rs.getString(1)).isEqualTo(esperada);
                     } else {

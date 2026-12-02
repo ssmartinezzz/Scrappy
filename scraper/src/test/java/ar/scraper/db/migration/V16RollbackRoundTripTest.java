@@ -16,18 +16,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation, Phase 3 (V16, design DD6).
- *
- * <p>Same contract as {@code V7RollbackRoundTripTest}/{@code V8RollbackRoundTripTest}:
- * applied Flyway migrations are byte-frozen, so V16's rollback lives in
- * {@code docs/DATABASE.md} and this test executes that exact block
- * against the real schema inside a transaction it always rolls back.</p>
- *
- * <p>Lossless in shape (the 12 columns come back as a JSON blob); NOT lossless
- * in key vocabulary (the keys come back as V13 canon, not {@code norm_cat}
- * output) — harmless, since the table is fully regenerated on the next ML run.</p>
- */
 @Epic("Persistence")
 @Feature("categoria_stats")
 @Story("V16 rollback returns categoria_stats to a payload blob")
@@ -72,8 +60,6 @@ class V16RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    // ─── helpers ───────────────────────────────────────────────────────────
-
     private static String valor(Statement st, String sql) throws Exception {
         try (ResultSet rs = st.executeQuery(sql)) {
             assertThat(rs.next()).as("query returned a row: %s", sql).isTrue();
@@ -95,7 +81,6 @@ class V16RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    /** El bloque de rollback documentado en {@code docs/DATABASE.md}, verbatim. */
     private static String rollbackSql() {
         return DocumentedRollback.sqlFor("V16");
     }

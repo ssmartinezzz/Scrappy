@@ -16,33 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * scrape-run-persistence-and-resume, slice 1 (task 1.1) — the invariants
- * {@code V29} encodes in the schema rather than in {@code ScraperService}.
- *
- * <p>These are DB-level because a run row outlives the process that wrote it.
- * Interruption detection at boot works by finding a row left {@code RUNNING}
- * with no {@code finished_at}; if application code could ever write a
- * {@code COMPLETED} row that still has a null {@code finished_at}, or a
- * {@code RUNNING} row that has one, that signal stops meaning anything. The
- * paired CHECK makes the two columns impossible to disagree.</p>
- *
- * <p><b>Every negative case asserts the exact SQLState, never a bare
- * {@code SQLException}.</b> An insert into a table that does not exist yet
- * throws {@code SQLException} too, so the looser assertion goes green
- * <i>before</i> the migration is written — a test that passes for the wrong
- * reason, which is worse than no test at all.</p>
- *
- * <p><b>Why {@code sitio_key} and not {@code sitio}</b>: {@code V23}'s header
- * records this repo already making the opposite choice and paying for it —
- * {@code productos.sitio -> sitio(nombre)} was specified, implemented, and
- * broke 28 tests with {@code Key (sitio)=(VCP) is not present in table
- * "sitio"}, because {@code V18} seeded that site as {@code 'Vcp'} while the
- * scraper writes {@code 'VCP'}. {@code sitio.nombre} is a display label;
- * {@code sitio.sitio_key} is the identity. This table stores identity, and
- * the value comes from {@code buildSiteList}, which yields config keys
- * ({@code freres}, {@code vcp}) — the key form, not the display form.</p>
- */
 @Epic("Persistence")
 @Feature("Scrape run tracking")
 @Story("V29 — run and per-site rows, paired status/finished_at CHECK, site identity FK")
@@ -53,10 +26,7 @@ class ScrapeRunSchemaTest extends PostgresTestBase {
     private static final String UNIQUE_VIOLATION = "23505";
     private static final String FK_VIOLATION     = "23503";
 
-    /** Seeded by V18 and never truncated — site rows are vocabulary, not test residue. */
     private static final String SITIO_KEY = "freres";
-
-    // ── scrape_run · the closed status vocabulary ────────────────────────────
 
     @Test
     @DisplayName("scrape_run.status accepts the five states the lifecycle can reach")
@@ -81,8 +51,6 @@ class ScrapeRunSchemaTest extends PostgresTestBase {
                 .isEqualTo(CHECK_VIOLATION);
     }
 
-    // ── scrape_run · RUNNING and finished_at cannot disagree ─────────────────
-
     @Test
     @DisplayName("a RUNNING run with a finished_at is rejected")
     void runningCannotBeFinished() {
@@ -105,8 +73,6 @@ class ScrapeRunSchemaTest extends PostgresTestBase {
                 .isEqualTo(CHECK_VIOLATION);
     }
 
-    // ── scrape_run · identity and provenance ─────────────────────────────────
-
     @Test
     @DisplayName("scrape_uuid is unique")
     void scrapeUuidIsUnique() throws Exception {
@@ -123,8 +89,6 @@ class ScrapeRunSchemaTest extends PostgresTestBase {
     @Test
     @DisplayName("both provenance FKs are nullable — for opposite reasons")
     void provenanceIsOptionalOnBothSides() {
-        // A cron run has no human; a manual run has no job. Requiring either
-        // would make one of the two ways of starting a scrape unrepresentable.
         assertThatCode(() -> insertarRun("COMPLETED", true))
                 .doesNotThrowAnyException();
     }
@@ -155,10 +119,6 @@ class ScrapeRunSchemaTest extends PostgresTestBase {
     @Test
     @DisplayName("elapsed_time is NOT a column — it is derived from the two timestamps")
     void elapsedTimeIsNotStored() throws Exception {
-        // The positive half is not decoration: `doesNotContain` on a table that
-        // does not exist yet returns an empty list and passes, so on its own this
-        // would go green before the migration — the exact failure mode this
-        // file's negative cases assert SQLStates to avoid.
         assertThat(columnas("scrape_run"))
                 .as("the run row exists and carries the two timestamps")
                 .contains("started_at", "finished_at")
@@ -174,8 +134,6 @@ class ScrapeRunSchemaTest extends PostgresTestBase {
                 .as("V29 ships idx_scrape_run_started")
                 .contains("idx_scrape_run_started");
     }
-
-    // ── scrape_run_site · identity, vocabulary, cascade ──────────────────────
 
     @Test
     @DisplayName("scrape_run_site.status accepts the five per-site states")
@@ -220,9 +178,6 @@ class ScrapeRunSchemaTest extends PostgresTestBase {
     void displayNameIsNotTheKey() throws Exception {
         long runId = crearRun("88888888-8888-8888-8888-888888888888");
 
-        // V18 seeds ('Freres','freres'). This is the exact confusion that broke
-        // 28 tests in V23; the FK must reject the display spelling outright
-        // rather than let two vocabularies coexist in one column.
         assertThatThrownBy(() -> ejecutar(sqlRunSite(runId, "Freres", "PENDING")))
                 .isInstanceOf(SQLException.class)
                 .extracting(e -> ((SQLException) e).getSQLState())
@@ -268,8 +223,6 @@ class ScrapeRunSchemaTest extends PostgresTestBase {
                 .isEqualTo(FK_VIOLATION);
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
     private String sqlRun(String uuid, String status, boolean finished,
                           String triggeredBy, String cronJobId) {
         return """
@@ -301,7 +254,6 @@ class ScrapeRunSchemaTest extends PostgresTestBase {
             """.formatted(runId, sitioKey, status);
     }
 
-    /** V18 seeds the configured sites; a test that needs another one adds it. */
     private void sembrarSitio(String sitioKey) throws Exception {
         ejecutar("""
             INSERT INTO sitio (nombre, sitio_key, plataforma, origen)

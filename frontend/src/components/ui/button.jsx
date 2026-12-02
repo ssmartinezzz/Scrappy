@@ -1,5 +1,3 @@
-// shadcn/ui Button primitive — copied in as foundation for Topbar/DetailPanel
-// migration. Not wired into any component in this PR; wiring lands in PR4.
 import * as React from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '@/lib/utils';

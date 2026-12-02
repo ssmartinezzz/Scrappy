@@ -1,6 +1,5 @@
 package ar.scraper.scrapers;
 
-/** The site's Chromium died mid-attempt; unlike a site error, a fresh browser can succeed. */
 public final class BrowserCrashedException extends RuntimeException {
 
     private final String sitio;

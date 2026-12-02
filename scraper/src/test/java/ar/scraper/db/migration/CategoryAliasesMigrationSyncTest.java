@@ -19,15 +19,6 @@ import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * `close-category-vocabulary` — el clasificador y la migración de datos tienen
- * que estar de acuerdo sobre a dónde va cada alias.
- *
- * <p>Son dos idiomas distintos escribiendo la misma tabla: {@code
- * CategoryAliases} en Java para los productos que ENTRAN, y {@code V12} en SQL
- * para los que YA estaban. Si divergen, el catálogo queda con dos categorías
- * para la misma cosa y nadie se entera hasta que un filtro devuelve de menos.</p>
- */
 @Epic("Persistence")
 @Feature("Category classification")
 @Story("The alias table and the data migration agree")
@@ -40,7 +31,6 @@ class CategoryAliasesMigrationSyncTest {
     @DisplayName("Cada alias de CategoryAliases aparece en el UPDATE que lo lleva a su destino")
     void cadaAliasEstaEnLaMigracion() {
         String sql = leer(V12);
-        // Sólo los UPDATE, para no matchear los ejemplos del comentario de arriba.
         String updates = sql.substring(sql.indexOf("UPDATE productos"));
 
         List<String> faltantes = new ArrayList<>();

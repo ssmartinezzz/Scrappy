@@ -8,14 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 1 — Argon2id hashing.
- *
- * <p>The round-trip is the boring half. The two assertions that matter are that
- * the same password hashed twice produces <b>different</b> output — proving a
- * per-hash salt, without which a stolen table becomes a rainbow-table lookup —
- * and that the plaintext never appears anywhere inside the encoded form.</p>
- */
 @Epic("Security")
 @Feature("Password storage")
 @Story("Argon2id hash/verify round-trip with a per-hash salt")

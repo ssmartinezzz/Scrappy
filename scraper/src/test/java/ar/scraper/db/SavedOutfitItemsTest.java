@@ -19,17 +19,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * V14 — los ítems de un outfit guardado son filas, no un blob.
- *
- * <p>Lo que estos tests fijan no es la forma de la tabla: es lo que la forma
- * HABILITA y el blob impedía. Preguntarle a la base qué outfits contienen un
- * producto era imposible con un JSON adentro de una columna, y es exactamente
- * la pregunta que hay que poder hacer cuando `saved_outfits` gane un usuario.</p>
- *
- * <p>Semántica FOTO + precio actual: la fila guarda lo que el producto ERA al
- * guardarse, y {@code precioActual} sale por LEFT JOIN del catálogo vivo.</p>
- */
 @Epic("Persistence")
 @Feature("Multi-value normalization")
 @Story("saved_outfit_item — V14")
@@ -87,14 +76,13 @@ class SavedOutfitItemsTest extends PostgresTestBase {
     void precioActualEsElDeHoy() {
         guardarOutfit("Mi outfit", "https://s.com/remera");
 
-        // El producto sube de precio DESPUÉS de guardado.
         db.upsertProductos(List.of(
                 producto("https://s.com/remera", "Remera", 22000),
                 producto("https://s.com/short", "Short", 8000)));
 
         Map<String, Object> item = slotsDe("Mi outfit").get(0);
-        assertThat(item.get("precio")).isEqualTo(15000.0);       // la foto
-        assertThat(item.get("precioActual")).isEqualTo(22000.0); // hoy
+        assertThat(item.get("precio")).isEqualTo(15000.0);
+        assertThat(item.get("precioActual")).isEqualTo(22000.0);
     }
 
     @Test
@@ -124,8 +112,6 @@ class SavedOutfitItemsTest extends PostgresTestBase {
 
         assertThat(contarItems(id)).isZero();
     }
-
-    // ─── helpers ────────────────────────────────────────────────────────────
 
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> slotsDe(String nombre) {
@@ -183,14 +169,6 @@ class SavedOutfitItemsTest extends PostgresTestBase {
                 .build();
     }
 
-    /**
-     * The owner every personal read and write is scoped by since slice 8.
-     *
-     * <p>A method rather than a field: {@code PostgresTestBase} truncates between
-     * tests, so a cached id would point at a row that no longer exists. Seeding is
-     * idempotent, so calling it repeatedly costs three cheap queries and is always
-     * correct.</p>
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

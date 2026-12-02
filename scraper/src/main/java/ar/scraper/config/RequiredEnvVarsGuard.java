@@ -14,11 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Fail-fast guard for spec requirement "Environment-Only Configuration": the default profile MUST
- * NOT silently default a missing required env var to a local resource — it must fail startup fast
- * with a clear error naming every missing variable.
- */
 public class RequiredEnvVarsGuard implements EnvironmentPostProcessor {
 
     private static final Logger LOG = LoggerFactory.getLogger(RequiredEnvVarsGuard.class);
@@ -30,10 +25,6 @@ public class RequiredEnvVarsGuard implements EnvironmentPostProcessor {
             "APP_CORS_ALLOWED_ORIGINS"
     );
 
-    /**
-     * Required and non-blank, unlike {@link #REQUIRED_VARS} above — see the class javadoc for why
-     * the two rules differ.
-     */
     static final List<String> REQUIRED_SECRETS = List.of(
             "AUTH_JWT_SECRET",
             "ADMIN_BOOTSTRAP_USERNAME",
@@ -42,7 +33,6 @@ public class RequiredEnvVarsGuard implements EnvironmentPostProcessor {
             "CLI_SERVICE_ACCOUNT_PASSWORD"
     );
 
-    /** SMTP is required conditionally — only when the operator has selected that channel. */
     static final List<String> SMTP_VARS = List.of(
             "SMTP_HOST",
             "SMTP_PORT",
@@ -105,11 +95,6 @@ public class RequiredEnvVarsGuard implements EnvironmentPostProcessor {
         return false;
     }
 
-    /**
-     * When it does, {@code ADMIN_BOOTSTRAP_PASSWORD} is inert — the seeder's
-     * {@code ON CONFLICT DO NOTHING} won't consume it — so requiring it would block startup for no
-     * reason.
-     */
     private boolean adminExists(ConfigurableEnvironment environment) {
         String url = environment.getProperty("DATABASE_URL");
         String username = environment.getProperty("DATABASE_USERNAME");

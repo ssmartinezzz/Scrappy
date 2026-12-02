@@ -13,19 +13,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@code V37}'s rollback is documented in {@code docs/DATABASE.md} (a shipped
- * migration is byte-frozen — see {@code DocumentedRollback}), so this executes
- * that exact block against the real migrated schema, inside a transaction
- * that always rolls back.
- *
- * <p>Covers the fase-9 objects: the {@code tamanio_gabinete} lookup, the two
- * columns it and {@code radiador_mm} add to {@code producto_tech_specs}, and
- * the four preference columns on {@code preferencia_armador}. Everything
- * {@code V35} and {@code V36} created stays standing — including the widened
- * CHECK, which has to come back in its {@code V35} shape rather than
- * disappear.</p>
- */
 @DisplayName("V37 migration — the documented rollback actually runs, and is contained")
 class V37RollbackRoundTripTest extends PostgresTestBase {
 
@@ -51,7 +38,6 @@ class V37RollbackRoundTripTest extends PostgresTestBase {
                             .as("producto_tech_specs." + columna + " should be dropped").isFalse();
                 }
 
-                // Lo de V35/V36 sigue en pie, columnas incluidas.
                 assertThat(existeTabla(st, "tipo_cooler")).isTrue();
                 assertThat(existeTabla(st, "marca_chip")).isTrue();
                 assertThat(existeTabla(st, "preferencia_armador")).isTrue();
@@ -59,9 +45,6 @@ class V37RollbackRoundTripTest extends PostgresTestBase {
                 assertThat(existeColumna(st, "producto_tech_specs", "marca_chip_id")).isTrue();
                 assertThat(existeColumna(st, "preferencia_armador", "ram_dual")).isTrue();
 
-                // Y el CHECK vuelve a existir en su forma de V35: el rollback lo
-                // dropea para poder soltar radiador_mm, así que no alcanza con que
-                // la columna se haya ido — tiene que volver a estar la constraint.
                 assertThat(existeConstraint(st, "chk_producto_tech_specs_enteros_positivos")).isTrue();
             } finally {
                 c.rollback();

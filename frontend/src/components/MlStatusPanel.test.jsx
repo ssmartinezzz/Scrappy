@@ -26,16 +26,6 @@ beforeEach(() => {
   fetchMlEstado.mockResolvedValue(ESTADO_OK);
 });
 
-/**
- * El backend rechaza `POST /api/ml/aplicar` con 409 cuando ya hay un scrape o
- * otro scoring en vuelo — el pipeline no es reentrante (comparte
- * ml_productos.json/ml_output.json en el cwd). `aplicarModeloML` devuelve
- * `null` ante cualquier respuesta no-ok, igual que `startMlTraining`.
- *
- * Sin esto el rechazo era invisible: el panel mostraba "Aplicando..." tres
- * segundos y recargaba, exactamente igual que en el camino feliz — así que un
- * guard server-side correcto se le aparecía al usuario como un no-op silencioso.
- */
 describe('MlStatusPanel — un "aplicar" rechazado se ve', () => {
   it('avisa con un toast de error cuando el backend rechaza el POST', async () => {
     aplicarModeloML.mockResolvedValue(null);
@@ -55,8 +45,6 @@ describe('MlStatusPanel — un "aplicar" rechazado se ve', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Aplicar a datos' }));
 
-    // El camino feliz se queda en "Aplicando..." 3s a propósito; el rechazo no
-    // tiene nada que esperar, así que vuelve enseguida.
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Aplicar a datos' })).toBeEnabled();
     });

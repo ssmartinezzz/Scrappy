@@ -7,26 +7,8 @@ import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Lee el bloque de rollback documentado para una migración y lo devuelve tal
- * cual, para que el test lo EJECUTE contra Postgres.
- *
- * <p>Una migración aplicada es byte-frozen —Flyway valida checksums— así que el
- * SQL de rollback no puede vivir dentro del propio {@code .sql}. Vive en la
- * documentación, y estos tests son lo que impide que la documentación se
- * desincronice: si alguien edita el bloque y deja SQL que no corre, el test se
- * pone rojo.</p>
- *
- * <p>Esta clase existe porque ese lector estaba copiado, verbatim, en los diez
- * {@code V*RollbackRoundTripTest} — mismas ~28 líneas, variando sólo el número
- * de versión. El costo no era la repetición sino que el NOMBRE DEL ARCHIVO
- * quedaba escrito en diez lugares: mover la documentación de sitio obligaba a
- * acertarle a los diez o dejar tests leyendo un archivo que ya no existe. Acá
- * el nombre se escribe una sola vez ({@code DOC}).</p>
- */
 final class DocumentedRollback {
 
-    /** El documento que es dueño del SQL de rollback de todas las migraciones. */
     private static final String DOC = "DATABASE.md";
 
     private static final int MAX_NIVELES_HACIA_ARRIBA = 6;
@@ -34,10 +16,6 @@ final class DocumentedRollback {
     private DocumentedRollback() {
     }
 
-    /**
-     * @param version etiqueta de la migración tal como aparece en los marcadores,
-     *                p.ej. {@code "V23"} para {@code -- >>> rollback:V23}.
-     */
     static String sqlFor(String version) {
         String doc = leerDoc();
         String open = "-- >>> rollback:" + version;

@@ -1,12 +1,3 @@
-"""Regenera scraper/src/main/resources/pcs/benchmarks/cpu_gaming.csv desde la jerarquía de CPUs de Tom's Hardware.
-
-    python3 -I scripts/benchmarks/gaming_cpu.py
-
-Puntaje 1080p gaming con la tabla actual como escala (Ryzen 7 9850X3D = 1000). Las tablas viejas se
-encadenan por la mediana del cociente sobre los chips que comparten con lo ya armado, y la primera
-que mide un chip gana. Lo que ninguna mide sale de las reglas de abajo o se abstiene. Solo se
-publica el índice derivado, nunca las tablas. Ver docs/PC_BUILDER.md → Fase 12.
-"""
 import datetime
 import re
 import statistics
@@ -29,11 +20,8 @@ DESTINO = Path(__file__).resolve().parents[2] / "scraper/src/main/resources/pcs/
 TITULO_GAMING = re.compile(r"^(Legacy: [\d -]+ )?Gaming CPU Benchmarks Ranking")
 PORCENTAJE = re.compile(r"^([\d.]+)%")
 
-# Tom's titula "Ryzen 7 7900X3D" a un Ryzen 9.
 CORRECCIONES = {"ryzen-7-7900x3d": "ryzen-9-7900x3d"}
 
-# Mismo silicio, o la misma generación sin iGPU. Los GE/T toman el G aunque estén limitados por TDP:
-# es una sobreestimación conocida.
 GEMELOS = {
     "ryzen-9-5900xt": "ryzen-9-5950x",
     "ryzen-7-5800xt": "ryzen-7-5800x",
@@ -50,8 +38,6 @@ GEMELOS = {
     "core-i3-10105": "core-i3-10100",
 }
 
-# Phoenix: el Zen 4 de escritorio de igual cantidad de núcleos, por lo que la caché de APU le cuesta a
-# Cezanne frente a Vermeer.
 FENIX = {
     "ryzen-7-8700g": "ryzen-7-7700x",
     "ryzen-7-8700f": "ryzen-7-7700x",
@@ -107,7 +93,6 @@ def _nombres(celda):
     base, *alternativas = re.split(r"\s*/\s*", nombre)
     nombres = [base]
     for alt in alternativas:
-        # "Core i5-9400 / i5-9400F" reemplaza el modelo; "Core i9-9900K / F" le agrega el sufijo.
         nombres.append(base.rsplit(" ", 1)[0] + " " + alt if re.search(r"\d", alt) else base + alt)
     return nombres
 

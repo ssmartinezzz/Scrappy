@@ -14,18 +14,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * normalize-db-schema-fks-1nf, slice B (V7).
- *
- * <p>Behavioural round-trip of {@code talles} now that it lives in
- * {@code producto_talle} instead of a JSON string column: order survives,
- * a SHRINKING list leaves no stale rows behind (the reason the write is
- * DELETE+INSERT and not {@code ON CONFLICT}, design D4), the read path does
- * NOT filter by {@code activo} (a discontinued product keeps its sizes —
- * {@code obtenerProducto} never filtered it, design D3), and the human
- * classification path still writes sizes on a LOCKED product (the "talles is
- * never locked" invariant, review fix F2 of manual-classification-lock).</p>
- */
 @Epic("Persistence")
 @Feature("Multi-value normalization")
 @Story("talles round-trip through producto_talle — V7")
@@ -126,8 +114,6 @@ class TallesRoundTripTest extends PostgresTestBase {
     @Test
     @DisplayName("Writing sizes for a URL that does not exist writes nothing and reports it")
     void writingTallesForAnUnknownUrlWritesNothing() throws Exception {
-        // The machine path writes sizes only for urls its UPDATE reached; the human one fails at the
-        // producto_talle FK. Neither leaves orphan rows.
         String url = "https://site.com/talles-url-inexistente";
 
         var actualizadas = TestDatabaseServices.productos(dataSource()).actualizarNormalizaciones(List.of(

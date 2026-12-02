@@ -1,12 +1,3 @@
-// The assertion that makes every other spec in this directory mean something.
-//
-// playwright.config.js already refuses to run when the two configured origins
-// are equal. That is not enough: a preview server can be serving a `dist/`
-// built WITHOUT `VITE_API_BASE_URL`, in which case `api.js`'s
-// `BASE = import.meta.env.VITE_API_BASE_URL || ''` falls back to a relative
-// path and the bundle addresses `:5173/api` — same-origin, from a browser's
-// point of view, with none of the `Origin`/`SameSite`/bootstrap behaviour this
-// suite exists to exercise. The config cannot see that; only a loaded page can.
 import { expect, test } from '@playwright/test';
 
 import { API_ORIGIN, APP_ORIGIN, login, readAccounts } from './helpers.js';
@@ -40,11 +31,6 @@ test('the served bundle addresses the backend cross-origin', async ({ page, cont
 });
 
 test('a legitimate refresh is cross-origin but same-site', async ({ page, context }) => {
-  // The distinction the shipped mechanism turns on. `Sec-Fetch-Site` is set by
-  // the browser and cannot be forged, so this is the only place it can be
-  // observed honestly. It must be `same-site` — `same-origin` happens only
-  // under `vite dev`, and requiring it would have 403'd the cold start on both
-  // shipped installs (Engram discovery #926).
   const { viewer } = readAccounts();
 
   const refrescos = [];

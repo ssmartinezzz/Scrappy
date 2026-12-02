@@ -12,11 +12,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Replays V103's own SQL over seeded rows: the platform sub and the recategorization of names whose leading noun
- * says they are not a GPU or a headset. {@code SubcategoryResolverTecnologiaTest} and
- * {@code TechLeadingNounBeforeGpuTest} pin the Java side with the same names (real rows, 2026-11-18).
- */
 @DisplayName("V103 — plataforma del hardware y recategorización por sustantivo líder")
 class V103PlataformaTest extends PostgresTestBase {
 

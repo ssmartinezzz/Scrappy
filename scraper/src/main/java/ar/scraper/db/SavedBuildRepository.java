@@ -17,10 +17,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
-/**
- * A saved build is a header row owned by a user plus its items. Every operation keeps the
- * sentinel contract: log and return {@code -1}, {@code false} or what was read so far.
- */
 abstract class SavedBuildRepository {
 
     private final Logger log = LoggerFactory.getLogger(getClass());
@@ -35,7 +31,6 @@ abstract class SavedBuildRepository {
         this.entidad = entidad;
     }
 
-    /** Callers are {@code @Transactional}: a failure marks the rollback, never a half-saved build. */
     protected final int guardar(PreparedStatementCreator cabecera, IntConsumer items) {
         try {
             KeyHolder keys = new GeneratedKeyHolder();

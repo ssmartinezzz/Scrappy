@@ -47,7 +47,6 @@ public class PcsController {
     private final ar.scraper.security.ActorResolver actorResolver;
     private final PoliticaStock politicaStock;
 
-    /** Default stock policy (7 days, system clock): for callers that build the controller by hand. */
     public PcsController(ScraperService service, PcBuilder pcBuilder, SavedPcsPort pcsGuardadas,
                          PreferenciaArmadorPort preferenciaArmador, ar.scraper.security.ActorResolver actorResolver) {
         this(service, pcBuilder, pcsGuardadas, preferenciaArmador, actorResolver, PoliticaStock.porDefecto());
@@ -69,7 +68,6 @@ public class PcsController {
         return builder(presupuesto, conGpu, excluir, gama, "", "", "", "", null, null);
     }
 
-    /** Wire values (blank/absent = not requested); */
     ResponseEntity<ApiResponse<ObjectNode>> builder(double presupuesto, boolean conGpu, String excluir, String gama,
             String ddr, String marcaCpu, String marcaGpu, String tipoAlmacenamiento,
             Boolean ramDual, Boolean wifi) {
@@ -77,7 +75,6 @@ public class PcsController {
                 ramDual, wifi, null, "", "", null);
     }
 
-    /** {@code capacidadMinimaGb}/{@code wattsMinimos} are floors (null = not requested). */
     ResponseEntity<ApiResponse<ObjectNode>> builder(double presupuesto, boolean conGpu, String excluir, String gama,
             String ddr, String marcaCpu, String marcaGpu, String tipoAlmacenamiento,
             Boolean ramDual, Boolean wifi,
@@ -104,7 +101,6 @@ public class PcsController {
                 ramDual, wifi, capacidadMinimaGb, tamanioGabinete, tipoCooler, wattsMinimos, uso, ramMinimaGb, "");
     }
 
-    /** Same call without the stock opt-in: sold-out candidates are excluded. */
     public ResponseEntity<ApiResponse<ObjectNode>> builder(double presupuesto, boolean conGpu, String excluir, String gama,
             String ddr, String marcaCpu, String marcaGpu, String tipoAlmacenamiento,
             Boolean ramDual, Boolean wifi,
@@ -152,10 +148,8 @@ public class PcsController {
         if (r == null) return ResponseEntity.noContent().build();
 
         Set<String> excluirUrls = Params.setOrEmpty(excluir);
-        // A build is something to buy: confirmed sold-out parts are not candidates unless asked for.
         List<ar.scraper.model.Product> candidatos = politicaStock.candidatosDelCatalogo(r.productos(), incluirSinStock);
 
-        // AHORRAR keeps the 7-arg call: it is the pinned default path (CsvQueryParamsTest mocks it).
         PcBuild build = modoPedido == ModoPresupuesto.AHORRAR
                 ? pcBuilder.armar(candidatos, presupuesto, conGpu, excluirUrls, gamaPedida, prefs, usoPedido)
                 : pcBuilder.armar(candidatos, presupuesto, conGpu, excluirUrls, gamaPedida, prefs, usoPedido,
@@ -209,10 +203,6 @@ public class PcsController {
         return valor != null ? Boolean.parseBoolean(String.valueOf(valor)) : null;
     }
 
-    /**
-     * An absent floor is "not requested", not zero: a {@code 0} would reach PreferenciasDeArmado,
-     * which rejects it.
-     */
     private static Integer enteroDe(Map<String, Object> body, String clave) {
         Object valor = body.get(clave);
         if (valor == null) return null;
@@ -262,7 +252,6 @@ public class PcsController {
         return ResponseEntity.ok(ApiResponse.ok(new PcsDtos.Guardada(true, id, nombre, totalEstimado)));
     }
 
-    /** A pick without url is dropped: it would point at nothing (same as {@code saveOutfit}). */
     private List<PcPick> convertirPicks(Object picksRaw) {
         List<PcPick> picks = new ArrayList<>();
         if (!(picksRaw instanceof List<?> lista)) return picks;
@@ -308,8 +297,6 @@ public class PcsController {
 
     @DeleteMapping("/pcs/saved/{id}")
     public ResponseEntity<ApiResponse<OpResult>> deleteSavedPc(@PathVariable int id) {
-        // 404 covers "does not exist" AND "belongs to someone else": telling them apart would
-        // confirm another user's row exists.
         if (!pcsGuardadas.eliminarPcGuardada(Sujeto.de(actorResolver), id)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "no_encontrado", "PC no encontrado");
         }

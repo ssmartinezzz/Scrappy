@@ -20,25 +20,6 @@ import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * normalize-db-schema-fks-1nf, slice B (V7), design D5.
- *
- * <p>Runs V7's backfill statements — read verbatim from the shipped migration
- * resource, so tested SQL and shipped SQL cannot diverge — against
- * LEGACY-shaped rows. By the time any test runs, the real {@code productos}
- * has already lost {@code talles}/{@code ml_badge}, so the legacy shape is
- * rebuilt in a scratch schema inside a transaction that is always rolled back:
- * the schema, the tables and the {@code SET LOCAL search_path} all vanish with
- * it, leaving nothing behind on a pooled connection.</p>
- *
- * <p>The cases that matter are the ones a live install can actually hold and a
- * happy-path backfill would abort or silently drop: a non-JSON {@code talles}
- * value ({@code talles} is unconstrained TEXT), the {@code ml_badge DEFAULT ''}
- * that {@code string_to_table} turns into one empty element, and the 6914
- * {@code activo=false} rows — {@code obtenerProducto} does not filter
- * {@code activo}, so a live-only backfill would silently empty the sizes of
- * every discontinued product.</p>
- */
 @Epic("Persistence")
 @Feature("Multi-value normalization")
 @Story("V7 backfill from the legacy TEXT columns")
@@ -89,16 +70,10 @@ class BackfillSqlTest extends PostgresTestBase {
         });
     }
 
-    // ─── harness ───────────────────────────────────────────────────────────
-
     private interface ProbeBody {
         void run(Statement st) throws Exception;
     }
 
-    /**
-     * Rebuilds the pre-V7 shape of {@code productos} plus both child tables in
-     * a scratch schema, runs {@code body}, and always rolls back.
-     */
     private void withLegacyRows(ProbeBody body) throws Exception {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
@@ -156,7 +131,6 @@ class BackfillSqlTest extends PostgresTestBase {
         return rows;
     }
 
-    /** The exact statement V7 ships, delimited by its own {@code backfill:<table>} markers. */
     private static String backfillStatement(String table) {
         String sql = readClasspathResource(V7);
         String open = "-- >>> backfill:" + table;

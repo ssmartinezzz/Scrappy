@@ -18,8 +18,6 @@ import {
 } from '../api';
 import UsuariosAdminPanel from './UsuariosAdminPanel';
 
-// Forma real de GET /api/usuarios (UsuarioAdminEndpoints.listar): `roles` es un
-// array y `activo`/`esServicio` son booleanos, no strings.
 const CUENTAS = [
   { id: '1', username: 'admin', email: 'admin@x.com', activo: true, esServicio: false, roles: ['ADMIN'] },
   { id: '2', username: 'cli', email: null, activo: true, esServicio: true, roles: ['ADMIN'] },
@@ -62,8 +60,6 @@ describe('UsuariosAdminPanel — las inactivas se piden, no se muestran solas', 
     await waitFor(() => expect(screen.queryByText('exempleado')).not.toBeInTheDocument());
   });
 
-  // Sin esto, un filtro que esconde cuentas sin decirlo es indistinguible de
-  // un backend que no las devolvió.
   it('dice cuántas está escondiendo', async () => {
     await renderPanel();
     expect(screen.getByText('(1)')).toBeInTheDocument();
@@ -91,8 +87,6 @@ describe('UsuariosAdminPanel — buscador', () => {
     expect(screen.queryByText('admin')).not.toBeInTheDocument();
   });
 
-  // `email` viene null para las cuentas de servicio, y un `.toLowerCase()`
-  // sobre null tira y se lleva la tabla entera puesta.
   it('no explota con una cuenta que no tiene email', async () => {
     const user = userEvent.setup();
     await renderPanel();
@@ -177,7 +171,7 @@ describe('UsuariosAdminPanel — tabla', () => {
     await user.click(screen.getByRole('button', { name: 'Email' }));
 
     const filas = screen.getAllByRole('row').slice(1).map(f => f.textContent);
-    expect(filas[0]).toContain('cli');          // sin email: el vacío ordena primero
+    expect(filas[0]).toContain('cli');
     expect(filas[1]).toContain('admin@x.com');
   });
 });

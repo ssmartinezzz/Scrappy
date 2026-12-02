@@ -7,11 +7,6 @@ import org.springframework.stereotype.Component;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Two independent copies would let a future change — normalising a trailing slash, lowercasing the
- * host — land in one and not the other, and the two lists feed different security decisions: a
- * silent disagreement there is security-relevant, not cosmetic.
- */
 @Component
 public class AllowedOrigins {
 
@@ -34,16 +29,10 @@ public class AllowedOrigins {
         return origenes.toArray(new String[0]);
     }
 
-    /** Exact string match — port-sensitive, unlike {@code SameSite}/cookie scoping. */
     public boolean esPermitido(String origin) {
         return origin != null && origenes.contains(origin);
     }
 
-    /**
-     * The one parsing algorithm both this component and {@code CorsConfig} run against
-     * {@code app.cors.allowed-origins} — public and static so a caller with no bean of this type (a
-     * plain-constructed {@code CorsConfig}, for instance) can still call it directly.
-     */
     public static List<String> parsear(String raw) {
         if (raw == null) {
             return List.of();
@@ -54,11 +43,6 @@ public class AllowedOrigins {
                 .toList();
     }
 
-    /**
-     * The one validation both consumers run: empty is rejected, and a wildcard anywhere in the list
-     * is rejected — both would otherwise surface as a confusing runtime failure instead of a named
-     * startup one.
-     */
     public static void validar(List<String> origenes) {
         if (origenes.isEmpty()) {
             throw new IllegalStateException(

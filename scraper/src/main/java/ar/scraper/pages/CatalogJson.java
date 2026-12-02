@@ -70,7 +70,6 @@ final class CatalogJson {
         return "";
     }
 
-    /** Whole words only: "femenina" contains "men", "female" contains "male", "manga" contains "man". */
     static boolean tienePalabra(String texto, Set<String> palabras) {
         return NO_LETRA.splitAsStream(texto).anyMatch(palabras::contains);
     }

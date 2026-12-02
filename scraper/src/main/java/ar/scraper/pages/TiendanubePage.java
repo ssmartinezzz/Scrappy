@@ -15,13 +15,8 @@ public class TiendanubePage extends StorePage implements CatalogPage {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /**
-     * {@code ScraperConfig.getMaxPaginas} no lo conoce, lo recibe como fallback del scraper, que es
-     * quien depende de las dos capas.
-     */
     public static final int MAX_PAGINAS_DEFAULT = 60;
 
-    /** A gift card is a voucher, not a good. "Polo Gift Off White" is a shirt, so only the two-word form counts. */
     private static final Pattern GIFT_CARD = Pattern.compile(
             "\\b(gift\\s*cards?|tarjetas?\\s+de\\s+regalo)\\b",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -51,7 +46,6 @@ public class TiendanubePage extends StorePage implements CatalogPage {
         this.maxPaginas = maxPaginas >= 1 ? maxPaginas : MAX_PAGINAS_DEFAULT;
     }
 
-    /** Visible para test: prueba que el cap llegó hasta acá, que es lo que se rompe. */
     int maxPaginas() {
         return maxPaginas;
     }
@@ -59,7 +53,6 @@ public class TiendanubePage extends StorePage implements CatalogPage {
     public List<Product> scrapeAll() {
         List<Product> result = new ArrayList<>();
 
-        // API TN si está disponible, si no JS heurístico.
         List<Product> api = List.of();
         if (usaApi()) {
             api = scrapeApi(domain(baseUrl));
@@ -86,10 +79,6 @@ public class TiendanubePage extends StorePage implements CatalogPage {
         return unicosPorUrl(result);
     }
 
-    /**
-     * One product listed in several categories shares one URL once the entry params are gone; the
-     * first listing stays, the same way the aggregator keeps the first of a repeated name.
-     */
     static List<Product> unicosPorUrl(List<Product> productos) {
         Set<String> vistas = new HashSet<>();
         return productos.stream()
@@ -137,7 +126,6 @@ public class TiendanubePage extends StorePage implements CatalogPage {
             }
         } catch (Exception e) {
             log.debug("[{}] API error: {}", sitio, e.getMessage());
-            // Sin productos todavía, scrapeAll cae al JS: no hay nada cortado. Con algunos, la API se da por completa.
             if (!result.isEmpty()) registrarTruncamiento(p, e);
         }
         return result;
@@ -147,8 +135,6 @@ public class TiendanubePage extends StorePage implements CatalogPage {
         try {
             return (String) page.evaluate(
                 "(function() {" +
-                // Prioridad 1: objeto LS nativo de Tiendanube (mas confiable, no puede estar en
-                // CDN)
                 "  try {" +
                 "    if (window.LS && window.LS.store && window.LS.store.id)" +
                 "      return String(window.LS.store.id);" +
@@ -189,14 +175,12 @@ public class TiendanubePage extends StorePage implements CatalogPage {
             if (imgs.isArray() && !imgs.isEmpty()) {
                 img = imgs.get(0).path("src").asText("");
             }
-            // Fallback 1: variants[0].image.src (ElDon y TN con imágenes por variante)
             if (img.isBlank()) {
                 JsonNode vv = prod.path("variants");
                 if (vv.isArray() && !vv.isEmpty()) {
                     img = vv.get(0).path("image").path("src").asText("");
                 }
             }
-            // Fallback 2: featured_image
             if (img.isBlank()) {
                 img = prod.path("featured_image").asText(
                       prod.path("main_image").asText(""));
@@ -224,10 +208,6 @@ public class TiendanubePage extends StorePage implements CatalogPage {
         } catch (Exception e) { return Optional.empty(); }
     }
 
-    /**
-     * The variant that sets the price: the cheapest one in stock (a sold-out variants[0] must not price a
-     * product another variant can still sell), or variants[0] when none is known to be in stock.
-     */
     private JsonNode variantePrecio(JsonNode variants) {
         JsonNode elegida = variants.get(0);
         double mejor = Double.MAX_VALUE;
@@ -245,11 +225,6 @@ public class TiendanubePage extends StorePage implements CatalogPage {
         return stock.isNull() && var.path("stock_management").isBoolean() && !var.path("stock_management").asBoolean();
     }
 
-    /**
-     * Tiendanube variant stock: a number is tracked stock; null is unlimited only when stock_management
-     * is explicitly false (API docs, resources/product-variant). Any positive or unlimited variant means
-     * in stock; sold out only when every variant is tracked at 0; anything else is unknown.
-     */
     private static Boolean enStock(JsonNode variants) {
         boolean todasAgotadas = true;
         for (JsonNode var : variants) {
@@ -294,7 +269,6 @@ public class TiendanubePage extends StorePage implements CatalogPage {
         }
         if (!seen.isEmpty()) return new ArrayList<>(seen);
 
-        // Estrategia 3: fallback — primer valor de la primera variante visible
         for (JsonNode var : variants) {
             JsonNode values = var.path("values");
             if (values.isArray() && !values.isEmpty()) {
@@ -337,7 +311,6 @@ public class TiendanubePage extends StorePage implements CatalogPage {
         String url = startUrl;
         int pagina = 1;
         int paginasSinProductos = 0;
-        // Un server que ignora el parámetro de paginación sirve siempre la misma página.
         Set<String> anterior = Set.of();
 
         while (url != null && pagina <= maxPaginas) {
@@ -371,19 +344,14 @@ public class TiendanubePage extends StorePage implements CatalogPage {
                     result.addAll(pageProducts);
                 }
             } catch (Exception e) {
-                // Error transitorio de Playwright (ej. TargetClosedError) en una página intermedia
-                // NO debe descartar los productos ya acumulados de páginas anteriores — se corta la
-                // paginación y se devuelve lo recolectado hasta el momento.
                 registrarTruncamiento(pagina, e);
                 break;
             }
 
             String nextUrl = nextPageUrl(startUrl, pagina);
 
-            // Fallback: construir URL ?page=N si el DOM no tiene el link
             if (nextUrl == null && pagina < maxPaginas) {
                 String candidata = urlPagina(startUrl, pagina + 1);
-                // Solo usar si es diferente a la actual (evitar loops)
                 if (!candidata.equals(url)) {
                     nextUrl = candidata;
                     log.debug("[{}] paginacion por URL: {}", sitio, nextUrl);
@@ -415,22 +383,14 @@ public class TiendanubePage extends StorePage implements CatalogPage {
         } catch (Exception e) { return Optional.empty(); }
     }
 
-    /**
-     * Extension seam (Template Method / Open-Closed): the base returns the generic, theme-agnostic
-     * selector; a per-theme subclass overrides ONLY this to fix name extraction without touching
-     * the shared extractor.
-     */
-    /** Existe porque no todas la tienen. */
     protected List<String> catalogoUrls() {
         return List.of(baseUrl);
     }
 
-    /** Si se intenta la API REST de Tiendanube antes de caer al JS heurístico. */
     protected boolean usaApi() {
         return true;
     }
 
-    /** Lo que se espera tras navegar cada página del listado, antes de extraer. */
     protected void esperarListado() {
         scrollToBottom();
         page.waitForTimeout(1000);
@@ -577,14 +537,12 @@ public class TiendanubePage extends StorePage implements CatalogPage {
             "return JSON.stringify(results);" +
             "})()";
     }
-    /** "Todo ya visto" no alcanza: con scroll infinito, p1 ya cargó p2 en el DOM. */
     static boolean repiteLaAnterior(List<String> urlsDePagina, Set<String> anterior) {
         Set<String> actual = urlsDePagina.stream()
                 .filter(StringUtils::isNotBlank).collect(Collectors.toSet());
         return !actual.isEmpty() && actual.equals(anterior);
     }
 
-    /** No browser dependency; fully unit-testable. */
     public static OptionalInt resolveNextPageFromHrefs(List<String> hrefs, int currentPage) {
         var pat = Pattern.compile("[?&]page=(\\d+)");
         int maxN = -1;
@@ -648,10 +606,6 @@ public class TiendanubePage extends StorePage implements CatalogPage {
         return null;
     }
 
-    /**
-     * Static + package-private: sin dependencia del browser, unit-testeable
-     * ({@code TiendanubePagePaginationTest}).
-     */
     static String urlPagina(String base, int n) {
         if (n <= 1) return base;
         String b = base.replaceAll("[?&]page=[0-9]+", "")

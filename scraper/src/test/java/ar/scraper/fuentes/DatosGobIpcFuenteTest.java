@@ -11,15 +11,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Documented shape ({@code {"data": [[fecha, valor], ...]}}), unlike
- * {@link ArgentinaDatosIpcFuente}: here {@code valor} already IS an index
- * level, so no conversion is needed. The live series id this fallback used
- * ({@code 148.3_INIVELGENERAL_DICI_M_26}) currently returns
- * {@code {"errors": [...], "failed_series": [...]}} (verified 2026-09-18,
- * reachable but stale) — the second test below is exactly that shape, and it
- * must fail closed rather than throw an unrelated NPE.
- */
 class DatosGobIpcFuenteTest {
 
     @Test

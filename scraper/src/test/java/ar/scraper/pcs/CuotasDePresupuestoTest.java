@@ -9,12 +9,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-/**
- * {@link CuotasDePresupuesto} — D5, pc-builder-homelab: el modo homelab
- * reparte el presupuesto con OTRA tabla de shares, mismo mecanismo que el
- * gamer (normalizada sobre los slots presentes, un slot fuera de tabla toma
- * el promedio).
- */
 @DisplayName("CuotasDePresupuesto — Uso-aware shares (D5)")
 class CuotasDePresupuestoTest {
 

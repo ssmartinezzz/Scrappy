@@ -1,8 +1,3 @@
-// shadcn/ui DropdownMenu primitive, adapted to JSX and re-themed to project
-// tokens — same treatment menubar.jsx got (slate → project palette). Kept as a
-// sibling of that file rather than folded into it: Radix ships Menubar and
-// DropdownMenu as separate roots, and a menubar trigger is part of a roving
-// tablist while a dropdown trigger stands alone.
 import * as React from 'react';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { cn } from '@/lib/utils';
@@ -17,8 +12,6 @@ const DropdownMenuContent = React.forwardRef(
       <DropdownMenuPrimitive.Content
         ref={ref}
         sideOffset={sideOffset}
-        // Radix flips/shifts the panel to stay on screen; the padding keeps it
-        // off the very edge on a narrow viewport instead of flush against it.
         collisionPadding={collisionPadding}
         className={cn(
           'z-[240] overflow-hidden rounded-card border border-border bg-s1 p-1 text-t1 shadow-lg',
@@ -35,8 +28,6 @@ const DropdownMenuContent = React.forwardRef(
 );
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
 
-// `destructive` mirrors the upstream variant prop without pulling in cva for a
-// single boolean: the danger token only changes text colour and hover ground.
 const DropdownMenuItem = React.forwardRef(
   ({ className, inset, destructive, ...props }, ref) => (
     <DropdownMenuPrimitive.Item

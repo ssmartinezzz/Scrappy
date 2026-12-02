@@ -4,10 +4,6 @@ import ar.scraper.pcs.ContextoDeArmado;
 import ar.scraper.pcs.TechSpecs;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Floor on the kit total ({@code 2x16GB} is 32). {@code 0} (abstención) vetoes when a floor was
- * requested, same as {@link ReglaCapacidadMinima}.
- */
 @RequiredArgsConstructor
 public class ReglaRamMinimaGb implements ReglaCompatibilidad {
 

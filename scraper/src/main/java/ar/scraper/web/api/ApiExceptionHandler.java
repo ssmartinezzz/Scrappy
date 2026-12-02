@@ -31,21 +31,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(ApiError.of(e.code(), e.getMessage(), e.details()));
     }
 
-    /**
-     * Answered 401 rather than an empty list (looks like data loss) or everybody's rows (the leak).
-     * The filter chain already guarantees a subject on these routes; this catches a future route
-     * added to the wrong band.
-     */
     @ExceptionHandler(Sujeto.SinSujeto.class)
     public ResponseEntity<ApiError> sinSujeto(Sujeto.SinSujeto e) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ApiError.of("no_autenticado", "Esta operación es personal y necesita una sesión."));
     }
 
-    /**
-     * Security exceptions must reach the filter chain (401/403 handlers), not be swallowed as a
-     * 500.
-     */
     @ExceptionHandler({AccessDeniedException.class, AuthenticationException.class})
     public void seguridad(RuntimeException e) {
         throw e;
@@ -83,10 +74,6 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         };
     }
 
-    /**
-     * Never leaks parser internals or stack traces: only the framework's own short reason, or a
-     * fixed text.
-     */
     private static String mensajePara(Exception ex, HttpStatusCode code, HttpStatus status) {
         if (code.is5xxServerError()) {
             return "Error interno del servidor.";

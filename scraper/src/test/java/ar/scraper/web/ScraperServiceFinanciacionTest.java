@@ -19,20 +19,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for {@link ScraperService#recomputarFinanciacion(ResultAggregator)},
- * the synchronous in-memory catalog swap triggered by preset activate/edit (ADR-5
- * of financing-buy-signal design — no async/background job, since it is cheap
- * arithmetic over the already-loaded catalog).
- *
- * <p>{@link ResultAggregator} and {@link DatabaseService} are mocked: the only
- * thing under test here is that {@code ScraperService} correctly reads its
- * current in-memory catalog, re-enriches it via the aggregator's financing
- * enricher, and replaces {@code lastResult} in place — without re-running the
- * full ML/normalize pipeline (that part is exercised by
- * {@code FinanciacionEnricherTest} and the {@code ResultAggregator} wiring
- * tests already covered elsewhere).</p>
- */
 @Epic("Outfit Orchestration")
 @Feature("Scraper Orchestration")
 @Story("Financiación wiring")

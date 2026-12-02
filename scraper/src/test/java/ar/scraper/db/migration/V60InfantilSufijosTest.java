@@ -14,7 +14,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Replays V60's own SQL over seeded rows, like {@code V59DeporteTest}. */
 @DisplayName("V60 — kids size suffixes backfill genero = 'infantil'")
 class V60InfantilSufijosTest extends PostgresTestBase {
 

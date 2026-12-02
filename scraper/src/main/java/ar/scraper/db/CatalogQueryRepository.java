@@ -29,10 +29,6 @@ import java.util.Map;
 import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Until now the endpoint streamed the whole in-memory catalog through 18 Java predicates on every
- * request, paginating what was left.
- */
 @Repository
 class CatalogQueryRepository implements CatalogQueryPort {
 
@@ -67,11 +63,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
         }
     }
 
-    /**
-     * The read that scales: {@code (precio, url)} strictly after the cursor, ordered by that same pair (descending
-     * for {@code precio_desc}, url included, so one backward index scan serves it), {@code size + 1} rows to learn
-     * whether there is a next page. No COUNT, no OFFSET: page N costs what page 1 does.
-     */
     @Override
     public CatalogKeysetPage buscarPorCursor(CatalogFilter filtro, String orden, CatalogCursor cursor, int size,
                                              Optional<Instant> desde) {
@@ -102,11 +93,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
         }
     }
 
-    /**
-     * Cada consulta aplica en SQL la MISMA normalización de clave que hacía {@code FacetCalculator}
-     * (trim, lower para género, capitalizar la primera letra en categoría) para que las claves
-     * salgan idénticas.
-     */
     @Override
     public Facets facetas() {
         return facetas(Optional.empty());
@@ -142,11 +128,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
         }
     }
 
-    /**
-     * Las nueve expresiones que antes eran nueve {@code contar(...)} — nueve barridos de
-     * {@code productos} — en UNA: un {@code GROUPING SETS} de un solo scan. El orden de
-     * {@link #FACET_EXPRS} es el índice:
-     */
     private List<Map<String, Long>> contarProductosPorFaceta(Cota cota) {
         String[] exprs = FACET_EXPRS;
         StringBuilder select = new StringBuilder("SELECT ");
@@ -165,9 +146,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
 
         List<Map<String, Long>> crudo = new ArrayList<>(exprs.length);
         for (int i = 0; i < exprs.length; i++) crudo.add(new java.util.LinkedHashMap<>());
-        // Acumula en listas primero: el orden final (conteo DESC, clave ASC) se decide en Java por
-        // faceta, no en el ORDER BY — mezclar nueve criterios de orden distintos en una sola
-        // cláusula no vale la pena.
         List<List<Map.Entry<String, Long>>> porFaceta = new ArrayList<>(exprs.length);
         for (int i = 0; i < exprs.length; i++) porFaceta.add(new ArrayList<>());
 
@@ -176,7 +154,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
             for (int i = 0; i < exprs.length; i++) {
                 int gCol = i * 2 + 1;
                 int kCol = i * 2 + 2;
-                if (rs.getInt(gCol) != 0) continue; // no es la faceta activa de esta fila
+                if (rs.getInt(gCol) != 0) continue;
                 String clave = rs.getString(kCol);
                 if (StringUtils.isBlank(clave)) break;
                 porFaceta.get(i).add(Map.entry(clave, rs.getLong(cntCol)));
@@ -203,7 +181,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
         return sb.toString();
     }
 
-    /** Orden fijo: género, categoría, marca, sub_categoría, fit, estampado, escote, color, deporte. */
     private static final String[] FACET_EXPRS = {
             "lower(btrim(genero))",
             "upper(left(btrim(categoria),1)) || lower(substr(btrim(categoria),2))",
@@ -268,14 +245,8 @@ class CatalogQueryRepository implements CatalogQueryPort {
         return conteo;
     }
 
-    /**
-     * Igual pero sobre una tabla hija: un producto cuenta UNA VEZ POR VALOR que tiene, no una sola
-     * vez — es la semántica multi-badge que la spec pide.
-     */
     private Map<String, Long> contarHija(String tabla, String columna, Cota cota) {
         Map<String, Long> conteo = new java.util.LinkedHashMap<>();
-        // Leaving this one unbounded is invisible from `buscar` — the page shrinks correctly while
-        // the talles and badges filters keep offering values only the held-back products carry.
         String sql = "SELECT btrim(h." + columna + ") AS clave, COUNT(*) FROM " + tabla + " h "
                 + "JOIN productos p ON p.url = h.url "
                 + "WHERE p.activo AND btrim(h." + columna + ") <> ''"
@@ -301,15 +272,9 @@ class CatalogQueryRepository implements CatalogQueryPort {
         return out;
     }
 
-    /** SQL fragment plus its bound parameters, in order. */
     private record Where(String sql, List<Object> params) {
     }
 
-    /**
-     * The reader bound: while a run is in flight, hold back the rows it has already re-touched so a
-     * reader sees the catalogue as it stood before the run started, instead of a half-rescraped
-     * mix.
-     */
     private record Cota(Optional<Instant> desde) {
 
         static final Cota SIN_COTA = new Cota(Optional.empty());
@@ -355,8 +320,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
         if (noVacia(f.marcas())) {
             List<String> marcas = enMinusculas(f.marcas());
             if (marcas.size() == 1) {
-                // A plain equality, not = ANY: only this form lets idx_productos_marca_precio (V89) hand the rows
-                // back already ordered by (precio, url), so a brand page is a short index range scan, not a sort.
                 cond.add("lower(coalesce(p.marca,'')) = ?");
                 params.add(marcas.get(0));
             } else {
@@ -381,8 +344,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
             cond.add("p.gymrat");
         }
         if (f.excluirSinStockDesde() != null) {
-            // Only a FRESH confirmed "no" leaves. NULL (unknown) and a check older than the cutoff (stale, so
-            // unknown) stay: abstention is not a veto (CODE-5). IS DISTINCT FROM keeps the NULL arm.
             cond.add("(p.en_stock IS DISTINCT FROM FALSE OR p.stock_chequeado_at IS NULL OR p.stock_chequeado_at < ?)");
             params.add(f.excluirSinStockDesde().atOffset(ZoneOffset.UTC));
         }
@@ -406,8 +367,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
             params.add(f.genero());
         }
         if (noVacia(f.categorias())) {
-            // El separador es un espacio, no un prefijo pelado, así que "Buzo" nunca matchea
-            // "Buzos".
             cond.add("EXISTS (SELECT 1 FROM unnest(?) AS sel(v) WHERE "
                     + "lower(coalesce(p.categoria,'')) = sel.v "
                     + "OR lower(coalesce(p.categoria,'')) LIKE sel.v || ' %' "
@@ -415,7 +374,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
             params.add(new TextArray(escaparLike(enMinusculas(f.categorias()))));
         }
         if (noVacia(f.excluirCategorias())) {
-            // NULL <> ALL(...) is NULL, which WHERE drops: the IS NULL arm keeps uncategorised rows.
             cond.add("(p.categoria IS NULL OR lower(btrim(p.categoria)) <> ALL(?))");
             params.add(new TextArray(enMinusculas(f.excluirCategorias())));
         }
@@ -437,11 +395,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
         return new Where(String.join("\n  AND ", cond), params);
     }
 
-    /**
-     * A term under 3 characters has no trigram: the V53 GIN index would be scanned whole, and a
-     * generic plan cannot see the length to avoid it (2.4x a seq scan, measured). {@code || ''}
-     * hides the column from the index, so short terms keep the seq scan.
-     */
     static String predicadoQ(String q) {
         String nombre = q.strip().length() < 3 ? "(p.nombre || '')" : "p.nombre";
         String marca  = q.strip().length() < 3 ? "(p.marca || '')"  : "p.marca";
@@ -454,26 +407,12 @@ class CatalogQueryRepository implements CatalogQueryPort {
         params.add(valor);
     }
 
-    /**
-     * {@code url} cierra todos los ORDER BY: SQL no tiene sort estable y sin desempate una misma
-     * consulta puede devolver un producto en dos páginas distintas (o en ninguna).
-     */
     private String orderBy(String orden) {
         return switch (orden != null ? orden : "precio_asc") {
             case "precio_desc" -> "ORDER BY p.precio DESC, p.url ASC";
             case "nombre_asc", "nombre" -> "ORDER BY lower(coalesce(p.nombre,'')) ASC, p.url ASC";
-            // Arreglado acá y no replicado: acarrearlo a SQL era convertir un bug de UI en un bug
-            // de esquema.
             case "composite", "ml_score" -> "ORDER BY p.ml_score DESC, p.url ASC";
-            // El comparador en memoria descartaba los productos sin descuento DENTRO del sort, así
-            // que cambiar el orden cambiaba el total y la paginación — total sigue sin cambiar acá.
-            // ml_score is the composite price score: 0 = cheapest against its market. Ascending is
-            // "cheapest vs market"; `composite`/`ml_score` above sort the other way.
             case "mercado_asc" -> "ORDER BY p.ml_score ASC NULLS LAST, p.url ASC";
-            // Relative drop from the product's own historical max, so a $100 item that fell 90%
-            // beats a $900 one that fell 10%. A correlated subquery here and only here: COUNT(*)
-            // and every other order never touch precio_historico. No history -> NULL -> last.
-            // Measured on the dev DB: ~85 ms for rubro=indumentaria&badge=all_time_low, size 8.
             case "baja_historica" -> "ORDER BY (SELECT (h.mx - p.precio) / NULLIF(h.mx, 0) FROM "
                     + "(SELECT max(ph.precio) AS mx FROM precio_historico ph WHERE ph.url = p.url) h) "
                     + "DESC NULLS LAST, p.url ASC";
@@ -484,17 +423,10 @@ class CatalogQueryRepository implements CatalogQueryPort {
 
     private static final String PCT_DESCUENTO = "((p.precio_orig - p.precio) / p.precio_orig)";
 
-    /**
-     * The page total. With the stock filter on, the row-level predicate turns the COUNT into a seq scan, so it is
-     * computed as COUNT(rest) - COUNT(rest AND a fresh confirmed "no"): exactly the rows the predicate removes,
-     * and the second term is a tiny index-only scan of {@code idx_productos_sin_stock} (V100).
-     */
     private int contarTotal(CatalogFilter filtro, Cota cota, Where where) {
         Instant corte = filtro.excluirSinStockDesde();
         if (corte == null) return contar(where);
         Where resto = construirWhere(filtro.conExcluirSinStock(null), cota);
-        // Subtraction only wins while both counts are index-only. With any other filter the excluded set is
-        // scanned and re-tested row by row (marca + stock measured +4.7 ms), so one direct COUNT is cheaper.
         if (!resto.sql().equals(construirWhere(CatalogFilter.todo(), cota).sql())) return contar(where);
         List<Object> params = new ArrayList<>(resto.params());
         params.add(corte.atOffset(ZoneOffset.UTC));
@@ -507,10 +439,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
         return jdbc.query(sql, ps -> bind(ps, where.params()), rs -> rs.next() ? rs.getInt(1) : 0);
     }
 
-    /**
-     * Cuatro sentencias por página, TODAS constantes en el tamaño del catálogo: las urls de la
-     * página (con el filtro y el orden), los productos de esas urls, y sus dos tablas hijas.
-     */
     private List<Product> leerPagina(Where where, String orden, int size, int offset) {
         return leerUrlsYProductos(where, orderBy(orden), size, offset);
     }

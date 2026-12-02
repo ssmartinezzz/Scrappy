@@ -32,10 +32,6 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Compression is a property of the real Tomcat, so only a real port shows it. The SSE case guards
- * the stream: a compressed event stream is buffered and stops arriving event by event.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         classes = HttpCompressionRealPortTest.Ctx.class)
 @Epic("Performance")

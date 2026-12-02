@@ -8,26 +8,12 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link GenderResolver#resolver(String, String, String)}.
- *
- * <p>Migrated verbatim from {@code NormalizerServiceTest} (Work Unit 6 of the
- * aggregator SOLID modularization) — same assertions, new collaborator.</p>
- */
 @Epic("Normalization")
 @Feature("Gender")
 @DisplayName("GenderResolver — gender inference from raw/nombre/categoria")
 class GenderResolverTest {
 
     private final GenderResolver resolver = new GenderResolver();
-
-    // ══════════════════════════════════════════════════════════════════
-    // outfits-v2 — Gender inference: feminine-coded categories
-    //
-    // Covers the FEMININE_CODED_CATEGORIES override that must fire BEFORE
-    // the combined-check (raw+nombre), preventing VTEX catalog-level raw
-    // tags like "Hombre" from leaking into women's apparel.
-    // ══════════════════════════════════════════════════════════════════
 
     @Test
     void topSinSenalDevuelveMujer() {
@@ -42,8 +28,6 @@ class GenderResolverTest {
 
     @Test
     void calzaConRawVtexHombreDevuelveMujer() {
-        // VTEX sets raw="Hombre" at category level even for women's calzas.
-        // The feminine-coded override must fire before combined.contains("hombre").
         Allure.parameter("raw", "Hombre");
         Allure.parameter("nombre", "Calza Nike Training");
         Allure.parameter("categoria", "Calza");
@@ -53,7 +37,6 @@ class GenderResolverTest {
 
     @Test
     void calzaSinSenalDevuelveMujer() {
-        // No raw, no nombre signal — FEMININE_CODED_CATEGORIES fallback produces "mujer".
         Allure.parameter("raw", "");
         Allure.parameter("nombre", "Calza Sport Corta");
         Allure.parameter("categoria", "Calza");
@@ -63,7 +46,6 @@ class GenderResolverTest {
 
     @Test
     void calzaConDeHombreEnNombreDevuelveHombre() {
-        // Explicit masculine signal "de Hombre" in nombre overrides category inference.
         Allure.parameter("raw", "");
         Allure.parameter("nombre", "Calza adidas Techfit De Hombre");
         Allure.parameter("categoria", "Calza");
@@ -73,8 +55,6 @@ class GenderResolverTest {
 
     @Test
     void calzaConHombreComoTokenEnNombreDevuelveHombre() {
-        // Standalone "hombre" in nombre (e.g. "Calza Hombre Training") is a valid
-        // masculine signal — must NOT be overridden to mujer.
         Allure.parameter("raw", "");
         Allure.parameter("nombre", "Calza Hombre Training");
         Allure.parameter("categoria", "Calza");
@@ -84,7 +64,6 @@ class GenderResolverTest {
 
     @Test
     void leggingConRawHombreDevuelveMujer() {
-        // "Legging" normalizes to category Calza — same FEMININE_CODED override applies.
         Allure.parameter("raw", "Hombre");
         Allure.parameter("nombre", "Legging Gym Pro");
         Allure.parameter("categoria", "Calza");
@@ -94,7 +73,6 @@ class GenderResolverTest {
 
     @Test
     void polleraConRawHombreDevuelveMujer() {
-        // Pollera is feminine-coded; raw="Hombre" from any site must be overridden.
         Allure.parameter("raw", "Hombre");
         Allure.parameter("nombre", "Pollera Mini Tiro Alto");
         Allure.parameter("categoria", "Pollera");
@@ -113,7 +91,6 @@ class GenderResolverTest {
 
     @Test
     void categoriaNoFemeninaConRawHombreDevuelveHombre() {
-        // Categories outside FEMININE_CODED_CATEGORIES must NOT be overridden.
         Allure.parameter("raw", "Hombre");
         Allure.parameter("nombre", "Remera Deportiva");
         Allure.parameter("categoria", "Remera");
@@ -123,7 +100,6 @@ class GenderResolverTest {
 
     @Test
     void categoriaNoFemeninaConRawMujerDevuelveMujer() {
-        // Verify non-feminine categories still respect raw="mujer" normally.
         Allure.parameter("raw", "mujer");
         Allure.parameter("nombre", "Remera Básica");
         Allure.parameter("categoria", "Remera");

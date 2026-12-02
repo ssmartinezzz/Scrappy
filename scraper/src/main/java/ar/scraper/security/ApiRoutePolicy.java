@@ -10,10 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Keeping it in a list rather than scattered across {@code @PreAuthorize} annotations is what makes
- * it reviewable: the whole policy fits on one screen and can be swept for overlaps by a test.
- */
 public final class ApiRoutePolicy {
 
     private ApiRoutePolicy() {
@@ -22,7 +18,6 @@ public final class ApiRoutePolicy {
     public enum Access {
         PERMIT,
         AUTHENTICATED,
-        /** ADMIN only; a VIEWER's valid token is rejected. */
         ADMIN
     }
 
@@ -41,42 +36,28 @@ public final class ApiRoutePolicy {
 
     public static final List<RoutePolicy> TABLE = List.of(
 
-            // ── Band A · unauthenticated ───────────────────────────────────── Preflight carries
-            // no Authorization header by definition; gating it makes every cross-origin request
-            // fail before the real one is sent.
             new RoutePolicy(Set.of(HttpMethod.OPTIONS), List.of("/**"), Access.PERMIT,
                     "CORS preflight"),
             new RoutePolicy(Set.of(HttpMethod.POST), List.of("/api/auth/login"), Access.PERMIT),
-            // Logout must work with an expired access token — that is the usual state of a session
-            // being ended.
             new RoutePolicy(Set.of(HttpMethod.POST, HttpMethod.DELETE),
                     List.of("/api/auth/refresh"), Access.PERMIT),
-            // Whoever needs these is by definition locked out and holds no token.
             new RoutePolicy(Set.of(HttpMethod.POST),
                     List.of("/api/auth/password-reset/request"), Access.PERMIT),
             new RoutePolicy(Set.of(HttpMethod.POST),
                     List.of("/api/auth/password-reset/confirm"), Access.PERMIT),
-            // A mail client's one-click unsubscribe holds no session. The path segment is a signed
-            // token; forged, unknown and real tokens get the same answer, and GET changes nothing.
             new RoutePolicy(Set.of(HttpMethod.GET, HttpMethod.POST),
                     List.of("/api/notificaciones/baja/*"), Access.PERMIT,
                     "RFC 8058 one-click unsubscribe — the signed token is the credential"),
             new RoutePolicy(Set.of(HttpMethod.GET), List.of("/"), Access.PERMIT,
                     "RootController — liveness"),
-            // Public because the response is FILTERED, not because the whole contract went public:
             new RoutePolicy(Set.of(HttpMethod.GET), List.of("/api/openapi.yaml"), Access.PERMIT,
                     "the contract itself, filtered down to PERMIT + AUTHENTICATED at serve time"),
 
-            // ── Band B · carve-outs that MUST precede a Band C wildcard ──────. Tidying them down
-            // into Band D breaks nothing visibly and silently re-creates the bug the next time row
-            // 12 is touched.
             new RoutePolicy(Set.of(HttpMethod.GET), List.of("/api/ml/estado"), Access.AUTHENTICATED,
                     "carve-out: precede /api/ml/**"),
             new RoutePolicy(Set.of(HttpMethod.GET), List.of("/api/ml/resultado"), Access.AUTHENTICATED,
                     "carve-out: precede /api/ml/**"),
 
-            // ── Band C · ADMIN ─────────────────────────────────────────────── The routes do not
-            // exist yet (slice 9).
             new RoutePolicy(CUALQUIERA, List.of("/api/usuarios", "/api/usuarios/**"), Access.ADMIN,
                     "row ships before the routes — D10"),
             new RoutePolicy(CUALQUIERA, List.of("/api/agent/**"), Access.ADMIN,
@@ -88,8 +69,6 @@ public final class ApiRoutePolicy {
             new RoutePolicy(CUALQUIERA, List.of("/api/db/**"), Access.ADMIN,
                     "includes GET /api/db/export — a bulk-exfiltration read, not a benign one"),
             new RoutePolicy(Set.of(HttpMethod.POST), List.of("/api/scrape"), Access.ADMIN),
-            // Sin esta fila la ruta da 403 y RouteCoverageTest rompe el build: la tabla no tiene
-            // catch-all, termina en denyAll().
             new RoutePolicy(Set.of(HttpMethod.POST), List.of("/api/scrape/cancel"), Access.ADMIN),
             new RoutePolicy(Set.of(HttpMethod.GET),  List.of("/api/scrape/interrupted"), Access.ADMIN),
             new RoutePolicy(Set.of(HttpMethod.GET),  List.of("/api/scrape/last-run/failed"), Access.ADMIN),
@@ -109,9 +88,6 @@ public final class ApiRoutePolicy {
                     List.of("/api/financiacion/presets", "/api/financiacion/presets/**"), Access.ADMIN,
                     "one `activo` flag changes everyone's calculation — shared config. INFERRED"),
 
-            // ── Band D · any authenticated subject ─────────────────────────── Ownership scoping
-            // happens in the query layer (slice 8), not here: these rows say "you may reach this",
-            // not "you may see everything".
             new RoutePolicy(Set.of(HttpMethod.GET), List.of("/api/auth/me"), Access.AUTHENTICATED,
                     "deliberately NOT Band A — answering 'who am I' to an anonymous caller is an oracle"),
             new RoutePolicy(Set.of(HttpMethod.GET), List.of("/api/status"), Access.AUTHENTICATED,
@@ -170,7 +146,6 @@ public final class ApiRoutePolicy {
         }
     }
 
-    /** Resolves a request the way the filter chain would. */
     public static Access resolver(HttpMethod metodo, String path) {
         PathContainer contenedor = PathContainer.parsePath(path);
         for (RoutePolicy row : TABLE) {

@@ -6,7 +6,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Shin guards are sports accessories whatever else the name says; a tubeless sealant injector is a bike part. */
 class CanilleraYSellanteTest {
 
     private final CategoryClassifier classifier = new CategoryClassifier();

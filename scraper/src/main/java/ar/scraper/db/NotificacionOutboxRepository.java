@@ -14,7 +14,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-/** Persistence for {@code notificacion_precio}; the table is filled by {@code sp_upsert_run}. */
 @Repository
 public class NotificacionOutboxRepository implements NotificacionOutboxPort {
 
@@ -35,16 +34,6 @@ public class NotificacionOutboxRepository implements NotificacionOutboxPort {
         this.jdbc = new JdbcTemplate(dataSource);
     }
 
-    /**
-     * One short transaction: the claim only flips the lease and the attempt counter, so the locks
-     * are gone before any mail is sent.
-     *
-     * <p>Whole recipients are claimed, not rows: the lock is taken on the {@code usuario} row
-     * (FOR NO KEY UPDATE, which does not conflict with the FOR KEY SHARE an enqueue takes through
-     * the FK) and then every due row of that user is leased in the same statement. Locking only
-     * the outbox rows with SKIP LOCKED would let two relays each take half of one user's drops and
-     * send two mails.
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public List<BajaReclamada> reclamar(int maxDestinatarios, int maxIntentos, Duration lease, int topePorMinuto) {
@@ -82,10 +71,6 @@ public class NotificacionOutboxRepository implements NotificacionOutboxPort {
                 maxIntentos, destinatarios, lease.toMillis() / 1000.0, lease.toMillis() / 1000.0, maxIntentos);
     }
 
-    /**
-     * Serialises capped claimers for the length of this transaction, so each one sees the leases
-     * the previous one committed. Uncapped claimers never come here and keep full parallelism.
-     */
     private int cupoBajoTope(int maxDestinatarios, int topePorMinuto) {
         jdbc.query("SELECT pg_advisory_xact_lock(?)", rs -> { }, CANDADO_DEL_TOPE);
         Integer usados = jdbc.queryForObject("""
@@ -138,11 +123,6 @@ public class NotificacionOutboxRepository implements NotificacionOutboxPort {
         return purgarTerminadas(retencion, TROZO_DE_PURGA);
     }
 
-    /**
-     * Each chunk is its own statement and so its own transaction: a purge of millions of rows
-     * never holds one long lock nor produces one giant WAL record. Oldest first, so an
-     * interrupted purge leaves the newest rows for the next pass.
-     */
     int purgarTerminadas(Duration retencion, int trozo) {
         double segundos = retencion.toMillis() / 1000.0;
         int total = 0;
@@ -155,7 +135,6 @@ public class NotificacionOutboxRepository implements NotificacionOutboxPort {
         return total;
     }
 
-    /** A usuario who deactivated, opted out or lost the email after the row was queued. */
     private void retirarLasQueNoTienenDestino() {
         jdbc.update("""
                 UPDATE notificacion_precio n
@@ -166,7 +145,6 @@ public class NotificacionOutboxRepository implements NotificacionOutboxPort {
                 """);
     }
 
-    /** A crash on the last attempt leaves a leased row nobody will claim; it must not stay PENDIENTE. */
     private void retirarLasAgotadasConLeaseVencido(int maxIntentos) {
         jdbc.update("""
                 UPDATE notificacion_precio

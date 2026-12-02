@@ -4,11 +4,6 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.regex.Pattern;
 
-/**
- * {@link QloudPage} and {@link TechStorePage} only handled the protocol-relative {@code //host/...}
- * form, so FullH4rd — which serves {@code src="/img/productos/3/{slug}-0.jpg"} — wrote a bare path
- * into {@code productos.imagen_url} on every row it ever produced.
- */
 final class ImageUrl {
 
     private ImageUrl() {}

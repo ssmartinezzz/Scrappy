@@ -48,10 +48,9 @@ public final class CpuSpecsReader implements LectorDeSpecs {
         return SocketDeNombre.cpu(tokens.array(), tokens.padded());
     }
 
-    /** Package-visible (not private): */
     static Gama gama(Tokens tokens) {
         for (String t : tokens.array()) {
-            if (t.endsWith("x3d")) return Gama.ALTA; // el sufijo gana solo, sin importar la familia
+            if (t.endsWith("x3d")) return Gama.ALTA;
         }
 
         String padded = tokens.padded();
@@ -67,12 +66,9 @@ public final class CpuSpecsReader implements LectorDeSpecs {
                 || tokens.has("athlon") || tokens.has("celeron") || tokens.has("pentium")) {
             return Gama.BAJA;
         }
-        // Xeon es de servidor: no mapea a esta escala de escritorio, queda DESCONOCIDA salvo
-        // evidencia medida que diga lo contrario.
         return Gama.DESCONOCIDA;
     }
 
-    /** Package-visible (not private): */
     static String marcaChip(Tokens tokens) {
         if (tokens.has("intel") || tokens.has("i3") || tokens.has("i5") || tokens.has("i7") || tokens.has("i9")
                 || tokens.has("ultra") || tokens.has("celeron") || tokens.has("pentium")) {
@@ -82,11 +78,6 @@ public final class CpuSpecsReader implements LectorDeSpecs {
         return "";
     }
 
-    /**
-     * Athlon/Celeron/Pentium tienen gama BAJA pero no juegan en esta escala: abstienen, y el eje
-     * los manda al final.
-     */
-    /** Package-visible (not private): */
     static int nivel(Tokens tokens) {
         String padded = tokens.padded();
         if (tokens.has("i9") || padded.contains(" ryzen 9 ") || padded.contains(" ultra 9 ")) return 9;

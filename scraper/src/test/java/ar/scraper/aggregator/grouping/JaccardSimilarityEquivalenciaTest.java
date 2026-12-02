@@ -13,10 +13,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Pins {@link JaccardSimilarity#jaccardSimilarity} against the original set-based formula.
- * The sub-grouping oracle was removed when the clustering algorithm intentionally changed.
- */
 @Epic("Aggregation & Grouping")
 @Feature("Comparador multi-sitio")
 @Story("Equivalencia de la similitud Jaccard")
@@ -32,8 +28,6 @@ class JaccardSimilarityEquivalenciaTest {
         Set<String> intersection = new HashSet<>(a); intersection.retainAll(b);
         return (double) intersection.size() / union.size();
     }
-
-    // ─── The similarity function itself ──────────────────────────────────────
 
     @Test
     @DisplayName("la similitud coincide con la fórmula original en todos los solapamientos")

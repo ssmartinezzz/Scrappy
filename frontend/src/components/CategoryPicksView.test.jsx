@@ -49,7 +49,6 @@ describe('CategoryPicksView — every product of the category', () => {
     await waitFor(() => expect(screen.getByText('Producto 3')).toBeInTheDocument());
     expect(fetchMejoresPicks).toHaveBeenNthCalledWith(1, 'Remera',
       { rubro: 'indumentaria', gymrat: false, genero: '', subCategoria: '', cursor: null });
-    // The highlights (1, 2) are not repeated in the list below the carousel.
     expect(screen.getAllByText('Producto 1')).toHaveLength(1);
 
     await tocarCentinela();

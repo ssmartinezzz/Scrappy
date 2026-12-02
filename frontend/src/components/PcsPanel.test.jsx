@@ -5,8 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PcsPanel from '@/components/PcsPanel';
 import { fetchPcPreferencia, fetchPcsBuilder, fmt, savePcPreferencia } from '@/api';
 
-// Mocking the api module (not global.fetch) pins the component to the seam that
-// carries VITE_API_BASE_URL — same reasoning as SuplementosPanel.test.jsx.
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal()),
   fetchPcsBuilder: vi.fn(),
@@ -38,7 +36,6 @@ function respuesta(overrides = {}) {
   };
 }
 
-/** The args the component sent on the Nth call to the builder. */
 function llamada(n) {
   return fetchPcsBuilder.mock.calls[n][0];
 }
@@ -55,7 +52,6 @@ async function armar(user) {
   await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(1));
 }
 
-/** Scopes a query to one chip group, since "Cualquiera"/"AMD" repeat across groups. */
 function grupo(nombre) {
   return within(screen.getByRole('group', { name: nombre }));
 }
@@ -121,7 +117,6 @@ describe('PcsPanel — Regenerar', () => {
     }));
     await armar(user);
 
-    // cpu repite la misma URL (pool agotado); mother avanza.
     fetchPcsBuilder.mockResolvedValue(respuesta({
       picks: [pick('mother', 'B550M-2'), pick('cpu', 'Ryzen 5')],
     }));
@@ -311,8 +306,6 @@ describe('PcsPanel — gama', () => {
       gama: 'media', presupuesto: null, conGpu: true,
       ddr: null, marcaCpu: null, marcaGpu: null, tipoAlmacenamiento: null,
       ramDual: false, wifi: false,
-      // Fase 9: las cuatro nuevas viajan como null cuando no se pidieron —
-      // nunca como 0, que el servidor rechaza a propósito.
       tamanioGabinete: null, tipoCooler: null, capacidadMinimaGb: null, wattsMinimos: null,
     });
   });

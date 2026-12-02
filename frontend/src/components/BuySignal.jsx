@@ -6,11 +6,6 @@ function MiniSparkline({ url }) {
   const [hist, setHist] = useState([]);
   useEffect(() => {
     if (!url) return;
-    // La clave es `puntos`, no `historial`: es lo que devuelve
-    // GET /api/historial. Con `d.historial` la condición era siempre falsa y
-    // este sparkline no se dibujó nunca — se veía igual que "todavía no hay
-    // historial", que es lo que pasa de verdad la mayor parte del tiempo, y
-    // por eso el bug sobrevivió. DetailPanel siempre leyó `puntos` bien.
     fetchHistorial(url)
       .then(d => { if (d?.puntos?.length) setHist(d.puntos.slice(-16)); })
       .catch(() => {});
@@ -65,7 +60,6 @@ export default function BuySignal({ url }) {
     .finally(() => setLoading(false));
   }, [url]);
 
-  // Guard against any render errors
   if (error) return null;
   if (loading) return (
     <div style={{ fontSize:'.65rem', color:'var(--t4)', padding:'6px 0', opacity:.7 }}>
@@ -85,9 +79,6 @@ export default function BuySignal({ url }) {
   const hasDetail = data.puntosHistorial >= 2;
   const tendencia = TENDENCIA_VISUAL[data.tendencia] ?? TENDENCIA_VISUAL.estable;
 
-  // Which index deflated THIS product (indices-service D1: tecnologia → USD
-  // oficial, everything else → IPC) — never the assumption that IPC always
-  // applies, now that the deflator is chosen per rubro.
   const deflactorLabel = data.indice === 'USD_OFICIAL' ? 'ajustado por dólar oficial' : 'ajustado por inflación';
   let confianzaNota = null;
   if (data.confianza === 'sin_datos') confianzaNota = 'sin datos de índice';
@@ -98,7 +89,6 @@ export default function BuySignal({ url }) {
       background: cfg.bg, border: `1.5px solid ${cfg.border}`,
       borderRadius: 10, padding: '10px 12px', marginTop: 8,
     }}>
-      {/* ── PRIMARY: señal + score — the single most prominent element ── */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
         <div style={{ display:'flex', alignItems:'center', gap:7 }}>
           <span style={{ fontSize:'1.15rem' }}>{cfg.icon}</span>
@@ -113,7 +103,6 @@ export default function BuySignal({ url }) {
 
       <MiniSparkline url={url}/>
 
-      {/* ── SECONDARY: collapsed by default, expand on click ── */}
       {hasDetail && (
         <button
           onClick={() => setExpanded(v => !v)}

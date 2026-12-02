@@ -28,16 +28,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for the infantil veto in {@code MarcasPicksController.mejoresPorCategoria()}
- * (category-brand-quality-fixes, Phase 2). Mirrors
- * {@code CatalogoPrecioRangeTest}'s Mockito-mock constructor convention.
- *
- * <p>Spec requirement: {@code GET /api/mejores} MUST exclude products whose
- * {@code genero == "infantil"} from every category card, mirroring the veto
- * already applied by {@code RecommendationService.GENERO_VETADO} and
- * {@code OutfitService.generoElegible()}.</p>
- */
 @Epic("REST API")
 @Feature("Mejores Picks / Recomendados")
 @Story("Infantil veto")
@@ -89,8 +79,6 @@ class MarcasPicksInfantilVetoTest {
                 ResultAggregator.calcularFacets(lista), min, max);
     }
 
-    // ── Infantil product is excluded from its category card ────────────────
-
     @Test
     void infantilProductoExcluidoDeCategoria() {
         Product infantil = producto("https://site.com/infantil", "infantil");
@@ -99,7 +87,6 @@ class MarcasPicksInfantilVetoTest {
         ResponseEntity<?> resp = controller.mejoresPorCategoria(null);
 
         JsonNode body = Wire.data(resp);
-        // No eligible products remain in "Zapatilla" -> no category card at all.
         boolean tieneZapatillas = false;
         if (body != null) {
             for (JsonNode node : body) {
@@ -110,8 +97,6 @@ class MarcasPicksInfantilVetoTest {
         }
         assertThat(tieneZapatillas).isFalse();
     }
-
-    // ── Non-infantil products remain eligible (regression guard) ────────────
 
     @Test
     void nonInfantilProductoElegible() {
@@ -132,8 +117,6 @@ class MarcasPicksInfantilVetoTest {
         assertThat(zapatillasNode).isNotNull();
         assertThat(zapatillasNode.path("count").asInt()).isEqualTo(3);
     }
-
-    // ── Missing/blank genero is NOT vetoed ──────────────────────────────────
 
     @Test
     void generoNuloOVacioNoEsVetado() {

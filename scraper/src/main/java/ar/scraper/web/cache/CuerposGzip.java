@@ -13,11 +13,6 @@ import java.util.List;
 import java.util.function.Supplier;
 import java.util.zip.GZIPOutputStream;
 
-/**
- * The gzip bytes of a cached view, kept for as long as that view instance is alive. The key is the instance itself
- * (weakly, by identity), so the bytes cannot outlive the {@code @Cacheable} entry that holds the view: no second TTL
- * and no second version to go stale. A snapshot change drops them at once instead of waiting for the collector.
- */
 @Component
 public class CuerposGzip {
 
@@ -28,11 +23,6 @@ public class CuerposGzip {
             .maximumSize(MAX_VISTAS)
             .build();
 
-    /**
-     * The gzip of {@code serializador}'s identity bytes for {@code vista}, computed once per instance even under
-     * concurrent callers. A failing serializer caches nothing and propagates. The array is shared between callers:
-     * treat it as read-only.
-     */
     public byte[] de(List<?> vista, Supplier<byte[]> serializador) {
         return cuerpos.get(vista, v -> comprimir(serializador.get()));
     }

@@ -30,7 +30,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** GET /api/mejores/picks: every product of a category, keyset-paged, never skip-N. */
 @DisplayName("MarcasPicksController — /api/mejores/picks keyset pagination")
 class MarcasPicksPaginadoTest {
 
@@ -57,7 +56,6 @@ class MarcasPicksPaginadoTest {
         return new AggregatedResult(ps, Map.of("Sitio", ps.size()), Map.of(), ResultAggregator.calcularFacets(ps), 0, 0);
     }
 
-    /** 57 remeras with many score ties (and unscored ones) plus 3 shorts that must never leak in. */
     private List<Product> remeras() {
         List<Product> ps = new ArrayList<>();
         for (int i = 0; i < 57; i++) ps.add(p("https://s/r" + String.format("%03d", i), (i * 7) % 5 == 0 ? 0 : 10 + (i % 4), "Remera", "unisex"));
@@ -121,7 +119,7 @@ class MarcasPicksPaginadoTest {
     @DisplayName("a malformed cursor is a 400")
     void cursorMalformado() {
         when(service.getLastResult()).thenReturn(catalogo(remeras()));
-        for (String malo : new String[]{"###", "bm8tcGlwZQ" /* "no-pipe" */,
+        for (String malo : new String[]{"###", "bm8tcGlwZQ" ,
                 Base64.getUrlEncoder().withoutPadding().encodeToString("abc|https://s/r1".getBytes(StandardCharsets.UTF_8))}) {
             assertThatThrownBy(() -> pagina("Remera", malo, 10)).as(malo)
                     .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status()).isEqualTo(HttpStatus.BAD_REQUEST));

@@ -10,11 +10,6 @@ import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
-/**
- * The only entry point consumers ({@code ml/}, {@code web/}) use to read a macro index. Holds the
- * loaded {@link Serie} per {@link Indice} in a volatile map so a read never blocks on a network
- * refresh;
- */
 @RequiredArgsConstructor
 public class IndiceService {
 

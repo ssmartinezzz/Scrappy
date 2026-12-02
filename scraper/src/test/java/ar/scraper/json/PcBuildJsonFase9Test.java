@@ -14,11 +14,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Los dos campos que agrega la fase 9 tienen que cruzar el cable: {@code
- * PcsPanel.resumenSpecs} los lee, y un campo que el serializador no escribe
- * es un campo que la UI nunca puede mostrar.
- */
 @DisplayName("PcBuildJson — tamanioGabinete y radiadorMm viajan al cliente (fase 9)")
 class PcBuildJsonFase9Test {
 
@@ -46,8 +41,6 @@ class PcBuildJsonFase9Test {
 
     @Test
     void laAbstencionViajaComoTalYNoComoAusencia() {
-        // El cliente distingue por valor, no por presencia: resumenSpecs
-        // omite DESCONOCIDO y 0 igual que omite "" y 0 en los demás campos.
         ObjectNode json = specsDe(TechSpecs.EMPTY);
 
         assertThat(json.get("tamanioGabinete").asText()).isEqualTo("DESCONOCIDO");

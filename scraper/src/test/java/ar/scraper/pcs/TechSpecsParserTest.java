@@ -14,8 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("TechSpecsParser — socket/DDR/form-factor/watts/capacity from the name")
 class TechSpecsParserTest {
 
-    // ── null-safety ─────────────────────────────────────────────────────
-
     @Test
     void nullNombreAbstains() {
         assertThat(TechSpecsParser.parse(null, "CPU")).isEqualTo(TechSpecs.EMPTY);
@@ -38,8 +36,6 @@ class TechSpecsParserTest {
                 .isEqualTo(TechSpecs.EMPTY);
     }
 
-    // ── Motherboard: explicit socket + chipset suffix -> form factor ──────
-
     @Test
     void motherboardExplicitAm5AndChipsetMSuffixGivesMatx() {
         var t = TechSpecsParser.parse("Motherboard ASUS TUF Gaming B850M-E WiFi AM5 DDR5", "Motherboard");
@@ -60,8 +56,6 @@ class TechSpecsParserTest {
 
     @Test
     void motherboardBareSocketNumberAndChipsetWithoutSuffixDefaultsToAtx() {
-        // Z890 has no "M" suffix and there is no explicit "ATX" word either —
-        // a recognized chipset with no size suffix is a full-size board.
         var t = TechSpecsParser.parse("Motherboard MSI Z890 GAMING PLUS WIFI DDR5 1851", "Motherboard");
 
         assertThat(t.socket()).isEqualTo("LGA1851");
@@ -146,9 +140,6 @@ class TechSpecsParserTest {
 
     @Test
     void motherboardBareDigitsInsideALongerSkuNeverMatchAsAnExplicitSocket() {
-        // "sku21851034" contains the digits "1851" but is not the standalone
-        // token "1851" — the chipset rule (b650 -> AM5) must win, not a
-        // substring match of the LGA1851 socket hiding inside a longer number.
         var t = TechSpecsParser.parse("Motherboard ASRock B650 Steel Legend SKU21851034 DDR5", "Motherboard");
 
         assertThat(t.socket()).isEqualTo("AM5");
@@ -156,10 +147,6 @@ class TechSpecsParserTest {
 
     @Test
     void motherboardExtremeChipsetSuffixDerivesSocketAndDefaultsToAtx() {
-        // Deviation from the literal design table, found measuring the real catalog
-        // (see pc-builder-specs.md): X670E/X870E "Extreme" tier boards have no "M"
-        // suffix and often no explicit "ATX" word either, but they are full-size —
-        // same default as a bare chipset, not an abstention.
         var t = TechSpecsParser.parse("Motherboard Asus Rog Strix X870e-e Gaming Neo AM5 DDR5", "Motherboard");
 
         assertThat(t.socket()).isEqualTo("AM5");
@@ -168,15 +155,11 @@ class TechSpecsParserTest {
 
     @Test
     void motherboardCompoundExtremeMicroSuffixGivesMatx() {
-        // "B650EM"/"A620AM" — Extreme tier + Micro size combined in one token.
-        // A naive 4-or-5-character chipset match misses these entirely.
         var t = TechSpecsParser.parse("Motherboard MSI PRO A620AM-B EVO WIFI DDR5", "Motherboard");
 
         assertThat(t.socket()).isEqualTo("AM5");
         assertThat(t.formFactor()).isEqualTo("MATX");
     }
-
-    // ── Motherboard: old sockets (pc-builder-deep-taxonomy T2b) ────────────
 
     @Test
     void motherboardExplicitLga1200TokenAndChipsetMSuffix() {
@@ -242,8 +225,6 @@ class TechSpecsParserTest {
         assertThat(t.socket()).isEqualTo("AM3");
     }
 
-    // ── CPU: explicit tokens + derived from model number ───────────────────
-
     @Test
     void cpuExplicitAm5FromRyzen7000() {
         var t = TechSpecsParser.parse("Procesador Amd Ryzen 9 7900 Am5", "CPU");
@@ -300,8 +281,6 @@ class TechSpecsParserTest {
         assertThat(t.socket()).isEqualTo("LGA1851");
     }
 
-    // ── CPU: old sockets (pc-builder-deep-taxonomy T2b) ─────────────────────
-
     @Test
     void cpuExplicitLga1151Token() {
         var t = TechSpecsParser.parse(
@@ -354,7 +333,6 @@ class TechSpecsParserTest {
 
     @Test
     void cpuUnrecognizedModelAbstains() {
-        // LGA1150 is outside the taxonomy: the model number says nothing SocketDeNombre knows
         var t = TechSpecsParser.parse("Procesador Intel Pentium G3220", "CPU");
 
         assertThat(t.socket()).isEmpty();
@@ -362,7 +340,6 @@ class TechSpecsParserTest {
 
     @Test
     void cpuPentiumGModelNamesItsSocket() {
-        // V103 / T7: Pentium and Celeron Gxxxx carry their socket in the model (G4xxx, G5400 -> 1151; G59xx, G64xx -> 1200)
         assertThat(TechSpecsParser.parse("Procesador Intel Pentium G6400", "CPU").socket()).isEqualTo("LGA1200");
         assertThat(TechSpecsParser.parse("Procesador Intel Pentium Gold G5400", "CPU").socket()).isEqualTo("LGA1151");
     }
@@ -377,8 +354,6 @@ class TechSpecsParserTest {
         assertThat(t.capacidadGb()).isZero();
         assertThat(t.tipoMemoria()).isEmpty();
     }
-
-    // ── RAM: DDR + total capacity + DIMM/SODIMM ─────────────────────────
 
     @Test
     void ramStandaloneTotalGbWinsOverTheMultiplierInParens() {
@@ -433,8 +408,6 @@ class TechSpecsParserTest {
         assertThat(t.watts()).isZero();
     }
 
-    // ── Fuente: watts only, never form factor ───────────────────────────
-
     @Test
     void fuenteReads750WattsAndNeverSetsFormFactorDespiteAtxInTheName() {
         var t = TechSpecsParser.parse("Fuente Antec 750W 80 Plus Bronze ATX 3.1 PCIe 5.1", "Fuente");
@@ -452,7 +425,6 @@ class TechSpecsParserTest {
 
     @Test
     void fuenteReads550WattsWithoutMatchingTheModelCode() {
-        // "FB550-LX" must not be misread as a wattage — only the "550w" token is.
         var t = TechSpecsParser.parse("Fuente LNZ 550W FB550-LX", "Fuente");
 
         assertThat(t.watts()).isEqualTo(550);
@@ -467,8 +439,6 @@ class TechSpecsParserTest {
         assertThat(t.capacidadGb()).isZero();
         assertThat(t.tipoMemoria()).isEmpty();
     }
-
-    // ── Gabinete: form factor only ──────────────────────────────────────
 
     @Test
     void gabineteMiniItx() {
@@ -516,17 +486,6 @@ class TechSpecsParserTest {
         assertThat(t.tipoMemoria()).isEmpty();
     }
 
-    // ── abstain entirely: Cooler / Monitor / Almacenamiento ─────────────
-    // La GPU salio de esta lista en pc-builder-gama: desde entonces llena
-    // gama, y solo gama. Este test afirmaba TechSpecs.EMPTY y pasaba por
-    // casualidad — su fixture es una RX 9060, que caia en DESCONOCIDA por el
-    // defecto de numeracion Radeon que T3a corrigio.
-
-    /**
-     * Ya no se abstiene en marcaChip/generacion/VRAM: {@code GpuSpecsReader}
-     * (pc-builder-deep-taxonomy T3b) se los lee al nombre. El resto de los
-     * campos sigue abstenido.
-     */
     @Test
     void gpuLlenaGamaMarcaChipGeneracionYVram() {
         var t = TechSpecsParser.parse(
@@ -544,12 +503,6 @@ class TechSpecsParserTest {
         assertThat(t.certificacion()).isEqualTo(Certificacion.NINGUNA);
     }
 
-    /**
-     * Ya no se abstiene entera: {@code CoolerSpecsReader} (T4d-2) le da
-     * {@code tipoCooler} — "Cooler Master..." nombra "cooler" y no es un case
-     * fan, así que resuelve AIRE. El resto de los campos sigue abstenido,
-     * igual que {@link #almacenamientoSoloLlenaTipoYCapacidad}.
-     */
     @Test
     void coolerSoloLlenaTipoCoolerElRestoAbstiene() {
         var t = TechSpecsParser.parse("Cooler Master Hyper 212 Black Edition", "Cooler");
@@ -571,12 +524,6 @@ class TechSpecsParserTest {
         assertThat(t).isEqualTo(TechSpecs.EMPTY);
     }
 
-    /**
-     * Ya no se abstiene entera: {@code AlmacenamientoSpecsReader} (T3b) le da
-     * tipo y capacidad, porque el ranking del slot almacenamiento los necesita.
-     * El resto de los campos sigue abstenido, que es la intención real de este
-     * test — igual que {@link #gpuLlenaGamaMarcaChipGeneracionYVram}.
-     */
     @Test
     void almacenamientoSoloLlenaTipoYCapacidad() {
         var t = TechSpecsParser.parse("Disco SSD Kingston NV2 480GB M.2 NVMe", "Almacenamiento");

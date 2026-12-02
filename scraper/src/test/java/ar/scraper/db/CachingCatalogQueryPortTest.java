@@ -25,12 +25,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * `catalog-facets-perf`, T3 — cache hit/miss/isolation and single-flight,
- * against a real {@code catalog_version} row (Postgres) and a counting fake
- * delegate (no need to exercise the real GROUPING SETS query here — T1/T2
- * already cover that).
- */
 @Epic("Persistence")
 @Feature("Catalog query")
 @Story("facetas()/resumen() are cached by (cota, catalog_version)")
@@ -150,13 +144,6 @@ class CachingCatalogQueryPortTest extends PostgresTestBase {
         }
     }
 
-    /**
-     * Stand-in delegate: T1/T2 already cover the real SQL, this only counts
-     * calls. Returns realistic (non-fallback) data by default — a delegate
-     * that always returned the all-empty/total-0 shape would make EVERY test
-     * here accidentally exercise the fallback-skip path instead of the
-     * ordinary cache path.
-     */
     private static class CountingDelegate implements CatalogQueryPort {
         final AtomicInteger facetasCalls = new AtomicInteger();
         final AtomicInteger resumenCalls = new AtomicInteger();

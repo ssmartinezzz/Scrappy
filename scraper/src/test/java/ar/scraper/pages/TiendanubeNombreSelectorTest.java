@@ -8,17 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Contract tests for the product-name resolution seam {@code nombreSelectorJs()}.
- *
- * <p>Extension point (Template Method): the base TN page returns the generic,
- * theme-agnostic selector; {@link MonkyforcePage} specializes it WITHOUT
- * touching the shared extractor. Monkyforce renders an out-of-stock overlay in
- * an {@code <h4 class="overlay-no-stock-text">Sin stock</h4>} on every card;
- * the base {@code h1,h2,h3,h4}-first selector grabbed it as the product name,
- * so every product came out named "Sin stock" and dedup by site+name collapsed
- * the whole store to a single product.</p>
- */
 @Epic("Scraping Engine")
 @Feature("TiendaNube Parsing")
 @Story("Nombre selector")

@@ -26,17 +26,6 @@ import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 6 — the reset token's storage and its
- * single-use guarantee.
- *
- * <p>The concurrency test is the reason this class exists. "Single use" written
- * as read-then-check-then-update holds perfectly in every sequential test and
- * fails exactly when two requests arrive together — which is both the race an
- * attacker would try to win and the one an impatient user causes by
- * double-clicking. Asserting it sequentially would prove nothing about the
- * property people actually rely on.</p>
- */
 @Epic("Security")
 @Feature("Password reset")
 @Story("Reset tokens are hashed at rest and consumable exactly once")

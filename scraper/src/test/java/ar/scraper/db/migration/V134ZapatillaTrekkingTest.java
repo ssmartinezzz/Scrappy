@@ -20,10 +20,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * V134 (SQL) and CategoryClassifier / SubcategoryResolver (Java) agree on a stored shoe row over real catalogue names plus edge cases:
- * the category (Zapatilla Trekking or untouched) and the new tier-2 sport subs (básquet, handball, golf).
- */
 @DisplayName("V134 — el SQL y el clasificador Java coinciden sobre Zapatilla Trekking y las subs de deporte")
 class V134ZapatillaTrekkingTest extends PostgresTestBase {
 

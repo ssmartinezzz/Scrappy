@@ -22,14 +22,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * V13 — `categoria` tiene integridad referencial.
- *
- * <p>El guard que más importa es {@link #laTablaYElCanonDeJavaNoPuedenDiverger()}:
- * el vocabulario vive en DOS lugares (la tabla y {@code CategoryGroups}) y si
- * se separan, el clasificador empieza a producir categorías que la FK rechaza
- * y los upserts fallan en producción, no acá.</p>
- */
 @Epic("Persistence")
 @Feature("Category classification")
 @Story("categoria lookup table + FK — V13")
@@ -41,8 +33,6 @@ class CategoriaLookupTableTest extends PostgresTestBase {
     @BeforeEach
     void setUp() throws Exception {
         db = TestDatabaseServices.create(dataSource());
-        // productos.sitio_key tiene FK a sitio (V23) y PostgresTestBase no trunca `sitio` (es dato de referencia):
-        // el test siembra su propia fila en vez de depender de que otro test la haya dejado.
         try (Connection c = dataSource().getConnection(); Statement st = c.createStatement()) {
             st.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                     + "VALUES ('Sitio', 'sitio', 'tiendanube', false, NULL, 'historico') "
@@ -84,10 +74,6 @@ class CategoriaLookupTableTest extends PostgresTestBase {
     @Test
     @DisplayName("Dar de alta una categoría es un INSERT, no una migración")
     void altaDeCategoriaEsUnInsert() throws Exception {
-        // `categoria` es dato de REFERENCIA sembrado por la migración, no
-        // estado de test: PostgresTestBase no la trunca (si lo hiciera, la FK
-        // rechazaría todo en el test siguiente). Por eso este test limpia lo
-        // que ensucia, en vez de esperar que se lo limpien.
         try (Connection c = dataSource().getConnection(); Statement st = c.createStatement()) {
             st.executeUpdate("INSERT INTO categoria (nombre) VALUES ('Categoria Nueva')");
             try {

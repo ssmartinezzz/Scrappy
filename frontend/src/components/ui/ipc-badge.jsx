@@ -1,5 +1,3 @@
-// Lives inside `topbar-meta`, hidden below `md`: the non-wrapping first row
-// of the topbar clips the user menu on phones (see CLAUDE.md gotcha).
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 

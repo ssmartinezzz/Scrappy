@@ -5,16 +5,10 @@ import ar.scraper.aggregator.text.AccentStripper;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Deterministic recognition of requests the agent must refuse before any model call: creating,
- * changing, deleting or assigning users, roles or permissions, and creating, scheduling, launching
- * or modifying cron jobs or scrapes.
- */
 final class RestrictedIntents {
 
     private RestrictedIntents() {}
 
-    /** How many tokens after an action word a restricted object may sit. */
     private static final int WINDOW = 3;
 
     private static final Set<String> ACTIONS = Set.of(
@@ -49,7 +43,6 @@ final class RestrictedIntents {
         String[] t = normalized.split(" ");
 
         for (int i = 0; i < t.length; i++) {
-            // "una pc para scrapear datos" is a use case for a product, not an order.
             if (SCRAPE_VERBS.contains(t[i]) && !(i > 0 && t[i - 1].equals("para"))) return true;
             if (!ACTIONS.contains(t[i])) continue;
             for (int j = i + 1; j <= Math.min(i + WINDOW, t.length - 1); j++) {

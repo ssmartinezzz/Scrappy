@@ -21,7 +21,6 @@ class MediosDePagoTest {
         return new MedioPago(nombre, tipo);
     }
 
-    /** Reads the seed out of V101 so the migration and the alias table cannot drift. */
     private static List<MedioPago> semillaDeV101() throws IOException {
         Path f = Path.of("src/main/resources/db/migration/V101__promos_financiacion.sql");
         String sql = Files.readString(f);

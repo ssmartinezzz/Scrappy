@@ -1,6 +1,3 @@
-// shadcn/ui Menubar primitive, adapted to JSX and re-themed to project tokens
-// (slate → project palette, see sdd/nav-menubar-redesign design Decision 5).
-// Foundation for the desktop primary nav (nav/NavMenubar.jsx).
 import * as React from 'react';
 import * as MenubarPrimitive from '@radix-ui/react-menubar';
 import { cn } from '@/lib/utils';

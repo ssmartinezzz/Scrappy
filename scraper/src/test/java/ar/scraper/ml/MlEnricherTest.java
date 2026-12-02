@@ -12,11 +12,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link MlEnricher#enriquecer(List, JsonNode)}: wires
- * per-product ML scores (and an optional refined category) into a rebuilt
- * {@link Product}.
- */
 @Epic("ML Pipeline")
 @Feature("Score Enrichment")
 @DisplayName("MlEnricher — wiring ML scores into Product")
@@ -26,8 +21,6 @@ class MlEnricherTest {
 
     @Test
     void packProductPreservesCantidadUnidadesAfterEnrichment() throws Exception {
-        // Regression for PR2: enriquecer() previously rebuilt Product via the
-        // 16-arg legacy constructor, silently resetting cantidadUnidades to 1.
         Product pack = Product.builder()
                 .sitio("Sitio")
                 .nombre("Pack x3 Remeras")
@@ -133,8 +126,6 @@ class MlEnricherTest {
         assertThat(result.get(0).cantidadUnidades()).isEqualTo(4);
     }
 
-    // ── badges-oportunidades-revamp T3.1: multi-badge array parsing ────────
-
     @Test
     void badgesArrayIsParsedInOrderWithPrincipalFirst() throws Exception {
         Product p = Product.builder()
@@ -169,7 +160,6 @@ class MlEnricherTest {
 
     @Test
     void missingBadgesArrayFallsBackToSingleElementListFromLegacyBadgeString() throws Exception {
-        // Old cached ml_output (pre multi-badge) only has 'badge', no 'badges' key.
         Product p = Product.builder()
                 .sitio("Sitio")
                 .nombre("Remera oferta")
@@ -226,9 +216,6 @@ class MlEnricherTest {
         assertThat(result.get(0).ml().badge()).isEmpty();
     }
 
-    // ── PR5: image-gender fill-in (text-wins invariant) ─────────────────────
-    // Product.genero() is the 8th constructor arg; helper builds a minimal
-    // Product with an explicit genero and a given URL for score lookup.
     private static Product productoConGenero(String genero, String url) {
         return Product.builder()
                 .sitio("Sitio")
@@ -382,13 +369,6 @@ class MlEnricherTest {
         assertThat(result.get(0).genero()).isEqualTo("mujer");
     }
 
-    // ── T5.5/T5.6: image-derived VisualAttrs enrichment ─────────────────────
-    // scores[url]'s fit/print/neckline/color keys are Spanish values already
-    // remapped by ml_embeddings.py's classify()/dominant_color() + PR4's
-    // ml_pipeline.py score-key remapping (estampado->print, escote->neckline,
-    // color_dominante->color) — MlEnricher applies them verbatim, no further
-    // re-mapping in Java.
-
     @Test
     void visualAttrsPopulatedVerbatimFromFitPrintNecklineColorScoreKeys() throws Exception {
         Product p = Product.builder()
@@ -426,9 +406,6 @@ class MlEnricherTest {
 
     @Test
     void missingVisualAttrScoreKeysDefaultToEmptyStringsWhenNoPriorVisual() throws Exception {
-        // No prior visual() to preserve (defaults to VisualAttrs.EMPTY) AND
-        // the score entry carries no fit/print/neckline/color keys at all —
-        // there is no signal anywhere, so the result stays empty.
         Product p = Product.builder()
                 .sitio("Sitio")
                 .nombre("Remera lisa")
@@ -460,13 +437,6 @@ class MlEnricherTest {
 
     @Test
     void missingVisualAttrScoreKeysPreserveExistingNonBlankVisual() throws Exception {
-        // RELY-001 regression: a score entry missing the fit/print/neckline/
-        // color keys entirely (this run's ML pass didn't gate this URL into
-        // the image-fallback subset — see ml_pipeline.py's needs_image_fallback
-        // cap) must NOT wipe a previously-persisted non-blank visual back to
-        // "". Mirrors ml_embeddings.py's additive invariant
-        // (ml_embeddings.py:660-676: "This CLI must only ever ADD signal,
-        // never remove it").
         Product.VisualAttrs visualPrevio = new Product.VisualAttrs("oversize", "estampado", "capucha", "gris");
         Product p = Product.builder()
                 .sitio("Sitio")
@@ -505,8 +475,6 @@ class MlEnricherTest {
 
     @Test
     void blankVisualAttrScoreValuesDefaultToEmptyStringsWhenNoPriorVisual() throws Exception {
-        // No prior visual() to preserve AND the score entry explicitly sends
-        // blank strings for all four keys — no signal anywhere, stays empty.
         Product p = Product.builder()
                 .sitio("Sitio")
                 .nombre("Campera")
@@ -541,9 +509,6 @@ class MlEnricherTest {
 
     @Test
     void blankVisualAttrScoreValuesPreserveExistingNonBlankVisual() throws Exception {
-        // RELY-001 regression: a score entry that explicitly sends blank
-        // strings for fit/print/neckline/color (this run's ML pass abstained
-        // for this URL) must NOT wipe a previously-persisted non-blank visual.
         Product.VisualAttrs visualPrevio = new Product.VisualAttrs("regular", "liso", "con cuello", "azul");
         Product p = Product.builder()
                 .sitio("Sitio")
@@ -585,10 +550,6 @@ class MlEnricherTest {
 
     @Test
     void nonBlankVisualAttrScoreValuesOverrideExistingVisualPerField() throws Exception {
-        // RELY-001: a REAL signal (non-blank score value) still updates the
-        // field, even when a different prior value existed — this is additive
-        // fill/refresh, not a frozen-after-first-write lock. Verified per-field
-        // (fit refreshed, others fall back to prior since blank/missing here).
         Product.VisualAttrs visualPrevio = new Product.VisualAttrs("regular", "liso", "con cuello", "azul");
         Product p = Product.builder()
                 .sitio("Sitio")
@@ -634,15 +595,6 @@ class MlEnricherTest {
 
     @Test
     void productWithoutMatchingScorePreservesVisualAttrsUnchanged() throws Exception {
-        // Regression for fashion-image-classification PR1: enriquecer() previously
-        // rebuilt Product via the 18-arg legacy constructor, silently resetting
-        // visual to VisualAttrs.EMPTY. This scenario (no matching score entry —
-        // s.isMissingNode() early-return path) still returns `p` verbatim, so
-        // visual must survive. When a score entry DOES exist, per-field values
-        // are refreshed from that entry's fit/print/neckline/color keys ONLY
-        // when non-blank (RELY-001) — a blank/missing key preserves the prior
-        // value instead of wiping it (see missingVisualAttrScoreKeysPreserve*
-        // and blankVisualAttrScoreValuesPreserve* above).
         Product.VisualAttrs visual = new Product.VisualAttrs("regular", "estampado", "capucha", "gris");
         Product conVisual = Product.builder()
                 .sitio("Sitio")

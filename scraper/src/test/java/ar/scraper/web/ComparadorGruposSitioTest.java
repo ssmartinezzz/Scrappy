@@ -27,26 +27,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * The {@code sitio} filter on {@code GET /api/grupos}.
- *
- * <p>The parameter was declared in the old monolithic controller, threaded all the way
- * down to {@code ComparadorController.grupos}, and then never used — a request
- * with {@code ?sitio=freres} was silently answered as if no filter had been
- * sent at all.</p>
- *
- * <p>It is a <b>post-filter</b>: the whole catalog is grouped first, then only
- * groups that <em>contain</em> that site are kept. The alternative — filtering
- * products before grouping, the way {@code q}/{@code categoria}/{@code rubro}
- * work — cannot be right here, because this endpoint exists to compare the
- * same article ACROSS sites and defaults to {@code minSitios=2}: narrowing the
- * input to a single site would make every group single-site and the endpoint
- * would return an empty list every time.</p>
- *
- * <p>Interaction with pagination matters as much as the filter itself: the
- * filter runs BEFORE the page window is cut, so {@code total} reports the
- * filtered count, not the unfiltered one.</p>
- */
 @Epic("REST API")
 @Feature("Comparador multi-sitio")
 @Story("Filtro por sitio")
@@ -100,25 +80,12 @@ class ComparadorGruposSitioTest {
         return Wire.body(resp);
     }
 
-    /**
-     * Three distinct articles, each listed by a different pair of sites.
-     *
-     * <p>Within an article the ONLY difference is the colour. That is on
-     * purpose: colours are stop words, so both listings tokenize to the same
-     * identity key and land in the same group. Adding any other distinct word
-     * (a "Urbana", say) would push them into separate pre-groups and each
-     * article would silently become two single-site groups — which
-     * {@code minSitios=2} then drops, leaving a fixture that tests nothing.</p>
-     */
     private void publicarCatalogoDeTresArticulos() {
         publicar(
-                // Articulo A: freres + midway
                 producto("freres", "Nike Air Force Blanco", 50000),
                 producto("midway", "Nike Air Force Negro", 55000),
-                // Articulo B: midway + vcp
                 producto("midway", "Nike Superstar Retro Azul", 60000),
                 producto("vcp",    "Nike Superstar Retro Verde", 62000),
-                // Articulo C: freres + vcp
                 producto("freres", "Nike Gazelle Clasica Roja", 70000),
                 producto("vcp",    "Nike Gazelle Clasica Gris", 72000));
     }
@@ -129,8 +96,6 @@ class ComparadorGruposSitioTest {
         return out;
     }
 
-    // ─── The filter ──────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("deja solo los grupos que incluyen ese sitio")
     void dejaSoloLosGruposQueIncluyenEseSitio() {
@@ -138,7 +103,6 @@ class ComparadorGruposSitioTest {
 
         JsonNode body = consultar("freres", 2);
 
-        // Articulos A y C tienen freres; el B (midway+vcp) no.
         assertThat(nombresDe(body))
                 .allSatisfy(n -> assertThat(n).doesNotContain("Superstar"))
                 .hasSize(2);
@@ -188,15 +152,12 @@ class ComparadorGruposSitioTest {
         assertThat(consultar("   ", 2).path("page").path("total").asInt()).isEqualTo(3);
     }
 
-    // ─── Interaction with the rest of the endpoint ───────────────────────────
-
     @Test
     @DisplayName("se combina con minSitios en vez de anularlo")
     void seCombinaConMinSitios() {
         publicar(
                 producto("freres", "Nike Air Force Blanco", 50000),
                 producto("midway", "Nike Air Force Negro", 55000),
-                // Solo freres: sobrevive con minSitios=1, no con minSitios=2
                 producto("freres", "Nike Pegasus Running", 80000));
 
         assertThat(consultar("freres", 2).path("page").path("total").asInt())
@@ -216,7 +177,7 @@ class ComparadorGruposSitioTest {
         JsonNode body = Wire.body(resp);
 
         assertThat(body.path("page").path("total").asInt()).as("total filtrado, no 3").isEqualTo(2);
-        assertThat(body.path("data")).hasSize(1);   // recortado por size=1
+        assertThat(body.path("data")).hasSize(1);
     }
 
     @Test

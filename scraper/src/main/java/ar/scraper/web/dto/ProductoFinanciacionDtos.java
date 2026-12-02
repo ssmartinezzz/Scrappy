@@ -2,7 +2,6 @@ package ar.scraper.web.dto;
 
 import java.util.List;
 
-/** {@code GET /api/producto/{key}/financiacion}. Amounts are ARS; {@code consultadoAt} is UTC ISO-8601. */
 public final class ProductoFinanciacionDtos {
 
     private ProductoFinanciacionDtos() {}

@@ -15,29 +15,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation, Phase 4 (V17, design DD7) — the dangerous
- * migration's live verification layer.
- *
- * <p>The project's known failure mode is silence: a bad bind inside
- * {@code sp_upsert_run} does not surface as a thrown error, it rolls back the
- * whole batch and {@code ProductRepository.upsertProductos}'s
- * {@code catch (Exception)} swallows it, returning
- * {@code UpsertStats(0,0,0,0)}. That is why {@code UpsertStats.nuevos == 3}
- * is asserted FIRST, before any column value: {@code 0} is the exact
- * signature of a rolled-back upsert, and asserting the column alone would let
- * a totally failed upsert pass as "no rows, no mismatch".</p>
- *
- * <p>By this point in the change {@code Product.precioOriginal} is already a
- * {@code Double} (Phase 2/DD1) — {@link PrecioParser} already ran in Java at
- * scrape time, so an "unparseable" original price can never reach this
- * round-trip as a raw string; it is indistinguishable, end to end, from
- * "there was no original price at all". The third case below makes that
- * traceable: it is built by literally running the string a scraper would
- * have handed {@code PrecioParser} through {@code parse(...).orElse(null)},
- * documenting that the garbage-in became {@code null} upstream of the DB,
- * not a special case the SQL layer has to know about.</p>
- */
 @Epic("Persistence")
 @Feature("Price normalization")
 @Story("precio_orig round-trips through sp_upsert_run as a real double")
@@ -82,9 +59,6 @@ class SpUpsertRunPrecioOrigRoundTripTest extends PostgresTestBase {
 
         Double parseable = 45000.0;
         Double sinOriginal = null;
-        // Lo que un scraper hubiese escrito si el string crudo nunca parseó:
-        // PrecioParser ya corrió y decidió "sin opinión" (CODE-5) antes de
-        // que este Product exista.
         Double noParseoEnElScrape = PrecioParser.parse("no es un precio").isPresent()
                 ? PrecioParser.parse("no es un precio").getAsDouble() : null;
         assertThat(noParseoEnElScrape).as("fixture assumption: este string no parsea").isNull();
@@ -95,14 +69,10 @@ class SpUpsertRunPrecioOrigRoundTripTest extends PostgresTestBase {
                 producto(urlNoParseoEnElScrape, noParseoEnElScrape)
         ));
 
-        // (a) — el swallow-catcher. 0 es la firma exacta de un upsert que
-        // rollbackeó completo; asertarlo PRIMERO es lo que hace audible el
-        // silencio del catch(Exception) upstream.
         assertThat(stats.nuevos())
                 .as("los 3 productos se insertaron — 0 significaría que sp_upsert_run rollbackeó todo el batch")
                 .isEqualTo(3);
 
-        // (b) — la semántica: number / NULL / NULL
         assertThat(precioOrigColumna(urlParseable)).isEqualTo(45000.0);
         assertThat(precioOrigEsNull(urlSinOriginal)).isTrue();
         assertThat(precioOrigEsNull(urlNoParseoEnElScrape)).isTrue();

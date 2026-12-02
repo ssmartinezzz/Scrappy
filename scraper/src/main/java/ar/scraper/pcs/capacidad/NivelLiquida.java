@@ -4,7 +4,6 @@ import ar.scraper.pcs.TechSpecs;
 
 import java.util.List;
 
-/** Coolers by radiator length in mm; only a liquid cooler states one, so the other subs of Cooler have no buckets. */
 public final class NivelLiquida extends NivelPorEscalones {
 
     private static final List<Escalon> ESCALONES = List.of(

@@ -10,11 +10,6 @@ import org.slf4j.LoggerFactory;
 import java.util.*;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Two-level category discovery: top-level slugs from the homepage nav, then LEAF sub-category slugs
- * from each top category's landing page — the landing page itself shows 12 unrepresentative items
- * and is never treated as a yield source, only as a source of leaf links.
- */
 public class OsCommercePage extends StorePage implements CatalogPage {
 
     private static final Logger log = LoggerFactory.getLogger(OsCommercePage.class);
@@ -22,7 +17,6 @@ public class OsCommercePage extends StorePage implements CatalogPage {
 
     private static final Set<String> DENYLIST = Set.of(
             "carrito", "mi-cuenta", "checkout", "login", "registro", "contacto", "productos",
-            // Venex's menu links a postal-code lookup tool; asking it for a listing is a 404 that marks the site partial.
             "buscador-de-codigos-postales");
 
 
@@ -46,8 +40,6 @@ public class OsCommercePage extends StorePage implements CatalogPage {
                 algunaCategoriaRespondio = true;
             } catch (RespuestaHttpException e) {
                 registrarTruncamiento("categoría " + topSlug, e);
-                // A refusal before any category has answered is the site blocking us, not one
-                // forbidden category: asking the other ones only adds requests to a closed door.
                 if (e.status() == 403 && !algunaCategoriaRespondio && result.isEmpty()) break;
                 leaves = List.of();
             }
@@ -76,21 +68,12 @@ public class OsCommercePage extends StorePage implements CatalogPage {
         return result;
     }
 
-    /**
-     * The store's largest page size: 12 a page took ~230 listing loads for the whole catalog, and
-     * Cloudflare starts challenging Venex after a burst of them (measured 2026-11-30).
-     */
     static final int ITEMS_POR_PAGINA = 96;
 
     static String urlDePagina(String leafUrl, int pagina) {
         return leafUrl + "?limit=" + ITEMS_POR_PAGINA + (pagina > 1 ? "&page=" + pagina : "");
     }
 
-    /**
-     * A top category with no discoverable leaves is NOT skipped — measured live (2026-08-13) that
-     * flat categories like {@code /notebooks} serve products directly (12 on page 1, same
-     * {@code product-box} shape as any leaf) instead of nesting further.
-     */
     static List<String> resolveCrawlTargets(String baseUrl, String topSlug, List<String> leafSlugs) {
         String base = baseUrl.replaceAll("/+$", "");
         if (!leafSlugs.isEmpty()) {
@@ -137,18 +120,6 @@ public class OsCommercePage extends StorePage implements CatalogPage {
         return sb.toString();
     }
 
-    /**
-     * Two shapes are possible for the SAME markup and both must match: the raw HTML the server
-     * sends over the wire uses {@code onclick='enhancedClick({"id":...})'} (single-quoted
-     * attribute, literal double quotes inside the JSON) — but {@code BasePage.navigateTo} +
-     * {@code page.content()} return Chromium's RE-SERIALIZED DOM, not the raw response body:
-     * attributes get normalized to double quotes and the JSON's inner double quotes become the
-     * {@code &quot;} entity — {@code onclick="enhancedClick({&quot;id&quot;:...})"}.
-     */
-    /**
-     * Captures the whole {@code enhancedClick({...})} argument so Jackson can read it, instead of
-     * picking fields out with a regex per field.
-     */
     private static final java.util.regex.Pattern ENHANCED_CLICK_ARG = java.util.regex.Pattern.compile(
             "enhancedClick\\((\\{.*?\\})\\)");
     private static final java.util.regex.Pattern PRODUCT_URL = java.util.regex.Pattern.compile(
@@ -157,10 +128,6 @@ public class OsCommercePage extends StorePage implements CatalogPage {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /**
-     * Venex parks some out-of-stock products at $999.999 instead of their price. In stock, the same
-     * figure is a real price (a GPU + PSU combo), so only the pair of both signals is dropped.
-     */
     private static final double PRECIO_PLACEHOLDER = 999_999;
     private static final String SIN_STOCK = "label-no-stock";
 
@@ -207,7 +174,6 @@ public class OsCommercePage extends StorePage implements CatalogPage {
 
             String categoria = !categoriaJson.isBlank() ? categoriaJson : categoriaHint;
 
-            // The label is the only stock signal in the listing; its absence is not proof of stock.
             Boolean enStock = card.contains(SIN_STOCK) ? Boolean.FALSE : null;
             result.add(tecnologia(sitio, nombre, precio, null, url, img, categoria, enStock));
         }

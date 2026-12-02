@@ -1,5 +1,3 @@
-"""cli.core.env_file.update_env — rewrite chosen keys in a live `.env` without
-disturbing anything else."""
 from __future__ import annotations
 
 import os

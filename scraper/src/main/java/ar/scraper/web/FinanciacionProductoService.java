@@ -27,16 +27,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/**
- * Live installment plans of one product, read from its own detail page. FlareSolverr spins a Chromium
- * per call, so results are cached per key and concurrent callers of a key share one fetch.
- */
 @Service
 public class FinanciacionProductoService {
 
     private static final Logger log = LoggerFactory.getLogger(FinanciacionProductoService.class);
     static final Duration TTL = Duration.ofMinutes(10);
-    /** Well under the 120 s HTTP timeout of the MCP client. */
     private static final int SOLVER_TIMEOUT_MS = 60_000;
 
     private static final Map<String, Function<String, Detalle>> PARSERS = Map.of("fullh4rd", FullH4rdFinanciacion::parse);
@@ -89,7 +84,6 @@ public class FinanciacionProductoService {
         CompletableFuture<Consulta> ajena = enVuelo.putIfAbsent(clave, propia);
         if (ajena != null) return esperar(ajena);
         try {
-            // A fetch that finished between the cache read and the slot claim already left its answer.
             Consulta lista = vigente(clave);
             if (lista == null) lista = descargar(producto, parser, clave);
             propia.complete(lista);
@@ -133,7 +127,6 @@ public class FinanciacionProductoService {
         }
     }
 
-    /** The URL comes from scraped data: never fetch a host other than the one configured for the site. */
     private void verificarHost(Product producto, String sitioKey) {
         String esperado = config.getSitiosActivos().stream()
                 .filter(s -> s.nombre().equals(sitioKey))

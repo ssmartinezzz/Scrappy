@@ -41,10 +41,6 @@ public final class Serie {
         return puntos.isEmpty() ? Optional.empty() : Optional.of(puntos.get(puntos.size() - 1));
     }
 
-    /**
-     * Last observed point at or before {@code fecha}; empty when {@code fecha} precedes the first
-     * point.
-     */
     public Optional<PuntoIndice> valorEn(LocalDate fecha) {
         PuntoIndice mejor = null;
         for (PuntoIndice p : puntos) {
@@ -54,11 +50,6 @@ public final class Serie {
         return Optional.ofNullable(mejor);
     }
 
-    /**
-     * . % change between the last point and the point {@code meses} months earlier, resolved by
-     * DATE — never by how many points happen to sit in between (that conflation is the bug this
-     * area replaces).
-     */
     public Optional<Double> variacionHace(int meses) {
         if (puntos.size() < 2) return Optional.empty();
         PuntoIndice actual = ultimo().orElseThrow();
@@ -77,7 +68,6 @@ public final class Serie {
                 .max(Comparator.comparing(PuntoIndice::fecha));
     }
 
-    /** A bound outside the observed range is never silently clamped to a wrong number: */
     public Deflactor deflactor(LocalDate desde, LocalDate hasta) {
         if (estaVacia()) return Deflactor.NEUTRO;
 

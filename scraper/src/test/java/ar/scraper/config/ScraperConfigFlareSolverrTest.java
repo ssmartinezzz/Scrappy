@@ -10,7 +10,6 @@ import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Usa el seam {@link ScraperConfig#ScraperConfig(Properties)}: sin contexto de Spring. */
 @Epic("Configuration")
 @Feature("FlareSolverr Config")
 @DisplayName("ScraperConfig — Cloudflare bypass (FlareSolverr) config")

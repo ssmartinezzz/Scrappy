@@ -105,9 +105,7 @@ class RelevanceRankerTest {
 
         assertThat(ranker.score(r, List.of("rtx3060")).score()[0]).isZero();
         assertThat(ranker.score(r, List.of("kingstom")).score()[1]).isGreaterThan(0);
-        // transposition counts as one edit (Damerau)
         assertThat(ranker.score(r, List.of("kignston")).score()[1]).isGreaterThan(0);
-        // length 4: no typo tolerance
         assertThat(ranker.score(r, List.of("caza")).score()[1]).isZero();
     }
 
@@ -140,8 +138,6 @@ class RelevanceRankerTest {
         assertThat(ranker.score(snapshot(), List.of("ssd")).score()).isEmpty();
         assertThat(ranker.score(snapshot(p("SSD", "")), List.of()).score()[0]).isZero();
     }
-
-    // ── helpers ─────────────────────────────────────────────────────────
 
     private static AggregatedResult snapshot(Product... ps) {
         var facets = new Facets(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());

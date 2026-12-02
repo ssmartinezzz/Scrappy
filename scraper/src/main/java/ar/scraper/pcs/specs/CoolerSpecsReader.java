@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** A bare "intel"/"amd" word names no socket by itself — only an explicit socket token counts. */
 public final class CoolerSpecsReader implements LectorDeSpecs {
 
     private static final String[] TOKENS_LIMPIEZA_O_PASTA = { "pasta", "grasa", "pano", "pad", "thermal" };
@@ -17,12 +16,9 @@ public final class CoolerSpecsReader implements LectorDeSpecs {
     private static final String[] TOKENS_LIQUIDO = { "water", "aio", "liquid", "liquida", "liquido", "watercooling", "watercooler", "coreliquid", "masterliquid" };
     private static final String[] TOKENS_RADIADOR = { "240mm", "280mm", "360mm", "420mm" };
     private static final Pattern RADIADOR = Pattern.compile("^(\\d{3})mm$");
-    // "lc" solo no alcanza, exige además un tamaño de radiador reconocido junto a él.
     private static final String[] TOKENS_LIQUIDO_SERIE = { "ryuo", "ryujin" };
     private static final String[] TOKENS_RADIADOR_BARE = { "240", "280", "360", "420" };
 
-    // Vocabulario MEDIDO contra la dev DB (2026-09-25, 323 filas activas de Cooler); las entradas
-    // sin match hoy quedan igual, son series reales de fabricante y el pedido explícito las lista.
     private static final String[] FRASES_DOBLE_TORRE = {
         "dark rock pro", "dark rock elite", "peerless assassin",
         "frozn a620", "frozn a610", "hyper 612", "astria 600",
@@ -67,7 +63,6 @@ public final class CoolerSpecsReader implements LectorDeSpecs {
         if (tokens.has("lga1700") || tokens.has("1700")) sockets.add("LGA1700");
         if (tokens.has("lga1851") || tokens.has("1851")) sockets.add("LGA1851");
         if (tokens.has("lga1200") || tokens.has("1200")) sockets.add("LGA1200");
-        // "115x" is the compact catalog form and maps ONLY to LGA1151, never LGA1200.
         if (tokens.has("lga1151") || tokens.has("1151") || tokens.has("115x")) sockets.add("LGA1151");
         return List.copyOf(sockets);
     }
@@ -80,10 +75,6 @@ public final class CoolerSpecsReader implements LectorDeSpecs {
         return TipoCooler.DESCONOCIDO;
     }
 
-    /**
-     * Un {@code "outlet"} líder se pela antes de comparar, misma política que
-     * {@code CategoryClassifier.startsWithAny}.
-     */
     private static boolean esLiderCaseFan(Tokens tokens) {
         String[] arr = tokens.array();
         int i = (arr.length > 0 && arr[0].equals("outlet")) ? 1 : 0;
@@ -110,11 +101,6 @@ public final class CoolerSpecsReader implements LectorDeSpecs {
         return false;
     }
 
-    /**
-     * Sólo lo declara un cooler que ya leyó como LIQUIDO: el diámetro de un fan de gabinete ("Fan
-     * Cooler 120mm") tiene la misma forma y no es un radiador, y {@link #tipoCooler} ya abstiene
-     * ahí por el líder.
-     */
     private static int radiadorMm(Tokens tokens) {
         if (tipoCooler(tokens) != TipoCooler.LIQUIDO) return 0;
         for (String t : tokens.array()) {
@@ -127,11 +113,6 @@ public final class CoolerSpecsReader implements LectorDeSpecs {
         return 0;
     }
 
-    /**
-     * Doble torre &gt; torre &gt; desconocida — sólo entre coolers que ya leyeron AIRE. Un líquido
-     * no tiene "clase de disipador de aire" y un fan de gabinete/una pasta térmica ya abstuvieron
-     * en {@link #tipoCooler} antes de llegar acá.
-     */
     private static ClaseDisipador claseDisipador(Tokens tokens) {
         if (tipoCooler(tokens) != TipoCooler.AIRE) return ClaseDisipador.DESCONOCIDA;
         if (contieneFrase(tokens, FRASES_DOBLE_TORRE) || tieneAlguno(tokens, TOKENS_DOBLE_TORRE)
@@ -143,7 +124,6 @@ public final class CoolerSpecsReader implements LectorDeSpecs {
         return ClaseDisipador.DESCONOCIDA;
     }
 
-    /** Cantidad de heatpipes, sólo entre AIRE: */
     private static int heatpipes(Tokens tokens) {
         if (tipoCooler(tokens) != TipoCooler.AIRE) return 0;
         for (String t : tokens.array()) {

@@ -20,17 +20,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * normalize-db-schema-fks-1nf, slice A.2 (V5), task 2.3.
- *
- * <p>Covers spec "db-column-domains" / design D6 — {@code precio_historico.fecha}
- * and {@code precios_externos.fecha} retype to {@code DATE}; {@code productos.
- * touched_at}/{@code created_at} retype to {@code TIMESTAMPTZ} (they ride in
- * this slice only because {@code sp_upsert_run}/{@code sp_soft_delete_ausentes}
- * write them). Exercises the real write path ({@code DatabaseService.
- * upsertProductos()}) and read path ({@code getHistorialPrecios}) against a
- * real Postgres — CODE-3, measured, not assumed.</p>
- */
 @Epic("Persistence")
 @Feature("Column domains")
 @Story("V5 — DATE/TIMESTAMPTZ round-trip")
@@ -142,8 +131,6 @@ class DateRoundTripTest extends PostgresTestBase {
 
         List<HistorialEntry> historial = db.getHistorialPrecios(url);
 
-        // Same calendar day -> ON CONFLICT (url, fecha) DO NOTHING keeps exactly 1 row,
-        // and that row's fecha must still be a valid DATE string.
         assertThat(historial).hasSize(1);
         assertThat(historial.get(0).fecha()).matches("^\\d{4}-\\d{2}-\\d{2}$");
     }

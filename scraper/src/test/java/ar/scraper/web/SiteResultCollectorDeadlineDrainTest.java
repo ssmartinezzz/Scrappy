@@ -33,7 +33,6 @@ class SiteResultCollectorDeadlineDrainTest {
         return new ScrapeResult(sitio, List.of(), null, 0);
     }
 
-    /** Two sites done and queued, one still running; the deadline is already behind us. */
     private ExecutorCompletionService<ScrapeResult> dosTerminadosUnoEnCurso() throws Exception {
         exec = Executors.newFixedThreadPool(3);
         var ecs = new ExecutorCompletionService<ScrapeResult>(exec);

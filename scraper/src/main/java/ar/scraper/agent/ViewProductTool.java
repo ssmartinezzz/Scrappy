@@ -9,7 +9,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 
-/** Unknown url → {@code is_error}, never a fabricated/empty result. */
 @Component
 @RequiredArgsConstructor
 public class ViewProductTool implements CatalogTool {
@@ -52,11 +51,6 @@ public class ViewProductTool implements CatalogTool {
         return ToolResult.ok("", n.toString());
     }
 
-    /**
-     * Shared lookup — also used by {@link ProposeReclassifyTool} and by {@code AgentController}'s
-     * {@code POST /api/agent/apply} server-side re-validation (the client is never trusted to have
-     * validated).
-     */
     public static Product find(AggregatedResult result, String url) {
         if (result == null || result.productos() == null) return null;
         return result.productos().stream()

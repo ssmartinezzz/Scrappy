@@ -2,10 +2,8 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.regex.Pattern;
 
-/** Books and manga. Runs before the garment families, which own words like "one piece" and "short". */
 final class LibrosClassifier implements FamiliaClassifier {
 
-    /** "... 05", "... 003 - IVREA": a volume number closing the title, optionally followed by a publisher. */
     private static final Pattern VOLUMEN_FINAL = Pattern.compile("\\s\\d{1,3}(?:\\s+-\\s+[a-z ]+)?\\s*$");
 
     @Override

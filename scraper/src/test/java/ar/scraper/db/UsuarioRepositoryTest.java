@@ -13,24 +13,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 1 — the read/write seam over {@code usuario}.
- *
- * <p>Slice 1 deliberately has no HTTP surface, so this is the only place the new
- * tables are exercised from Java. Two behaviours are pinned here because slice 2
- * will build login directly on top of them:</p>
- *
- * <ul>
- *   <li><b>Lookup excludes disabled accounts.</b> {@code activo = FALSE} is a
- *       revocation switch, and login must not have to remember to check it —
- *       the repository returns nothing, so an empty result already means
- *       "no such usable account", covering both "unknown" and "disabled" with
- *       one branch instead of two.</li>
- *   <li><b>Lookup is by username, never by email.</b> Email is optional and the
- *       bootstrap and service accounts have none; making it a login identifier
- *       would leave those accounts unreachable.</li>
- * </ul>
- */
 @Epic("Persistence")
 @Feature("Account schema")
 @Story("UsuarioRepository — insert, find-by-username, disabled accounts excluded")

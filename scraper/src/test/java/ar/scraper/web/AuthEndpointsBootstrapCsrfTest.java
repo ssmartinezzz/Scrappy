@@ -35,26 +35,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * frontend-auth-ui, Phase 2 (task 2.6) — the bootstrap-CSRF admission matrix,
- * exercised at the HTTP layer so the headers really are read from the request
- * rather than from a direct Java call.
- *
- * <p>{@link RefreshTokenService} is mocked here and made to answer exactly the
- * way the real {@code rotar(token, nonce, bootstrapAdmitido)} contract does for
- * a nonce-less call: {@code Rotada} when {@code bootstrapAdmitido} is
- * {@code true}, {@code CsrfInvalido} when it is {@code false}. That isolates
- * what this test actually owns — whether {@link AuthEndpoints#refresh} computes
- * the flag correctly from {@code Origin}/{@code Sec-Fetch-Site} — from whether
- * {@link RefreshTokenService} honours it, which
- * {@link ar.scraper.security.RefreshTokenRotationTest} already covers directly
- * against a real database.</p>
- *
- * <p><b>Must import {@code SecurityConfig}, {@code JwtAuthFilter} and
- * {@code TokenService}</b> — {@code @WebMvcTest} registers {@code Filter}s but
- * not ordinary {@code @Component}s, so without all three the security context
- * this slice needs never loads (recorded trap).</p>
- */
 @WebMvcTest(controllers = AuthEndpoints.class)
 @Import({SecurityConfig.class, JwtAuthFilter.class, TokenService.class, AllowedOrigins.class})
 @TestPropertySource(properties = {
@@ -81,7 +61,6 @@ class AuthEndpointsBootstrapCsrfTest {
 
     @BeforeEach
     void setUp() {
-        // Nonce-less calls: mirror the real rotar() bootstrap contract exactly.
         when(sesiones.rotar(anyString(), isNull(), anyBoolean())).thenAnswer(inv -> {
             boolean admitido = inv.getArgument(2);
             return admitido
@@ -90,7 +69,6 @@ class AuthEndpointsBootstrapCsrfTest {
                                     UUID.randomUUID(), Instant.now().plusSeconds(3600)))
                     : new RefreshTokenService.CsrfInvalido();
         });
-        // A present-but-wrong nonce: never admitted, regardless of bootstrapAdmitido.
         when(sesiones.rotar(anyString(), eq("nonce-equivocado"), anyBoolean()))
                 .thenReturn(new RefreshTokenService.CsrfInvalido());
     }
@@ -123,13 +101,6 @@ class AuthEndpointsBootstrapCsrfTest {
     @Test
     @DisplayName("a foreign-port Origin is rejected even with a trusted Sec-Fetch-Site")
     void foreignPortOriginIsRejected() throws Exception {
-        // Rejected before it ever reaches AuthEndpoints: CorsConfig and
-        // AllowedOrigins read the SAME app.cors.allowed-origins property, so
-        // Spring's own CorsProcessor already blocks a non-allow-listed Origin
-        // at the filter layer — a plain-text 403, not our JSON error body. The
-        // property under test (no session for a foreign-port page) holds either
-        // way; the other admission-matrix cases below prove the bootstrap check
-        // itself, since CORS has no opinion on Sec-Fetch-Site or the nonce.
         mockMvc.perform(refreshCon("http://localhost:9999", "same-site"))
                 .andExpect(status().isForbidden());
     }

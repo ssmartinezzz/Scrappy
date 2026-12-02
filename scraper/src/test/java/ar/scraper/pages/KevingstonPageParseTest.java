@@ -22,10 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * KevingstonPage over the recorded page 1 of {@code POST /api/v1/products} (2026-11-10, 36 of 1105 rows).
- * Edge cases mutate real rows of that payload instead of inventing fields.
- */
 @Epic("Scraping Engine")
 @Feature("Kevingston")
 @Story("products JSON to Product mapping, and loud failure on a short or foreign payload")
@@ -55,15 +51,12 @@ class KevingstonPageParseTest {
         return KevingstonPage.parseListado(root.toString(), SITIO, MIN, MAX);
     }
 
-    /** Payload keeping only the first {@code n} rows (counters untouched). */
     private static ObjectNode conFilas(int n) {
         ObjectNode root = payload();
         ArrayNode filas = (ArrayNode) root.path("data").path("data");
         while (filas.size() > n) filas.remove(filas.size() - 1);
         return root;
     }
-
-    // ─── mapping ───────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("the recorded page maps 36 rows, reads the string counters and keeps gender/url/price")
@@ -150,8 +143,6 @@ class KevingstonPageParseTest {
         assertThat(p.get(2).precioOriginal()).isNull();
     }
 
-    // ─── filters ───────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("stock: an explicit 0 (or less) is KEPT as out of stock; null and missing are for sale but unknown")
     void stockRules() {
@@ -171,7 +162,6 @@ class KevingstonPageParseTest {
                 fila(root, 2).path("url_completa").asText(),
                 fila(root, 3).path("url_completa").asText(),
                 fila(root, 4).path("url_completa").asText());
-        // null/missing stock is no signal (CODE-5): never "in stock", never "out of stock".
         assertThat(l.productos()).extracting(Product::enStock)
                 .containsExactly(false, null, null, false, true);
     }
@@ -203,8 +193,6 @@ class KevingstonPageParseTest {
         assertThat(p).hasSize(1);
         assertThat(p.get(0).nombre()).isEqualTo("Campera Con Espacios");
     }
-
-    // ─── failure modes ─────────────────────────────────────────────────────
 
     @ParameterizedTest(name = "[{index}] {0}")
     @NullAndEmptySource
@@ -255,8 +243,6 @@ class KevingstonPageParseTest {
         assertThatCode(() -> KevingstonPage.verificarCompleto(1105, 1105)).doesNotThrowAnyException();
         assertThatCode(() -> KevingstonPage.verificarCompleto(1110, 1105)).doesNotThrowAnyException();
     }
-
-    // ─── request ───────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("the request body carries the page number and an empty category (whole catalogue)")

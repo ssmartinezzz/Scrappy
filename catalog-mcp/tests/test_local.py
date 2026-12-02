@@ -85,8 +85,6 @@ def ops(repo, system="Linux", environ=None, popen=None, run=None, ports=(), logi
                     http_transport=httpx.MockTransport(backend))
 
 
-# ── Platform choice ─────────────────────────────────────────────────────
-
 @pytest.mark.parametrize("system,expected", [
     ("Linux", ["bash", "Ejecutar_instalar.sh"]),
     ("Darwin", ["bash", "Ejecutar_instalar.sh"]),
@@ -107,8 +105,6 @@ def test_cli_venv_layout_differs_on_windows(repo):
     assert cli_python("Windows", repo).parts[-2:] == ("Scripts", "python.exe")
     assert cli_python("Darwin", repo).parts[-2:] == ("bin", "python")
 
-
-# ── Install job ─────────────────────────────────────────────────────────
 
 def test_install_runs_in_install_only_mode_without_stdin(repo):
     calls = []
@@ -155,8 +151,6 @@ def test_a_failed_install_points_at_the_error_lines(repo):
     assert status["paso_actual"].strip().startswith("[ERROR]")
 
 
-# ── Credentials ─────────────────────────────────────────────────────────
-
 def test_explicit_variables_win_over_env_file(repo):
     (repo / ".env").write_text(GOOD_ENV)
     user, password, source = resolve_credentials({"SCRAPPY_API_USER": "bot", "SCRAPPY_API_PASSWORD": "pw"}, repo)
@@ -193,8 +187,6 @@ def test_api_client_asks_for_credentials_only_at_login(repo):
 def test_example_values_are_placeholders(value):
     assert is_placeholder(value)
 
-
-# ── Admin setup ─────────────────────────────────────────────────────────
 
 def test_configure_admin_passes_the_password_on_stdin_never_argv(repo):
     installed(repo)
@@ -241,8 +233,6 @@ def test_configure_admin_surfaces_the_cli_refusal(repo):
         local.configure_admin("admin", "corta")
 
 
-# ── Services ────────────────────────────────────────────────────────────
-
 def test_services_refuse_to_start_on_placeholder_secrets(repo):
     installed(repo)
     (repo / ".env").write_text(GOOD_ENV.replace("admin-pass-real", "cambiame-por-una-password-real"))
@@ -285,8 +275,6 @@ def test_stop_quits_the_cli_it_started(repo):
     assert local.stop_services()["detenido"]
     assert ("stdin", "quit\n") in calls
 
-
-# ── Diagnosis and quickstart ────────────────────────────────────────────
 
 def test_fresh_clone_quickstart_says_install_first(repo):
     q = ops(repo, which=lambda cmd: None).quickstart()
@@ -377,8 +365,6 @@ def test_logs_refuse_unknown_services(repo):
     with pytest.raises(ApiError, match="servicio"):
         local.logs("../../etc/passwd", 10)
 
-
-# ── Through the MCP ─────────────────────────────────────────────────────
 
 async def test_local_tools_are_registered_and_work_without_a_backend(repo):
     api = ApiClient("http://api.test", credentials=lambda: ("x", "y"),

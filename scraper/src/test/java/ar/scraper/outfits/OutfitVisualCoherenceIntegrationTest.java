@@ -12,14 +12,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link VisualCoherence} wired into the three assemblers: the random gym
- * assembler ({@code armar}), the MCKP budget builder and its greedy fallback.
- *
- * <p>Each test isolates the visual axis by holding everything else equal — same
- * price, same ML score, same brand — so a difference in outcome can only come
- * from {@code Product.visual()}.</p>
- */
 @Epic("Outfit Orchestration")
 @Feature("Outfit Building")
 @Story("Visual coherence")
@@ -63,7 +55,6 @@ class OutfitVisualCoherenceIntegrationTest {
     @Test
     @DisplayName("armar() prefers a plain bottom under a printed top")
     void armarEvitaElSegundoEstampado() {
-        // Only the torso is printed, and both shorts are identical apart from that.
         Product torso = prenda("Remera Estampada", "Remera", 20000, 50, "regular", "estampado", "negro");
         Product shortEstampado = prenda("Short Estampado", "Short", 20000, 50, "regular", "estampado", "negro");
         Product shortLiso = prenda("Short Liso", "Short", 20000, 50, "regular", "liso", "negro");
@@ -80,10 +71,7 @@ class OutfitVisualCoherenceIntegrationTest {
             if (shortEstampado.url().equals(url)) estampado++;
         }
 
-        // Weights are 1.0 vs 0.5, so roughly 2:1. Asserting a plain majority keeps
-        // this immune to sampling noise while still failing if the wiring is absent.
         assertThat(liso).isGreaterThan(estampado);
-        // Still a weight, not a filter — the printed short must remain reachable.
         assertThat(estampado).isGreaterThan(0);
     }
 
@@ -106,15 +94,12 @@ class OutfitVisualCoherenceIntegrationTest {
             if (shortVerde.url().equals(url)) verde++;
         }
 
-        // rojo↔naranja is one step on the wheel; rojo↔verde is three.
         assertThat(naranja).isGreaterThan(verde);
     }
 
     @Test
     @DisplayName("MCKP picks the coherent combination when scores are tied")
     void elBuilderMckpPrefiereLaCombinacionCoherente() {
-        // Identical price and identical ML score on both shorts: the optimizer has
-        // no reason to prefer either one except the print rule.
         Product torso = prenda("Remera Estampada", "Remera", 20000, 10, "regular", "estampado", "negro");
         Product shortEstampado = prenda("Short Estampado", "Short", 20000, 10, "regular", "estampado", "negro");
         Product shortLiso = prenda("Short Liso", "Short", 20000, 10, "regular", "liso", "negro");
@@ -132,8 +117,6 @@ class OutfitVisualCoherenceIntegrationTest {
     @Test
     @DisplayName("MCKP still takes a clashing item over an empty slot")
     void elBuilderMckpNoDejaUnSlotVacioPorIncoherencia() {
-        // The only available short clashes on all three axes. A penalty must never
-        // turn into a veto: a slightly loud outfit beats an incomplete one.
         Product torso = prenda("Remera", "Remera", 20000, 10, "oversize", "estampado", "rojo");
         Product shortChocante = prenda("Short Chocante", "Short", 20000, 10, "oversize", "estampado", "verde");
 
@@ -154,8 +137,6 @@ class OutfitVisualCoherenceIntegrationTest {
 
         List<Product> catalogo = List.of(torso, shortEstampado, shortLiso);
 
-        // Greedy shuffles its pool, so run it enough times that "picked the first of
-        // a shuffled pair" would show up. It must be the plain one every single time.
         for (int i = 0; i < 50; i++) {
             OutfitService.OutfitBuilderResult r = service.armarPorCategorias(
                     catalogo, List.of("Remera", "Short"), 100000, "hombre",
@@ -169,8 +150,6 @@ class OutfitVisualCoherenceIntegrationTest {
     @Test
     @DisplayName("greedy honours the hard budget over coherence")
     void elGreedyPrefiereElPresupuestoSobreLaCoherencia() {
-        // The coherent short is unaffordable; the clashing one fits. Budget wins —
-        // coherence reorders candidates, it never relaxes the ceiling.
         Product torso = prenda("Remera", "Remera", 20000, 10, "regular", "estampado", "negro");
         Product caroCoherente = prenda("Short Liso Caro", "Short", 500000, 10, "regular", "liso", "negro");
         Product baratoChocante = prenda("Short Estampado", "Short", 10000, 10, "regular", "estampado", "negro");

@@ -35,7 +35,6 @@ class OdooPageParseTest {
         return new OdooPage(null, 0, "Macstation", base, 0, 50_000_000) {
             @Override
             void pausa() {
-                // no browser in a unit test
             }
         };
     }
@@ -169,7 +168,6 @@ class OdooPageParseTest {
             return n == 2 ? p2 : "<html><body>" + n + "</body></html>";
         };
         OdooPage page = pagina(GEN_BASE);
-        // announced 2 pages: page 3 must never be requested
         List<Product> ps = page.crawl(conPaginacion(p1, 2), htmlDe);
         assertThat(pedidos[0]).isEqualTo(1);
         assertThat(ps).hasSize(6);
@@ -183,7 +181,7 @@ class OdooPageParseTest {
         int[] pedidos = {0};
         List<Product> ps = page.crawl(MAC, n -> {
             pedidos[0]++;
-            return MAC; // the shop clamps a page past the end to the last one
+            return MAC;
         });
         assertThat(ps).hasSize(3);
         assertThat(pedidos[0]).isEqualTo(1);

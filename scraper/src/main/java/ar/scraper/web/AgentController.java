@@ -44,10 +44,6 @@ public class AgentController {
     private static final int AGENT_MAX_TRACE_CALLS_PER_STEP = 6;
     private static final int AGENT_MAX_TRACE_ARG_KEYS = 8;
     private static final int AGENT_MAX_TRACE_ARG_LEN = 500;
-    /**
-     * Raw entries the parser will look at; the caps above only count ACCEPTED ones, so junk would
-     * otherwise be walked whole.
-     */
     private static final int AGENT_MAX_TRACE_SCAN = 64;
     private static final ObjectMapper AGENT_MAPPER = new ObjectMapper();
 
@@ -77,8 +73,6 @@ public class AgentController {
                 String text = textRaw == null ? "" : textRaw.toString();
                 if (text.isBlank()) continue;
                 Role role = parseAgentRole(mm.get("role"));
-                // Only an assistant turn carries tool activity, and only the calls: results are
-                // re-executed server-side.
                 List<ToolStep> trace = role == Role.ASSISTANT
                         ? parseAgentTrace(mm.get("trace"))
                         : List.of();
@@ -113,7 +107,6 @@ public class AgentController {
         return new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "agente_no_disponible", "Agent no disponible.");
     }
 
-    // Not scrape-gated: read-only metadata, touches no model/VRAM.
     @GetMapping("/agent/models")
     public ResponseEntity<ApiResponse<AgentDtos.Models>> agentModels() {
         if (catalogAgentService == null || agentConfig == null) {
@@ -130,8 +123,6 @@ public class AgentController {
                     "Hay un scraping en curso. Esperá a que termine.");
         }
 
-        // Typed body: reads the same field names ReclassifyProposal carries (categoriaPropuesta,
-        // not "categoria"). The per-field check names only what is actually missing.
         List<String> faltantes = new ArrayList<>();
         if (StringUtils.isBlank(body.url())) faltantes.add("url");
         if (StringUtils.isBlank(body.categoriaPropuesta())) faltantes.add("categoriaPropuesta");
@@ -143,9 +134,6 @@ public class AgentController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "solicitud_invalida",
                     "Categoría inválida: '" + body.categoriaPropuesta() + "'.");
         }
-        // genero is validated like categoria because THIS is the write path (reachable without
-        // ProposeReclassifyTool). Blank is skipped on purpose: it means "keep previo.genero()", not
-        // a value being written.
         String generoPropuesto = body.generoPropuesto();
         if (StringUtils.isNotBlank(generoPropuesto)
                 && !ProposeReclassifyTool.VALID_GENEROS.contains(generoPropuesto)) {
@@ -153,17 +141,12 @@ public class AgentController {
                     "Género inválido: '" + generoPropuesto + "'.");
         }
 
-        // The client is never trusted to have validated: confirm the url exists in the catalog
-        // snapshot.
         Product current = ViewProductTool.find(service.getLastResult(), body.url());
         if (current == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "solicitud_invalida",
                     "No existe ningún producto con esa url en el catálogo actual.");
         }
 
-        // Staleness guard: reads the DATABASE, never `current` — `current` and the proposal's
-        // categoriaActual both derive from the same in-memory snapshot, so comparing them would
-        // never detect drift.
         Optional<Product> dbProducto = productos.obtenerProducto(body.url());
         String categoriaEnDb = dbProducto.map(Product::categoria).map(String::trim).orElse(null);
         String categoriaActualPropuesta = body.categoriaActual() != null ? body.categoriaActual().trim() : "";
@@ -176,9 +159,6 @@ public class AgentController {
         String marca = body.marcaPropuesta();
         String genero = body.generoPropuesto();
 
-        // aplicarReclasificacionAuditada is the truthful write path: its boolean is always checked
-        // so a failed write is never reported as applied. Blank-field fallbacks come from `previo`
-        // (the DB read).
         String actor = actorResolver.current();
         boolean applied = productos.aplicarReclasificacionAuditada(
                 body.url(),
@@ -195,8 +175,6 @@ public class AgentController {
                     "No se pudo aplicar la reclasificación.");
         }
 
-        // The catalog is served from lastResult, so without this patch the reclassification would
-        // not show in /api/data or /api/mejores until the next scrape.
         String sitioKey = SiteClassification.sitioKey(previo.sitio());
         String rubro = rubroResolver.resolver(sitioKey, body.categoriaPropuesta(), previo.rubro(), subCategoria);
         service.actualizarProductoEnMemoria(
@@ -210,7 +188,6 @@ public class AgentController {
         return ResponseEntity.ok(ApiResponse.ok(new AgentDtos.Applied(true, 1, "Reclasificación aplicada.")));
     }
 
-    /** 422 for the staleness guard; */
     private ApiException conflictoStale(Optional<Product> dbProducto) {
         Map<String, Object> actual = new LinkedHashMap<>();
         dbProducto.ifPresent(p -> {
@@ -224,17 +201,12 @@ public class AgentController {
                 Map.of("actual", actual));
     }
 
-    /** A client may only author USER/ASSISTANT; */
     private static Role parseAgentRole(Object roleRaw) {
         return roleRaw != null && "assistant".equalsIgnoreCase(roleRaw.toString())
                 ? Role.ASSISTANT
                 : Role.USER;
     }
 
-    /**
-     * Shape validation only: unknown tool names are dropped later by CatalogAgentService, which
-     * owns the registry.
-     */
     private static List<ToolStep> parseAgentTrace(Object traceRaw) {
         if (!(traceRaw instanceof List<?> steps)) return List.of();
         List<ToolStep> parsed = new ArrayList<>();
@@ -261,16 +233,10 @@ public class AgentController {
         return parsed;
     }
 
-    /**
-     * MAX_REPLAY_CALLS bounds how many calls are replayed, not how big each is, and arguments are
-     * re-serialised into the model context on every later turn.
-     */
     private static JsonNode sanitizeAgentArgs(Map<?, ?> raw) {
         ObjectNode clean = AGENT_MAPPER.createObjectNode();
         int scanned = 0;
         for (Map.Entry<?, ?> entry : raw.entrySet()) {
-            // Both bounds are needed: a non-scalar value is accepted by no branch below, so without
-            // the scan bound a map of nested junk is walked whole.
             if (clean.size() >= AGENT_MAX_TRACE_ARG_KEYS || ++scanned > AGENT_MAX_TRACE_SCAN) break;
             String key = truncateAgentArg(String.valueOf(entry.getKey()));
             if (key.isBlank()) continue;

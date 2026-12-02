@@ -223,8 +223,6 @@ class EgressProxyProtocolTest {
         String reply = request("GET http://allowed.test:" + port + "/ HTTP/1.1\r\n" + header + "\r\n\r\n");
 
         assertThat(reply).startsWith("HTTP/1.1 400");
-        // Headers are validated after the upstream connect, so the upstream may see an empty
-        // connection; what must never reach it is a request head.
         assertThat(heads).allMatch(String::isEmpty);
     }
 
@@ -266,7 +264,6 @@ class EgressProxyProtocolTest {
         proxy.close();
         proxy.close();
 
-        // Not a connect to the freed port: surefire runs 4 forks, and another one can bind it.
         acceptor.join(2_000);
         assertThat(acceptor.isAlive()).isFalse();
     }

@@ -61,11 +61,6 @@ public class TendenciasController {
         return ResponseEntity.ok(ApiResponse.ok(result));
     }
 
-    /**
-     * . 204 without history is for widgets (a sparkline with nothing to draw). The dedicated page
-     * cannot use it: see {@code CatalogoController.productoDetalle}, which answers 200 with empty
-     * points.
-     */
     @GetMapping("/historial")
     public ResponseEntity<ApiResponse<JsonNode>> historial(@RequestParam String url) {
         var hist = historial.cargarHistorial(url);

@@ -11,10 +11,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Manga titles carry no leading noun ("ONE PIECE 003 - IVREA"), and the words that name them are also
- * garment keywords ("one piece" is a swimsuit, "short stories" a short). Names are real hadriatica.com titles.
- */
 @Epic("Normalization")
 @Feature("Category classification")
 @Story("Libro and the gaming accessories that used to land in garments")

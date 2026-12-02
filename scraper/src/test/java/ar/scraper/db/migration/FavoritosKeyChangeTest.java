@@ -16,32 +16,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * user-accounts-and-roles, slice 1 — {@code favoritos} stops being keyed by
- * {@code url} alone, because two people may now favourite the same product.
- *
- * <p>The interesting part is not the new {@code UNIQUE (usuario_id, url)}: it
- * is the <b>partial index for the transient window</b>. Until adoption runs and
- * the application learns to scope by owner, every row is still written with
- * {@code usuario_id = NULL} — and a plain {@code UNIQUE (usuario_id, url)}
- * treats NULLs as distinct, so the same URL could be inserted twice. That is a
- * silent regression against today's {@code url PRIMARY KEY}, introduced by the
- * very migration meant to be additive.</p>
- *
- * <p>{@code uq_fav_unowned_url} preserves the current guarantee for exactly the
- * window in which it can be violated, and stops constraining anything the
- * moment a row has a real owner. Postgres 15's {@code NULLS NOT DISTINCT} would
- * say this in one clause, but the portable {@code _tools/pgsql} version is
- * unpinned, and a partial index works on every version we might meet.</p>
- */
 @Epic("Persistence")
 @Feature("Data ownership")
 @Story("V26 — favoritos surrogate PK, UNIQUE(usuario_id,url), partial index over the unowned window")
 @DisplayName("V26 migration — favoritos key restructuring")
 class FavoritosKeyChangeTest extends PostgresTestBase {
 
-    /* Asserted instead of the exception class: a missing column throws
-     * SQLException too, so the class alone would go green before V26 exists. */
     private static final String UNIQUE_VIOLATION = "23505";
 
     @Test
@@ -133,7 +113,6 @@ class FavoritosKeyChangeTest extends PostgresTestBase {
         }
     }
 
-    /** fk_favoritos_url (V4) and fk_productos_sitio (V23) both have to be satisfied first. */
     private static void sembrarProducto(Statement st, String url) throws Exception {
         st.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                 + "VALUES ('Sitio', 'sitio', 'tiendanube', false, NULL, 'historico') "

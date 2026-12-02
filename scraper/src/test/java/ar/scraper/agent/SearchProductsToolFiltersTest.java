@@ -20,25 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Structured filters on {@code search_products}.
- *
- * <p>The tool only ever took a free-text {@code query} matched as a substring over
- * {@code nombre}/{@code marca}. That made a whole class of ordinary request
- * unanswerable — "musculosas que no sean de fútbol y por menos de $50.000" — for two
- * separate reasons:</p>
- *
- * <ul>
- *   <li>a CATEGORY is not a word in the name. A product classified {@code Musculosa}
- *       and named "Remera sin mangas Dry Fit" was invisible to {@code query=musculosa},
- *       which is exactly the product most worth reviewing;</li>
- *   <li>substring matching has no way to express "not", or a price ceiling.</li>
- * </ul>
- *
- * <p>The model would answer such a question by filtering in prose over whatever the
- * unfiltered search happened to return — the grounding gate cannot catch that, because
- * a real tool call did run.</p>
- */
 @Epic("LLM Catalog Agent")
 @Feature("Catalog tools")
 @Story("search_products — structured filters")
@@ -81,11 +62,8 @@ class SearchProductsToolFiltersTest {
         return arr.findValuesAsText("url");
     }
 
-    /** El catálogo del ejemplo del usuario. */
     private List<Product> catalogo() {
         return List.of(
-                // Clasificada Musculosa pero SIN la palabra en el nombre: el caso que
-                // una búsqueda por texto no puede alcanzar.
                 producto("https://t.com/1", "Remera sin mangas Dry Fit", "Musculosa", 32000, "hombre"),
                 producto("https://t.com/2", "Musculosa Training Negra",  "Musculosa", 41000, "hombre"),
                 producto("https://t.com/3", "Musculosa de Fútbol Selección", "Musculosa", 38000, "hombre"),
@@ -142,7 +120,7 @@ class SearchProductsToolFiltersTest {
     @DisplayName("excluir drops matches by term, accent- and case-insensitively")
     void excluyeTerminos() throws Exception {
         ObjectNode args = MAPPER.createObjectNode().put("categoria", "Musculosa");
-        args.putArray("excluir").add("futbol"); // sin tilde: tiene que atrapar "Fútbol"
+        args.putArray("excluir").add("futbol");
 
         ToolResult r = toolCon(catalogo()).execute(args);
 
@@ -190,9 +168,6 @@ class SearchProductsToolFiltersTest {
     @Test
     @DisplayName("a call with no criteria at all is an error, not the whole catalog")
     void sinCriteriosEsError() {
-        // Devolver los primeros N del catálogo ante una llamada vacía sería peor que un
-        // error: el modelo recibe datos reales y responde con seguridad sobre una muestra
-        // arbitraria que nadie pidió, y la barrera de grounding lo da por fundamentado.
         ToolResult r = toolCon(catalogo()).execute(MAPPER.createObjectNode());
 
         assertThat(r.isError()).isTrue();

@@ -160,7 +160,6 @@ class ElectroTvAudioSubcategoriaTest {
         assertThat(subs.resolver("Máquina de coser Singer M1605", PE)).isEmpty();
         assertThat(subs.resolver("Yogurtera Atma YMAT26", PE)).isEmpty();
         assertThat(subs.resolver("Roku Express 4K Dispositivo de streaming", TV)).isEmpty();
-        // tier 2 would read "running" / "tenis" here; neither category takes a sport sub
         assertThat(subs.resolver("Balanza Running Tenis Pro", PE)).isEmpty();
         assertThat(subs.resolver("Auriculares Running Tenis", TV)).isEmpty();
     }

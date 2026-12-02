@@ -2,13 +2,6 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.Map;
 
-/**
- * Sub-category of bedding and mattresses, in the words Argentine stores use. A piece of bedding is read from its LEADING noun
- * ("Funda Plumón" is a Funda, "Cover Las Calas" a Cubrecama); a mattress always leads with colchón or sommier, so its sub is the SIZE,
- * read from anywhere in the name: "1 1/2 plazas", "plaza y media" or the dimensions stores print instead (100x190, 1.00x0.20x1.90).
- * Same mechanism as {@link ElectroSubcategoryResolver} ({@link LeadingNounRules}: the leader is the product, {@code any} the size).
- * {@code VOCABULARIO} is the text V130 backfills from, and {@code V130CamaAgreementTest} fails if the two drift.
- */
 final class CamaSubcategoryResolver {
 
     private static final String ROPA_DE_CAMA = "Ropa de Cama";

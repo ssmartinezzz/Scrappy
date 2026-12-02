@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Kids name signals that carry no size label. Names are real dev rows (2026-11-10). */
 @Epic("Normalization")
 @Feature("Gender")
 @DisplayName("GenderResolver — kids name signals: juvenil, escolar, Footy and a narrow character list")

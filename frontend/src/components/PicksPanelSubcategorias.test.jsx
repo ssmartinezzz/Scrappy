@@ -45,7 +45,6 @@ beforeEach(() => {
     if (rubro === 'tecnologia') return [almacenamiento, teclado, gabinete];
     return [remera];
   });
-  // Like the backend: the sub filters the whole category before paging, and total counts the filtered list.
   fetchMejoresPicks.mockImplementation(async (categoria, { subCategoria = '' } = {}) => {
     const cat = [almacenamiento, teclado, gabinete, remera].find(c => c.categoria === categoria);
     const picks = (cat?.picks || []).filter(p => !subCategoria || p.subCategoria === subCategoria);

@@ -2,10 +2,6 @@ package ar.scraper.db;
 
 import ar.scraper.pcs.Uso;
 
-/**
- * {@link Uso#GAMING} has its OWN seeded row, just like {@link Uso#HOMELAB} — it is a requestable
- * value, not a sentinel.
- */
 final class UsoMapeo {
 
     private UsoMapeo() {}

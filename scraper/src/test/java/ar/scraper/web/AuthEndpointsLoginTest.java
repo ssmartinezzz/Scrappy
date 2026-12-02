@@ -25,25 +25,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 2 — {@code POST /api/auth/login}, against a
- * real database, a real Argon2id hash and a real signed token.
- *
- * <p><b>Why not a full {@code @SpringBootTest}.</b> The task list asks for one,
- * to keep new authentication tests away from {@code standaloneSetup} and
- * {@code addFilters=false} — habits that make a test structurally incapable of
- * proving anything about authorization. That intent is honoured: nothing here
- * is stubbed out of the security path. But booting the whole application also
- * runs {@code IndiceRefreshJob}'s {@code @PostConstruct}, which fetches INDEC
- * data over the network at context refresh, and a login test that fails when a
- * third-party website is slow is a test people learn to ignore. The collaborators
- * are therefore assembled directly — real repository, real hasher, real token
- * service — and the HTTP mapping itself is proven separately by
- * {@link AuthEndpointsMappingTest}, which loads only the web layer.</p>
- *
- * <p>There is no filter chain to bypass in this phase: nothing is gated yet.
- * When enforcement lands, its tests must use a full context with filters on.</p>
- */
 @Epic("Security")
 @Feature("Login")
 @Story("POST /api/auth/login issues an access token, or 401")
@@ -65,7 +46,7 @@ class AuthEndpointsLoginTest extends PostgresTestBase {
         Clock reloj = Clock.systemUTC();
         endpoints = new AuthEndpoints(repo, hasher, tokens,
                 new RefreshTokenService(TestRepositories.refreshTokens(dataSource()), tokens, reloj),
-                null);   // el reseteo tiene su propio test; acá no se ejercita
+                null);
 
         repo.crear("ana", "ana@example.com", hasher.hash(PASSWORD), false);
         repo.asignarRol("ana", "VIEWER");

@@ -12,32 +12,12 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * RISK MITIGATION (ADR-1 guard, Work Unit 3 task 3.6).
- *
- * <p>Asserts {@link GarmentTaxonomy#torsoFlat()}/{@link GarmentTaxonomy#piernasFlat()}
- * are byte-identical to a snapshot frozen INDEPENDENTLY of
- * {@code GarmentTaxonomy}'s own {@code concatKeywords} derivation — the
- * expected arrays below are transcribed directly from the composing
- * {@code KW_*} arrays as they existed the moment this extraction happened.
- * If a future change to {@code GarmentTaxonomy} silently adds, removes, or
- * reorders a keyword in any of the composing arrays, THIS test must fail
- * and force a conscious decision — it is the single source of truth that
- * both {@code CategoryClassifier} (Work Unit 5) and
- * {@code PackQuantityDetector} (Work Unit 4) will come to depend on
- * (previously duplicated and prone to silent drift, per the design's ADR-1).</p>
- */
 @Epic("Normalization")
 @Feature("Category")
 @Story("Taxonomy derivation guard")
 @DisplayName("GarmentTaxonomy — flat keyword derivation guard")
 class GarmentTaxonomyFlatDerivationGuardTest {
 
-    // Frozen snapshot — mirrors NormalizerService's pre-extraction
-    // TORSO_KEYWORDS_FLAT = concatKeywords(KW_PUFFER, KW_PILOTO, KW_SACO, KW_SACO_BLAZER_LIDER,
-    // KW_CHALECO, KW_CAMPERA, KW_SWEATER, KW_BUZO, KW_CASACA, KW_CHOMBA,
-    // KW_MUSCULOSA, KW_CAMISA, KW_REMERA; since picks-taxonomia-top KW_TOP_DEPORTIVO and KW_TOP follow KW_MUSCULOSA) — transcribed independently of
-    // GarmentTaxonomy's own derivation.
     private static final String[][] TORSO_COMPOSING_ARRAYS = {
         {"puffer","plumon"," pluma "," plumas ","down jacket","down coat",
          "campera inflable","chaleco inflable","abrigo inflable","parka inflable",
@@ -52,8 +32,6 @@ class GarmentTaxonomyFlatDerivationGuardTest {
         {"campera","jacket","chaqueta","cortaviento","rompeviento",
          "windbreaker","anorak","softshell","shell",
          " bomber ","track jacket","tricota"},
-        // shared-classifier-leaks — "knit" left KW_SWEATER on purpose: it is a model or fabric word in sport names
-        // ("Remera Heavy Knit", "Zapatillas Puma Knit"), not a sweater.
         {"sweater","pulover","pullover","jersey","tejido",
          "tricot","cardigan"," lana","merino","crochet"},
         {" buzo "," buzos ","hoodie","hoody","sweatshirt","sudadera",
@@ -65,16 +43,8 @@ class GarmentTaxonomyFlatDerivationGuardTest {
         {"chomba","polo shirt","polera","rugby shirt",
          "pique polo","lacoste polo","fred perry polo"},
         {"musculosa","tank top","camiseta de tirantes","sin mangas"},
-        // picks-taxonomia-top — the sport top and the bare top left KW_MUSCULOSA for their own
-        // arrays; they stay in the flat torso list so pack-quantity detection still sees them.
         {"top deportivo","sports bra","corpino deportivo"},
         {" top "},
-        // richer-category-taxonomy — snapshot ACTUALIZADO a conciencia, que es
-        // exactamente para lo que este guard existe. "shirt" pelado se mudó de
-        // KW_CAMISA a KW_REMERA: KW_CAMISA corre ANTES que KW_REMERA en el
-        // clasificador, así que se llevaba toda remera en inglés a camisa
-        // formal — 23 filas reales, 20 remeras de gym de Monkyforce y una que
-        // decía "Remera Fila Round Neck T Shirt".
         {"camisa","camisaco","oxford","flannel","chambray","denim shirt",
          "dress shirt","lumberjack","camisa lenador","button down","overshirt",
          "over shirt"},
@@ -82,10 +52,6 @@ class GarmentTaxonomyFlatDerivationGuardTest {
          "top cuello","manga corta","basic tee"}
     };
 
-    // Frozen snapshot — mirrors NormalizerService's pre-extraction
-    // PIERNAS_KEYWORDS_FLAT = concatKeywords(KW_CALZA, KW_BAGGY, KW_JEAN,
-    // KW_JOGGING, KW_BERMUDA, KW_SHORT, KW_VESTIDO, KW_ENTERITO, KW_POLLERA,
-    // KW_PANTALON).
     private static final String[][] PIERNAS_COMPOSING_ARRAYS = {
         {"calza","legging","leggin","tight","malla deportiva","capri","culote"},
         {"baggy","wide leg","pierna ancha","balloon","paperbag",

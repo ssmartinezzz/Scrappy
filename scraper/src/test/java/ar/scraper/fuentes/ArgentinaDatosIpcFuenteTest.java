@@ -11,16 +11,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
-/**
- * Fixture trimmed from a live {@code GET
- * https://api.argentinadatos.com/v1/finanzas/indices/inflacion} response
- * (verified 2026-09-18). Each {@code valor} there is the MONTHLY INFLATION
- * RATE PERCENTAGE, not an index level (it can be negative, and the live
- * series starts in 1943 well below 100) — the old {@code InflacionService}
- * misread this same source as a level. This parser must integrate the rates
- * into a synthetic cumulative level, never store a rate directly:
- * {@code indice_valor.valor} has {@code CHECK (valor > 0)}.
- */
 class ArgentinaDatosIpcFuenteTest {
 
     private static final String FIXTURE = """
@@ -44,7 +34,6 @@ class ArgentinaDatosIpcFuenteTest {
                         LocalDate.parse("2026-03-31"), LocalDate.parse("2026-04-30"),
                         LocalDate.parse("2026-05-31"), LocalDate.parse("2026-06-30"));
 
-        // ratio between consecutive levels must equal (1 + monthly rate/100)
         double ratio1a2 = puntos.get(1).valor() / puntos.get(0).valor();
         assertThat(ratio1a2).isCloseTo(1.026, within(0.0001));
         double ratio3a4 = puntos.get(3).valor() / puntos.get(2).valor();

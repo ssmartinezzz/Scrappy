@@ -17,20 +17,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * normalize-db-schema-fks-1nf, slice A.4 (V8).
- *
- * <p>V5 retyped only the two timestamps {@code sp_upsert_run} writes, because
- * Postgres has no partial function redefinition and carrying the whole body
- * forward is the expensive part. The remaining {@code *_at} columns cost no
- * function re-copy, so they ride here — as real {@code TIMESTAMPTZ}, not TEXT
- * that happens to look like a date.</p>
- *
- * <p>The sweep is the load-bearing assertion: an explicit list only proves the
- * columns someone remembered to list. A future migration that adds one more
- * TEXT {@code *_at} column fails here instead of quietly rebuilding the thing
- * this slice removed.</p>
- */
 @Epic("Persistence")
 @Feature("Column domains")
 @Story("Every *_at column is TIMESTAMPTZ — V8")

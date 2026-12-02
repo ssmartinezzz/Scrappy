@@ -11,19 +11,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * The model's own prose about those rows proved unreliable (ignored them, invented advice), so the
- * listing is built here from the rows themselves.
- */
 final class SearchAnswerRenderer {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private SearchAnswerRenderer() {}
 
-    /**
-     * The answer, or {@code null} when there is nothing to list (empty, malformed or not an array).
-     */
     static String render(String searchJson) {
         return render(null, searchJson);
     }
@@ -38,8 +31,6 @@ final class SearchAnswerRenderer {
         }
         if (rows == null || !rows.isArray() || rows.isEmpty()) return null;
 
-        // Strict and relaxed selection are exclusive in the tool, so rows are all partial or none;
-        // a mix is handled anyway by flagging each partial row instead of the header.
         boolean allPartial = true;
         Set<String> faltan = new LinkedHashSet<>();
         for (JsonNode r : rows) {
@@ -57,10 +48,6 @@ final class SearchAnswerRenderer {
         return String.join("\n", lines);
     }
 
-    /**
-     * The criteria the search applied, read from its ARGUMENTS (never from the model's prose), so
-     * an invented constraint is visible.
-     */
     private static String filters(JsonNode args) {
         if (args == null) return "";
         List<String> parts = new ArrayList<>();
@@ -91,8 +78,6 @@ final class SearchAnswerRenderer {
 
     private static String line(JsonNode r, boolean flagPartial) {
         StringBuilder sb = new StringBuilder("- ");
-        // A ']' in the name or a '(' / ')' / space in the url would end the link early (or make the
-        // chat drop it): brackets go, url characters are percent-encoded.
         String nombre = r.path("nombre").asText("").replace("[", "").replace("]", "").replace("\n", " ").trim();
         String url = r.path("url").asText("").replace(" ", "%20").replace("(", "%28").replace(")", "%29");
         sb.append('[').append(nombre).append("](").append(url).append(')');

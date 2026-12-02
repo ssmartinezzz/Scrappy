@@ -10,7 +10,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** A rubro with many categories must not lose the small ones (Bombacha ranked 52 of 54). */
 class MarcasPicksTodasLasCategoriasTest {
 
     private static Product p(String categoria, int i) {

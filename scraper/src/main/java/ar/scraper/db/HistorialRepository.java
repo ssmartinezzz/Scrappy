@@ -17,10 +17,6 @@ import java.util.List;
 import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Writes to this table are NOT here: they happen inside the product upsert ({@code sp_upsert_run})
- * and its history pruning, which belong to the product aggregate.
- */
 @Repository
 class HistorialRepository implements HistorialPort, HistorialImportPort {
 
@@ -64,12 +60,6 @@ class HistorialRepository implements HistorialPort, HistorialImportPort {
         return result;
     }
 
-    /**
-     * Variante batch de {@link #getHistorialPrecios(String)}: carga el historial de múltiples URLs
-     * en una sola consulta, evitando el patrón N+1 que resultaría de llamar la versión single-URL
-     * por producto (usado por {@code SenalEnricher} para precomputar señal de compra sobre todo el
-     * catálogo en un solo round-trip a la DB).
-     */
     @Override
     public Map<String, List<HistorialEntry>> getHistorialPrecios(List<String> urls) {
         Map<String, List<HistorialEntry>> result = new HashMap<>();
@@ -104,7 +94,6 @@ class HistorialRepository implements HistorialPort, HistorialImportPort {
         cambiosPorUrl.forEach((url, cambios) -> cambios.forEach(c ->
                 filas.add(new Object[] {url, c.precio(), c.fecha(), url})));
         if (filas.isEmpty()) return 0;
-        // La FK a productos no admite huérfanos: el EXISTS descarta en silencio las urls ya borradas.
         String sql = "INSERT INTO precio_historico (url, precio, fecha) "
                 + "SELECT ?, ?, ?::date WHERE EXISTS (SELECT 1 FROM productos WHERE url = ?) "
                 + "ON CONFLICT (url, fecha) DO NOTHING";

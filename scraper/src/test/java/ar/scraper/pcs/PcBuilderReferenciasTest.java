@@ -9,7 +9,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The chart's data: the pick against the best of its gama and the best of the whole catalog. */
 class PcBuilderReferenciasTest {
 
     private final PcBuilder builder = new PcBuilder();

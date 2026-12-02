@@ -1,12 +1,3 @@
-// "I cannot reach the backend" and "you are logged out" are different
-// sentences, and the app has to say the right one.
-//
-// Conflating them costs an hour of misdiagnosis every time: the operator reads
-// "session expired", goes looking at tokens and cookies, and the backend was
-// simply not running. authSession.performRefresh() keeps them apart on purpose
-// — a network error sets `lastFailureReason = 'network_error'` and deliberately
-// does NOT clear the session or broadcast `ended`, because nothing about an
-// unreachable server says the session is over.
 import { expect, test } from '@playwright/test';
 
 import {
@@ -43,8 +34,6 @@ test('an unreachable backend reads as "cannot reach it", not as "logged out"', a
 });
 
 test('a genuine logout does NOT claim the backend is unreachable', async ({ page }) => {
-  // The contrast that makes the previous test mean something: if the network
-  // banner were always shown, "it says the right thing" would be free.
   const { viewer } = readAccounts();
   await login(page, viewer);
 

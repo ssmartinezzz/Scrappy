@@ -33,8 +33,6 @@ describe('createSseParser', () => {
   });
 
   it('does not read a CRLF split across two chunks as two line breaks', () => {
-    // The LF opening the next chunk was read as a blank line, which closed the frame
-    // before its data line arrived and dropped the event name.
     expect(parse(['event:a\r', '\ndata:{}\r', '\n\r', '\n'])).toEqual([{ event: 'a', data: '{}', id: '' }]);
   });
 

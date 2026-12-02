@@ -14,10 +14,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * A method that does not exist cannot be called by mistake, and the compiler enforces that rather
- * than a reviewer.
- */
 @Repository
 class FavoritosRepository implements FavoritosPort {
 

@@ -14,19 +14,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * close-1nf-and-3nf-foundation extension, Phase 3 (design E2, coordinator-directed
- * third option). Real Postgres, {@code TEST-3}.
- *
- * <p>{@code marcaPremium} is resolved in {@link ProductRowMapper#map} from
- * {@code SiteRegistry.esPremium(SiteClassification.sitioKey(sitio))} — a
- * {@code HashMap} lookup against the already-loaded ~30-row registry, not a
- * SQL {@code LEFT JOIN} (measured at +28% on {@code cargarProductos()}, over
- * the pre-committed 5% threshold and therefore rejected) and not the stored
- * {@code productos.marca_premium} column. Uses {@code Harvey} (V18's seeded
- * premium site) and {@code Freres} (non-premium) — both already exist in the
- * migrated schema, no extra seeding needed.</p>
- */
 @Epic("Catalog")
 @Feature("Site registry")
 @Story("marcaPremium is resolved in-memory from SiteRegistry, not a column or a join")

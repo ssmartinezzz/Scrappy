@@ -2,16 +2,6 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.Map;
 
-/**
- * Sub-category of a washing machine, cooker, fridge, heater or water heater, in the words Argentine retail uses (a Lavavajillas
- * and a Secarropas are not a Lavarropas; a Caloventor and a Tiro Balanceado are not the same heater). The category was already
- * decided, so most rules look for the noun ANYWHERE in the name (the leader {@code " "} matches every name): "Carga Superior
- * Lavarropas Digital Inverter" and "Bespoke AI Freezer Inferior Heladera" do not lead with it. The first row that fires wins, so
- * the order is the precedence: a "Heladera con freezer" is a Heladera, a "Panel Convector" a Convector. A name no rule claims
- * (a fireplace, a salamander, a tiro natural heater) keeps {@code ""}. Same mechanism as {@link ElectroSubcategoryResolver}
- * ({@link LeadingNounRules}); {@code VOCABULARIO} is the text V144 backfills from, and {@code V144GrandesElectroAgreementTest}
- * fails if the two drift.
- */
 final class GrandesElectroSubcategoryResolver {
 
     private static final String VOCABULARIO =

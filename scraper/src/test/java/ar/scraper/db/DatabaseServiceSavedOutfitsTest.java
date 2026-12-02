@@ -57,7 +57,7 @@ class DatabaseServiceSavedOutfitsTest extends PostgresTestBase {
     @Test
     void obtenerOutfitsGuardadosReturnsMostRecentFirst() throws InterruptedException {
         db.guardarOutfit(yo(), "Outfit A", "[]", null, 0.0);
-        Thread.sleep(1001); // ensure different created_at (second-precision timestamps)
+        Thread.sleep(1001);
         db.guardarOutfit(yo(), "Outfit B", "[]", null, 0.0);
 
         List<Map<String, Object>> list = db.obtenerOutfitsGuardados(yo());
@@ -102,14 +102,6 @@ class DatabaseServiceSavedOutfitsTest extends PostgresTestBase {
         assertThat(result).isFalse();
     }
 
-    /**
-     * The owner every personal read and write is scoped by since slice 8.
-     *
-     * <p>A method rather than a field: {@code PostgresTestBase} truncates between
-     * tests, so a cached id would point at a row that no longer exists. Seeding is
-     * idempotent, so calling it repeatedly costs three cheap queries and is always
-     * correct.</p>
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

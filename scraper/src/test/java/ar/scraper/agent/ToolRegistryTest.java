@@ -18,13 +18,6 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-/**
- * RED→GREEN coverage for {@link ToolRegistry} (llm-catalog-nlp, task 4.1/4.2;
- * propose_pc added in pc-builder-agent-tool): exactly 4 tools, and the
- * {@code categoria} tool-schema enum matches {@link
- * CategoryGroups#canonicalCategories()} exactly (Safeguard A — the model
- * cannot invent a nonexistent category).
- */
 @Epic("LLM Catalog Agent")
 @Feature("ToolRegistry")
 @Story("Exactly 4 read-only tools; categoria enum == canonical taxonomy")
@@ -81,7 +74,7 @@ class ToolRegistryTest {
         ToolResult result = registry.execute(call);
 
         assertThat(result.toolCallId()).isEqualTo("call_1");
-        assertThat(result.isError()).isTrue(); // no catalog data mocked — still proves routing + id fill-in
+        assertThat(result.isError()).isTrue();
     }
 
     @Test
@@ -89,13 +82,9 @@ class ToolRegistryTest {
     void toolSetIsClosedAndNeverTouchesUsersRolesOrCron() {
         ToolRegistry registry = newRegistry(mock(ScraperService.class));
 
-        // Agregar una herramienta es una decisión de seguridad deliberada: si este test se pone
-        // rojo, revisá qué puede hacer la nueva herramienta ANTES de actualizar el conjunto.
         assertThat(registry.specs().stream().map(ToolSpec::name).collect(java.util.stream.Collectors.toSet()))
                 .isEqualTo(Set.of("search_products", "view_product", "propose_reclassify", "propose_pc"));
 
-        // "usuario" sí aparece en las descripciones (el que confirma una propuesta): lo que
-        // no puede aparecer es una capacidad sobre usuarios, roles, permisos o cron.
         for (ToolSpec spec : registry.specs()) {
             String text = (spec.name() + " " + spec.description()).toLowerCase();
             assertThat(spec.name()).doesNotContain("user").doesNotContain("rol").doesNotContain("cron");

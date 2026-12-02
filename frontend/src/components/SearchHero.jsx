@@ -8,11 +8,6 @@ const ORDEN_OPTS = [
   { v:'composite',   l:'ML Score' },
 ];
 
-// forwardRef: AppLayout's useStickyFilterBar hook observes this root node's
-// height via ResizeObserver (--catalogo-hero-h) so the Catálogo filter bar
-// can stick right below it. The `.search-hero` class (styles.css) makes this
-// itself a sticky chrome layer (top: var(--sticky-offset)), stacked with
-// topbar/primary-nav — Catálogo-only, since SearchHero only renders there.
 const SearchHero = forwardRef(function SearchHero({
   busq, view, orden, total, onBusq, onView, onOrden,
 }, ref) {
@@ -29,7 +24,6 @@ const SearchHero = forwardRef(function SearchHero({
 
   return (
     <div ref={ref} className="search-hero">
-      {/* Row 1: search + sort + view */}
       <div style={{ display:'flex', gap:8, alignItems:'center' }}>
         <div style={{ position:'relative', flex:1 }}>
           <input

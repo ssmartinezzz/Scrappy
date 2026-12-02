@@ -36,9 +36,6 @@ class CronRepository implements CronPort {
         this.jdbc = new JdbcTemplate(dataSource);
     }
 
-    /**
-     * Job y lista de sitios se escriben juntos: un job sin sus sitios scrapearía todo el catálogo.
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public long insertCronJob(String name, double precioMin, double precioMax, List<String> sitios,
@@ -161,7 +158,6 @@ class CronRepository implements CronPort {
         }
     }
 
-    /** Los sitios de UN job, en orden. */
     private List<String> sitiosDe(long jobId) {
         List<String> sitios = new ArrayList<>();
         jdbc.query("SELECT sitio FROM cron_job_sitio WHERE job_id=? ORDER BY posicion",
@@ -196,10 +192,6 @@ class CronRepository implements CronPort {
                 Timestamps.iso(rs, "last_run_at"), Timestamps.iso(rs, "next_run_at"));
     }
 
-    /**
-     * Actualiza SOLO {@code last_run_at} — usado por {@code CronJobRunner} al disparar/skippear un
-     * run.
-     */
     @Override
     public boolean touchLastRunAt(long jobId, String lastRunAt) {
         try {
@@ -213,9 +205,6 @@ class CronRepository implements CronPort {
         }
     }
 
-    /**
-     * Actualiza SOLO {@code next_run_at} — usado por {@code CronSchedulerService} tras cada poll.
-     */
     @Override
     public boolean updateNextRunAt(long jobId, String nextRunAt) {
         try {
@@ -316,7 +305,6 @@ class CronRepository implements CronPort {
                 rs.getString("log_output"), duration);
     }
 
-    /** Retiene solo las últimas {@code keep} ejecuciones por job (decision 7: 50). */
     @Override
     public void pruneCronExecutions(long jobId, int keep) {
         try {

@@ -7,7 +7,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** A top is a sport top, lingerie or a garment: three categories, and Musculosa keeps only the tanks. */
 @DisplayName("Top taxonomy — Top Deportivo / Top / Corpino / Musculosa")
 class TopTaxonomyTest {
 

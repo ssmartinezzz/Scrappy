@@ -6,16 +6,8 @@ import { MultiSelectTags } from './ui/multi-select-tags';
 import { MoneyInput } from './ui/money-input';
 import { cn } from '@/lib/utils';
 
-// The type list comes from GET /api/suplementos/tipos. It used to be hard-coded here,
-// which meant every new backend subtype had to be added in two places — and a forgotten
-// edit left a type the builder returns and this selector could not offer.
 const DEFAULT_TIPOS = new Set(['Proteína en Polvo', 'Creatina', 'Magnesio']);
 
-/**
- * Groups the fetched types for MultiSelectTags, preserving server order and mapping the
- * `grupo: null` bucket to "Otros". Group headings are discovered from the data rather
- * than listed here, so a new backend group needs no change in this file.
- */
 function buildGroups(tipos) {
   const orden = [];
   for (const t of tipos) {
@@ -23,8 +15,6 @@ function buildGroups(tipos) {
     if (!orden.some(g => g.grupo === grupo)) orden.push({ grupo, tags: [] });
     orden.find(g => g.grupo === grupo).tags.push(t.tipo);
   }
-  // "Otros" last: it is the catch-all, so it reads as the tail of the list even when the
-  // first ungrouped type happens to arrive early in combo order.
   orden.sort((a, b) => (a.grupo === null ? 1 : 0) - (b.grupo === null ? 1 : 0));
   return orden.map(g => ({ label: g.grupo ?? 'Otros', tags: g.tags }));
 }
@@ -37,11 +27,6 @@ export default function SuplementosPanel() {
   const [error, setError] = useState(null);
   const [picks, setPicks] = useState(null);
   const [sinStock, setSinStock] = useState([]);
-  // URLs ya mostradas, AGRUPADAS POR SUBTIPO. El pick del servidor es determinístico
-  // a propósito, así que "Regenerar" tiene que decir qué vio para recibir el
-  // siguiente — sin esto la petición es idéntica y la respuesta también.
-  // El agrupado importa porque el servidor recicla el pool de a un subtipo: ver
-  // el reinicio en `generar`.
   const [vistos, setVistos] = useState({});
   const reduceMotion = useReducedMotion();
 
@@ -51,12 +36,10 @@ export default function SuplementosPanel() {
       .then(lista => {
         if (!vigente) return;
         setTiposDisponibles(lista);
-        // Keep only defaults the server actually offers, so a renamed or retired subtype
-        // cannot leave a selection that the builder would then report as "sin stock".
         const ofrecidos = new Set(lista.map(t => t.tipo));
         setTipos(prev => new Set([...prev].filter(t => ofrecidos.has(t))));
       })
-      .catch(() => { /* fetchSuplementosTipos ya devuelve [] ante error */ });
+      .catch(() => { });
     return () => { vigente = false; };
   }, []);
 
@@ -71,11 +54,6 @@ export default function SuplementosPanel() {
     });
   }
 
-  /**
-   * @param {boolean} acumulando  true desde "Regenerar": arrastra lo ya visto para
-   *   pedir el siguiente candidato. false desde "Armar": consulta nueva, se empieza
-   *   de cero para que el primer resultado sea siempre el mejor del catálogo.
-   */
   async function generar(acumulando = false) {
     if (tipos.size === 0) {
       setError('Seleccioná al menos un tipo de suplemento.');
@@ -94,11 +72,6 @@ export default function SuplementosPanel() {
       const nuevos = data?.picks ?? [];
       setPicks(nuevos);
       setSinStock(data?.sinStock ?? []);
-      // El servidor recicla el pool de UN subtipo cuando ese subtipo se queda sin
-      // candidatos frescos, así que el reinicio es por subtipo. Reiniciar todo ante
-      // cualquier repetición era el bug: un subtipo con un único candidato se repite
-      // en cada respuesta y borraba el historial de los demás, dejando a la proteína
-      // alternando para siempre entre sus dos primeros candidatos.
       const siguientes = { ...previos };
       for (const p of nuevos) {
         if (!p.url) continue;
@@ -121,20 +94,10 @@ export default function SuplementosPanel() {
         <p className="mb-[6px] text-eyebrow uppercase text-t3">Armador</p>
         <h1 className="mb-[24px] text-display-2 text-t1">Stack de suplementos</h1>
 
-        {/* Type selector.
-            El picker scrollea adentro de su propia tarjeta en vez de estirar la página.
-            Con 33 subtipos en 6 grupos, dejarlo crecer libre empuja el presupuesto, el
-            botón y los resultados abajo de todo: en un viewport de teléfono son ~1000px
-            de chips que hay que recorrer de nuevo en cada "Regenerar". El tope está en
-            vh para que no recorte de más en pantallas bajas, y "Seleccionados" queda
-            fijo arriba porque es el resumen de lo que se está eligiendo. */}
         <div className="mb-[16px] rounded-card bg-s1 px-[20px] py-[20px] sm:px-[24px]">
           <p className="mb-[14px] text-[.85rem] font-semibold text-t2">
             ¿Qué suplementos necesitás?
           </p>
-          {/* bg-s1 en el picker y no sólo en la tarjeta: el header fijo usa `bg-inherit`,
-              que hereda el color COMPUTADO del padre — sin un fondo propio en esta raíz
-              resolvería a transparente y los chips pasarían por debajo a la vista. */}
           <MultiSelectTags
             groups={groups}
             selected={tipos}
@@ -144,7 +107,6 @@ export default function SuplementosPanel() {
           />
         </div>
 
-        {/* Budget + generate */}
         <div className="mb-[24px] flex flex-wrap items-end gap-[12px]">
           <div className="min-w-[200px] flex-1">
             <label
@@ -175,7 +137,6 @@ export default function SuplementosPanel() {
           </button>
         </div>
 
-        {/* Error */}
         {error && (
           <div
             role="alert"
@@ -185,14 +146,12 @@ export default function SuplementosPanel() {
           </div>
         )}
 
-        {/* Empty state — nothing found at all */}
         {picks !== null && picks.length === 0 && sinStock.length === 0 && (
           <div className="px-[20px] py-[48px] text-center text-[.95rem] text-t3">
             No se encontraron suplementos para los tipos seleccionados. Probá corriendo un scraping primero.
           </div>
         )}
 
-        {/* Results */}
         {picks !== null && (picks.length > 0 || sinStock.length > 0) && (
           <>
             {picks.length > 0 && (
@@ -255,7 +214,6 @@ export default function SuplementosPanel() {
                 </motion.a>
               ))}
 
-              {/* Sin stock cards */}
               {sinStock.map(tipo => (
                 <div
                   key={tipo}
@@ -272,7 +230,6 @@ export default function SuplementosPanel() {
               ))}
             </div>
 
-            {/* Regenerate */}
             <div className="text-center">
               <button
                 onClick={() => generar(true)}

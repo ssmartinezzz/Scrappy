@@ -99,13 +99,6 @@ class RubroResolverEquivalenceTest {
         assertThat(nuevo.resolver("x", "Silla", "")).isEqualTo(nuevo.resolver("x", "Silla", "", ""));
     }
 
-    /**
-     * The only intended difference from the old chain (V139): an appliance category the old chain called hogar is
-     * electrodomesticos, and so is a TV y Audio sub that is an appliance on a site with no forced rubro. A forced
-     * tecnologia or oficina site still keeps both, because those rubros weigh at least as much as electrodomesticos.
-     * And V140: a phone the old chain called tecnologia is celulares on a site with no forced rubro (a forced site keeps its own).
-     * RubroResolverLegacy still reads Celular as tech, so the old answer is the one before both moves.
-     */
     private static String conLasMudanzas(String viejo, String categoria, String sub, String forzado) {
         if (pisaAlSitio(categoria, sub)) return OFICINA;
         if ("hogar".equals(viejo) && CategoryGroups.esCategoriaElectrodomesticos(categoria)) return ELECTRO;
@@ -116,7 +109,6 @@ class RubroResolverEquivalenceTest {
         return viejo;
     }
 
-    /** V142: a pad or mat, and a motorized desk, are oficina whatever the site forces; the old chain let a forced site keep them. */
     private static boolean pisaAlSitio(String categoria, String sub) {
         return "Mousepad y Mat".equals(categoria) || ("Escritorio".equals(categoria) && "Motorizado".equals(sub));
     }

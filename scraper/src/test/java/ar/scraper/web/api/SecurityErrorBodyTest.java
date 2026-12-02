@@ -29,10 +29,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * The 401/403 the security chain writes itself (before any controller runs) uses the same
- * {@code {"error":{code,message}}} body as a handler-raised error. Filters ON, real SecurityConfig.
- */
 @WebMvcTest(controllers = {SecurityErrorBodyTest.Rutas.class, ApiErrorController.class})
 @Import({SecurityConfig.class, JwtAuthFilter.class, TokenService.class, SecurityErrorBodyTest.Rutas.class})
 @TestPropertySource(properties = {

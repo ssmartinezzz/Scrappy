@@ -60,7 +60,6 @@ class V143RelojAgreementTest extends PostgresTestBase {
                 for (String nombre : nombres) {
                     String url = URL + "nombre/" + (i++);
                     String sub = subs.resolver(nombre, RELOJ);
-                    // What was stored before V143: the keyword tier's answer, or blank (the two new subs did not exist).
                     String guardada = "smartwatch".equals(sub) || "deportivo".equals(sub) ? sub : "";
                     esperadas.put(url, sub + "|" + rubros.resolver("v143", RELOJ, TECNOLOGIA, sub));
                     ps.setString(1, url);
@@ -224,7 +223,6 @@ class V143RelojAgreementTest extends PostgresTestBase {
         return text(st, "SELECT sub_categoria || '/' || rubro || '/' || activo FROM productos WHERE url = '" + URL + sufijo + "'");
     }
 
-    /** A store with no forced rubro: where the sub rule of categoria_rubro decides. */
     private static RubroResolver rubroEnTiendaLibre() {
         SiteRegistry registry = SiteRegistry.forTesting(Map.of("v143", new SiteRegistry.Sitio(
                 "v143", "v143", "vtex", false, null, "config", false, null)));

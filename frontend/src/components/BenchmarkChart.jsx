@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils';
 
-// [slot, título, cómo se nombra en "Tu …"]
 const SLOTS = [
   ['cpu', 'CPU', 'CPU'],
   ['gpu', 'Placa de video', 'placa de video'],
@@ -19,7 +18,6 @@ const PALABRAS = {
   ti: 'Ti', super: 'Super', xt: 'XT', xtx: 'XTX', gre: 'GRE',
 };
 
-/** `core-i7-14700k` → `Core i7-14700K`; `rx-9070-xt` → `RX 9070 XT`. */
 export function nombreModelo(clave) {
   const tokens = clave.split('-').map(t => PALABRAS[t] ?? (/\d/.test(t) && !/^i\d$/.test(t) ? t.toUpperCase() : t));
   if (tokens[0] === 'Core' && /^i\d$/.test(tokens[1])) {
@@ -84,8 +82,6 @@ export default function BenchmarkChart({ referencias }) {
   const presentes = SLOTS.filter(([slot]) => referencias?.[slot]);
   if (presentes.length === 0) return null;
 
-  // Flex y no `grid` en mobile: styles.css tiene una clase global `.grid` de dos columnas que le gana a
-  // la utilidad de Tailwind.
   return (
     <section
       aria-label="Rendimiento del armado"

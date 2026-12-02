@@ -27,14 +27,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * El limiter dentro del endpoint, que es donde puede romper algo.
- *
- * <p>{@code AuthEndpoints} está construido para no ser un oráculo: todo fallo
- * devuelve el mismo 401 con el mismo body, y un usuario inexistente se verifica
- * contra un hash señuelo para que tampoco se delate por tiempo. Un limiter mal
- * puesto tira eso a la basura, así que esos son los tests que importan acá.</p>
- */
 @Epic("Security")
 @Feature("Authentication")
 @Story("POST /api/auth/login is rate limited")

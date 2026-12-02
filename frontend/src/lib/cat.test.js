@@ -4,8 +4,6 @@ import { canonicalFromSlug, normCat, slugify } from '@/lib/cat';
 
 describe('normCat', () => {
   it('mirrors the ML pipeline key format: lowercase and accent-stripped', () => {
-    // catStats keys arrive from ml_pipeline.py already normalised. A mismatch
-    // here means every lookup silently misses and the price bar never renders.
     expect(normCat('Medias')).toBe('medias');
     expect(normCat('Camperas de Algodón')).toBe('camperas de algodon');
     expect(normCat('Niños')).toBe('ninos');

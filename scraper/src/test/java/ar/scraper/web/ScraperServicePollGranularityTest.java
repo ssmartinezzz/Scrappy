@@ -18,27 +18,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * scrape-run-persistence-and-resume, slice 3 (tasks 3.1-3.3) — the wait, split
- * from the budget.
- *
- * <p>The loop used to block for up to {@code min(TIMEOUT_POR_SITIO_S=600,
- * remaining)} inside a single {@code ecs.poll}, so a cancellation flag checked
- * only between iterations could sit unnoticed for <b>ten minutes</b>. Cancel
- * that takes ten minutes reads as cancel that is broken.</p>
- *
- * <p><b>And the obvious fix is wrong</b>, which is why {@link
- * #shortPollsDoNotConsumeSiteSlots()} exists. Simply shortening {@code wait}
- * makes the timed-out poll fall through to {@code continue}, and that
- * {@code continue} advances the outer {@code for (i < totalSitios)} — so each
- * empty poll spends one site's slot. At five seconds a run would exhaust all 26
- * slots in about 130 seconds and finish having collected almost nothing, with
- * every site still working. The budget must stay per-site; only the granularity
- * of waiting changes.</p>
- *
- * <p>Granularity is a parameter rather than the production constant so these
- * run in milliseconds and assert an ordering of events, not a wall clock.</p>
- */
 @Epic("Scraping")
 @Feature("Cancellation")
 @Story("Poll granularity — responsive without spending site slots")
@@ -81,7 +60,6 @@ class ScraperServicePollGranularityTest {
     void cancellationIsNoticedWithinOnePoll() throws Exception {
         var ecs = completionService();
         AtomicBoolean cancelado = new AtomicBoolean(false);
-        // Nothing will ever complete; only the flag can end this wait.
         long deadlineLejano = System.currentTimeMillis() + 30_000;
 
         Thread.ofVirtual().start(() -> {
@@ -105,7 +83,6 @@ class ScraperServicePollGranularityTest {
     @DisplayName("empty polls do NOT give up early — they keep waiting out the budget")
     void shortPollsDoNotConsumeSiteSlots() throws Exception {
         var ecs = completionService();
-        // Completes only after several granularity windows have gone by empty.
         ecs.submit(() -> {
             Thread.sleep(GRANULARIDAD_MS * 6);
             return resultado("entreno");
@@ -114,9 +91,6 @@ class ScraperServicePollGranularityTest {
         Future<ScrapeResult> f = ScraperService.esperarResultado(
                 ecs, System.currentTimeMillis() + 5_000, GRANULARIDAD_MS, new AtomicBoolean(false));
 
-        // The rejected shortcut returns null here, and the caller's `continue`
-        // would spend a site slot on a site that was still working. Six empty
-        // polls must cost nothing.
         assertThat(f)
                 .as("shortening the wait instead of splitting it burns all 26 slots "
                     + "in ~130s and collects nothing")

@@ -7,12 +7,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Morashop is a genuine Tiendanube store (LS.store.id 2268228, morashop2.mitiendanube.com) and the
- * shared extractor reads its cards without a single change — verified by running
- * {@code buildExtractorJs()} verbatim against {@code /suplementos/proteinas/}, which returned 50
- * clean products with name, price, compare-at, absolute URL and image.
- */
 public class MorashopPage extends TiendanubePage {
 
     private final String seccionUrl;
@@ -24,7 +18,6 @@ public class MorashopPage extends TiendanubePage {
         this.seccionUrl = baseUrl;
     }
 
-    /** Off by correctness, not by speed — see the class javadoc. */
     @Override
     protected boolean usaApi() {
         return false;
@@ -38,11 +31,6 @@ public class MorashopPage extends TiendanubePage {
         return hojas;
     }
 
-    /**
-     * Separado de {@link #catalogoUrls()} para que sea testeable sin browser: el throw es la
-     * propiedad de seguridad más importante de esta clase —lo que impide que un landing que cambió
-     * se vea igual que una tienda vacía— y un throw que nadie vio dispararse no está verificado.
-     */
     List<String> hojasOFalla(List<String> hrefs) {
         List<String> hojas = hojasDeCategoria(hrefs, seccionUrl);
         if (hojas.isEmpty()) throw new MorashopDiscoveryException(seccionUrl);
@@ -57,10 +45,6 @@ public class MorashopPage extends TiendanubePage {
         return raw instanceof List ? (List<String>) raw : List.of();
     }
 
-    /**
-     * Query strings and fragments are stripped, paths are absolutised against the section's own
-     * origin, and duplicates collapse while preserving the landing's order..
-     */
     static List<String> hojasDeCategoria(List<String> hrefs, String seccionUrl) {
         URI seccion = URI.create(seccionUrl);
         String host = seccion.getHost();
@@ -88,8 +72,6 @@ public class MorashopPage extends TiendanubePage {
             } else if (h.startsWith("/") && !h.startsWith("//")) {
                 path = h;
             } else {
-                // protocol-relative, scheme-less or genuinely relative — not worth guessing at, and
-                // the landing does not need it.
                 continue;
             }
 

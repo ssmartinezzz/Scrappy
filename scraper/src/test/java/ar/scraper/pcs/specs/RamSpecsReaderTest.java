@@ -20,14 +20,10 @@ class RamSpecsReaderTest {
         assertThat(reader.categoria()).isEqualTo("RAM");
     }
 
-    // Typo de origen, medido (1 fila activa, 2026-09-28): sin leerla, ReglaDdr
-    // abstiene y esta DDR4 se montaba sobre una mother DDR5.
     @Test
     void ddrConUnaDeMasSeLeeIgual() {
         assertThat(leer("Memoria Ram Corsair 8gb Dddr4 3200mhz Vengeance Lpx Black").ddr()).isEqualTo("DDR4");
     }
-
-    // ── forma "6000MHz" (un solo token) ──────────────────────────────────
 
     @Test
     void velocidadAtadaAlSufijoMhz() {
@@ -38,8 +34,6 @@ class RamSpecsReaderTest {
         assertThat(t.capacidadGb()).isEqualTo(32);
     }
 
-    // ── forma "3200 Mhz" (dos tokens contiguos) ──────────────────────────
-
     @Test
     void velocidadSeparadaDelSufijoMhz() {
         var t = leer("Memoria Ram Kingston 16GB 3200 Mhz DDR4");
@@ -47,8 +41,6 @@ class RamSpecsReaderTest {
         assertThat(t.velocidadMhz()).isEqualTo(3200);
         assertThat(t.ddr()).isEqualTo("DDR4");
     }
-
-    // ── forma pelada: sólo un número, sin "mhz" en ningún lado ───────────
 
     @Test
     void velocidadPeladaAceptadaSoloConWhitelistYDdrDeclarado() {
@@ -60,8 +52,6 @@ class RamSpecsReaderTest {
 
     @Test
     void numeroFueraDeLaWhitelistNoSeLeeComoVelocidad() {
-        // 2199 no es una velocidad DDR real: un número pelado fuera de la
-        // whitelist es indistinguible de un número de modelo.
         var t = leer("Memoria RAM Generica DDR4 16GB 2199");
 
         assertThat(t.velocidadMhz()).isZero();
@@ -69,8 +59,6 @@ class RamSpecsReaderTest {
 
     @Test
     void numeroPeladoSinDdrDeclaradoNoSeLeeComoVelocidad() {
-        // 3200 esta en la whitelist, pero sin "DDRn" en el nombre un numero
-        // suelto de 4 digitos podria ser cualquier otra cosa.
         var t = leer("Memoria RAM Generica 16GB 3200");
 
         assertThat(t.velocidadMhz()).isZero();
@@ -79,8 +67,6 @@ class RamSpecsReaderTest {
 
     @Test
     void velocidadPeladaEnElFixtureDeFase1() {
-        // Mismo fixture que TechSpecsParserTest#ramSodimmDdr3: "1600" esta
-        // en la whitelist y el nombre declara DDR3, asi que tambien se lee.
         var t = leer("MEMORIA SODIMM 8GB DDR3 1600 HIKSEMI");
 
         assertThat(t.velocidadMhz()).isEqualTo(1600);
@@ -92,8 +78,6 @@ class RamSpecsReaderTest {
 
         assertThat(t.velocidadMhz()).isZero();
     }
-
-    // ── modulos (T3b, pc-builder-deep-taxonomy) ─────────────────────────
 
     @Test
     void modulosSeLeeDelKitConMultiplicador() {
@@ -111,8 +95,6 @@ class RamSpecsReaderTest {
 
     @Test
     void modulosAbstieneEnUnNgbStandaloneSinMultiplicador() {
-        // Un solo "32GB" sin "(NxMGB)" no dice si es un stick o un kit —
-        // no se asume 1.
         var t = leer("Memoria RAM Kingston Fury Beast DDR5 32GB 6000MHz Negra CL36");
 
         assertThat(t.modulos()).isZero();
@@ -120,9 +102,6 @@ class RamSpecsReaderTest {
 
     @Test
     void ddr2SeLeeAunqueNoEntreEnNingunaMotherDeHoy() {
-        // Una sola fila en el catálogo, pero sin leerla el reader abstiene y
-        // ReglaDdr no puede vetarla: una Kimota DDR2 2GB de 2007 entraba en un
-        // armado con mother DDR5 y ganaba el slot por ser lo más barato.
         assertThat(leer("Memoria RAM Kimota DDR2 2GB 800MHz").ddr()).isEqualTo("DDR2");
     }
 }

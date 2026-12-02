@@ -16,12 +16,6 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * RED→GREEN coverage for {@link MetaIntents} (agent-chat-response-quality,
- * task 2.1/3.1 — design Part 1, Amendment 2): bilingual (ES+EN),
- * whole-utterance meta-intent recognition, with a build-enforced guard that
- * the phrase set can never collide with a real catalog category.
- */
 @Epic("LLM Catalog Agent")
 @Feature("MetaIntents")
 @Story("Bilingual whole-utterance meta-intent recognition")
@@ -59,7 +53,7 @@ class MetaIntentsTest {
     void normalizesPunctuationAccentsAndCase() {
         assertThat(MetaIntents.matches("¿Qué podés hacer?")).isTrue();
         assertThat(MetaIntents.matches("  HOLA!!  ")).isTrue();
-        assertThat(MetaIntents.matches("Hola, ¿cómo estás?")).isFalse(); // not an exact PHRASES member
+        assertThat(MetaIntents.matches("Hola, ¿cómo estás?")).isFalse();
     }
 
     @Test

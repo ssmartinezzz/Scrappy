@@ -1,6 +1,3 @@
-// frontend-auth-ui, Phase 7 (design D6, tasks-part2 7.1). visibleNav is the
-// single source of truth both NavMenubar and NavDrawer render from — pure
-// function, no React, so it's tested directly.
 import { describe, expect, it } from 'vitest';
 
 import { NAV_CONFIG, visibleNav } from './nav-config';
@@ -61,9 +58,6 @@ describe('visibleNav — role-based filtering (design D6)', () => {
     expect(result[0].items.map(i => i.label)).toEqual(['Mercado']);
   });
 
-  // nav-guardados-armadores: el menú "Armadores" nombra los tres armadores y
-  // nada más; "Guardados" dejó de ser menú (una sola pantalla, /favoritos) y
-  // "Marcas" salió a primer nivel porque no es un armador.
   it('el menú Armadores tiene exactamente los tres armadores, en orden', () => {
     const armadores = NAV_CONFIG.find(n => n.label === 'Armadores');
 
@@ -71,7 +65,6 @@ describe('visibleNav — role-based filtering (design D6)', () => {
     expect(armadores.items.map(i => i.to)).toEqual(['/outfits', '/suplementos', '/pcs']);
   });
 
-  // grupos-en-historial: comparar tiendas vive en el gráfico de /historial/:key.
   it('ya no existe el destino /grupos', () => {
     const destinos = NAV_CONFIG.flatMap(n => n.kind === 'link' ? [n.to] : n.items.map(i => i.to));
     expect(destinos).not.toContain('/grupos');
@@ -114,10 +107,6 @@ describe('visibleNav — role-based filtering (design D6)', () => {
     expect(adminLabels).toContain('Cuentas');
   });
 
-  // apidocs-public-filtered-document: the console has NO nav entry, for any
-  // role. It is reachable by typing /apidocs and nothing else, and the
-  // document it renders is filtered server-side, so there is nothing left for
-  // a nav-visibility rule to protect.
   it('the real NAV_CONFIG offers no entry point to /apidocs, for any role', () => {
     const destinos = roles => visibleNav(NAV_CONFIG, roles)
       .flatMap(n => (n.kind === 'link' ? [n.to] : n.items.map(i => i.to)));
@@ -126,8 +115,6 @@ describe('visibleNav — role-based filtering (design D6)', () => {
     expect(destinos(['ADMIN'])).not.toContain('/apidocs');
   });
 
-  // Un `requires` que se cae del literal deja el link visible para todos, y la
-  // aserción por label de arriba seguiría pasando porque un ADMIN igual lo ve.
   it('every admin destination in the real NAV_CONFIG is gated behind ADMIN', () => {
     const rutasAdmin = ['/cronjobs', '/admin/manage/users'];
     const visiblesParaViewer = visibleNav(NAV_CONFIG, ['VIEWER'])

@@ -4,7 +4,6 @@ import ar.scraper.pcs.TechSpecs;
 
 import java.util.List;
 
-/** Power supplies by rated watts; the tiers follow where the real catalogue clusters (500, 550-650, 700-850, 1000+). */
 public final class NivelFuente extends NivelPorEscalones {
 
     private static final List<Escalon> ESCALONES = List.of(

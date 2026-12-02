@@ -20,12 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * RED→GREEN coverage for {@link ProposePcTool} (pc-builder-agent-tool, T2):
- * {@code propose_pc} runs {@code PcBuilder.armar} over the live snapshot and
- * returns the same JSON shape {@code GET /api/pcs/builder} serves. Read-only:
- * it never writes anything.
- */
 @Epic("LLM Catalog Agent")
 @Feature("Catalog tools")
 @Story("propose_pc — armar una PC")
@@ -203,8 +197,6 @@ class ProposePcToolTest {
         assertThat(result.isError()).isTrue();
     }
 
-    // ── uso (pc-builder-homelab T5) ────────────────────────────────────────
-
     @Test
     @DisplayName("uso=homelab arma sistema y datos en vez de un solo slot de almacenamiento")
     void usoHomelabArmaSistemaYDatos() throws Exception {
@@ -240,8 +232,6 @@ class ProposePcToolTest {
 
         assertThat(result.isError()).isTrue();
     }
-
-    // ── preferencias técnicas (pc-builder-deep-taxonomy T5d) ──────────────
 
     @Test
     @DisplayName("ddr pedida llega al builder: filtra la mother que no matchea")

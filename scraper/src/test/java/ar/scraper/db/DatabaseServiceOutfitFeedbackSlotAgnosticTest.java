@@ -17,14 +17,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Confirms {@code outfit_feedback_item} read/write is slot-agnostic — the
- * shared taste signal store (spec.md "Shared Taste Signal Across Surfaces")
- * must accept and return rows regardless of {@code slot} value, including
- * the new {@code slot="catalog"} sentinel used by the recommendations feed's
- * per-card like/dislike (design.md Decision 2). No schema change is needed:
- * {@code slot} is already a free-text column.
- */
 @Epic("Persistence")
 @Feature("Outfit Feedback / Saved Outfits")
 @Story("Feedback slot-agnostic")
@@ -66,14 +58,6 @@ class DatabaseServiceOutfitFeedbackSlotAgnosticTest extends PostgresTestBase {
         });
     }
 
-    /**
-     * The owner every personal read and write is scoped by since slice 8.
-     *
-     * <p>A method rather than a field: {@code PostgresTestBase} truncates between
-     * tests, so a cached id would point at a row that no longer exists. Seeding is
-     * idempotent, so calling it repeatedly costs three cheap queries and is always
-     * correct.</p>
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

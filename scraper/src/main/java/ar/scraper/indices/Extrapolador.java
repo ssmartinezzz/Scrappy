@@ -3,11 +3,6 @@ package ar.scraper.indices;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-/**
- * The two indices extrapolate differently on purpose: a currency peg does not drift between two
- * BCRA-set values, an inflation index does — carry-forward is correct for one and wrong for the
- * other.
- */
 public final class Extrapolador {
 
     private static final double DIAS_POR_MES = 30.0;

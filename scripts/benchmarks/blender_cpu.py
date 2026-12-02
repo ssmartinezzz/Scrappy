@@ -1,11 +1,3 @@
-"""Regenera scraper/src/main/resources/pcs/benchmarks/cpu.csv desde Blender Open Data.
-
-    python3 -I scripts/benchmarks/blender_cpu.py [--version 4.5.0]
-
-Sin --version usa la versión de Blender con más corridas: las medianas de versiones
-distintas no son comparables entre sí. La clave sigue el contrato de
-pcs/benchmarks/claves.csv, que también lee ClaveDeModelo del lado Java.
-"""
 import argparse
 import datetime
 import json
@@ -93,14 +85,13 @@ def version_con_mas_muestras(filas):
 
 
 def _consultar(url):
-    # El User-Agent por defecto de urllib recibe 403.
     pedido = urllib.request.Request(url, headers={"User-Agent": "scrappy-benchmarks/1.0"})
     with urllib.request.urlopen(pedido, timeout=60) as r:
         return json.load(r)["rows"]
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description="Regenera scraper/src/main/resources/pcs/benchmarks/cpu.csv desde Blender Open Data.")
     parser.add_argument("--version")
     args = parser.parse_args(argv)
 

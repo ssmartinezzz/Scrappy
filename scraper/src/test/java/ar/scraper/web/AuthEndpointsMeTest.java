@@ -28,23 +28,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * frontend-auth-ui, Phase 3 (tasks 3.2/3.3) — {@code GET /api/auth/me}.
- *
- * <p><b>Filters ON</b>, same pattern as {@link ar.scraper.security.SecurityFilterChainIT}
- * and {@link AuthEndpointsMappingTest}: a real {@link SecurityConfig} and a real
- * {@link JwtAuthFilter} with a real signed token, so what is proven here is the
- * actual enforcement path, not a stand-in. Unlike
- * {@code SecurityFilterChainIT}, this exercises the real {@link AuthEndpoints}
- * controller — the thing under test <i>is</i> what {@code /me} reads off the
- * security context, which a fixture controller cannot demonstrate.</p>
- *
- * <p><b>The fixture seeds the same role it puts in the security context.</b> The
- * role comes from the database on every request, not from the token, so seeding
- * VIEWER in the mock while asserting VIEWER in the response is not redundant —
- * a mismatched fixture here would fail for a reason unrelated to what this test
- * means to prove (recorded trap).</p>
- */
 @WebMvcTest(controllers = AuthEndpoints.class)
 @Import({SecurityConfig.class, JwtAuthFilter.class, TokenService.class})
 @TestPropertySource(properties = {

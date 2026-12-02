@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** CORS policy for the API-only backend. */
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
@@ -23,10 +22,6 @@ public class CorsConfig implements WebMvcConfigurer {
         AllowedOrigins.validar(AllowedOrigins.parsear(allowedOrigins));
     }
 
-    /**
-     * The login path also needs credentialed CORS, and the reason is easy to miss: the login
-     * response is what plants the refresh cookie.
-     */
     private static final String LOGIN_PATH = "/api/auth/login";
 
     @Override
@@ -39,8 +34,6 @@ public class CorsConfig implements WebMvcConfigurer {
                 .allowedHeaders("*")
                 .allowCredentials(true);
 
-        // Also before the catch-all: see LOGIN_PATH's javadoc for why the credentialed surface is
-        // two paths and not one.
         registry.addMapping(LOGIN_PATH)
                 .allowedOrigins(origins)
                 .allowedMethods(METODOS)

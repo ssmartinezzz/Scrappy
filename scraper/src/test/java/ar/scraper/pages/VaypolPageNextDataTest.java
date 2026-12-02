@@ -21,9 +21,6 @@ class VaypolPageNextDataTest {
 
     private static final String BASE = "https://www.vaypol.com.ar";
 
-    // Trimmed from a real /productos/p/1 response (2026-10-07). The page renders 12 cards; the
-    // payload carries 60, so a parser that misses this shape loses 4 of every 5 products and
-    // makes every one of the rest cost a product-page fetch for its image.
     private static List<Product> parsear() throws Exception {
         String json = Files.readString(Path.of(
                 VaypolPageNextDataTest.class.getResource("/fixtures/vaypol/next-data-listado.json").toURI()));

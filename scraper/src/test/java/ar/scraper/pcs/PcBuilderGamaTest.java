@@ -9,12 +9,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link PcBuilder}'s 5-arg {@code armar} overload with a requested gama
- * (pc-builder-gama, T3a). The pre-existing 4-arg overload (used by
- * PcsEndpoints, propose_pc and PcBuilderTest's 29 tests) must keep behaving
- * exactly as before — that contract is pinned in PcBuilderTest, untouched.
- */
 class PcBuilderGamaTest {
 
     private final PcBuilder builder = new PcBuilder();
@@ -36,8 +30,6 @@ class PcBuilderGamaTest {
                 .gymrat(false)
                 .build();
     }
-
-    // ── D1: la gama es filtro duro ───────────────────────────────────────
 
     @Test
     @DisplayName("gama ALTA picks a high-tier CPU and skips a low-tier one, even if the low-tier is the only stock")
@@ -99,8 +91,6 @@ class PcBuilderGamaTest {
         assertThat(build.picks()).anyMatch(p -> p.slot().equals("ram"));
     }
 
-    // ── backward compat: sin gama pedida, comportamiento identico al 4-arg ──
-
     @Test
     @DisplayName("the 4-arg overload behaves exactly like the 5-arg one with gamaPedida=null")
     void overloadDe4ArgsDelegaSinGamaPedida() {
@@ -114,8 +104,6 @@ class PcBuilderGamaTest {
                 .containsExactlyElementsOf(conNull.picks().stream().map(PcPick::url).toList());
         assertThat(de4Args.sinCompatible()).isEqualTo(conNull.sinCompatible());
     }
-
-    // ── D5: EstimadorDeConsumo reemplaza los pisos de watts fijos ────────
 
     @Test
     @DisplayName("gama ALTA sin GPU exige 750W: vetoes una fuente de 700W que pasaria el piso viejo de 450W")
@@ -152,8 +140,6 @@ class PcBuilderGamaTest {
         assertThat(build.picks()).anyMatch(p -> p.slot().equals("fuente"));
     }
 
-    // ── certificacion minima ──────────────────────────────────────────────
-
     @Test
     @DisplayName("gama ALTA exige certificacion GOLD: vetoes una fuente BRONZE aunque cumpla watts")
     void gamaAltaExigeGold() {
@@ -176,8 +162,6 @@ class PcBuilderGamaTest {
 
         assertThat(build.picks()).anyMatch(p -> p.slot().equals("fuente"));
     }
-
-    // ── T3b-2, D4: el slot cooler sólo se abre con gama ALTA ─────────────
 
     @Test
     @DisplayName("D4: gama ALTA opens the cooler slot; gama MEDIA/BAJA/null keep it closed entirely")
@@ -243,8 +227,6 @@ class PcBuilderGamaTest {
         assertThat(build.mensajes()).containsEntry("cooler", "no hay productos en la categoría Cooler");
     }
 
-    // ── T2d, pc-builder-deep-taxonomy: cooler ↔ mother socket ────────────
-
     @Test
     @DisplayName("T2d: a cooler that only lists AM4 is vetoed against an AM5 mother")
     void coolerVetadoCuandoNoSoportaElSocketDeLaMother() {
@@ -258,8 +240,6 @@ class PcBuilderGamaTest {
         assertThat(build.sinCompatible()).contains("cooler");
         assertThat(build.mensajes()).containsEntry("cooler", "el cooler no soporta el socket de la motherboard");
     }
-
-    // ── T3b-2, D6: mensajes por slot vacío ────────────────────────────────
 
     @Test
     @DisplayName("D6: sinCompatible carries the single vetoing rule's motivo when only one rule fires")
@@ -300,14 +280,9 @@ class PcBuilderGamaTest {
         assertThat(build.mensajes()).doesNotContainKey("ram");
     }
 
-    // ── T13: la mother sólo se elige entre plataformas con CPU elegible ──
-
     @Test
     @DisplayName("T13: gama BAJA descarta una mother AM5 sin CPU BAJA compatible y elige la LGA1700 que sí tiene una")
     void gamaBajaEligeLaMotherCuyaPlataformaTieneCpuElegible() {
-        // Medido en T8b: sin este cambio, la mother AM5 gana por ranking
-        // (chipset A/H, distancia 0 al target BAJA) y el i3 LGA1700 queda
-        // sinCompatible contra ella — un armado sin ninguna chance.
         List<Product> catalogo = List.of(
                 producto("Motherboard MSI A620M-E PRO DDR5 AM5", 100_000, "Motherboard", "https://t/am5"),
                 producto("Motherboard MSI PRO B760M-A WIFI DDR4", 90_000, "Motherboard", "https://t/lga1700"),
@@ -331,8 +306,6 @@ class PcBuilderGamaTest {
 
         PcBuild build = builder.armar(catalogo, 0, false, Set.of(), Gama.BAJA);
 
-        // Mismo ranking que sin la regla nueva: A/H (AM5) es tier 3, distancia 0
-        // al target BAJA; B (LGA1700) es tier 2, distancia 1 — AM5 sigue ganando.
         assertThat(build.picks().stream().filter(p -> p.slot().equals("mother")).findFirst().orElseThrow().url())
                 .isEqualTo("https://t/am5");
     }

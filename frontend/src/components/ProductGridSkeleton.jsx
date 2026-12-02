@@ -1,7 +1,3 @@
-// Placeholder grid shown while the next infinite-scroll page is in flight
-// (ADR-5). Reserves the same footprint as a real ProductCard — aspect-[3/4]
-// image block + text-line bars — so swapping in real cards causes no
-// layout shift (CLS). Purely presentational, no props/state.
 const PLACEHOLDER_COUNT = 8;
 
 export default function ProductGridSkeleton() {

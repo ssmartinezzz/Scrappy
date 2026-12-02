@@ -24,10 +24,6 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/**
- * Read-only: it never persists anything — saving a build stays in the {@code /pcs} page
- * ({@code POST /api/pcs/save}).
- */
 @Component
 public class ProposePcTool implements CatalogTool {
 
@@ -220,10 +216,6 @@ public class ProposePcTool implements CatalogTool {
         return ToolResult.ok("", PcBuildJson.toJson(build).toString());
     }
 
-    /**
-     * {@link PreferenciasDeArmado} rechaza el 0 a propósito — un filtro que no filtra no es un
-     * pedido.
-     */
     private static Integer enteroPositivo(JsonNode args, String clave) {
         if (!args.hasNonNull(clave)) return null;
         JsonNode n = args.path(clave);

@@ -10,13 +10,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Fixture trimmed from a live {@code GET
- * https://api.argentinadatos.com/v1/cotizaciones/dolares/oficial} response
- * (verified 2026-09-18): {@code [{casa, compra, venta, fecha}]}. Uses
- * {@code venta} — the selling rate is what a peso-priced product converts
- * against — and {@code venta} is already a level, no conversion needed.
- */
 class ArgentinaDatosDolarFuenteTest {
 
     private static final String FIXTURE = """

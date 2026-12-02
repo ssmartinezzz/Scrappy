@@ -18,11 +18,6 @@ import javax.sql.DataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-/**
- * SiteRegistry reads {@code sitio} once, at construction. Built before Flyway, it misses the rows of a
- * pending seed migration and routes those sites to the tiendanube abstention: 0 products, no error,
- * on the first run after every deploy that adds a site (measured with V43, 2026-10-08).
- */
 @Epic("Configuration")
 @Feature("Database boot")
 @Story("The site registry loads after Flyway migrates")

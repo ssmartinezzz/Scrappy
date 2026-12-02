@@ -6,15 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link EjesTecnicos#COOLER} — profundidad del eje AIRE (T16,
- * pc-builder-homelab, D2). Hasta acá los 85 AIRE del catálogo tenían
- * {@code radiadorMm=0} (ese eje es exclusivo de líquidos) y empataban en
- * TODO, así que el más barato ganaba siempre — pedido del usuario: "no
- * importa qué gama, en los cooler siempre estaba ganando uno medio
- * pedorro". Clase de disipador y heatpipes son el segundo/tercer key, DESPUÉS
- * de tipo/radiador — el eje líquido queda intacto.
- */
 @DisplayName("EjesTecnicos.COOLER — clase de disipador y heatpipes (T16)")
 class EjesTecnicosT16Test {
 
@@ -66,11 +57,6 @@ class EjesTecnicosT16Test {
     @Test
     @DisplayName("el ejemplo medido: el cooler barato sin clase ya no gana contra uno con clase real")
     void elCoolerBaratoSinSenalYaNoGanaPorDefecto() {
-        // "CPU Cooler Raptor Cryo RGB - 3P" ($18.400) ganaba las 16
-        // combinaciones medidas (T8c) porque las dos claves anteriores
-        // (tipo, radiador) empataban entre AIRE. Acá simulan ese producto
-        // (sin clase ni heatpipes) contra un Hyper 212 real (TORRE, 4
-        // heatpipes) — el barato ya no puede ganar por ranking.
         assertThat(EjesTecnicos.COOLER.compare(
                 cooler(TipoCooler.AIRE, 0, ClaseDisipador.DESCONOCIDA, 0),
                 cooler(TipoCooler.AIRE, 0, ClaseDisipador.TORRE, 4)))

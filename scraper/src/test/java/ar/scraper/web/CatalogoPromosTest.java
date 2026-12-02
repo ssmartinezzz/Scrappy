@@ -25,10 +25,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Promos in the catalog list ({@code mejorPromo} + {@code medios}) and in the product detail
- * ({@code promos}): product-scoped promos plus the site's, resolved set-based, absent when there are none.
- */
 @DisplayName("CatalogoController — promos in the list rows and the product detail")
 class CatalogoPromosTest extends ar.scraper.db.support.PostgresTestBase {
 

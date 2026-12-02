@@ -27,11 +27,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * {@code GET /api/producto/{key}/comparado}: the same article in the other stores, with each
- * store's price history, so the history page can draw one line per store. "Same article" is the
- * cached grouping; the product itself is read from the DB like {@code /api/producto/{key}}.
- */
 @Epic("REST API")
 @Feature("Catálogo")
 @DisplayName("ProductoComparadoController — GET /api/producto/{key}/comparado")

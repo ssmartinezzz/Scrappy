@@ -3,12 +3,6 @@ package ar.scraper.pcs;
 import java.util.List;
 import lombok.Builder;
 
-/**
- * Mirrors {@code Product.VisualAttrs}'s abstention policy: every field is fill-only,
- * {@code ""}/{@code 0}/{@code Gama.DESCONOCIDA}/{@code Certificacion.NINGUNA}/
- * {@code TipoAlmacenamiento.DESCONOCIDO}/{@code List.of()} means "the parser didn't assert this",
- * never "no socket"/"no watts".
- */
 @Builder(toBuilder = true)
 public record TechSpecs(
         String socket,
@@ -19,25 +13,25 @@ public record TechSpecs(
         String tipoMemoria,
         Gama gama,
         Certificacion certificacion,
-        int velocidadMhz,    // RAM only; 0 = abstención
-        TipoAlmacenamiento tipoAlmacenamiento, // Almacenamiento only
-        List<String> socketsSoportados, // Cooler only; empty = abstención
+        int velocidadMhz,
+        TipoAlmacenamiento tipoAlmacenamiento,
+        List<String> socketsSoportados,
         String marcaChip,
         int generacion,
         int tierChipset,
-        int modulos,      // RAM only; 0 = abstención
+        int modulos,
         boolean wifi,
-        TipoCooler tipoCooler, // Cooler only; DESCONOCIDO = abstención
-        int nivel,        // CPU/GPU only; 0 = abstención. El escalón DENTRO de la gama, y la ÚNICA
-        TamanioGabinete tamanioGabinete, // Gabinete only; DESCONOCIDO = abstención. Eje DISTINTO de
-        int radiadorMm,   // Cooler only; 0 = abstención. Sólo un token entero dígitos+mm cuenta.
+        TipoCooler tipoCooler,
+        int nivel,
+        TamanioGabinete tamanioGabinete,
+        int radiadorMm,
         ClaseDisipador claseDisipador,
         int heatpipes,
-        String modelo,    // CPU/GPU only; "" = abstención. Clave canónica del modelo con sufijo (rtx-5070-ti)
-        int rendimiento,  // CPU/GPU only; 0 = abstención. Puntaje de TablaDeRendimiento para `modelo`
-        int latenciaCl,   // RAM only; 0 = abstención. CAS latency en ciclos (CL30)
-        int anioChipset,  // Motherboard only; 0 = abstención. Año de lanzamiento del chipset
-        int rendimientoGaming // CPU only; 0 = abstención. Puntaje de la tabla gaming para `modelo`
+        String modelo,
+        int rendimiento,
+        int latenciaCl,
+        int anioChipset,
+        int rendimientoGaming
 ) {
     public static final TechSpecs EMPTY = builder().build();
 

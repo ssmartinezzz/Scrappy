@@ -7,14 +7,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * pc-builder-homelab T2 — {@code gama}/{@code nivel}/{@code marcaChip} reuse
- * {@link CpuSpecsReader}'s scale verbatim (CODE-6), so a mini PC ranks
- * against the same axes a CPU does. {@code capacidadGb} reads the RAM
- * capacity — the FIRST standalone "NNGb" token, same convention
- * {@link RamSpecsReader} uses: in this catalog's naming, RAM is stated
- * before storage ("16Gb 480Gb").
- */
 @DisplayName("MiniPcSpecsReader — reuses CpuSpecsReader's gama/nivel/marcaChip, reads RAM capacity")
 class MiniPcSpecsReaderTest {
 
@@ -48,7 +40,6 @@ class MiniPcSpecsReaderTest {
 
     @Test
     void barebonesSinRamAbstiene() {
-        // "ASUS PN52-BB7000XTC Ryzen 7 5800H" no trae ningún "NNGb" — barebone.
         TechSpecs specs = leer("Mini PC ASUS PN52-BB7000XTC Ryzen 7 5800H");
         assertThat(specs.capacidadGb()).isZero();
         assertThat(specs.gama()).isEqualTo(Gama.ALTA);

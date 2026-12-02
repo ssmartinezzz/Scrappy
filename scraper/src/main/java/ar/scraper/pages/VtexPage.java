@@ -16,29 +16,21 @@ import java.util.function.ToIntFunction;
 import java.util.*;
 import org.apache.commons.lang3.StringUtils;
 
-/** Si no está, se hace heurística sobre nombre + categorías. */
 public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategorias {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int PAGE_SIZE = 50;
-    /** Techo del path IO (Vaypol y similares) — sin cambios en este fix. */
     private static final int MAX_PRODUCTS = 2500;
 
-    /** Techo sólo si el header {@code resources} nunca llega. */
     private static final int PAGINAS_SEGURIDAD_SIN_HEADER = 400;
     static final int VENTANA_LEGACY = 2500;
     private static final int REINTENTOS = 3;
     private static final long ESPERA_REINTENTO_MS = 2_000;
     private static final int PROFUNDIDAD_ARBOL = 3;
 
-    /**
-     * Ajustes de un sitio VTEX que los demás no tienen: vendedor propio ({@code fq=sellerId}), piso de
-     * precio, poda de los nodos de servicio antes de contarlos y pasada por la tienda para el stock y el nombre.
-     */
     record AjustesVtex(String vendedor, double precioMinimo, boolean podarServicios, boolean pasadaTienda) {
         static final AjustesVtex NINGUNO = new AjustesVtex("", 0, false, false);
 
-        /** Fravega: la API devuelve 409k filas, 50k con sellerId 1 y 46k de ellas son Servicios; $0, $1 y $99 son filas de prueba. */
         private static final Map<String, AjustesVtex> POR_SITIO = Map.of(
                 "fravega", new AjustesVtex("1", 1000, true, true));
 
@@ -53,7 +45,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
 
     private final CriterioDeServicio criterioDeServicio;
     private final AjustesVtex ajustes;
-    /** A site with the storefront pass takes its installments from the listing collection, not from the API. */
     private final ProductPromoExtractor promos;
     private List<CategoriaVtex> arbolObservado = List.of();
     private Set<Integer> hojasDeServicio = Set.of();
@@ -98,18 +89,11 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return ajustes.pasadaTienda() && !result.isEmpty() ? conPasadaDeTienda(dom, result) : result;
     }
 
-    /** Fravega's Servicios department on the storefront; the API tree prune does not always carry it. */
     private static final int NODO_SERVICIOS_TIENDA = 1000312;
     private static final long PAUSA_TIENDA_MS = 150;
 
-    /** The API's AvailableQuantity per url, kept only until the storefront pass has used it. */
     private final Map<String, Integer> cantidadPorUrl = new HashMap<>();
 
-    /**
-     * Stock, name and installments from the storefront. If the pass fails the rows stay, with unknown stock
-     * (the upsert keeps the stored value), a provisional name (the stored name wins) and no installments
-     * (the API's overclaim them): the run goes on.
-     */
     private List<Product> conPasadaDeTienda(String dom, List<Product> productos) {
         PasadaDeTienda.Resultado tienda;
         try {
@@ -145,7 +129,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return getText(url);
     }
 
-    /** VTEX stores con region-based catalog requieren esto para que la API devuelva productos. */
     private void prepararSesion(String dom) {
         try {
             navigateTo(dom);
@@ -181,7 +164,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
                 } catch (Exception ignored) {}
             }
 
-            // Escape como último recurso
             try { page.keyboard().press("Escape"); } catch (Exception ignored) {}
             page.waitForTimeout(500);
 
@@ -190,10 +172,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         }
     }
 
-    /**
-     * Por {@code page.request()} (comparte las cookies de {@link #prepararSesion}) y no rindiendo
-     * cada página de 7-9 MB en una pestaña.
-     */
     private List<Product> scrapeApiLegacy(String dom) {
         List<String> partes = List.of("");
         try {
@@ -334,7 +312,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return particionar(arbol, totalDe, ventana, Set.of());
     }
 
-    /** Los nodos de {@code podadas} (y sus hijos, que ya heredan la marca) no se cuentan ni se crawlean. */
     static List<String> particionar(List<CategoriaVtex> arbol, ToIntFunction<String> totalDe, int ventana,
                                     Set<Integer> podadas) {
         List<String> partes = new ArrayList<>();
@@ -377,7 +354,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return resp.body();
     }
 
-    /** The site 429s back-to-back calls; the tree and the per-category counts must wait it out, not read it as empty. */
     private RespuestaApi getConReintentoPorLimite(String url) {
         RespuestaApi resp = get(url);
         for (int i = 1; i <= REINTENTOS && resp.status() == 429; i++) {
@@ -392,19 +368,12 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         boolean ok() { return status >= 200 && status < 300; }
     }
 
-    /** The WAF blocks the API through the page too: there is no way left to read this catalog. */
     static final class BloqueoDeApi extends IllegalStateException {
         BloqueoDeApi(String message) { super(message); }
     }
 
-    /** Set on the first 403 from {@code page.request()}; from then on every call goes through the page. */
     private boolean modoFetch;
 
-    /**
-     * Single seam for the VTEX API. {@code page.request()} first; a 403 there means a WAF that blocks
-     * Playwright's HTTP fingerprint but not the browser, so the rest of the run goes through
-     * {@code fetch} inside the page (already on the site's origin after {@link #prepararSesion}).
-     */
     private RespuestaApi get(String url) {
         if (!modoFetch) {
             RespuestaApi resp = viaRequest(url);
@@ -429,10 +398,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         }
     }
 
-    /**
-     * A WAF that rate-limits can hold the connection open without answering, and {@code page.evaluate} has no
-     * timeout of its own: without the abort, Nike hung a whole run. Status 0 takes the ordinary retry path.
-     */
     private static final int FETCH_TIMEOUT_MS = 30_000;
     private static final String FETCH_JS = fetchJs(FETCH_TIMEOUT_MS);
 
@@ -481,10 +446,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return true;
     }
 
-    /**
-     * Endpoint: /api/io/_v/api/intelligent-search/product_search/trade-policy/1 No requiere
-     * autenticacion.
-     */
     private List<Product> scrapeApiIO(String dom) {
         List<Product> result = new ArrayList<>();
         int page_num = 1;
@@ -539,7 +500,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return result;
     }
 
-    /** La estructura es similar a Legacy pero con algunas diferencias en imágenes y specs. */
     private Optional<Product> fromVtexIO(JsonNode prod, String dom) {
         return toProduct(prod, dom, prod.path("productName").asText("").trim(), true);
     }
@@ -550,7 +510,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return toProduct(prod, dom, nombre, false);
     }
 
-    /** IO also drops the image query string and falls back to categoryTree for the category. */
     private Optional<Product> toProduct(JsonNode prod, String dom, String nombre, boolean io) {
         try {
             if (nombre.isBlank()) return Optional.empty();
@@ -621,7 +580,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return images.get(0).path("imageUrl").asText("");
     }
 
-    /** The first priced offer in stock; when none is known to be in stock, the first priced one. */
     private static Optional<Oferta> primeraOferta(JsonNode items) {
         if (!items.isArray()) return Optional.empty();
         Optional<Oferta> primera = Optional.empty();
@@ -641,7 +599,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return primera;
     }
 
-    /** AvailableQuantity (> 0) first, IsAvailable when the quantity is missing; neither is unknown. */
     private static Boolean ofertaEnStock(JsonNode offer) {
         JsonNode cantidad = offer.path("AvailableQuantity");
         if (cantidad.isNumber()) return cantidad.asDouble() > 0;
@@ -649,7 +606,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
         return disponible.isBoolean() ? disponible.asBoolean() : null;
     }
 
-    /** Any offer in stock: in stock. Every offer explicitly out: sold out (row kept). Otherwise unknown. */
     private static Boolean enStock(JsonNode items) {
         boolean hayOfertas = false;
         boolean todasAgotadas = true;
@@ -732,7 +688,6 @@ public class VtexPage extends StorePage implements CatalogPage, ArbolDeCategoria
             }
             if (!seen.isEmpty()) return new ArrayList<>(seen);
 
-            // Fallback: primer variation de primer item
             if (!items.isEmpty()) {
                 JsonNode firstItem = items.get(0);
                 JsonNode variations = firstItem.path("variations");

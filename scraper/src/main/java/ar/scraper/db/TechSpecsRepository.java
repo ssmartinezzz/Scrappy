@@ -19,11 +19,6 @@ import java.sql.Types;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Every {@code *_id} is resolved from its lookup by name in the same statement — same molde as
- * {@code PreferenciaArmadorRepository}'s {@code (SELECT id FROM gama WHERE nombre = ?)} — rather
- * than caching ids in Java, so the lookups stay the single source of the vocabulary.
- */
 @Repository
 class TechSpecsRepository implements TechSpecsPort {
 
@@ -77,7 +72,6 @@ class TechSpecsRepository implements TechSpecsPort {
                 actualizado_at         = now()
             """;
 
-    /** {@code tierChipset}'s int scale — 0 is abstention, never a row. */
     private static String nombreDeTierChipset(int tierChipset) {
         return switch (tierChipset) {
             case 1 -> "X_Z";
@@ -121,8 +115,6 @@ class TechSpecsRepository implements TechSpecsPort {
         setNullableString(ps, 14, specs.tipoCooler() == TipoCooler.DESCONOCIDO ? null : specs.tipoCooler().name());
         setNullableInt(ps, 15, specs.generacion());
         setNullableInt(ps, 16, specs.modulos());
-        // wifi: only a Motherboard row gets an affirmed true/false — every other reader's false is
-        // a default, not an assertion.
         if ("Motherboard".equals(categoria)) {
             ps.setBoolean(17, specs.wifi());
         } else {
@@ -145,7 +137,6 @@ class TechSpecsRepository implements TechSpecsPort {
         }
     }
 
-    /** {@code 0} is TechSpecs's own abstention centinela — never written as a value. */
     private static void setNullableInt(PreparedStatement ps, int index, int value) throws SQLException {
         if (value == 0) {
             ps.setNull(index, Types.INTEGER);

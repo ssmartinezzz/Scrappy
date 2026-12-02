@@ -50,7 +50,6 @@ class CronJobRunnerEdgesTest {
                 "2026-07-01T00:00:00", "2026-07-01T00:00:00", null, "2026-07-05T03:00:00");
     }
 
-    /** A clock whose {@code millis()} replays a script and then keeps returning the last value. */
     private static Clock scripted(long... millis) {
         AtomicInteger i = new AtomicInteger();
         return new Clock() {

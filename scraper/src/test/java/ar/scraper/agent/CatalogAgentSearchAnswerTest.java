@@ -20,7 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Search-only turns deliver a server-rendered listing; the model's prose is not trusted for it. */
 @DisplayName("CatalogAgentService — server-rendered search answers")
 class CatalogAgentSearchAnswerTest {
 
@@ -165,7 +164,7 @@ class CatalogAgentSearchAnswerTest {
         assertThat(resp.outcome()).isEqualTo(TurnOutcome.COMPLETE);
         assertThat(resp.assistantText()).startsWith("Encontré 1 producto:").doesNotContain("PROSA");
         assertThat(resp.proposals()).isEmpty();
-        assertThat(resp.trace()).hasSize(1); // only the search; errored calls are not traced
+        assertThat(resp.trace()).hasSize(1);
     }
 
     @Test

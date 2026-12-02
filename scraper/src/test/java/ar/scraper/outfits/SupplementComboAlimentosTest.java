@@ -13,19 +13,6 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Food subtypes of the supplement builder.
- *
- * <p>Everything the classifier tags "Alimentos" already reached the pool, but no subtype
- * claimed it, so it was invisible in the builder — and so was every product the powder
- * veto had pushed out ("Leche con Proteína", "Avena Alta en Proteína"): vetoed from the
- * only bucket that could have held them, and offered nowhere.</p>
- *
- * <p>The risk of adding them is the mirror of the bug the powder veto fixed: a culinary
- * noun is also how a powder names its FLAVOUR. {@code esElSaborDeUnPolvo} reads the same
- * word order from the other side, so both halves of this file are asserted here — the
- * food that must be claimed and the whey that must not be.</p>
- */
 @Epic("Outfit Orchestration")
 @Feature("Supplement combo")
 @Story("Food subtypes")
@@ -52,7 +39,6 @@ class SupplementComboAlimentosTest {
                 .build();
     }
 
-    /** The subtype this product lands in when classified on its own, or "" for none. */
     private String subtipoDe(Product producto) {
         List<OutfitService.SupplementPick> picks =
                 combo.armarComboSuplementos(List.of(producto), 0, null);
@@ -87,8 +73,6 @@ class SupplementComboAlimentosTest {
     @Test
     @DisplayName("a food noun that trails the protein head is a flavour, not the product")
     void elSustantivoDeComidaDetrasDeLaProteinaEsUnSabor() {
-        // Every one of these matches a food subtype's keyword. None of them is food:
-        // the powder names itself first and the noun is its flavour.
         for (String nombre : List.of(
                 "Whey Protein sabor Dulce de Leche 1kg",
                 "Proteína Whey Chocolate Chips 2lb",
@@ -103,8 +87,6 @@ class SupplementComboAlimentosTest {
     @Test
     @DisplayName("the fortified foods the powder veto pushed out now have a home")
     void losAlimentosFortificadosYaNoQuedanSinSubtipo() {
-        // These were vetoed from "Proteína en Polvo" — correctly — and then landed
-        // nowhere, so the builder could not offer them at all.
         assertThat(subtipoDe(p("Proteína", "Leche con Proteína Vainilla 1L")))
                 .isEqualTo("Bebida Proteica");
         assertThat(subtipoDe(p("Proteína", "Avena Alta en Proteína 500g")))
@@ -120,7 +102,6 @@ class SupplementComboAlimentosTest {
     @Test
     @DisplayName("peanut butter lands in its own subtype, and whey flavoured with it does not")
     void laPastaDeManiTieneSubtipoPropioYElIsolateNoSeLoLleva() {
-        // Both names are real (2026-08-11). The first used to be vetoed into nothing.
         assertThat(subtipoDe(p("Proteína",
                 "ENTRENUTS Pasta De Maní Entrenuts Protein Sin TACC 370g Alta Proteína")))
                 .isEqualTo("Pasta de Maní");

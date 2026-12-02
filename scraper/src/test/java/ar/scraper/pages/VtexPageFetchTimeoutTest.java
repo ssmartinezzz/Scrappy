@@ -18,7 +18,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** Nike's WAF held an API request open forever and the in-page fetch hung the whole run (2026-11-19). */
 @Epic("Scraping")
 @Feature("VTEX WAF fallback")
 @DisplayName("VtexPage — the in-page fetch gives up on a request that never answers")
@@ -54,7 +53,7 @@ class VtexPageFetchTimeoutTest {
 
     private static Page paginaEnElOrigen() {
         Page p = browser.newPage();
-        p.route(ORIGEN + "/api/cuelga**", route -> { /* never answered, like the WAF */ });
+        p.route(ORIGEN + "/api/cuelga**", route -> { });
         p.route(ORIGEN + "/api/ok**", route -> route.fulfill(new com.microsoft.playwright.Route.FulfillOptions()
                 .setStatus(206).setBody("[]").setHeaders(Map.of("resources", "0-0/7",
                         "access-control-expose-headers", "resources"))));

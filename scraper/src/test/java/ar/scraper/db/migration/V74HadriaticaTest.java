@@ -77,7 +77,7 @@ class V74HadriaticaTest extends PostgresTestBase {
                 st.execute(DocumentedRollback.sqlFor("V74"));
 
                 assertThat(count(st, "SELECT count(*) FROM sitio WHERE sitio_key = 'hadriatica'")).isZero();
-                assertThat(count(st, "SELECT count(*) FROM sitio")).isEqualTo(sitiosAntes - 2); // hadriatica and V145's fravega
+                assertThat(count(st, "SELECT count(*) FROM sitio")).isEqualTo(sitiosAntes - 2);
                 assertThatThrownBy(() -> st.executeUpdate(
                         "UPDATE sitio SET rubro_por_defecto = 'juguetes' WHERE sitio_key = 'easy'"))
                         .hasMessageContaining("sitio_rubro_por_defecto_check");

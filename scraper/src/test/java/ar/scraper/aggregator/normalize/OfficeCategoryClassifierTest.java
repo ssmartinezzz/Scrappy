@@ -11,30 +11,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * add-inpro-office-store: el vocabulario de {@code categoria} para el rubro
- * {@code oficina}.
- *
- * <p><b>Todos los nombres de este test son reales.</b> Salieron del catálogo
- * vivo de INPRO (100 productos únicos leídos de las 15 páginas de categoría el
- * 2026-08-19), no de imaginar qué vende una tienda de oficina. Eso importa
- * porque las trampas que fija este test no se habrían adivinado: son las que
- * el catálogo real tiene.</p>
- *
- * <p>Las cuatro colisiones que el orden del if-chain resuelve, y que son la
- * razón de que el bloque de oficina corra ANTES del bloque TECH:</p>
- * <ul>
- *   <li>{@code "Brazo de Monitor"} contiene {@code "monitor "} — {@code KW_MONITOR}
- *       lo convertiría en una PANTALLA.</li>
- *   <li>{@code "Soporte de CPU para Standing Desk"} contiene {@code "cpu "} —
- *       {@code KW_CPU} lo convertiría en un PROCESADOR.</li>
- *   <li>{@code "Lámpara de Monitor LED"} es iluminación, no un soporte: por eso
- *       {@code Iluminación} se evalúa antes que {@code Soporte Monitor}.</li>
- *   <li>{@code "Soporte de Notebook para Silla Ergonómica"} contiene
- *       {@code " silla "}: por eso {@code Soporte Laptop} se evalúa antes que
- *       {@code Silla}.</li>
- * </ul>
- */
 @Epic("Normalization")
 @Feature("Category")
 @DisplayName("CategoryClassifier — vocabulario del rubro oficina")
@@ -52,7 +28,6 @@ class OfficeCategoryClassifierTest {
 
         @ParameterizedTest(name = "\"{0}\" -> {1}")
         @CsvSource({
-                // ── Silla ──────────────────────────────────────────────────
                 "'Silla Ergonómica Pro',                      Silla",
                 "'Silla Ergonómica Recline',                  Silla",
                 "'Silla Ergonómica Kids',                     Silla",
@@ -60,7 +35,6 @@ class OfficeCategoryClassifierTest {
                 "'Silla Freedom',                             Silla",
                 "'Stool INPRO',                               Silla",
 
-                // ── Escritorio ─────────────────────────────────────────────
                 "'Standing Desk Pro V2',                      Escritorio",
                 "'Standing Desk Pro Ultra',                   Escritorio",
                 "'Doble Standing Desk Pro',                   Escritorio",
@@ -68,17 +42,14 @@ class OfficeCategoryClassifierTest {
                 "'Standing Desk Oval Pro Duo',                Escritorio",
                 "'Standing Desk Kids',                        Escritorio",
 
-                // ── Soporte Monitor ────────────────────────────────────────
                 "'Brazo de Monitor',                          'Soporte Monitor'",
                 "'Brazo de Monitor Doble',                    'Soporte Monitor'",
                 "'Estante para Monitor Premium',              'Soporte Monitor'",
 
-                // ── Soporte Laptop ─────────────────────────────────────────
                 "'Soporte para Laptop Vertical',              'Soporte Laptop'",
                 "'Soporte para Laptop 360',                   'Soporte Laptop'",
                 "'Soporte para Laptop Wood',                  'Soporte Laptop'",
 
-                // ── Iluminación ────────────────────────────────────────────
                 "'Lámpara de Escritorio Led',                 Iluminación",
                 "'Lámpara Glow Tall',                         Iluminación",
                 "'Lampara Hexagon',                           Iluminación",
@@ -87,14 +58,12 @@ class OfficeCategoryClassifierTest {
                 "'Magnetic Lamp',                             Iluminación",
                 "'Paneles Led RGB Triangulares Smart',        Iluminación",
 
-                // ── Mousepad y Mat ─────────────────────────────────────────
                 "'Mat de Escritorio de Ecocuero',             'Mousepad y Mat'",
                 "'Mat de Escritorio Edge',                    'Mousepad y Mat'",
                 "'Mat Antifatiga',                            'Mousepad y Mat'",
                 "'Mat Antifatiga Pro',                        'Mousepad y Mat'",
                 "'Mat Board',                                 'Mousepad y Mat'",
 
-                // ── Organización ───────────────────────────────────────────
                 "'Organizador Pasacable Vertebra',            Organización",
                 "'Organizador de Cables',                     Organización",
                 "'Pegboard',                                  Organización",
@@ -179,23 +148,12 @@ class OfficeCategoryClassifierTest {
 
         @ParameterizedTest(name = "\"{0}\" sigue siendo {1}")
         @CsvSource({
-                // El bloque TECH sigue intacto para productos que SÍ son tech.
                 "'Monitor Samsung 24 pulgadas',        Monitor",
                 "'Procesador Intel Core i5 12400F',    CPU",
                 "'Teclado Gamer RGB',                  Teclado",
-                // Este caso pedía ser actualizado y hoy se actualizó: decía
-                // "Otros" porque "teclado mecanico" estaba en NO_TEXTIL_INICIO
-                // de NonTextileGuard y hacía abstener a clasificar() ANTES de
-                // que KW_TECLADO la viera. richer-category-taxonomy sacó del
-                // guard las cinco frases de electrónica que ya tienen categoría
-                // tech propia — el guard existe para que un producto no-textil
-                // no entre como ROPA, no para dejarlo sin clasificar.
                 "'Teclado Mecanico RGB',               Teclado",
                 "'Notebook Lenovo IdeaPad',            Notebook",
-                // KW_PC usa "computadora de escritorio"/"equipo de escritorio":
-                // por eso "escritorio" pelado NO puede ser keyword de Escritorio.
                 "'Computadora de Escritorio Gamer',    PC",
-                // Indumentaria y calzado, sin cambios.
                 "'Zapatilla Running Nike',             'Zapatilla Running'",
                 "'Remera Oversize Negra',              Remera",
                 "'Campera Puffer Inflable',            Puffer",

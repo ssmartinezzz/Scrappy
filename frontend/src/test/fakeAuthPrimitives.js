@@ -1,17 +1,3 @@
-// Test-only stand-ins for two browser primitives jsdom does not implement
-// (verified 2026-08-19: `new JSDOM('').window.BroadcastChannel` and
-// `.navigator.locks` are both `undefined` in jsdom 30 / node 24). Production
-// code in authSession.js feature-detects both and degrades without a
-// polyfill — these fakes exist so tests can exercise the coordinated path
-// deliberately, per the apply brief ("mock the primitives in jsdom").
-//
-// FakeBroadcastChannel is a real, if minimal, implementation of the pub/sub
-// contract: instances sharing a `name` see each other's postMessage calls,
-// asynchronously (queueMicrotask), and never their own — exactly like the
-// real BroadcastChannel. Two independent authSession module instances
-// (obtained via freshAuthSessionModule() below) connected through the same
-// static registry is what "two tabs" means in these tests.
-
 export class FakeBroadcastChannel {
   static registry = new Map();
 
@@ -28,7 +14,7 @@ export class FakeBroadcastChannel {
   postMessage(data) {
     const peers = FakeBroadcastChannel.registry.get(this.name) || new Set();
     for (const peer of peers) {
-      if (peer === this) continue; // BroadcastChannel never delivers to its own sender
+      if (peer === this) continue;
       queueMicrotask(() => {
         const event = { data };
         peer.onmessage?.(event);
@@ -54,24 +40,8 @@ export class FakeBroadcastChannel {
   }
 }
 
-/**
- * FIFO-per-name mutex standing in for `navigator.locks`. Real Web Locks are
- * scoped per browser context (shared across same-origin tabs), so — unlike
- * FakeBroadcastChannel — this is installed ONCE on the shared `navigator`
- * global rather than per module instance, which is what makes it a genuine
- * cross-tab mutual-exclusion simulation and not two independent locks.
- *
- * Each lock NAME gets its own independent queue, exactly like real Web
- * Locks: two different names never block each other. This matters once a
- * second lock name joins `scrappy-auth-refresh` — a per-tab
- * `scrappy-auth-session:<tabId>` lock held indefinitely (until the tab's
- * session ends) must not serialize against, or deadlock, refresh's lock.
- *
- * `query()` reports every currently-held lock so production code can ask
- * "does some OTHER tab hold a session lock?" without probing first.
- */
 export function makeFakeLocks() {
-  const byName = new Map(); // name -> { queue: Promise, held: Array<{name, mode, clientId}> }
+  const byName = new Map();
   let nextClientId = 0;
 
   function entryFor(name) {

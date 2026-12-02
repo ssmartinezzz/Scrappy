@@ -17,12 +17,6 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Reads the storefront listings ({@code /l/<path>/?vendedor=...&page=N}) of a VTEX site whose API stock is
- * unreliable. The listing is the stock signal (listed = in stock) and its {@code item.title} is the full
- * product name. Its {@code N-cuotas-sin-interes} collection is the installments the common cards get. Any
- * failure throws: the caller then treats every row as "unknown".
- */
 final class PasadaDeTienda {
 
     private static final Logger LOG = LoggerFactory.getLogger(PasadaDeTienda.class);
@@ -31,10 +25,8 @@ final class PasadaDeTienda {
             Pattern.compile("<script id=\"__NEXT_DATA__\"[^>]*>(.*?)</script>", Pattern.DOTALL);
     private static final Pattern CODIGO_EN_URL = Pattern.compile("-(\\d+)/p$");
     private static final Pattern COLECCION_CUOTAS = Pattern.compile("^(\\d+)-cuotas-sin-interes$");
-    /** Only the collections checked against the product page (2026-11-27, 3 pages each); any other N is ignored. */
     static final Set<Integer> CUOTAS_VERIFICADAS = Set.of(3, 6, 9, 12);
 
-    /** The storefront window: a listing never shows more than this many items. */
     static final int VENTANA = 1_000;
     static final double COBERTURA_MINIMA = 0.97;
     private static final int PAGINAS_MAXIMAS = 600;
@@ -42,15 +34,12 @@ final class PasadaDeTienda {
     private static final long PAUSA_MS = 150;
     private static final String VENDEDOR = "fravega";
 
-    /** One listing actually read: the category ids it covers and what it announced against what came back. */
     record Listado(Set<Integer> ids, int anunciados, int capturados) {
         boolean incompleto() { return capturados < anunciados * COBERTURA_MINIMA; }
     }
 
-    /** What the pass saw: code -> storefront title, code -> verified collection installments, and the listings. */
     record Resultado(Map<String, String> titulos, Map<String, Integer> cuotas, List<Listado> listados, int paginas) {
 
-        /** Seen on the storefront: in stock. Absent: only a complete covering listing plus a low API quantity says out. */
         Boolean stock(String codigo, Integer hoja, Integer cantidadApi) {
             if (codigo != null && titulos.containsKey(codigo)) return Boolean.TRUE;
             Listado cubre = cubrimiento(hoja);
@@ -79,7 +68,6 @@ final class PasadaDeTienda {
     private final List<Listado> listados = new ArrayList<>();
     private int paginas;
 
-    /** {@code lector} returns the body of a URL or throws; {@code pausa} spaces the requests out. */
     PasadaDeTienda(String dominio, String sitio, Function<String, String> lector, Runnable pausa) {
         this.dominio = dominio;
         this.sitio = sitio;
@@ -126,7 +114,6 @@ final class PasadaDeTienda {
         listados.add(new Listado(idsDe(c, excluidos), primera.total(), capturados));
     }
 
-    /** Path of the node under the site, e.g. {@code tv-y-video/tv}; null when the tree gave no URL. */
     private String rutaDe(CategoriaVtex c) {
         String url = c.url();
         if (StringUtils.isBlank(url) || !url.startsWith(dominio + "/")) return null;
@@ -158,7 +145,6 @@ final class PasadaDeTienda {
         return resultados.size();
     }
 
-    /** The largest verified {@code N-cuotas-sin-interes} the item carries; null when it carries none. */
     static Integer cuotasDeColeccion(JsonNode colecciones) {
         Integer max = null;
         for (JsonNode c : colecciones) {

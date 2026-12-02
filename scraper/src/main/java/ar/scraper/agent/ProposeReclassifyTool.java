@@ -20,11 +20,6 @@ public class ProposeReclassifyTool implements CatalogTool {
     public static final String NAME = "propose_reclassify";
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /**
-     * Public because this tool is NOT the write path — it only returns a proposal diff.
-     * {@code AgentController.agentApply} is what actually writes, is reachable without ever calling
-     * this tool, and validates against this same set.
-     */
     public static final Set<String> VALID_GENEROS =
             Set.of("hombre", "mujer", "unisex", "infantil", "");
 
@@ -91,9 +86,6 @@ public class ProposeReclassifyTool implements CatalogTool {
                             + String.join(", ", VALID_GENEROS.stream().sorted().toList()) + ".");
         }
 
-        // A diff that changes nothing is noise for the user (a card whose "confirm" is a no-op) and
-        // a loop for the model: it is an error so the model stops instead of restating the same
-        // thing.
         if (same(categoriaPropuesta, current.categoria()) && same(subCategoria, current.subCategoria())
                 && same(marca, current.marca()) && same(genero, current.genero())) {
             return ToolResult.error("",
@@ -110,7 +102,6 @@ public class ProposeReclassifyTool implements CatalogTool {
         }
     }
 
-    /** Null-safe; null and "" are the same "no value" (see the genero abstention sentinel). */
     private static boolean same(String a, String b) {
         return (a == null ? "" : a).equals(b == null ? "" : b);
     }

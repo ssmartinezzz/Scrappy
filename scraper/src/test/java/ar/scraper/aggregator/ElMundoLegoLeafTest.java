@@ -41,7 +41,6 @@ class ElMundoLegoLeafTest {
                 "elmundodeljuguete", new SiteRegistry.Sitio("Elmundodeljuguete", "elmundodeljuguete",
                         "vtex", false, null, "db", false, "juguetes")));
         SitioCategoriaPort arbol = mock(SitioCategoriaPort.class);
-        // V78 maps the 'Lego' and 'Sets de Ladrillos y Bloques' leaves to Juguete and 'Libros' to Libro.
         when(arbol.categoriaPorOrigen("Elmundodeljuguete"))
                 .thenReturn(Map.of(HOJA_JUGUETE, "Juguete", HOJA_LIBROS, "Libro"));
         return new NormalizerService(new PackQuantityDetector(), new CategoryClassifier(), new BrandExtractor(),

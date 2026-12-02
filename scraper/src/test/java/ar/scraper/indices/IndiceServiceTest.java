@@ -18,7 +18,6 @@ class IndiceServiceTest {
         return new PuntoIndice(indice, LocalDate.parse(fecha), valor);
     }
 
-    /** In-memory {@link IndicePort}: {@code guardar} upserts by (indice, fecha), like the real table. */
     private static final class IndicePortEnMemoria implements IndicePort {
         private final Map<Indice, Map<LocalDate, Double>> tabla = new HashMap<>();
 
@@ -90,7 +89,7 @@ class IndiceServiceTest {
         service.refrescar();
 
         Deflactor ipc = service.deflactor(Indice.IPC, LocalDate.parse("2026-01-31"), LocalDate.parse("2026-02-28"));
-        assertThat(ipc.factor()).isEqualTo(1.1); // untouched, from before refrescar()
+        assertThat(ipc.factor()).isEqualTo(1.1);
 
         Deflactor usd = service.deflactor(Indice.USD_OFICIAL, LocalDate.parse("2026-09-17"), LocalDate.parse("2026-09-18"));
         assertThat(usd.confianza()).isEqualTo(Confianza.OBSERVADO);
@@ -99,8 +98,6 @@ class IndiceServiceTest {
     @Test
     void resumenCalculaVariacionesPorFechaNoPorPosicion() {
         IndicePortEnMemoria db = new IndicePortEnMemoria();
-        // 15 monthly points; a size-based "12 back" would land on index 2 — this
-        // asserts the DATE at index 3 (13 months before the last) is used instead.
         List<PuntoIndice> puntos = new ArrayList<>();
         LocalDate fecha = LocalDate.parse("2025-01-31");
         double valor = 100.0;

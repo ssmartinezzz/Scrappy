@@ -7,15 +7,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-/**
- * Resource lookup uses absolute classpath paths ({@code /ml/...}), so resolving them from this
- * class rather than PythonRunner reaches the same resources.
- */
 final class MlScriptExtractor {
 
     private MlScriptExtractor() {}
 
-    /** Serializes concurrent extractions of ml_embeddings.py (see {@link #extraerEmbeddings}). */
     private static final Object EMBEDDINGS_EXTRACT_LOCK = new Object();
 
     static Path extraerPipeline(Path workDir) throws Exception {
@@ -39,11 +34,6 @@ final class MlScriptExtractor {
         return dest;
     }
 
-    /**
-     * Requerido tanto por el stage-1b de refinamiento de imagen del pipeline de scoring
-     * ({@code import ml_embeddings}) como por el launcher de backfill — sin este archivo ambos
-     * degradan silenciosamente a solo-texto.
-     */
     static Path extraerEmbeddings(Path workDir) throws Exception {
         Path dest = workDir.resolve("ml_embeddings.py");
         synchronized (EMBEDDINGS_EXTRACT_LOCK) {

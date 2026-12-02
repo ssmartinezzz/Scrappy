@@ -26,10 +26,6 @@ class SavedOutfitsRepository extends SavedBuildRepository implements SavedOutfit
         super(dataSource, "saved_outfits", "outfit");
     }
 
-    /**
-     * La firma sigue recibiendo JSON porque eso es lo que llega del borde HTTP; lo que cambió es la
-     * FORMA EN QUE SE GUARDA.
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int guardarOutfit(UUID usuarioId, String nombre, String slotsJson, String suplementosJson, double total) {
@@ -49,7 +45,6 @@ class SavedOutfitsRepository extends SavedBuildRepository implements SavedOutfit
         });
     }
 
-    /** Un ítem sin url se descarta — sin él la fila no apunta a nada. */
     private void insertarItems(int outfitId, String clase, String campoRanura, String json) {
         if (StringUtils.isBlank(json)) return;
         JsonNode arr;
@@ -77,8 +72,6 @@ class SavedOutfitsRepository extends SavedBuildRepository implements SavedOutfit
 
     @Override
     public List<Map<String, Object>> obtenerOutfitsGuardados(UUID usuarioId) {
-        // Los ítems se cargan sólo para los outfits ya filtrados por dueño, así que heredan el
-        // scope del padre sin repetir el WHERE.
         return listar(usuarioId,
                 "SELECT id, nombre, total_estimado, created_at "
                         + "FROM saved_outfits WHERE usuario_id=? ORDER BY created_at DESC",
@@ -95,10 +88,6 @@ class SavedOutfitsRepository extends SavedBuildRepository implements SavedOutfit
                 this::cargarItems);
     }
 
-    /**
-     * Los ítems de TODOS los outfits en una sola consulta, mergeados por id — nunca una consulta
-     * por outfit.
-     */
     private void cargarItems(List<Map<String, Object>> outfits) {
         Map<Integer, List<Map<String, Object>>> slots = new LinkedHashMap<>();
         Map<Integer, List<Map<String, Object>>> suplementos = new LinkedHashMap<>();
@@ -134,13 +123,11 @@ class SavedOutfitsRepository extends SavedBuildRepository implements SavedOutfit
         }
     }
 
-    /** Elimina un outfit guardado por id. */
     @Override
     public boolean eliminarOutfitGuardado(UUID usuarioId, int id) {
         return eliminar(usuarioId, id);
     }
 
-    /** Renombra un outfit guardado. */
     @Override
     public boolean renombrarOutfit(UUID usuarioId, int id, String nombre) {
         return renombrar(usuarioId, id, nombre);

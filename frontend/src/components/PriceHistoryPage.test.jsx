@@ -11,7 +11,6 @@ import PriceHistoryPage from '@/components/PriceHistoryPage';
 import { fetchProductoDetalle, fetchTendencias } from '@/api';
 
 const URL_PROD = 'https://site.com/remera-negra';
-// 16 hex — el mismo largo que emite la columna generada de V25.
 const KEY = 'a1b2c3d4e5f60718';
 
 function renderPage(path = `/historial/${KEY}`) {
@@ -64,13 +63,11 @@ describe('PriceHistoryPage', () => {
     expect(await screen.findByText('Remera Negra')).toBeInTheDocument();
     expect(screen.getByText('Mínimo')).toBeInTheDocument();
     expect(screen.getByText('-20%')).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();           // registros
+    expect(screen.getByText('3')).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector('.recharts-wrapper')).toBeInTheDocument());
   });
 
   it('un producto sin historial IGUAL renderiza, con su explicación', async () => {
-    // El contrato que separa /api/producto de /api/historial: este endpoint no
-    // responde 204, porque la página tiene que mostrar el producto igual.
     fetchProductoDetalle.mockResolvedValue({ producto, historial: { puntos: [] } });
 
     renderPage();
@@ -146,7 +143,6 @@ describe('PriceHistoryPage', () => {
 
       fireEvent.click(screen.getByRole('button', { name: '1S' }));
 
-      // 30 may → 6 jun: abre en 18000 (arrastrado del 28) y cierra en 16000.
       expect(screen.getByRole('button', { name: '1S' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByText('-11.1%')).toBeInTheDocument();
       expect(screen.queryByText('-20%')).not.toBeInTheDocument();

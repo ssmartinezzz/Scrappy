@@ -19,14 +19,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for {@link FinanciacionEnricher} orchestration logic: reads the
- * active preset + IPC monthly variation once, then delegates per-product math
- * to the pure {@link FinanciacionCalculator}. {@link PresetPort} and
- * {@link IndiceService} are mocked since the enricher's only job is
- * wiring — calculator branch logic is already covered by
- * {@link FinanciacionCalculatorTest}.
- */
 @Epic("ML Pipeline")
 @Feature("Financiación")
 @Story("Enricher")
@@ -152,8 +144,6 @@ class FinanciacionEnricherTest {
 
     @Test
     void packProductPreservesCantidadUnidadesAfterEnrichment() {
-        // Regression for PR2: withFinan() previously rebuilt Product via the
-        // 16-arg legacy constructor, silently resetting cantidadUnidades to 1.
         PresetPort presets = Mockito.mock(PresetPort.class);
         IndiceService indices = Mockito.mock(IndiceService.class);
 
@@ -191,9 +181,6 @@ class FinanciacionEnricherTest {
 
     @Test
     void productPreservesVisualAttrsAfterEnrichment() {
-        // Regression for fashion-image-classification PR1: withFinan() previously
-        // rebuilt Product via the 18-arg legacy constructor, silently resetting
-        // visual to VisualAttrs.EMPTY.
         PresetPort presets = Mockito.mock(PresetPort.class);
         IndiceService indices = Mockito.mock(IndiceService.class);
 

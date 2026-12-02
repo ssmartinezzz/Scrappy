@@ -2,10 +2,6 @@ package ar.scraper.security;
 
 import java.util.UUID;
 
-/**
- * Widening to "everybody" is the leak the scoping exists to prevent, and narrowing to "nobody"
- * would silently show an empty list to a user whose data is fine.
- */
 public final class Sujeto {
 
     private Sujeto() {

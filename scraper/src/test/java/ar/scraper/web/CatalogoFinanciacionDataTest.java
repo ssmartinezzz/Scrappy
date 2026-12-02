@@ -35,25 +35,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Lo que `/api/data` serializa por producto, contra una base real
- * (`sql-catalog-filtering`).
- *
- * <p>Estos tests vivían en {@code FinanciacionControllerTest} con un
- * {@code DatabaseService} mockeado y el catálogo inyectado en el snapshot en
- * memoria. Desde que el endpoint consulta SQL, ese harness no puede sostenerlos:
- * el mock devuelve {@code null} y no hay catálogo. Se mudan acá en vez de
- * stubbearse, porque un test de filtros/serialización contra un mock verifica
- * a Mockito, no al endpoint. El CRUD de presets sigue en la clase original,
- * donde el mock SÍ es el colaborador correcto.</p>
- *
- * <p>Un cambio de comportamiento que estos tests ahora fijan: {@code senal} y
- * {@code senalFinanciacion} ya NO se leen de un valor precomputado que venía en
- * el snapshot — no se persisten en ninguna parte. Se calculan por request,
- * sobre los productos de la página. Por eso lo esperado se deriva del MISMO
- * calculador que usa producción, en vez de ser un número escrito a mano que
- * podría no tener nada que ver.</p>
- */
 @Epic("REST API")
 @Feature("Filtros / Facets")
 @Story("/api/data serialization against a real catalog")
@@ -77,23 +58,13 @@ class CatalogoFinanciacionDataTest extends PostgresTestBase {
         service = mock(ScraperService.class);
         indiceService = mock(IndiceService.class);
         config = mock(ScraperConfig.class);
-        // spy sobre el DatabaseService REAL: las consultas pegan contra Postgres
-        // y además se puede verificar cuántas veces se llamó a un método, que es
-        // lo que sostiene el guard de N+1 de abajo.
         db = spy(TestDatabaseServices.create(dataSource()));
-        // spy sobre el PresetPort real (delegatesTo) para verificar cuántas veces
-        // FinanciacionEndpoints/CatalogoEndpoints lo llaman, ahora que ya no pasan
-        // por db.cargarPresetActivo() directo (extract-preset-historial-ports).
         presets = mock(PresetPort.class, AdditionalAnswers.delegatesTo(db.presets()));
         doReturn(presets).when(db).presets();
         controller = new CatalogoController(service, db.presets(), db.historial(), db.catalogQuery(), db.productos(), config, indiceService);
 
         when(config.getMoneda()).thenReturn("ARS");
         when(indiceService.variacionMensual(Indice.IPC)).thenReturn(Optional.of(INFLACION_MENSUAL));
-        // Every seeded product gets a real precio_historico row (sp_upsert_run
-        // inserts one for a new URL), so SenalEnricher always resolves a deflactor
-        // for it — stub the default so tests that don't care about senal/confianza
-        // don't NPE on an unstubbed mock call.
         when(indiceService.deflactorParaRubro(
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(ar.scraper.indices.Deflactor.NEUTRO);
@@ -126,8 +97,6 @@ class CatalogoFinanciacionDataTest extends PostgresTestBase {
 
         pedirData();
 
-        // Dos lecturas como techo: la del enricher y la del label de la respuesta.
-        // Lo que este test impide es que crezcan con la cantidad de productos.
         verify(presets, times(2)).cargarPresetActivo();
     }
 
@@ -244,8 +213,6 @@ class CatalogoFinanciacionDataTest extends PostgresTestBase {
 
         assertThat(Wire.data(controller.facets()).path("packCount").asInt()).isEqualTo(1);
     }
-
-    // ─── helpers ────────────────────────────────────────────────────────────
 
     private JsonNode pedirData() {
         return pedirData(null);

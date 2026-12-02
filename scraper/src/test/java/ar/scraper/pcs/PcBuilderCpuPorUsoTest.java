@@ -9,10 +9,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Blender puts the 14700K (4416) over the 9800X3D (3339); the gaming index puts it the other way
- * round (764 vs 970). The socket follows the CPU, so the mother has to follow the uso too.
- */
 class PcBuilderCpuPorUsoTest {
 
     private final PcBuilder builder = new PcBuilder();

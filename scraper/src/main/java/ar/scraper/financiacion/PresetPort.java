@@ -15,7 +15,6 @@ public interface PresetPort {
 
     boolean editarPreset(int id, String label, double recargoPct, int cuotas);
 
-    /** Activa el preset {@code id} y desactiva todos los demás, de forma transaccional. */
     boolean activarPreset(int id);
 
     boolean eliminarPreset(int id);

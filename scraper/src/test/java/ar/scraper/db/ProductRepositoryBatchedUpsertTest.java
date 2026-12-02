@@ -23,11 +23,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The final upsert used to serialise the whole catalogue into one JSON String (run 26 died with an
- * OutOfMemoryError there). It now sends fixed-size batches inside the same transaction; results
- * and stats must not depend on the batch size.
- */
 @DisplayName("ProductRepository.upsertProductos — batched, streamed payload")
 class ProductRepositoryBatchedUpsertTest extends PostgresTestBase {
 
@@ -42,7 +37,6 @@ class ProductRepositoryBatchedUpsertTest extends PostgresTestBase {
                 new SitioCategoriaRepository(contando), filasPorLote);
     }
 
-    /** Counts the statements that matter without changing what they do. */
     private DataSource contando(DataSource real) {
         return (DataSource) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{DataSource.class},
                 (p, m, a) -> {
@@ -86,8 +80,6 @@ class ProductRepositoryBatchedUpsertTest extends PostgresTestBase {
     @DisplayName("a batch size smaller than the input gives the same stats and rows as one batch, duplicate URL across batches included")
     void sameResultAsOneBatch() {
         List<Product> conDuplicado = new ArrayList<>(productos("Easy", "https://eq/x", 8, 1000));
-        // Same URL in the first and the last batch, different price: the later one must win, as it
-        // does inside a single call.
         conDuplicado.add(producto("Easy", "https://eq/x0", 2500));
         List<Product> espejo = new ArrayList<>(productos("Freres", "https://eq2/x", 8, 1000));
         espejo.add(producto("Freres", "https://eq2/x0", 2500));
@@ -107,7 +99,6 @@ class ProductRepositoryBatchedUpsertTest extends PostgresTestBase {
         assertThat(repo(3).upsertProductos(List.of())).isEqualTo(new UpsertStats(0, 0, 0, 0));
     }
 
-    /** URL is the key across sites, so the mirror uses another prefix; the suffix is what compares. */
     private Map<String, Double> filas(String sitio, String prefijo) {
         Map<String, Double> m = new java.util.TreeMap<>();
         new JdbcTemplate(dataSource()).query(

@@ -9,16 +9,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 
-/**
- * The ML output as the application keeps it: every field except the per-product {@code scores}, which
- * is about 150k entries and the bulk of the document.
- *
- * <p>Nothing reads those scores back. {@code /api/tendencias} needs {@code tendencias} and whether
- * {@code scores} is a non-empty object, and the rows that matter (score, badges, category) are
- * written to {@code productos} and {@code producto_badge} when the run persists. So {@code scores}
- * becomes {@code {"total": N}}: still a non-empty object when there were scores, still empty when
- * there were none.
- */
 public final class MlOutputLiviano {
 
     static final String SCORES = "scores";
@@ -28,7 +18,6 @@ public final class MlOutputLiviano {
 
     private MlOutputLiviano() {}
 
-    /** A copy of {@code mlOut} with its scores summarised; anything without an object of scores is returned as is. */
     public static JsonNode aligerar(JsonNode mlOut) {
         if (mlOut == null || !mlOut.isObject()) return mlOut;
         JsonNode scores = mlOut.path(SCORES);
@@ -39,10 +28,6 @@ public final class MlOutputLiviano {
         return liviano;
     }
 
-    /**
-     * Reads a stored payload without ever building the tree of scores: an old payload carries all of
-     * them, a new one only the summary, and both come back in the same shape.
-     */
     public static JsonNode leer(String payload) throws IOException {
         try (JsonParser parser = MAPPER.getFactory().createParser(payload)) {
             if (parser.nextToken() != JsonToken.START_OBJECT) return MAPPER.readTree(payload);
@@ -60,7 +45,6 @@ public final class MlOutputLiviano {
         }
     }
 
-    /** Positioned on the opening brace of {@code scores}; leaves the parser on its closing one. */
     private static JsonNode scoresLeidos(JsonParser parser) throws IOException {
         int entradas = 0;
         Integer totalDeclarado = null;

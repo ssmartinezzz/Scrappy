@@ -1,14 +1,3 @@
-// Create/edit detail card for one cron job, in the animated "coach scheduling
-// card" language the user supplied: a framer-motion card (staggered entrance,
-// spring physics, reduced-motion aware) rendered in a modal overlay, with a
-// slide-up second view — here repurposed as the per-execution log viewer
-// (the coach card's booking-confirmation slide-up).
-//
-// Ported TSX -> JSX + project tokens (card->s2, muted->s3, foreground->t1,
-// muted-foreground->t4, emerald->success, primary/10 -> color-mix). Sitios
-// chips reuse SplashPanel's rubro grouping; an EMPTY sitios array means "todos
-// los sitios" server-side (CronJob), so selecting every site persists as [],
-// and Guardar is disabled at 0 selected.
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
@@ -76,8 +65,6 @@ function buildPayload(form, selected, allSitios) {
     name: form.name.trim(),
     precioMin: Number(form.precioMin) || 0,
     precioMax: Number(form.precioMax) || 0,
-    // All known sites selected persists as [] ("todos" server-side), so it
-    // keeps meaning "todos" even if a new site is onboarded later.
     sitios: selected.length === allSitios.length ? [] : selected,
     forceRetrain: !!form.forceRetrain,
     useGpu: !!form.useGpu,
@@ -117,10 +104,9 @@ export default function CronJobCard({ job, onClose, onSaved }) {
   const [executions, setExecutions] = useState([]);
   const [saving, setSaving]         = useState(false);
   const [error, setError]           = useState('');
-  const [detailExec, setDetailExec] = useState(null); // slide-up log view
+  const [detailExec, setDetailExec] = useState(null);
   const scrollRef = useRef(null);
 
-  // Close on Escape.
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') (detailExec ? setDetailExec(null) : onClose?.()); };
     document.addEventListener('keydown', onKey);
@@ -132,24 +118,20 @@ export default function CronJobCard({ job, onClose, onSaved }) {
       if (!data) return;
       const all = [...(data.base || []), ...(data.extras || [])];
       setAllSitios(all);
-      // job.sitios empty/[] === "todos" server-side -> reflect as all selected.
       setSelected(initialSelection(job, all));
     }).catch(() => {
-      // Unreachable backend: the picker stays empty; saving still works with the job's own sites.
     });
   }, [job]);
 
   useEffect(() => {
     if (isNew) { setExecutions([]); return; }
     fetchCronExecutions(job.id).then(data => setExecutions(data || [])).catch(() => {
-      // Unreachable backend: no history to show; the stream event re-reads.
     });
   }, [job, isNew]);
 
   const refreshExecutions = () => {
     if (!isNew) {
       fetchCronExecutions(job.id).then(data => setExecutions(data || [])).catch(() => {
-        // Keep the history on screen; the next event or resync re-reads.
       });
     }
   };
@@ -169,7 +151,6 @@ export default function CronJobCard({ job, onClose, onSaved }) {
     onSaved?.();
   }
 
-  // ── framer-motion variants (mirrors the coach card) ────────────────────────
   const container = {
     hidden: { opacity: 0 },
     visible: { opacity: 1, transition: { staggerChildren: 0.06, delayChildren: 0.05 } },
@@ -186,7 +167,6 @@ export default function CronJobCard({ job, onClose, onSaved }) {
       className="fixed inset-0 z-[350] flex sm:items-center sm:justify-center sm:p-4"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
     >
-      {/* Scrim */}
       <div className="absolute inset-0 bg-black/60" onClick={() => onClose?.()} aria-hidden="true" />
 
       <motion.div
@@ -196,7 +176,6 @@ export default function CronJobCard({ job, onClose, onSaved }) {
         animate="visible"
         className="relative z-10 flex h-full w-full flex-col overflow-hidden bg-s2 shadow-lg sm:h-auto sm:max-h-[90dvh] sm:max-w-2xl sm:rounded-card sm:border sm:border-border"
       >
-        {/* ── Main view ─────────────────────────────────────────────────────── */}
         <motion.div
           initial={false}
           animate={{ opacity: detailExec ? 0.3 : 1, scale: detailExec ? 0.97 : 1 }}
@@ -204,7 +183,6 @@ export default function CronJobCard({ job, onClose, onSaved }) {
           ref={scrollRef}
           className="min-h-0 flex-1 overflow-y-auto"
         >
-          {/* Header */}
           <motion.div variants={mv.item} className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border bg-s2 p-3 sm:p-4">
             <div className="flex min-w-0 items-center gap-2">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-btn" style={{ backgroundColor: 'color-mix(in srgb, var(--p) 14%, transparent)' }}>
@@ -230,7 +208,6 @@ export default function CronJobCard({ job, onClose, onSaved }) {
           </motion.div>
 
           <div className="grid gap-3 p-3 sm:p-4 md:grid-cols-2">
-            {/* Left column: core fields */}
             <motion.div variants={mv.item} className="flex flex-col gap-3">
               <label className="flex flex-col gap-1 text-xs font-medium text-t3">
                 Nombre
@@ -261,7 +238,6 @@ export default function CronJobCard({ job, onClose, onSaved }) {
               </div>
             </motion.div>
 
-            {/* Right column: sitios chips + history */}
             <motion.div variants={mv.item} className="flex flex-col gap-3">
               {allSitios.length > 0 && (
                 <div>
@@ -308,7 +284,6 @@ export default function CronJobCard({ job, onClose, onSaved }) {
 
           {error && <p className="px-4 text-xs text-danger sm:px-5">{error}</p>}
 
-          {/* Footer actions */}
           <motion.div variants={mv.item} className="sticky bottom-0 z-10 flex justify-end gap-2 border-t border-border bg-s2 p-3 sm:p-4">
             <Button variant="ghost" onClick={() => onClose?.()}>Cancelar</Button>
             <Button disabled={saving || !form.name.trim() || !form.cronExpr.trim() || selected.length === 0} onClick={handleSave}>
@@ -318,7 +293,6 @@ export default function CronJobCard({ job, onClose, onSaved }) {
           </motion.div>
         </motion.div>
 
-        {/* ── Slide-up execution log view ───────────────────────────────────── */}
         <AnimatePresence>
           {detailExec && (
             <motion.div
@@ -360,7 +334,6 @@ export default function CronJobCard({ job, onClose, onSaved }) {
   );
 }
 
-// Checkbox row with an icon + label + optional hint (44px tap area).
 function CheckRow({ icon: Icon, checked, onChange, label, hint }) {
   return (
     <label className="flex cursor-pointer items-center gap-2 py-1 text-sm text-t2">

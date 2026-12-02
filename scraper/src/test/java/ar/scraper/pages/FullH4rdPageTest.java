@@ -12,18 +12,6 @@ import java.util.OptionalInt;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * fix-failing-site-scrapers, T5 — fullh4rd.com.ar was redesigned. Verified
- * live 2026-09-28: {@code /productos?page=N} lists the WHOLE catalog (1918
- * products, 12/page, page 160 has 10 cards, page 161 has 0) as
- * {@code article.results-card}. Replaces {@code TechStorePage}'s
- * {@code FULLH4RD} branch, which read the OLD {@code /cat/supra/{id}/...}
- * markup ({@code .item-prod}) that no longer matches the live site.
- *
- * <p>{@link FullH4rdPage#parseListing} is pure static — no Playwright, no
- * network — tested here against an HTML fixture built from the real card
- * markup, the same pattern {@code QloudPage.parseListing} uses.</p>
- */
 @Epic("Scraping Engine")
 @Feature("Tech stores")
 @Story("FullH4rd — results-card listing parsing")
@@ -32,7 +20,6 @@ class FullH4rdPageTest {
 
     private static final String BASE_URL = "https://fullh4rd.com.ar";
 
-    /** One real card (brief sample) + a second without price-list + a duplicate of the first URL. */
     private static String fixtureHtml() {
         return """
                 <div class="results-grid">
@@ -223,7 +210,6 @@ class FullH4rdPageTest {
     @Test
     @DisplayName("una página vacía antes del total declarado no es el fin: es un bloqueo o un error del sitio")
     void paginaVaciaAntesDelTotalNoEsFin() {
-        // Medido: el crawl cortó en 623 de 1918 con una página sin cards a mitad del catálogo.
         assertThat(FullH4rdPage.esFinDeCatalogo(0, 53, OptionalInt.of(1918))).isFalse();
         assertThat(FullH4rdPage.esFinDeCatalogo(0, 161, OptionalInt.of(1918))).isTrue();
         assertThat(FullH4rdPage.esFinDeCatalogo(0, 53, OptionalInt.empty())).isTrue();
@@ -238,7 +224,6 @@ class FullH4rdPageTest {
                 java.nio.charset.StandardCharsets.UTF_8);
 
         assertThat(FullH4rdPage.esBloqueo(challenge)).isTrue();
-        // La clasificación vieja la habría tomado como fin (0 cards, sin total declarado):
         assertThat(FullH4rdPage.contarCards(challenge)).isZero();
         assertThat(FullH4rdPage.totalDisponibles(challenge)).isEmpty();
     }

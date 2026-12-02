@@ -23,11 +23,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Writes are NOT here: they happen inside the run's product upsert ({@code sp_upsert_promos}).
- * "Current" is {@code activo} and today (Buenos Aires) inside the vigencia window; a promo with no
- * dates is always inside it.
- */
 @Repository
 class PromoQueryRepository implements PromoQueryPort {
 
@@ -46,7 +41,6 @@ class PromoQueryRepository implements PromoQueryPort {
     private static final String VIGENTE = " pf.activo AND (pf.vigencia_desde IS NULL OR pf.vigencia_desde <= " + HOY
             + ") AND (pf.vigencia_hasta IS NULL OR pf.vigencia_hasta >= " + HOY + ")";
 
-    /** A discount first, then installments, then a surcharge; the same order the detail applies in Java. */
     private static final String ORDEN = """
              ORDER BY s.nombre,
                       CASE pf.tipo WHEN 'descuento' THEN 0 WHEN 'cuotas_sin_interes' THEN 1 ELSE 2 END,
@@ -91,8 +85,6 @@ class PromoQueryRepository implements PromoQueryPort {
             urls.add(p.url());
         }
 
-        // Two queries whatever the page size: the page's sites (site-scoped) and its urls (product-scoped). A single
-        // UNION ALL round trip was measured and was not faster.
         Map<String, List<PromoVigente>> delSitio = new HashMap<>();
         Map<String, List<PromoVigente>> delProducto = new HashMap<>();
         jdbc.query(con -> {

@@ -18,22 +18,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * add-inpro-office-store — el parser del payload de INPRO, puro y sin Playwright.
- *
- * <p>El fixture {@code /inpro/categoria_payload.html} NO está escrito a mano:
- * son seis objetos de producto REALES del catálogo de INPRO, re-envueltos en la
- * forma exacta en la que Next.js los sirve —{@code self.__next_f.push([1,"…"])}
- * con el JSON escapado adentro de un string— y <b>partidos en dos chunks a
- * propósito</b>, porque en producción vienen partidos y un parser que lea un
- * chunk solo devuelve JSON truncado.</p>
- *
- * <p>Los seis productos están elegidos para cubrir lo que el catálogo real
- * tiene y sorprende: un producto cuyo handle NO se deriva de su nombre
- * ({@code Silla Ergonómica Pro} vive en {@code /productos/silla-ergonomica-inpro}),
- * un descuento real vía {@code promotional_price}, dos colisiones con el bloque
- * TECH, un SERVICIO que no es un producto de mueble, y un multi-variante.</p>
- */
 @Epic("Scraping")
 @Feature("Inpro")
 @Story("El payload RSC de Next.js se lee como catálogo Tiendanube")
@@ -115,9 +99,6 @@ class InproPageTest {
         @Test
         @DisplayName("La marca queda vacía: la resuelve BrandExtractor, no el feed")
         void marcaQuedaVacia() {
-            // El payload trae brand="INPRO", y usarlo sería el mismo bug que
-            // CompraGamer ya documentó: V21 le puso FK a productos.marca, y una
-            // marca ausente de la tabla hace fallar el upsert en SILENCIO.
             assertThat(parse()).allSatisfy(p -> assertThat(p.marca()).isEmpty());
         }
     }
@@ -146,8 +127,6 @@ class InproPageTest {
         @Test
         @DisplayName("Sin promoción, precioOriginal es null y nunca el mismo precio repetido")
         void sinPromocionNoHayPrecioOriginal() {
-            // compare_at_price == price en todo el catálogo sin descuento. Copiarlo
-            // igual haría que el frontend dibuje un tachado de 0% en cada producto.
             assertThat(porNombre(parse(), "Brazo de Monitor").precioOriginal()).isNull();
             assertThat(porNombre(parse(), "Cables de Carga").precioOriginal()).isNull();
         }
@@ -155,9 +134,6 @@ class InproPageTest {
         @Test
         @DisplayName("Un producto sin stock en NINGUNA variante igual entra al catálogo, marcado enStock=false")
         void sinStockEnNingunaVarianteIgualEntra() {
-            // Acá el objetivo es el historial de precios: si una silla desaparece
-            // del catálogo al agotarse, el soft-delete le abre un hueco al
-            // historial justo del producto que se está siguiendo.
             String soloSinStock = fixtureConStockCero();
             List<Product> ps = InproPage.parsePayload(soloSinStock, "Inpro", BASE, 0, 3_000_000);
             assertThat(ps).as("el producto sigue estando").isNotEmpty();
@@ -188,15 +164,6 @@ class InproPageTest {
     @DisplayName("La banda de precios global se respeta, como en todo scraper")
     class PriceBand {
 
-        // Los valores de banda de estos tests son del TEST, no de produccion
-        // (hoy precio.maximo=5000000 y no filtra nada de INPRO): lo que se
-        // prueba es el mecanismo del filtro, que tiene que andar con cualquier
-        // banda.
-        //
-        // Ojo con estos dos: un assert que sólo dice `doesNotContain` pasa
-        // también cuando el parseo devuelve CERO productos. Por eso los dos
-        // fijan además exactamente quién SÍ queda.
-
         @Test
         @DisplayName("Un producto por encima de precio.maximo se descarta")
         void porEncimaDelMaximoSeDescarta() {
@@ -224,14 +191,6 @@ class InproPageTest {
     @DisplayName("El orden de las claves NO es estable entre superficies")
     class KeyOrderIndependence {
 
-        // Este bloque existe por un bug que el fixture de categoría no podía
-        // encontrar y el sitio en vivo sí. El parser anclaba en {"id": — lo
-        // obvio— y funcionaba perfecto en las páginas de categoría. En las de
-        // PRODUCTO el objeto abre con "name" y el "id" aparece recién después
-        // de "variants", así que el ancla no matcheaba nunca y la tercera
-        // pasada del scraper devolvía CERO productos, en silencio.
-
-        /** El fixture del pod, con un precio inyectado en su única variante. */
         private String podConPrecio() {
             String base = leer("/inpro/producto_pod_payload.html");
             String conPrecio = base.replace("\\\"price\\\":null", "\\\"price\\\":\\\"1500000.00\\\"");
@@ -252,12 +211,6 @@ class InproPageTest {
         @Test
         @DisplayName("Un handle descartado por precio queda igual como VISTO")
         void descartadoPorPrecioQuedaComoVisto() {
-            // Si "visto" fuera lo mismo que "aceptado", la tercera pasada del
-            // scraper volvería a pedir la página de cada producto que la banda
-            // filtró. Medido en vivo cuando precio.maximo era 300000: 38
-            // páginas de ~550 KB por corrida a cambio de nada. El 300_000 de
-            // abajo es del TEST, no de produccion: hace falta una banda que
-            // filtre algo para poder probar la distinción.
             InproPage.Lote lote = InproPage.parseLote(fixture(), "Inpro", BASE, 0, 300_000);
             assertThat(lote.productos()).extracting(Product::nombre)
                     .doesNotContain("Silla Ergonómica Pro");
@@ -270,10 +223,6 @@ class InproPageTest {
         @Test
         @DisplayName("Un producto sin precio (venta a consultar) NO entra al catálogo")
         void productoSinPrecioNoEntra() {
-            // Los cinco pod-* tienen price=null: son cabinas acústicas que se
-            // venden a consultar. Un producto sin precio no es un producto a
-            // precio 0, y meterlo como 0 destruiría toda estadística de la
-            // categoría — que es de lo que come el pipeline ML.
             assertThat(InproPage.parsePayload(
                     leer("/inpro/producto_pod_payload.html"), "Inpro", BASE, 0, 3_000_000))
                     .as("se detecta el objeto, y se descarta por no tener precio")
@@ -313,16 +262,12 @@ class InproPageTest {
         }
     }
 
-    // ─── helpers ───────────────────────────────────────────────────────────
-
     private static String fixture() {
         return leer("/inpro/categoria_payload.html");
     }
 
-    /** El mismo fixture con TODAS las variantes de la silla en stock 0. */
     private static String fixtureConStockCero() {
         String base = leer("/inpro/categoria_payload.html");
-        // El JSON esta escapado dentro de un string JS: \"stock\":2 -> \"stock\":0
         return base.replace("\\\"stock\\\":2,", "\\\"stock\\\":0,");
     }
 

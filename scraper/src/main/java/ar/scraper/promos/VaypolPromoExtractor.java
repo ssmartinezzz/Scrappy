@@ -6,11 +6,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Payload: a listing item. {@code all_prices.installments} is {quantity, value} with no interest
- * flag and no medio, so it counts as interest-free only when quantity x value reproduces the price
- * the page uses, within one peso per installment (the store floors the value). Medio: the generic card.
- */
 public final class VaypolPromoExtractor implements ProductPromoExtractor {
 
     @Override

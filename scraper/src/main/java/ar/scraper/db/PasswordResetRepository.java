@@ -9,11 +9,6 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Persistence for {@code password_reset_token}. Two people (or the same person clicking twice, or
- * an attacker racing a victim) would then both succeed with a token that is documented as
- * single-use.
- */
 @Repository
 public class PasswordResetRepository {
 
@@ -23,7 +18,6 @@ public class PasswordResetRepository {
         this.jdbc = new JdbcTemplate(dataSource);
     }
 
-    /** Same digest as the refresh tokens — see that class for why SHA-256 and not Argon2id. */
     public static String hash(String rawToken) {
         return RefreshTokenRepository.hash(rawToken);
     }
@@ -43,10 +37,6 @@ public class PasswordResetRepository {
         }
     }
 
-    /**
-     * Atomically marks the token consumed and reports whose it was. Joins the caller's transaction,
-     * so the password change that follows can roll the consumption back..
-     */
     public Optional<UUID> consumir(String rawToken, Instant ahora) {
         try {
             return jdbc.query("""
@@ -66,7 +56,6 @@ public class PasswordResetRepository {
         }
     }
 
-    /** Someone who requested three links and used one should not be left with two live ones. */
     public int anularPendientesDe(UUID usuarioId, Instant ahora) {
         try {
             return jdbc.update("""

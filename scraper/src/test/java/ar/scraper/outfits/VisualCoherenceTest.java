@@ -13,15 +13,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-/**
- * Unit tests for {@link VisualCoherence} — the three outfit-level rules that read
- * {@code Product.visual()}, which until now no assembler consulted at all.
- *
- * <p>The load-bearing property across every rule is ABSTENTION: the visual
- * attributes come from a zero-shot classifier that declines when unsure, so an
- * empty attribute must mean "no opinion", never "clash". A rule that punished
- * missing data would silently reshape the whole catalog's ranking.</p>
- */
 @Epic("Outfit Orchestration")
 @Feature("Outfit Building")
 @Story("Visual coherence")
@@ -56,8 +47,6 @@ class VisualCoherenceTest {
         return VisualCoherence.coherencia(slot, candidato, elegidos);
     }
 
-    // ─── Abstention ──────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("no visual data at all → no opinion")
     void sinAtributosVisualesNoHayPenalizacion() {
@@ -85,8 +74,6 @@ class VisualCoherenceTest {
 
         assertThat(coherencia(OutfitService.SLOT_TORSO, torso, Map.of())).isEqualTo(1.0);
     }
-
-    // ─── Rule 1: one print per outfit ────────────────────────────────────────
 
     @Test
     @DisplayName("two prints in one outfit are penalized")
@@ -117,8 +104,6 @@ class VisualCoherenceTest {
         assertThat(coherencia(OutfitService.SLOT_ACCESORIO, gorra,
                 Map.of(OutfitService.SLOT_TORSO, torso))).isLessThan(1.0);
     }
-
-    // ─── Rule 2: fit coherence ───────────────────────────────────────────────
 
     @Test
     @DisplayName("oversize on top and bottom is penalized")
@@ -163,15 +148,12 @@ class VisualCoherenceTest {
     @Test
     @DisplayName("fit is a garment rule — shoes and accessories are exempt")
     void elFitSoloAplicaAPrendasDeTorsoYPiernas() {
-        // "Oversize sneakers" is not a thing the fit rule should have an opinion about.
         Product torso = prenda("Remera", "oversize", "", "");
         Product calzado = prenda("Zapatilla", "oversize", "", "");
 
         assertThat(coherencia(OutfitService.SLOT_CALZADO, calzado,
                 Map.of(OutfitService.SLOT_TORSO, torso))).isEqualTo(1.0);
     }
-
-    // ─── Rule 3: colour coordination ─────────────────────────────────────────
 
     @Test
     @DisplayName("a neutral goes with anything")
@@ -199,8 +181,6 @@ class VisualCoherenceTest {
     @Test
     @DisplayName("neighbours on the colour wheel harmonize")
     void losColoresVecinosArmonizan() {
-        // azul↔celeste is one step, azul↔verde is two (through celeste) — both
-        // inside the analogous quarter-turn the rule allows.
         Product torsoAzul = prenda("Remera", "", "", "azul");
 
         for (String vecino : List.of("celeste", "verde", "violeta", "rosa")) {
@@ -227,16 +207,12 @@ class VisualCoherenceTest {
     @Test
     @DisplayName("an unknown colour name is treated as no opinion")
     void unColorFueraDeLaPaletaNoOpina() {
-        // The palette is fixed on the Python side; a name this class does not know
-        // must abstain rather than guess a position on the wheel.
         Product torso = prenda("Remera", "", "", "rojo");
         Product piernas = prenda("Short", "", "", "fucsia-neon");
 
         assertThat(coherencia(OutfitService.SLOT_PIERNAS, piernas,
                 Map.of(OutfitService.SLOT_TORSO, torso))).isEqualTo(1.0);
     }
-
-    // ─── Composition ─────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("the three rules compound but never reach zero")
@@ -248,8 +224,6 @@ class VisualCoherenceTest {
                 Map.of(OutfitService.SLOT_TORSO, torso));
 
         assertThat(c).isLessThan(0.5);
-        // A weight, never a filter — the worst possible outfit stays reachable,
-        // exactly like the ML factor in weightedRandomPick.
         assertThat(c).isGreaterThan(0.0);
     }
 

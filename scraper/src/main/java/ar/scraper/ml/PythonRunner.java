@@ -73,20 +73,11 @@ public class PythonRunner {
                 t.phase(), t.pct(), t.msg(), t.startedAt()));
     }
 
-    /**
-     * No es control de recursos, es integridad de datos. Dos corridas concurrentes se escriben los
-     * archivos entre sí, y ninguna falla ruidosamente: la segunda lee el input de la primera o
-     * publica un output mezclado.
-     */
     private final java.util.concurrent.atomic.AtomicBoolean scoringEnCurso =
         new java.util.concurrent.atomic.AtomicBoolean(false);
 
     public boolean isScoringEnCurso() { return scoringEnCurso.get(); }
 
-    /**
-     * Runs {@code cuerpo} holding the scoring slot. {@code false} (body not run) means the slot was
-     * busy; unlike {@link #conReservaDeScoring} a body that yields nothing cannot be mistaken for it.
-     */
     public boolean conSlotDeScoring(Runnable cuerpo) {
         if (!scoringEnCurso.compareAndSet(false, true)) return false;
         try {
@@ -97,10 +88,6 @@ public class PythonRunner {
         }
     }
 
-    /**
-     * Ejecuta {@code cuerpo} con el slot de scoring reservado, o devuelve {@code null} sin correrlo
-     * si ya había una corrida en vuelo.
-     */
     <T> T conReservaDeScoring(java.util.function.Supplier<T> cuerpo) {
         if (!scoringEnCurso.compareAndSet(false, true)) {
             LOG.warn("[ML] Ya hay una corrida de scoring en vuelo — esta solicitud se descarta "
@@ -114,37 +101,23 @@ public class PythonRunner {
         }
     }
 
-    /**
-     * {@code true} (default) = comportamiento actual sin cambios (probe CUDA si está disponible).
-     */
     private volatile boolean useGpu = true;
 
     public void setUseGpu(boolean v) { this.useGpu = v; }
     public boolean isUseGpu() { return useGpu; }
 
-    /**
-     * Ejecuta el pipeline ML con contrato de 3 estados: - NOT_RUN (Python no encontrado, timeout,
-     * exit!=0, sin output, excepción) → retorna {@code null} - EMPTY/VALID (proceso OK, output
-     * parseado tal cual) → retorna el {@link JsonNode} leído.
-     */
     public JsonNode ejecutar(String productosJson) {
         return conReservaDeScoring(() -> ejecutarScoring(
                 prod -> Files.writeString(prod, productosJson),
                 (hist, prod) -> historial.preparar(hist, productosJson)));
     }
 
-    /**
-     * Igual, pero el input se escribe directo al archivo —ya con el slot reservado, porque dos
-     * corridas comparten {@code ml_productos.json}— y el historial lee las URLs de ese archivo, así
-     * que el catálogo serializado nunca existe entero en memoria.
-     */
     public JsonNode ejecutarEscribiendo(ProductosParaMl productos) {
         return conReservaDeScoring(() -> ejecutarScoring(
                 prod -> escribirProductos(productos, prod),
                 historial::preparar));
     }
 
-    /** Deja escrito el input que el pipeline lee. */
     @FunctionalInterface
     private interface EscrituraDeInput {
         void escribir(Path prod) throws IOException;
@@ -154,8 +127,6 @@ public class PythonRunner {
         try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(prod), 1 << 16)) {
             productos.escribirEn(out);
         } catch (RuntimeException e) {
-            // Mismo comportamiento que cuando el input se serializaba a un string: un producto que no
-            // se pudo serializar deja al pipeline con una lista vacía, no sin correr.
             LOG.warn("[ML] Error serializando: {}", e.getMessage());
             Files.writeString(prod, "[]");
         }
@@ -171,9 +142,6 @@ public class PythonRunner {
             Path prodPath  = workDir.resolve("ml_productos.json");
             Path outPath   = workDir.resolve("ml_output.json");
             Path scriptPath = extraerScript(workDir);
-            // Stage-1b category/gender image refinement (ml_pipeline.py `import ml_embeddings`)
-            // degrades to text-only (via ml_pipeline.py's own import guard) if this sibling script
-            // can't be extracted alongside ml_pipeline.py.
             try {
                 extraerEmbeddingsScript(workDir);
             } catch (Exception e) {
@@ -232,7 +200,6 @@ public class PythonRunner {
         }
     }
 
-    /** Donde viven los tres archivos fijos del scoring. */
     Path directorioDeTrabajo() {
         return Paths.get("").toAbsolutePath();
     }
@@ -254,10 +221,6 @@ public class PythonRunner {
         return MlScriptExtractor.extraerEmbeddings(workDir);
     }
 
-    /**
-     * Lanza entrenamiento ML en background después del scraping. Solo entrena si no existe modelo o
-     * si el modelo tiene más de 24h de antigüedad.
-     */
     public void entrenarEnBackground(boolean forceRetrain, boolean withImages, int epochs) {
         boolean useGpuSnapshot = this.useGpu;
         String python = detectarPython();
@@ -376,11 +339,6 @@ public class PythonRunner {
         entrenarEnBackground(false, false, 8);
     }
 
-    /**
-     * Test seam (package-private, pure): decides whether text re-training should be skipped for
-     * freshness — mirrors the guard inlined in {@link #entrenarEnBackground}
-     * ({@code modelExists && !forceRetrain && age < 24h}).
-     */
     boolean debeSaltearEntrenamientoPorFrescura(boolean modelExists, boolean forceRetrain,
             long edadModeloMillis) {
         if (forceRetrain || !modelExists) return false;
@@ -399,13 +357,6 @@ public class PythonRunner {
         }
     }
 
-    /**
-     * Mirrors {@link #entrenarEnBackground} and {@link #backfillEmbeddingsEnBackground}'s
-     * executor/status/progress pattern (same {@link TrainingStatus} record, same
-     * {@code construirProcessBuilderEntrenamiento}/ {@code construirProcessBuilderBackfill} seams)
-     * rather than reusing their thread bodies directly, so this new sequencing path can never
-     * regress either standalone entrypoint.
-     */
     public boolean construirIndiceVisualEnBackground(boolean forceRetrainTexto,
             boolean withImages, int epochs, boolean forceBackfillEmbeddings) {
         if (!intentarReservarSecuenciaIndiceVisual()) {
@@ -417,7 +368,7 @@ public class PythonRunner {
         String python = detectarPython();
         if (python == null) {
             LOG.info("[ML-INDEX] Python no disponible, saltando construcción de índice visual");
-            setTraining(TrainingStatus.idle()); // libera la reserva — no hay hilo que la haga
+            setTraining(TrainingStatus.idle());
             return true;
         }
 
@@ -427,8 +378,6 @@ public class PythonRunner {
             lanzarHiloSecuencia(() -> ejecutarSecuenciaIndiceVisual(python, workDir,
                     forceRetrainTexto, withImages, epochs, forceBackfillEmbeddings, useGpuSnapshot));
         } catch (Throwable t) {
-            // RESI-001: no thread was started, so nothing will ever clear the reservation — release
-            // it as a durable error (running=false) and let the failure propagate to the caller.
             LOG.error("[ML-INDEX] No se pudo iniciar el hilo de la secuencia: {}", t.getMessage());
             marcarFalloIndiceVisual("sequencing", "no se pudo iniciar el hilo: " + t.getMessage());
             throw t;
@@ -436,18 +385,10 @@ public class PythonRunner {
         return true;
     }
 
-    /**
-     * Test seam (package-private): spawns the background thread for
-     * {@link #construirIndiceVisualEnBackground}.
-     */
     Thread lanzarHiloSecuencia(Runnable body) {
         return Thread.ofVirtual().start(body);
     }
 
-    /**
-     * Test seam / re-entrancy guard: atomically reserves the "sequence in flight" slot for
-     * {@link #construirIndiceVisualEnBackground}.
-     */
     boolean intentarReservarSecuenciaIndiceVisual() {
         TrainingStatus previo = trainingStatus.get();
         if (previo.running()) return false;
@@ -457,14 +398,6 @@ public class PythonRunner {
         return true;
     }
 
-    /**
-     * Test seam (package-private): the synchronous core of
-     * {@link #construirIndiceVisualEnBackground} — same sequencing logic the public async
-     * entrypoint delegates to (via {@code Thread.ofVirtual()}), extracted so a test can invoke it
-     * directly with an explicit {@code python} executable (bypassing {@code detectarPython()}'s
-     * real-environment scan) and assert on the final {@link #trainingStatus} without polling a
-     * background thread.
-     */
     void ejecutarSecuenciaIndiceVisual(String python, Path workDir,
             boolean forceRetrainTexto, boolean withImages, int epochs, boolean forceBackfillEmbeddings,
             boolean useGpuSnapshot) {
@@ -505,11 +438,6 @@ public class PythonRunner {
 
     record ResultadoEspera(boolean finished, int exitCode) {}
 
-    /**
-     * Drains {@code proc}'s stdout and stderr (via the optional {@code stderrLineHandler}) on
-     * separate virtual threads, while THIS thread blocks ONLY on
-     * {@code proc.waitFor(timeout, unit)} — never on a blocking stdout {@code readLine()} loop.
-     */
     ResultadoEspera esperarConDrain(Process proc, long timeout, TimeUnit unit, String fase,
             java.util.function.Consumer<String> stdoutLineHandler,
             java.util.function.Consumer<String> stderrLineHandler) {
@@ -546,12 +474,6 @@ public class PythonRunner {
         });
     }
 
-    /**
-     * Bounded join for a stdout/stderr drain thread after {@code waitFor()} returns — the child's
-     * streams close once the process exits, so the reader thread reaches EOF and finishes almost
-     * immediately; this join is just to avoid racing the last couple of buffered lines before the
-     * caller reads final counters.
-     */
     private void joinDrainThread(Thread t) {
         try {
             t.join(java.time.Duration.ofSeconds(5).toMillis());
@@ -560,9 +482,6 @@ public class PythonRunner {
         }
     }
 
-    /**
-     * Used by {@link #esBackfillDegradado} detection (RESI-002) — counted, never parsed further.
-     */
     static final String BACKFILL_SIN_SENAL_MARKER = "no visual signal for";
 
     private static final java.util.regex.Pattern PROGRESO_PROCESADAS_PATTERN =
@@ -580,12 +499,6 @@ public class PythonRunner {
         }
     }
 
-    /**
-     * A backfill "succeeds" (exit 0) even when the model never loaded and every processed row hit
-     * ml_embeddings.py's classify()-degrades-to-"" skip branch (logged via
-     * {@link #BACKFILL_SIN_SENAL_MARKER} instead of persisted) — {@code ml_embeddings.py} always
-     * {@code sys.exit(0)} for the {@code backfill} subcommand regardless.
-     */
     boolean esBackfillDegradado(int filasProcesadas, int filasSinSenal) {
         return filasProcesadas > 0 && filasSinSenal >= filasProcesadas;
     }
@@ -699,7 +612,6 @@ public class PythonRunner {
         }
     }
 
-    /** Nunca lanza excepciones — cualquier fallo degrada a un no-op logueado. */
     public void backfillEmbeddingsEnBackground(boolean force) {
         boolean useGpuSnapshot = this.useGpu;
         try {
@@ -749,8 +661,6 @@ public class PythonRunner {
                         }
                     }
 
-                    // Full-catalog download + embedding pass, generous timeout — same as the
-                    // `--images` training path (see entrenarEnBackground).
                     long timeoutMin = 180L;
                     boolean finished = proc.waitFor(timeoutMin, TimeUnit.MINUTES);
                     if (!finished) {
@@ -759,9 +669,6 @@ public class PythonRunner {
                         setBackfill(BackfillStatus.idle());
                         return;
                     }
-                    // Brief bounded join so the stderr thread (racing the stdout loop above, which
-                    // already blocked until the child's stdout closed at exit) has a moment to
-                    // flush its last buffered lines before the degraded-row count below is read.
                     joinDrainThread(stderrThread);
 
                     int exitCode = proc.exitValue();
@@ -805,10 +712,6 @@ public class PythonRunner {
         }
     }
 
-    /**
-     * The probes' {@code forceCpu} has the INVERSE polarity ({@code true} = force CPU on that probe
-     * subprocess via {@code CUDA_VISIBLE_DEVICES=-1}), so this must return {@code !useGpuSnapshot}.
-     */
     boolean forceCpuParaProbes(boolean useGpuSnapshot) {
         return !useGpuSnapshot;
     }
@@ -848,10 +751,6 @@ public class PythonRunner {
         } catch (Exception e) { return false; }
     }
 
-    // ── Test seams (package-private): construyen los ProcessBuilder de cada subproceso Python SIN
-    // iniciarlos, para poder verificar en tests el env var CUDA_VISIBLE_DEVICES sin depender de un
-    // intérprete Python real. ──
-
     ProcessBuilder construirProcessBuilderScoring(String python, Path scriptPath, Path prodPath,
             Path outPath, Path histPath, Path workDir, boolean useGpuSnapshot) {
         ProcessBuilder pb = new ProcessBuilder(
@@ -859,9 +758,6 @@ public class PythonRunner {
                 prodPath.toString(), outPath.toString(), histPath.toString());
         pb.redirectErrorStream(false);
         pb.directory(workDir.toFile());
-        // UTF-8 evita el mojibake en los logs (estad�sticas → estadísticas) y PYTHONUNBUFFERED hace
-        // que stderr se vacíe línea a línea, así un crash nativo (ej. exit 0xC0000409) no se traga
-        // las últimas líneas y podemos ver dónde murió.
         return configurarEnv(pb, workDir, useGpuSnapshot, true);
     }
 
@@ -901,22 +797,10 @@ public class PythonRunner {
         return configurarEnv(pb, workDir, useGpuSnapshot, true);
     }
 
-    /**
-     * {@code DATABASE_URL} is only set when present in THIS process's own environment (never
-     * clobbers with a literal null); it would already be inherited by the child via
-     * {@code ProcessBuilder}'s environment-copy default, but setting it explicitly keeps the
-     * contract visible and directly testable here rather than implicit.
-     */
-
     void aplicarEnvBaseDatosYModelos(ProcessBuilder pb, Path workDir) {
         PythonEnv.aplicar(pb, workDir);
     }
 
-    /**
-     * Test seam (package-private, pure): translates the JVM's own {@code DATABASE_URL} (JDBC
-     * format) into a libpq/psycopg2-compatible DSN for the Python subprocess env — libpq only
-     * recognizes the {@code postgresql://}/{@code postgres://} schemes, not {@code jdbc:}.
-     */
     static String toPsycopgDsn(String jdbcOrPlainUrl, String username, String password) {
         return PythonEnv.toPsycopgDsn(jdbcOrPlainUrl, username, password);
     }
@@ -925,10 +809,6 @@ public class PythonRunner {
         return PythonEnv.resolveModelsRoot(envModelsRoot, workDir);
     }
 
-    /**
-     * {@code <modelsRoot>/marqo} — same shape the installer pins and {@code ml_embeddings.py}'s own
-     * fallback.
-     */
     static String hfHomeParaModelsRoot(String modelsRoot) {
         return PythonEnv.hfHomeParaModelsRoot(modelsRoot);
     }
@@ -951,7 +831,6 @@ public class PythonRunner {
             wd + "/_tools/ml-venv/bin/python");
     }
 
-    /** {@code ml_train.py} needs these; scoring runs on a bare python3, so finding one proves nothing. */
     boolean tieneDependenciasDeEntrenamiento(String python) {
         return probeResponde(python, "import numpy, sklearn, psycopg2; print('ok')", true);
     }

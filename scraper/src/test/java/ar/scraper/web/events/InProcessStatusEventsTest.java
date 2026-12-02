@@ -47,7 +47,6 @@ class InProcessStatusEventsTest {
         return new StatusEvent.ScrapeStatus(s, msg);
     }
 
-    /** Moves the clock and runs every delayed task that came due, like a real scheduler would. */
     private void advance(long ms) {
         long target = clock.get() + ms;
         while (true) {

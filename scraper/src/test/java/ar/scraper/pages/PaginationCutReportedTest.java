@@ -24,7 +24,6 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Every pagination loop that gives up on an exception says so; a deliberate stop does not. */
 @Epic("Scraping")
 @Feature("Partial catalogs")
 @DisplayName("Pagination loops — a cut mid-catalog is reported with its page number")
@@ -48,8 +47,6 @@ class PaginationCutReportedTest {
     private static String items(int n, java.util.function.IntFunction<String> item) {
         return IntStream.range(0, n).mapToObj(item).collect(Collectors.joining(","));
     }
-
-    // ── Shopify ─────────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("Shopify: p2 failing keeps the 250 products of p1 and reports p2")
@@ -78,8 +75,6 @@ class PaginationCutReportedTest {
         assertThat(shopify.truncamiento()).isNull();
     }
 
-    // ── WooCommerce ─────────────────────────────────────────────────────────
-
     @Test
     @DisplayName("WooCommerce: p2 failing keeps p1 and reports p2")
     void woocommerce() {
@@ -94,8 +89,6 @@ class PaginationCutReportedTest {
         assertThat(productos).hasSize(8);
         assertThat(woo.truncamiento()).startsWith("paginación cortada en p2: ");
     }
-
-    // ── StorePage.crawlPaginas (Qloud, OsCommerce) ──────────────────────────
 
     static class Crawler extends StorePage {
         Crawler(Page page) {
@@ -137,8 +130,6 @@ class PaginationCutReportedTest {
         assertThat(out).hasSize(1);
         assertThat(crawler.truncamiento()).isNull();
     }
-
-    // ── Tiendanube ──────────────────────────────────────────────────────────
 
     static class TiendanubeJs extends TiendanubePage {
         TiendanubeJs(Page page) {
@@ -184,8 +175,6 @@ class PaginationCutReportedTest {
         assertThat(productos).hasSize(200);
         assertThat(tn.truncamiento()).startsWith("paginación cortada en p2: ");
     }
-
-    // ── VTEX ────────────────────────────────────────────────────────────────
 
     private static String vtexItems(int n, int desde) {
         return "[" + items(n, i -> """

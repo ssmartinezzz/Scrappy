@@ -13,17 +13,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@code V35}'s rollback is documented in {@code docs/DATABASE.md} (a shipped
- * migration is byte-frozen — see {@code DocumentedRollback}), so this executes
- * that exact block against the real migrated schema, inside a transaction
- * that always rolls back.
- *
- * <p>Covers T4's objects ({@code preferencia_armador}, {@code gama},
- * {@code saved_pcs.gama_id}) and T5's ({@code producto_tech_specs} and its
- * six lookups: {@code socket}, {@code ddr}, {@code form_factor},
- * {@code tipo_memoria}, {@code certificacion}, {@code tipo_almacenamiento}).</p>
- */
 @DisplayName("V35 migration — the documented rollback actually runs, and is contained")
 class V35RollbackRoundTripTest extends PostgresTestBase {
 

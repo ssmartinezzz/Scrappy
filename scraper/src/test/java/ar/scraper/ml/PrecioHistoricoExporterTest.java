@@ -106,7 +106,7 @@ class PrecioHistoricoExporterTest {
         verify(importador).importarCambios(Map.of("http://a", List.of(
                 new HistorialEntry("2026-10-01", 100.0), new HistorialEntry("2026-10-03", 90.0))));
         assertThat(dir.resolve("precio_historico.json.imported")).hasContent(LEGACY);
-        assertThat(MAPPER.readTree(hist.toFile()).size()).isZero(); // lo que escribió Java, no el legacy
+        assertThat(MAPPER.readTree(hist.toFile()).size()).isZero();
     }
 
     @Test

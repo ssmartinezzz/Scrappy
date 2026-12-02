@@ -66,10 +66,6 @@ public final class OutfitsDtos {
         private List<Tipo> tipos;
     }
 
-    /**
-     * {@code grupo} is an explicit null for "Otros" so the client need not tell "no group" from
-     * "field missing".
-     */
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
     public static class Tipo {
         private String tipo;

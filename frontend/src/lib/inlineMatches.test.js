@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { inlineMatches } from '@/lib/inlineMatches';
 
-// The regex inlineMatches replaced. It is the specification: the hand-written
-// scanner must return exactly what this returns, on every input.
 const ORIGINAL = /(\*\*[^*\n]+\*\*)|(`[^`\n]+`)|(\[[^\]\n]+\]\([^)\s(]+\))|(https?:\/\/[^\s<>()[\]]+)/g;
 
 function withRegex(line) {
@@ -16,7 +14,6 @@ function withRegex(line) {
 
 const withScanner = (line) => [...inlineMatches(line)];
 
-// Deterministic PRNG, so a failure reproduces.
 function mulberry32(seed) {
   let a = seed;
   return () => {

@@ -4,17 +4,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * {@code NormalizerService}'s classifier, context guards, and pack-quantity detector (still living
- * in {@code NormalizerService} until later work units) reference these arrays via static import.
- */
 public final class GarmentTaxonomy {
 
     private GarmentTaxonomy() {}
 
-    // KW_*_MODELO: standalone, unambiguous shoe-model/proper names — match WITHOUT requiring
-    // esZapatilla co-occurrence (the name itself is the shoe signal, e.g. "ultraboost", "pegasus",
-    // "old skool").
     public static final String[] KW_RUNNING_MODELO = {
         "ultraboost","adizero","solarboost","duramo",
         "pegasus","vomero","air zoom","free run","air max",
@@ -27,7 +20,6 @@ public final class GarmentTaxonomy {
         "speedcross"," sense "
     };
 
-    // Kept apart from KW_RUNNING_MODELO so that a name with a shoe word can reach Zapatilla Trekking; without one it is still Running.
     public static final String[] KW_RUNNING_X_ULTRA = {"x-ultra"};
 
     public static final String[] KW_RUNNING_GENERICO = {
@@ -52,9 +44,6 @@ public final class GarmentTaxonomy {
         "half cab","full cab"," sb blazer"," sb zoom blazer"
     };
 
-    // "patinaje" es GENERICO, no MODELO, y la distinción importa: dcshoes lo usa como prefijo de
-    // catálogo en gorras ("Patinaje Dc Shoes University Cap"), gorros y baggies, no sólo en
-    // calzado.
     public static final String[] KW_SKATE_GENERICO = {
         "skate","skateboarding","patinaje"
     };
@@ -74,10 +63,6 @@ public final class GarmentTaxonomy {
         "clasica","clasico","moda","fashion"
     };
 
-    // KW_*_ZAPATILLA: mass-market model names that only mean a shoe next to a shoe word. Unlike KW_*_MODELO they are
-    // evaluated only when the name already says zapatilla/calzado/..., because "galaxy", "response" or "quest" alone are
-    // other products. A bare " gel " is not here: NonTextileGuard vetoes it (cosmetics) before this classifier runs, so only
-    // the hyphenated "gel-excite" form can reach it. Checked after every MODELO/GENERICO list, in the order skate, running, training, urbana.
     public static final String[] KW_SKATE_ZAPATILLA = {
         " dc shoes ", " vans ", " manteca ", " court graffik ",
         " pensford ", " knu skool ", " old skool "
@@ -114,29 +99,21 @@ public final class GarmentTaxonomy {
         " hoops ", " lacoste "
     };
 
-    // A court / trail sport shoe stays a plain Zapatilla: none of the KW_*_ZAPATILLA lists applies. "handball" is
-    // handled in code, because "handball spezial" is an adidas lifestyle model.
     public static final String[] KW_ZAPATILLA_DEPORTE_VETO = {
         " tenis ", " tennis ", " padel ", " basquet ",
         " basket ", " voley ", " volley ", " hockey ",
         " futsal ", " golf ", " ciclismo "
     };
 
-    // Zapatilla Trekking. The store's own type word wins over every model list (checked first, next to a shoe word). "hiking" is
-    // listed for completeness but CalzadoClassifier (KW_BORCEGO) already sends any "hiking" name to Borcego before this runs.
     public static final String[] KW_TREKKING_EXPLICITO = {
         " trekking ", " hiking ", " senderismo "
     };
 
-    // Trekking by model or brand, only next to a shoe word and with no running signal: "trail" (inside KW_RUNNING_GENERICO, so
-    // "eastrail" counts too) and the running model lists keep Pegasus Trail, Speedcross or Terrex Eastrail in Zapatilla Running.
-    // Gore-Tex / GTX / waterproof are not signals.
     public static final String[] KW_TREKKING_MODELO = {
         " terrex ", " x ultra ", " x-ultra ", " anylander ",
         " skychaser ", " columbia ", " merrell ", " outdoor "
     };
 
-    // Montagne's City line is urban even when the name says "Outdoor" ("Montagne City Outdoor Welten"): it vetoes the model signal only.
     public static final String[] KW_TREKKING_MODELO_VETO = {
         " montagne city "
     };
@@ -156,8 +133,6 @@ public final class GarmentTaxonomy {
         "hype","retro"," og ","collab","limited","drop","release","sneaker"
     };
 
-    // Plain contains() is safe: these strings appear nowhere else in the file and are not common
-    // word fragments.
     public static final String[] KW_BOTIN = {
         "botin ","botines","cleats","tachon","tachos","chimpun",
         "bota futbol","bota de futbol","predator","mercurial",
@@ -179,7 +154,6 @@ public final class GarmentTaxonomy {
         "plataforma alta","lug sole","bota alta","boot alta"
     };
 
-    // Solo clasificar como Borcego si hay contexto de calzado en el mismo nombre.
     public static final String[] KW_BORCEGO_MARCA = {
         "timberland"
     };
@@ -198,8 +172,6 @@ public final class GarmentTaxonomy {
         "sandalia"," sandal ","sandals","diapositiva"," slide "," slides "
     };
 
-    // Tier B — "Reef" es marca de indumentaria/accesorios de playa que también vende mochilas,
-    // gorras, buzos y billeteras, no solo ojotas/sandalias.
     public static final String[] KW_OJOTA_MARCA = {
         "reef "
     };
@@ -231,9 +203,6 @@ public final class GarmentTaxonomy {
         "fleece","polar","zip hoodie","full zip","half zip","canguro"
     };
 
-    // Variantes con espacio/"de" en set/kit/pack evitan falsos positivos por substring ("settler",
-    // "kitsch", "package").
-    /** El primer sustantivo es una prenda, calzado o bolso: lo que sigue ("Kit", "Lamp", "Cookie") es modelo o estampa, no otro producto. */
     public static final String[] KW_ROPA_O_CALZADO_LIDER = {
         " remera "," remeras "," zapatilla"," short "," shorts "," pantalon"," buzo "," buzos "," campera "," camperas "," musculosa "," musculosas ",
         " camiseta "," camisetas "," calza "," calzas "," medias "," mochila "," mochilas "," bolso "," bolsos "," gorra "," gorras ",
@@ -243,15 +212,10 @@ public final class GarmentTaxonomy {
     public static final String[] KW_PIERNAS_LIDER = {
         " pantalon"," short "," shorts "," bermuda"," jogging "," jean "," jeans "," calza "," calzas "," pollera "
     };
-    /** Marcas fuertes de conjunto: el nombre lo dice. Las débiles (combo, set, kit, pack) sólo cuentan si hay una prenda. */
     public static final String[] KW_CONJUNTO_FUERTE = { "conjunto","dos piezas","2 piezas","total look" };
     public static final String[] KW_CONJUNTO_DEBIL = { "combo"," set ","set de"," kit "," pack " };
     public static final String[] KW_CONJUNTO = {
-        // "set "/"kit "/"pack " sin espacio adelante se comían "Sun(set)", "Mind(set)",
-        // "Wind(kit)", "Triple(kit)" y "Doy(pack)" — un doypack de creatina y una campera
-        // rompeviento entraban como Conjunto.
         "conjunto","combo"," set ","set de"," kit "," pack ","dos piezas","2 piezas",
-        // Ayrun sells its outfits as "Total look <color>", with no garment noun.
         "total look"
     };
 
@@ -279,8 +243,6 @@ public final class GarmentTaxonomy {
         "chaleco tejido","chaleco cuero"
     };
 
-    // " saco " is a whole word: "camisaco " ends in "saco " and is a Camisaco. "blazer" is not here on purpose:
-    // it is a Saco only as the leading noun (KW_SACO_BLAZER_LIDER); anywhere else it is a shoe model or a pack.
     public static final String[] KW_SACO = {
         " saco "," sacos ","americana","sport coat","tuxedo"
     };
@@ -288,8 +250,6 @@ public final class GarmentTaxonomy {
 
     public static final String[] KW_CAMISACO = { "camisaco" };
 
-    // Intencionalmente excluido de la detección de combos — los trajes siempre resuelven a "Traje",
-    // ver ADR-4 / tasks.md 0.1 (confirmado por el product owner).
     public static final String[] KW_TRAJE = {
         "traje","suit "," terno ","smoking","smocking"
     };
@@ -299,8 +259,6 @@ public final class GarmentTaxonomy {
         "pique polo","lacoste polo","fred perry polo"
     };
 
-    // Solo clasificar como Chomba vía este keyword si no hay un sustantivo de accesorio explícito
-    // en el mismo título — mirrors el patrón KW_BORCEGO_MARCA/esContextoBorcego.
     public static final String[] KW_CHOMBA_MARCA = {
         " polo "
     };
@@ -316,48 +274,34 @@ public final class GarmentTaxonomy {
         "musculosa","tank top","camiseta de tirantes","sin mangas"
     };
 
-    /** Explicit sport tops: always "Top Deportivo", ahead of the lingerie keywords ("sports bra" holds " bra "). */
     public static final String[] KW_TOP_DEPORTIVO = {"top deportivo","sports bra","corpino deportivo"};
 
-    /** A bare "top", whole word. Lingerie, sport or neither decides Corpino / Top Deportivo / Top. */
     public static final String[] KW_TOP = {" top "};
 
-    /** Cleaning and supplement words: "Cepillo Limpia Transmision Top Mega", "BCAA Top 120 Capsulas" are not tops. */
     public static final String[] KW_TOP_VETO = {
         " limpia"," limpiador"," cepillo"," bcaa"," capsula"," proteina"," whey"," creatina"," suplemento"
     };
 
-    /** A bare top that also names lingerie is a Corpino. */
     public static final String[] KW_TOP_LENCERIA = {" encaje"," lencer"," puntilla"," interior"," bralette"};
 
-    /** Sport signals in the name of a bare top (leading space = word start, so "run" does not match "brunch"). */
     public static final String[] KW_TOP_SENAL_DEPORTIVA = {
         " deportiv"," training"," workout"," running"," run "," gym"," fitness"," yoga"," soporte"," impacto",
         " dri-fit"," dri fit"," techfit"," compression"," compresion"," sport "," sports "," sportswear",
         " crossback"
     };
 
-    /** Sport brands: a bare top from one of them is a sport top. */
     public static final String[] KW_TOP_MARCA_DEPORTIVA = {
         " adidas "," nike "," puma "," asics "," saucony "," under armour "," topper "," reebok "," new balance ",
         " atomik "," fila "," mizuno "," umbro "," lotto "," kappa "," diadora "
     };
 
-    // Palabras 100% culinarias — corren al inicio de clasificar() para que keywords genéricos de
-    // ropa (" top ", "knit", "fleece") no clasifiquen salsas, condimentos o alimentos como
-    // indumentaria.
     public static final String[] KW_ALIMENTO_TEMPRANO = {
         "salsa ","ketchup","mostaza ","mayonesa","vinagre ","mermelada ","pudding","chia ",
-        // Sustantivos culinarios inequívocos — para que comidas sin marca conocida tampoco las robe
-        // el bloque de indumentaria (ej. "Pancake Protein Top" → Pancake Proteico, no Musculosa).
         "pancake","panqueque","cookie","brownie","galleta","muffin",
         "cereal","granola","avena","palmito","palmitos","pure de ",
         "syrup","sirope","maple","barrita"," mani ","peanut","topping"
     };
 
-    // Marcas de alimento/suplemento — el nombre de la marca ES señal de nutrición aunque el título
-    // no traiga sustantivo de comida (ej. "SmartDIET Puré de Palmitos", "NUTREMAX Hydromax", "LA
-    // GANEXA", "Diabla Cookie").
     public static final String[] KW_MARCA_ALIMENTO = {
         "mr taste","mrs taste","smartdiet","smart diet",
         "diabla",
@@ -369,10 +313,6 @@ public final class GarmentTaxonomy {
         "top cuello","manga corta","basic tee"
     };
 
-    /**
-     * El " shirt " sin calificador se mudó a {@code KW_REMERA}, que es el default honesto: si nada
-     * en el nombre dice camisa, no hay razón para archivarla como camisa.
-     */
     public static final String[] KW_CAMISA = {
         "camisa","camisaco","oxford","flannel","chambray","denim shirt",
         "dress shirt","lumberjack","camisa lenador","button down","overshirt",
@@ -384,11 +324,6 @@ public final class GarmentTaxonomy {
         "top interior","ropa interior femenina","sujetador","bikini top"
     };
 
-    /**
-     * Women's bottom underwear. "tanga" used to live in KW_CALZONCILLO and filed women's thongs as men's
-     * underwear. Swimwear bottoms ("bombacha de bikini", "bombacha de bano") stay Malla and "pantalon culotte"
-     * is trousers, so KW_BOMBACHA_VETO keeps both out; so does the gaucho "bombacha de campo".
-     */
     public static final String[] KW_BOMBACHA = {
         "bombacha"," panty "," panties ","culotte","colaless","cola less","vedetina","tanga"
     };
@@ -433,9 +368,6 @@ public final class GarmentTaxonomy {
         "capri","culote"
     };
 
-    // A bare "biker" is a biker short (17 of 20 active rows were already Calza). Kept out of
-    // KW_CALZA on purpose: ConjuntoClassifier reads KW_CALZA as a bottom, and "Campera Biker"
-    // would become torso + bottom = Conjunto.
     public static final String[] KW_CALZA_BIKER = { " biker " };
 
     public static final String[] KW_BERMUDA = {
@@ -502,31 +434,20 @@ public final class GarmentTaxonomy {
         "bucket hat"," buff ","balaclava","visera","dad hat"
     };
 
-    // Own categories, checked before KW_GORRA. "vinchas" is covered by the open end; bandana needs both spaces
-    // ("Bermuda Bandana" is a Bermuda: IndumentariaClassifier runs before AccesoriosClassifier).
     public static final String[] KW_VINCHA = { " vincha" };
     public static final String[] KW_BANDANA = { " bandana "," bandanas " };
 
-    // A suit worn as one piece. Loose pieces ("CAMPERA TRACKSUIT NEGRA") follow their leading noun instead.
     public static final String[] KW_TRAJE_DEPORTIVO = { " tracksuit"," catsuit" };
     public static final String[] KW_TRAJE_DEPORTIVO_PIEZA_LIDER = {
         " campera"," pantalon"," buzo"," remera"," short "," chaleco"," jogging"," jogger"," calza"," musculosa",
         " bermuda"," sweater"," top "," camiseta"," chomba"
     };
 
-    // Funko is always a toy, whatever else the title says (keychain, backpack, plush, figure, even a swimsuit-shaped
-    // "Runner" in a film title). Checked first in CategoryClassifier.
-    public static final String[] KW_FUNKO = { " funko" }; // open end: "Funko/Sanrio", "Funko:"
+    public static final String[] KW_FUNKO = { " funko" };
 
-    /**
-     * Gym-brand names with no garment noun ("Morley Tank", "Boxy Fit Boxing", "CROPTOP 4REAL"),
-     * evaluated after every other apparel and accessory block so a name that already matched
-     * something ("Think Tank" bag, "Jean Slim Fit") keeps its category.
-     */
     public static final String[] KW_MUSCULOSA_TARDIA = {" tank ", " stringer ", " musculos "};
     public static final String[] KW_REMERA_TARDIA = {" boxy ", " long sleeve ", " slim fit ", " v-neck "};
     public static final String[] KW_CORPINO_TARDIO = {" bras "};
-    /** A crop top is a fashion top, not lingerie. */
     public static final String[] KW_TOP_TARDIO = {" croptop ", " crop top "};
 
     public static final String[] KW_BUFANDA = {
@@ -560,21 +481,14 @@ public final class GarmentTaxonomy {
         "computadora portatil"
     };
 
-    // Van padded con espacios porque anyMatch es un contains() pelado sobre un texto que
-    // clasificar() ya padeó: el espacio ES el word boundary.
-
     public static final String[] KW_SILLA = {
         " silla ","sillas ","silla ergonomica","sillon ergonomico"," stool ","banqueta "
     };
 
-    /**
-     * "escritorio" PELADO no puede entrar acá. Sólo formas que nombran el mueble sin ambigüedad.
-     */
     public static final String[] KW_ESCRITORIO = {
         "standing desk","escritorio elevable","escritorio regulable","escritorio ajustable"
     };
 
-    /** Una PARTE o un SERVICIO de escritorio no es un escritorio. */
     public static final String[] KW_ESCRITORIO_PARTE = {
         "servicio de ","servicio ","tapa "," ruedas ","ruedas "
     };
@@ -1484,7 +1398,6 @@ public final class GarmentTaxonomy {
         " tinta"," toner"," shaker"," proteina"," whey"," vino"," vinos"," ink"," impresora"," suplemento"," creatina"," pintura"," aceite"," agua mineral"," cerveza",
         " tanque"," epson"," brother"," hp "," lacteo"," deportiva"," termica deportiva"," reebok"," de combustible"," nafta"," combustible"
     };
-    /** A cup is Bazar unless a thermal-tumbler signal comes with it (Termo y Botella). */
     public static final String[] KW_VASO_TERMICO_LIDER = { " vaso "," vasos "," tumbler "," quencher " };
     public static final String[] KW_VASO_TERMICO_CALIFICADOR = {
         " tumbler"," quencher"," termic"," stanley"," camelbak"," hydrate"," contigo"," yeti"," flip straw"
@@ -1645,12 +1558,10 @@ public final class GarmentTaxonomy {
         "alfombrilla para escritorio"," mat board ","mousepad xl"
     };
 
-    /** A desk mat says so in the name; it wins over a platform or brand family ("Playstation Heritage Desk Mat"). */
     public static final String[] KW_DESK_MAT = {
         "desk mat","mat de escritorio","mat para escritorio","alfombrilla de escritorio","alfombrilla para escritorio"
     };
 
-    /** A wrist rest sold on its own opens the name with it: "Kit Apoyamuñecas", "Wrist Rest PRO KIT", "Pad Apoya Muñecas Genesis". */
     public static final String[] KW_APOYAMUNECAS_LIDER = {
         " apoyamuneca"," apoya muneca"," reposamuneca"," repose muneca"," descansamuneca"," descansa muneca"," wrist rest"," wrist pad",
         " kit apoyamuneca"," pad apoyamuneca"," pad apoya muneca"," ergonomic wrist rest"
@@ -1667,27 +1578,18 @@ public final class GarmentTaxonomy {
         "monitor 4k","monitor curvo","monitor 144hz","monitor 27","monitor 24"
     };
 
-    // " teclado " pelado FALTABA: 453 teclados vivían en `Otros` porque "Teclado Logitech K120 USB"
-    // no matcheaba ninguna de las formas compuestas.
     public static final String[] KW_TECLADO = {
         " teclado ","teclados ","teclado mecanico","teclado gamer","keyboard",
         "mechanical keyboard","teclado rgb","teclado inalambrico","teclado bluetooth"
     };
 
-    // Las formas COMPUESTAS no necesitan guard: nombran el periférico solas.
     public static final String[] KW_MOUSE = {
         "mouse gamer","mouse gaming","raton gamer","gaming mouse",
         "mouse inalambrico","mouse bluetooth","mouse rgb"
     };
 
-    /**
-     * " mouse " pelado FALTABA (302 filas en {@code Otros}), pero pelado también se lleva puesto un
-     * ratón que no es un periférico. El bloque TECH corre antes que el de ropa, así que sin guard
-     * esas tres se archivaban como periférico.
-     */
     public static final String[] KW_MOUSE_GENERICO = { " mouse " };
 
-    /** Lo que NUNCA es un mouse aunque diga mouse. Guard de {@link #KW_MOUSE_GENERICO}. */
     public static final String[] KW_MOUSE_VETO = {
         "mickey","minnie","disney","mouse de "
     };
@@ -1701,10 +1603,6 @@ public final class GarmentTaxonomy {
         "webcam","camara web","web cam","facecam"
     };
 
-    /**
-     * A bare " rx " or " arc " is not a graphics card ("Titan 240 RX" is a Corsair cooler, "Wraith Arc" a manga), so
-     * only a model number counts: Radeon RX 4xx..9xx / Arc A3xx..A7xx / B5xx / Pro.
-     */
     public static final String[] KW_GPU = {
         "gpu","tarjeta de video","video card","graphics card",
         " rtx "," gtx "," rx 4"," rx 5"," rx 6"," rx 7"," rx 9","radeon","geforce",
@@ -1712,27 +1610,19 @@ public final class GarmentTaxonomy {
         "placa de video","placa video"
     };
 
-    /**
-     * Líder ⇒ NO es GPU aunque nombre una: "Pasta Térmica ... Para CPU / GPU", "Gabinete ... GPU Mount" y
-     * "Fuente ... Para GPU" dicen para qué placa sirven, y el sustantivo líder gana sobre el orden de keywords.
-     */
     public static final String[] KW_NO_GPU_LIDER = {
         " cooler "," watercooler "," water cooler "," water cooling "," watercooling "," aio "," pasta ",
         " gabinete "," fuente "," mouse "," bota "," botas "," zapatilla "," zapatillas "
     };
 
-    /** A seller's own name for the kit: "Combo Actualización ... Ram + SSD" is an upgrade combo, not the RAM it lists. */
     public static final String[] KW_COMBO_ACTUALIZACION_LIDER = { " combo actualizacion "," combo de actualizacion " };
 
-    /** Líder ⇒ soporte/estructura para una placa o unos auriculares: un accesorio, ni GPU ni Auricular. */
     public static final String[] KW_SOPORTE_LIDER = { " soporte "," soportes "," rig "," estructura " };
 
-    /** Líder ⇒ NO es Auricular aunque nombre uno: un combo, un mouse o un reloj que lo trae de regalo. */
     public static final String[] KW_AURICULAR_NO_LIDER = {
         " combo "," kit "," mouse "," teclado "," soporte "," reloj "
     };
 
-    /** "Headphone Jack" es la salida de audio de un aparato, no el aparato. Guard de {@link #KW_AURICULAR}. */
     public static final String[] KW_AURICULAR_VETO = { "headphone jack","headphones jack" };
 
     public static final String[] KW_RAM = {
@@ -1740,7 +1630,6 @@ public final class GarmentTaxonomy {
         "memoria ddr","modulo ram"
     };
 
-    // Corre DESPUÉS de KW_COOLER: un cooler de CPU no es un CPU.
     public static final String[] KW_CPU = {
         "procesador"," cpu ","core i3","core i5","core i7","core i9","core ultra",
         " ryzen "," intel "," amd ",
@@ -1771,10 +1660,6 @@ public final class GarmentTaxonomy {
         "calza de gym","buzo de entrenamiento","top de gym"
     };
 
-    // ══════════════════════════════════════════════════════════════════ SUPLEMENTOS / NUTRICIÓN
-    // Subcategorías de suplemento — corren ANTES de KW_SUPLEMENTO en clasificar()
-    // ══════════════════════════════════════════════════════════════════
-
     public static final String[] KW_CREATINA = {
         "creatina","creatine","monohidrato de creatina"
     };
@@ -1797,66 +1682,33 @@ public final class GarmentTaxonomy {
         "alfajor proteico","protein cookie"
     };
 
-    /**
-     * Origen vegetal, Tier A — el token nombra la proteína, así que clasifica solo. Corre ANTES de
-     * {@link #KW_PROTEINA_ISOLADA} y de {@link #KW_PROTEINA}: un aislado de arveja es las dos
-     * cosas, y para quien compra manda el origen.
-     */
     public static final String[] KW_PROTEINA_VEGETAL = {
         "proteina vegetal","proteina vegana","vegetal protein","plant protein",
         "pea protein","proteina de arveja","proteina de soja","proteina de arroz"
     };
 
-    /**
-     * Sólo clasifican cuando co-ocurre una cabeza de proteína
-     * ({@code CategoryClassifier.esContextoProteina}).
-     */
     public static final String[] KW_PROTEINA_VEGETAL_RECLAMO = {
         " vegana "," vegano "," vegan "," veggie ","plant based",
         "de arveja","de soja"
     };
 
-    /**
-     * {@code "itholate"} no es un typo nuestro: RAW publica así sus cinco SKUs ("RAW Proteína
-     * Itholate 2lb"), y sin el token quedaban en el bucket genérico.
-     */
     public static final String[] KW_PROTEINA_ISOLADA = {
         "isolate","isolada","aislada","itholate","iso whey","whey iso","isoprot"
     };
 
-    /**
-     * Sólo clasifica con una cabeza de proteína presente
-     * ({@code CategoryClassifier.esContextoProteina}).
-     */
     public static final String[] KW_PROTEINA_ISOLADA_PROCESO = {
         "hidroliz","hydroliz","hydro whey"
     };
 
-    /**
-     * Líneas de producto cuyo NOMBRE significa "proteína aislada" sin decir "isolate". Mismo guard
-     * que {@link #KW_PROTEINA_ISOLADA_PROCESO}: sólo clasifican con una cabeza de proteína
-     * presente.
-     */
     public static final String[] KW_PROTEINA_ISOLADA_MARCA = {
         "isopure","iso protein","iso gold"
     };
 
-    /**
-     * {@code " protein "} va padeado de los DOS lados y no es prolijidad: sin el espacio de
-     * adelante se metía adentro de "MYPROTEIN" y "The Protein Lab", y archivaba como proteína un
-     * shaker de 600 ml, un omega 3 y un zinc — 17 filas medidas sobre el catálogo vivo
-     * (2026-09-02).
-     */
     public static final String[] KW_PROTEINA = {
         " proteina "," protein ","whey","isolate","caseina","casein",
         "proteina isolada","proteina hidrolizada"
     };
 
-    /**
-     * Marcas cuyo NOMBRE contiene una palabra de proteína sin que el producto lo sea. Se borran del
-     * texto antes de clasificar nutrición, así que lo que decide es lo que el título dice del
-     * producto, no cómo se llama quien lo vende.
-     */
     public static final String[] KW_MARCA_CON_PROTEINA_EN_EL_NOMBRE = {
         "natural whey","myprotein","my protein","the protein lab"
     };
@@ -1877,7 +1729,6 @@ public final class GarmentTaxonomy {
         "bcaa","aminoacido","amino acid","glutamina","glutamine"
     };
 
-    /** "Amino 9000", "BSN Amino X": suelto, no en un combo ("Combo ... + Amino Energy" sigue en Suplemento). */
     public static final String[] KW_AMINO_SUELTO = { " amino "," aminos " };
 
     public static final String[] KW_VITAMINAS = {
@@ -1909,7 +1760,6 @@ public final class GarmentTaxonomy {
         "suplemento","supplement","nutri","proteico","proteica"," zma "," recovery drink "," full recovery "
     };
 
-    /** Geles energéticos ("Iron Gel Turbo"): corren antes del guard no-textil, que veta " gel " (cosmética). */
     public static final String[] KW_GEL_ENERGETICO = { " iron gel ", " gel energetico ", " energy gel ", " gel de carbohidratos " };
 
     public static final String[] KW_COMIDA = {
@@ -1922,8 +1772,6 @@ public final class GarmentTaxonomy {
         "snack saludable"," crackers "," cracker ","galletita","galleta","tostada","pan proteico"
     };
 
-    // Leading nouns of women's fashion that had no keyword (Las Pepas: 130 of 144 `Otros`). Leading only: "Remera con
-    // Aros" is a Remera and "Collar para Perros" belongs to the pet family that runs first.
     public static final String[] KW_BLUSA_LIDER = {" blusa "," blusas "," camisola "};
     public static final String[] KW_ABRIGO_LARGO_LIDER = {" tapado "," tapados "," trench "," parka "," parkas "," kimono "," kimonos "};
     public static final String[] KW_BABUCHA_LIDER = {" babucha "," babuchas "};
@@ -1936,23 +1784,18 @@ public final class GarmentTaxonomy {
         " pulsera "," pulseras "," dije "," dijes "," broche "," broches "," scrunchie "," scrunchies "," hebilla "," hebillas ",
         " gargantilla "," brazalete "," brazaletes "," pin "," pins "
     };
-    // Easy sells pet collars, shade-net clasps and sealing rings under the same nouns; their names carry a measure
-    // or a pet/hardware word, jewelry names do not.
     public static final String[] KW_BIJOUTERIE_VETO = {
         " perro"," gato"," mascota"," pet "," pets "," pet's "," cm "," mm "," grs "," mts "," lts "," piezas "," un ",
         " sombra "," sellado "," goma "," inteligente "," smart "," ropa "," plastico "," talla "," talle "," reloj ",
         " tablero "," hembra "," macho "
     };
 
-    // Checked before KW_PERFUME: "Desodorante ... fragancia X" is a deodorant, not a fragrance.
     public static final String[] KW_DESODORANTE = {"desodorante ","antitranspirante"};
 
     public static final String[] KW_PERFUME = {
         "perfume"," colonia ","eau de toilette","eau de parfum","fragancia","body splash","body mist"
     };
 
-    // Beauty categories (V113). BellezaClassifier runs before NonTextileGuard, so the vetoes carry the weight: the same words
-    // name pet, car, paint and toy products. Leading space only: the classifier text keeps punctuation ("Shampoo, 250 ml").
     public static final String[] KW_BELLEZA_VETO = {
         " perfume"," eau de "," desodorante"," antitranspirante"," fragancia",
         " mascota"," perro"," perros"," gato"," gatos"," pet "," pets "," pet's "," canino",
@@ -1961,8 +1804,6 @@ public final class GarmentTaxonomy {
         " impregnante"," barniz"," balanza"," tintura madre"," pintura"," sintetico"," suelo"," dispensador"," dispenser","caramelo"," golosina"," candy"
     };
 
-    // Toy make-up sets ("Mi Primer Set De Maquillaje", "Valijita De Maquillaje Tiny"; a toy store writes the plural "Set De Maquillajes")
-    // and the cases that hold make-up stay out.
     public static final String[] KW_MAQUILLAJE_VETO = {
         " infantil"," mi primer"," valija"," valijita"," maletin"," poppi"," tiny "," peluche"," juguete"," muneca"," nena ",
         " organizador"," neceser"," portacosmetico"," cosmetiquera"," estuche"," bolso"," mochila"," cartera"," pouch"," bolsa ",
@@ -1978,7 +1819,6 @@ public final class GarmentTaxonomy {
         " esmalte semipermanente"," unas postizas"," polvo compacto"," polvos compactos"," polvo suelto"," bronzer"
     };
 
-    // A leading noun only: "Corrector de Postura" has none of these first.
     public static final String[] KW_MAQUILLAJE_LIDER = {" iluminador"," corrector de ojeras"," corrector liquido"," corrector en barra"," rubor"," primer facial"};
 
     public static final String[] KW_CABELLO = {
@@ -1988,7 +1828,6 @@ public final class GarmentTaxonomy {
         " laca para el cabello"," laca para cabello"," tangle teezer"," cepillo desenredante"
     };
 
-    // "Acondicionador de pisos", "aire acondicionado": only a leading "acondicionador" is a conditioner.
     public static final String[] KW_CABELLO_LIDER = {" acondicionador"};
 
     public static final String[] KW_PIEL = {
@@ -2001,36 +1840,22 @@ public final class GarmentTaxonomy {
         " parches para ojos"
     };
 
-    // Contains-anywhere ("Funko Pop! Llavero: The Flash"); the backslash form is a real Hadriatica name ("Monky\\Llavero").
     public static final String[] KW_LLAVERO = {" llavero"," llaveros","\\llavero"," keychain"};
-    // A camera shaped or sold as a keychain ("Mini Camara Digital ... Llavero Retro") stays a camera.
     public static final String[] KW_LLAVERO_VETO = {" camara "," camaras "};
-    // A bag that merely comes with a keychain stays a bag.
     public static final String[] KW_LLAVERO_VETO_LIDER = {
         " mochila "," mochilas "," bolso "," bolsos "," cartera "," carteras "," rinonera "," rinoneras "
     };
 
-    // `KW_TECLADO` no tenía la palabra "teclado" pelada — sólo "teclado gamer"/"teclado mecanico" —
-    // así que un "Teclado Logitech K120" no matcheaba nada.
-
-    /**
-     * La diferencia no es estilística: "Fuente Segotep 500W ATX Cables Largos 23a Cooler 120mm" y
-     * "Cable Splitter PWM Mallado para Fan Cooler" contienen los dos la palabra cable, y sólo el
-     * segundo ES un cable.
-     */
     public static final String[] KW_CABLE_LIDER = {
         " cable ", " cables ", " adaptador ", " adaptadores ", " ficha ",
         " patchcord ", " conversor ", " prolongador ", " extension usb "
     };
 
-    /** Plugs and jacks that open a network name ("Conector RJ45 Cat6"): {@link #KW_CABLE_LIDER} has only the plain "ficha". */
     public static final String[] KW_CONECTOR_DE_RED_LIDER = {
         " conector ", " conectores ", " plug ", " plugs ", " jack ", " jacks ", " keystone ", " modulo keystone ", " acoplador ", " acopladores "
     };
 
-    /** "Cable de carga magnético 4-en-1 ..." es un cable aunque el veto de {@link #KW_CABLE_VETO} lea " magnetico". */
     public static final String[] KW_CABLE_DE_CARGA_LIDER = { " cable de carga ", " cables de carga " };
-    /** Un cable que nombra un conector USB o Lightning es un cable aunque el veto de {@link #KW_CABLE_VETO} lea " magnetico". */
     public static final String[] KW_CONECTOR = { " lightning ", " usb ", " usb-c ", " usb‑c ", " usb c " };
 
     public static final String[] KW_CABLE_VETO = { " control de bloqueo"," riego"," pulgada"," tanque"," taladro"," rodillo"," espatula"," magnetico"," angular"," copa"," fijacion"," velador"," perilla"," heavy duty"," union doble" };
@@ -2041,31 +1866,20 @@ public final class GarmentTaxonomy {
         " bracket ", " filtro ", " soporte ", " kit "
     };
 
-    /** Líder ⇒ no Notebook: "Cargador Pared 140W … Macbook Notebook" nombra la notebook que alimenta. */
     public static final String[] KW_CARGADOR_LIDER = { " cargador "," cargadores " };
 
-    /** Líder ⇒ accesorio, sin necesidad de que el título nombre su destino. */
     public static final String[] KW_ACCESORIO_LIDER = { " bracket ", " controladora "," videoportero "," caja fuerte "," reja protectora "," gabinete protector "," base eleva "," base para notebook " };
 
-    /** Líder ⇒ Almacenamiento, antes de {@link #KW_COOLER}: */
     public static final String[] KW_ALMACENAMIENTO_LIDER = { " hd ", " ssd ", " disco " };
 
-    /** Líder ⇒ Auricular, antes de {@link #KW_COOLER}: */
     public static final String[] KW_AURICULAR_LIDER = { " auricular ", " auriculares " };
 
-    /** Líder ⇒ Joystick, antes de {@link #KW_COOLER}: */
     public static final String[] KW_JOYSTICK_LIDER = { " joystick " };
 
     public static final String[] KW_SERVICIO_LIDER = { " service ", " servicio ", " armado " };
     public static final String[] KW_FUENTE_LIDER = { " fuente " };
     public static final String[] KW_PC_LIDER = { " pc " };
 
-    /**
-     * Líder ⇒ Mini PC, antes de {@link #KW_PC_LIDER} y del bloque CPU/Monitor. "nuc"/"brix"/ "cubi"
-     * cubren los barebones que no se anuncian como "mini pc".
-     */
-    // Equipos de Apple que Macstation vende bajo el nombre del modelo, sin decir el tipo ("iPad Air 11" (M4) Wi-Fi", "iMac 24"").
-    // Líderes: una funda "para iPad" o un cable "para MacBook" no son el equipo.
     public static final String[] KW_APPLE_PC_LIDER = { " imac ", " mac pro " };
     public static final String[] KW_APPLE_MINIPC_LIDER = { " mac mini ", " mac studio " };
     public static final String[] KW_APPLE_MONITOR_LIDER = { " studio display ", " pro display xdr " };
@@ -2073,42 +1887,30 @@ public final class GarmentTaxonomy {
     public static final String[] KW_APPLE_AURICULAR_LIDER = { " airpods ", " earpods ", " apple airpods ", " apple earpods " };
     public static final String[] KW_APPLE_RELOJ_LIDER = { " apple watch " };
     public static final String[] KW_APPLE_TV_LIDER = { " apple tv " };
-    // Modelos que se anuncian sin decir "parlante" ni "auriculares" (Beats, JBL).
     public static final String[] KW_PARLANTE_MODELO_LIDER = {
         " beats pill ", " jbl clip ", " jbl go ", " jbl flip ", " jbl charge ", " jbl boombox "
     };
     public static final String[] KW_AURICULAR_MODELO_LIDER = {
         " beats solo ", " beats studio ", " beats flex ", " beats fit ", " powerbeats "
     };
-    /** Correa de un Apple Watch ("Correa ... para caja de 44 mm"): Accesorio Apple, sub Apple Watch. */
     public static final String[] KW_CORREA_RELOJ_LIDER = { " correa ", " banda " };
-    /** Accesorios de Apple que abren el nombre sin decir para qué equipo son ("Apple Pencil Pro", "AirTag 2"). */
     public static final String[] KW_APPLE_ACCESORIO_LIDER = { " apple pencil ", " airtag " };
-    /** Lo que se vende para un equipo de Apple; con {@link #KW_APPLE_EQUIPO_REF} lo ata a ese equipo. */
     public static final String[] KW_ACCESORIO_DE_EQUIPO = {
         " funda "," fundas "," case "," estuche "," smart folio "," protector "," protectores "," film "," filtro "," lapiz ",
         " stylus "," bumper "," forro "," soporte "," base "," cover ",
-        // cases and glass sold by model name ("Speck Balance Folio iPad", "STM Dux Plus iPad", "Kanex Vidrio Templado iPad")
         " folio "," vidrio "," templado "," todo terreno "," dux "," balance "," puntas "
     };
     public static final String[] KW_APPLE_EQUIPO_REF = {
         " ipad ", " macbook ", " imac ", " para mac ", " airpods ", " apple watch ", " airtag ", " apple pencil "
     };
-    /** Una funda o un protector que dice para qué modelo es ("para 15 Pro Max", "con MagSafe"), sin decir iPhone. */
     public static final String[] KW_FUNDA_DE_TELEFONO = { " funda "," fundas "," case "," protector " };
     public static final String[] KW_CABLE_MENCIONADO = { " cable ", " cables " };
-    /** Un teclado o un mouse "para iPad" sigue siendo Teclado o Mouse; un accesorio que nombra un iPhone sigue donde está (Celular). */
     public static final String[] KW_ACCESORIO_DE_EQUIPO_VETO = {
         " teclado ", " keyboard ", " mouse ", " celular ", " notebook ", " laptop ", " iphone ", " organizadora ", " organizador "
     };
 
     public static final String[] KW_MINIPC_LIDER = { " mini pc ", " minipc ", " nuc ", " brix ", " cubi " };
 
-    /**
-     * Líder ⇒ NO es hardware: salta el bloque TECH entero. Medido sobre la base (2026-10-27): 27
-     * filas activas con una prenda adelante caían en GPU ("Gtx" = Gore-Tex, "Curry Arc"), Notebook
-     * ("Portanotebook"), Motherboard ("Canguro Mother"), CPU ("Intel 30k") o Cooler.
-     */
     public static final String[] KW_PRENDA_LIDER = {
         " zapatilla", " remera ", " mochila ", " sweater ", " campera ", " chaqueta",
         " pelota", " lonchera "
@@ -2118,16 +1920,8 @@ public final class GarmentTaxonomy {
         " procesador ", " microprocesador ", " micro procesador ", " micro amd ", " micro intel "
     };
 
-    /**
-     * Intel XMP 3.0 / AMD EXPO" tienen " amd "/" intel " (el perfil de overclock, no la marca de un
-     * procesador) y caían en CPU vía {@code KW_CPU} — 35 filas medidas.
-     */
     public static final String[] KW_RAM_LIDER = { " memoria " };
 
-    /**
-     * "red" es un color en inglés y el nombre de un switch mecánico de teclado — "Teclado Mecánico
-     * Raptor Fireclaw M87 Red Red Switch" tiene las dos palabras y no es un router.
-     */
     public static final String[] KW_RED = {
         "router","modem","repetidor","access point","placa de red",
         "extensor de rango","adaptador wifi","adaptador usb wifi",
@@ -2135,13 +1929,10 @@ public final class GarmentTaxonomy {
         "placa wifi"
     };
 
-    /** A monitor with a Wi-Fi antenna or a USB hub with an on/off switch names a network word without being network gear. */
     public static final String[] KW_RED_VETO_LIDER = { " monitor ", " hub " };
 
-    /** "switch" sólo es de red cuando hay señal de red. */
     public static final String[] KW_RED_SWITCH = { " switch " };
 
-    /** Guard de {@link #KW_RED_SWITCH}: lo que un switch de red dice y un teclado no. */
     public static final String[] KW_RED_CONTEXTO = {
         "gigabit","puerto","puertos","poe","ethernet","10/100","rj45","rj-45","omada"
     };
@@ -2155,10 +1946,6 @@ public final class GarmentTaxonomy {
         " psu ","fuente modular","fuente 80 plus"
     };
 
-    /**
-     * Corre DESPUÉS de Gabinete y Fuente y ANTES de CPU, y las tres posiciones están medidas, no
-     * elegidas:
-     */
     public static final String[] KW_COOLER = {
         "cooler","watercooling","water cooling","refrigeracion liquida",
         "disipador"," aio ","fan cooler","ventilador de gabinete",
@@ -2185,7 +1972,6 @@ public final class GarmentTaxonomy {
         " tablet "
     };
 
-    /** Corre ANTES de Mouse: */
     public static final String[] KW_MOUSEPAD = {
         "mouse pad","mousepad","pad mouse","alfombrilla mouse","mouse-pad"
     };
@@ -2195,10 +1981,8 @@ public final class GarmentTaxonomy {
         "palanca de cambios","control xbox","control ps4","control ps5"
     };
 
-    /** A guitar effects pedalboard carries "pedalera" and is no controller. */
     public static final String[] KW_JOYSTICK_VETO = { " de efectos"," multi efectos"," multiefectos"," footswitch" };
 
-    /** Sólo cuenta con contexto de gaming/racing. */
     public static final String[] KW_VOLANTE_GENERICO = { " volante ", " volantes " };
 
     public static final String[] KW_VOLANTE_CONTEXTO = {
@@ -2210,51 +1994,33 @@ public final class GarmentTaxonomy {
         "microfono","microfonos"," mic "," mic-"
     };
 
-    /**
-     * Cámaras de seguridad/IP. Corre ANTES de Monitor porque "Camara Wifi Ezviz BM1 2mp Baby Call
-     * Monitor" —un producto real— termina en la palabra monitor.
-     */
     public static final String[] KW_CAMARA = {
         "camara ip","camara wifi","camara de seguridad","camara seguridad",
         "camara exterior","camara interior","camara de vigilancia",
         "camara domo","camara bullet"
     };
 
-    /**
-     * Cámaras de acción/digitales/de auto: el dispositivo se nombra a sí mismo. {@link CamarasClassifier}
-     * corre antes de {@code NonTextileGuard}, que si no vetaba "Colgante Magnético Para Cámara Insta360".
-     */
     public static final String[] KW_CAMARA_DISPOSITIVO = {
         " camara de accion"," camaras de accion"," camara deportiva"," camara digital"," camara de fotos"," camara fotografica",
         " camara corporal"," camara para auto"," camara para moto"," dashcam"," dash cam"," body cam"
     };
-    /** Marcas que sólo venden cámaras: un accesorio que las nombra es un accesorio de cámara. */
     public static final String[] KW_CAMARA_MARCA = { " sjcam"," insta360"," gopro "," go pro " };
-    /** Una tarjeta de memoria con la marca de la cámara sigue siendo Almacenamiento. */
     public static final String[] KW_CAMARA_VETO_LIDER = { " memoria "," tarjeta "," micro sd " };
 
-    /** A cabinet that is a tool cart or a workshop cabinet, not a PC case: "Gabinete Porta Herramienta 8 Cajones". */
     public static final String[] KW_GABINETE_DE_TALLER_LIDER = { " gabinete "," carro gabinete " };
     public static final String[] KW_GABINETE_DE_TALLER_CALIFICADOR = { " cajones "," herramienta "," herramientas "," taller "," talleres " };
-    /** Named outright: "Techo 1 agua" would trip the water-tank veto of {@link #KW_DEPOSITO_JARDIN_VETO}. */
     public static final String[] KW_DEPOSITO_JARDIN_EXPLICITO = { " deposito de jardin"," cobertizo "," cobertizos " };
-    /** A "tablet" that is a children's board or a didactic toy. */
     public static final String[] KW_TABLET_JUGUETE = { " didactica "," pizarra magica "," de juguete " };
-    /** A bag that names a laptop only to say what it carries. */
     public static final String[] KW_NOTEBOOK_BOLSO_LIDER = { " cartera "," carteras " };
-    /** Cable makers whose names lead with the brand ("Griffin USB-C to Lightning Cable 6FT"). */
     public static final String[] KW_CABLE_MARCA_LIDER = { " griffin "," belkin "," anker "," ugreen "," baseus " };
-    /** What is sold for a watch or a band: chargers and covers. A strap is not here, it stays a Reloj. */
     public static final String[] KW_RELOJ_ACCESORIO_LIDER = {
         " cargador "," cargadores "," cargadorpara "," funda "," fundas "," protector "," protectores "," vidrio "," film "," mica "
     };
     public static final String[] KW_RELOJ_SENAL = {
         " reloj "," relojes "," smartwatch "," smart watch "," watch "," mi band "," smart band "," galaxy fit "
     };
-    /** A sewing machine; the toy one is a Juguete. */
     public static final String[] KW_COSER_LIDER = { " maquina de coser"," maquina para coser"," maquinas de coser"," maquinas para coser" };
     public static final String[] KW_COSER_VETO = { " infantil "," juguete "," ninos "," nina "," nino " };
-    /** A household scale; a shop, a lab or a jeweller's one is equipment. */
     public static final String[] KW_BALANZA_LIDER = { " balanza "," balanzas " };
     public static final String[] KW_BALANZA_VETO = {
         " comercial "," bascula "," miligramos "," 0.01 "," 0,001 "," joyeria "," industrial "," camionera "," mastil ",
@@ -2266,9 +2032,6 @@ public final class GarmentTaxonomy {
         "smartwatch","smart watch","reloj inteligente","smart band","smartband",
         " reloj ","relojes "
     };
-
-    // "Paleta De Pádel adidas Adipower Ctrl Team 3.3" caía en `Zapatilla Entrenamiento` porque
-    // "adipower" es un KW_TRAINING_MODELO y el fallback de calzado la agarraba primero.
 
     public static final String[] KW_PELOTA = {
         "pelota","pelotas","balon","balones"
@@ -2376,7 +2139,6 @@ public final class GarmentTaxonomy {
 
     public static final String[] KW_EQUIPAMIENTO_DEPORTIVO_VETO = { " inflable" };
 
-    /** Shin guards: the leading noun wins over "medias", a boot model or a boxer cut further on. */
     public static final String[] KW_CANILLERA_LIDER = { " canillera "," canilleras " };
 
     public static final String[] KW_KAYAK_LIDER = { " kayak "," kayaks "," canoa "," canoas " };
@@ -2405,25 +2167,20 @@ public final class GarmentTaxonomy {
         " luni "," chichess "," juguete"," infantil"," bestway fun"
     };
 
-    // Whole-word LEGO ("Legolas" is not one); the colon form is a real title ("LEGO: Star Wars").
     public static final String[] KW_LEGO = { " lego "," lego:" };
 
-    // Coleccionables. Bare " figura " is NOT a leader: in a home-center it is a garden ornament (Jardin).
     public static final String[] KW_JUEGO_DE_MESA_LIDER = {
         " juego de mesa"," juegos de mesa"," board game"," boardgame"," juego de cartas"," juegos de cartas",
         " juego de tablero"," juegos de tablero"," card game"
     };
-    /** " tcg:" / " tcg," are separate entries because the space is the word boundary. */
     public static final String[] KW_JUEGO_DE_MESA_CALIFICADOR = {
         " tcg "," tcg:"," tcg,"," tcg-"," trading card"," card game"," booster pack"," booster box"," booster bundle",
         " booster display"," board game"," booster)"," elite trainer box"," etb)"," cartas coleccionables"
     };
-    /** Words that make a trading card game by themselves. Trailing delimiters are separate entries: the space is the word boundary. */
     public static final String[] KW_TCG = {
         " tcg "," tcg:"," tcg,"," tcg-"," tcg)"," trading card"," booster pack"," booster box"," booster bundle",
         " booster display"," elite trainer box"," etb)"
     };
-    /** "Card Game" / "Starter Deck" make a TCG only next to one of these franchises ("Uno Card Game" is a party game). */
     public static final String[] KW_TCG_CON_FRANQUICIA_CALIFICADOR = {
         " card game "," card game:"," starter deck"," structure deck"," booster"," carddass"
     };
@@ -2431,7 +2188,6 @@ public final class GarmentTaxonomy {
         " pokemon"," dragon ball"," magic the gathering"," magic:"," mtg "," lorcana"," yu-gi-oh"," yugioh"," yu gi oh",
         " one piece"," digimon"
     };
-    /** A mug, a plush or a game console is not a card, whatever franchise or "magic" word it carries. */
     public static final String[] KW_TCG_VETO = {
         " taza "," mug "," llavero"," keychain"," funda "," remera"," camiseta"," mochila"," peluche"," plush"," figura"," figure",
         " nintendo switch"," playstation"," xbox"," ps4 "," ps5 "
@@ -2449,7 +2205,6 @@ public final class GarmentTaxonomy {
         " funko "," pop! "," pop "," amiibo "," amiibos "," world of nintendo"," nendoroid"," figma ",
         " figure "," figures "," figurine"," figurines"," action figure"," gashapon"," q posket"," qposket"
     };
-    /** Brand tokens that name a collectible figure wherever they appear in the title. */
     public static final String[] KW_FIGURA_CALIFICADOR = {
         " q posket"," qposket"," banpresto"," ichibansho"," nendoroid"," figma "," prize figure"," funko "," world of nintendo",
         " action figure"," figura articulada"," figuras articuladas"," vinyl figure"," figure model"," blind box"," soft vinyl",
@@ -2462,13 +2217,11 @@ public final class GarmentTaxonomy {
         " pop it"," popit"
     };
 
-    // Gaming. The platform is the only signal a game title carries.
     public static final String[] KW_PLATAFORMA = {
         " nintendo switch"," switch 2"," - switch"," switch limited run"," nintendo ds"," 3ds"," 2ds"," wii"," (wii)",
         " ps vita"," psvita"," playstation"," ps1"," ps2"," ps3"," ps4"," ps5"," xbox"," gamecube"," game cube"," n64",
         " game boy"," gameboy"," nes "," snes"," sega genesis"," sega saturn"," sega mega drive"," dreamcast"," atari "
     };
-    /** Anything that is the object of a platform mention rather than a game. */
     public static final String[] KW_ACCESORIO_GAMING = {
         " cable"," cargador"," charger"," adapter"," adaptador"," funda"," estuche"," case "," case)"," cases "," carrying",
         " protector"," grip"," soporte"," stand "," dock"," carcasa"," skin "," converter"," conversor"," camera"," camara",
@@ -2478,7 +2231,6 @@ public final class GarmentTaxonomy {
         " teclado"," keyboard"," mouse "," monitor"," hdmi"," ssd "," disco "," hdd "," pantalla"," silla"," capturadora",
         " capture card"," parlante"," lampara"," lamp "," membership"," membresia"," gift card"," tarjeta"
     };
-    /** Narrower: a console's own spec line legitimately says HDMI, microSD, SSD or screen size. */
     public static final String[] KW_ACCESORIO_CONSOLA = {
         " cable"," cargador"," charger"," adapter"," adaptador"," funda"," estuche"," case "," case)"," cases "," carrying",
         " protector"," grip"," soporte"," stand "," dock"," carcasa"," skin "," converter"," conversor"," camera"," camara",
@@ -2499,13 +2251,10 @@ public final class GarmentTaxonomy {
         " snes classic edition"," neo geo mini"," genesis mini"," sega genesis mini"," new 3ds"," new nintendo 3ds"," 2ds "," nintendo 2ds",
         " nintendo switch lite"," nintendo switch oled"," nintendo switch -"," switch lite"," switch oled"
     };
-    /** Retro mini arcades are consoles even when the box lists "battery" or "speaker" (accessory words). */
     public static final String[] KW_CONSOLA_ARCADE_LIDER = { " my arcade " };
-    /** Platform models that are consoles unless a controller token says otherwise. */
     public static final String[] KW_CONSOLA_MODELO_LIDER = {
         " xbox series x"," xbox series s"," xbox one "," playstation 5"," playstation 4"," ps5 slim"," ps5 digital"
     };
-    /** " consola " alone is also a console TABLE, so it needs a gaming qualifier. */
     public static final String[] KW_CONSOLA_NOMBRE_LIDER = {
         " consola "," consolas "," console "," game console"," handheld "
     };
@@ -2514,14 +2263,12 @@ public final class GarmentTaxonomy {
         " nintendo"," switch"," sega"," atari"," game boy"," steam"
     };
     public static final String[] KW_CONSOLA_PALABRA = { " console"," consola" };
-    /** A trailing bare " switch " is a game, unless the text is about a network switch. */
     public static final String[] KW_SWITCH_DE_RED = {
         " kvm"," gigabit"," poe "," puertos"," ports"," ethernet"," rj45"," administrable"," tp-link"," tplink"," tenda",
         " mercusys"," d-link"," red "
     };
     public static final String[] KW_VIDEOJUEGO_LIDER = { " videojuego "," videojuegos " };
 
-    // Libros. Manga titles have no leading noun; the signal is a publisher, a format word or a known series + volume.
     public static final String[] KW_LIBRO_LIDER = {
         " libro "," libros "," comic "," comics "," artbook "," novela ligera "," light novel"," tomo "
     };
@@ -2534,9 +2281,7 @@ public final class GarmentTaxonomy {
         " the legend of zelda 05:"," the legend of zelda 06:"," the legend of zelda 07:"," the legend of zelda 08:",
         " the legend of zelda 09:"," the legend of zelda 10:"
     };
-    /** "Manga" alone is not a signal: in Spanish it is a sleeve or a hose. */
     public static final String[] KW_LIBRO_VETO = { " decorativ" };
-    /** Series that only count as a book when the title ends in a volume number. */
     public static final String[] KW_MANGA_SERIE = {
         " one piece"," dandadan"," death note"," evangelion"," frieren"," fullmetal alchemist"," demon slayer"," kimetsu",
         " jujutsu"," naruto"," bleach"," berserk"," chainsaw man"," spy x family"," spyxfamily"," hunter x hunter",
@@ -2544,7 +2289,6 @@ public final class GarmentTaxonomy {
         " vagabond"," slam dunk"," uzumaki"," fire force"," haikyu"," blue lock"," captain tsubasa"," cardcaptor sakura",
         " card captor"," dr stone"," vinland saga"
     };
-    /** A garment, furniture or household noun that leads the name wins over a book word further on. */
     public static final String[] KW_LIBRO_VETO_LIDER = {
         " remera"," camiseta"," buzo"," campera"," malla"," short "," medias"," mochila"," gorra"," zapatilla"," estanteria",
         " biblioteca"," mueble"," funda"," shampoo"," taza"," llavero"," keychain"," poster"," lampara"," vaso"," mousepad",
@@ -2567,11 +2311,6 @@ public final class GarmentTaxonomy {
     public static String[] torsoFlat() { return TORSO_KEYWORDS_FLAT; }
     public static String[] piernasFlat() { return PIERNAS_KEYWORDS_FLAT; }
 
-    /**
-     * Swim shorts and trunks. They are Malla even though "short"/"boxer" are leading nouns of Short and
-     * Calzoncillos, so IndumentariaClassifier checks them before both. Accent-stripped, plural included
-     * ("trajes de bano" does not contain KW_MALLA's "traje de bano").
-     */
     public static final String[] KW_MALLA_SHORT_BANO = {
         "swim short","swim trunk","short de bano","shorts de bano","boxer de bano","boxers de bano",
         "bermuda de bano","bermudas de bano","trajes de bano"
@@ -2614,33 +2353,24 @@ public final class GarmentTaxonomy {
         " cm "," pared"," decorativ"," madera"," ceramica"," despertador"
     };
 
-    /** Líder de un teléfono ("Celular Samsung A07", "Reacondicionado iPhone 13", "Smartphone Apple"). */
     public static final String[] KW_CELULAR_LIDER = {
         " celular "," celulares "," smartphone "," smartphones "," telefono celular "," telefono movil "," telefono inteligente ",
         " iphone "
     };
-    /** Líder de un accesorio de teléfono: sólo es Celular si el nombre lo ata a un teléfono ({@link #KW_CELULAR_ATADO}). */
     public static final String[] KW_CELULAR_ACCESORIO_LIDER = {
         " funda "," fundas "," case "," carcasa "," carcasas "," estuche "," protector "," protectores "," vidrio "," templado "," film "," mica ",
         " cargador "," cargadores "," adaptador "," cable "," cables "," soporte "," soportes "," pop socket "," popsocket "," anillo "," holder ",
         " base "," tripode "," palo selfie "," correa "," power bank "," bateria "," kit "," repuesto "," lente "," lentes "," grip "
     };
-    /** El nombre dice para qué teléfono es. */
     public static final String[] KW_CELULAR_ATADO = {
         " celular "," celulares "," smartphone "," smartphones "," iphone "," samsung galaxy "," magsafe "
     };
-    /** Con alguna de estas el nombre es de otro producto (tablet, reloj, auriculares, notebook) o un juguete: nunca Celular. */
     public static final String[] KW_CELULAR_VETO = {
         " tab "," tablet "," pad "," book "," watch "," fit "," band "," buds "," earbuds "," notebook "," laptop "," joystick ",
         " juguete "," juguetes "," infantil "," interactivo "," ditoys "," juego "," sonidos ",
-        // MagSafe 3 is the Mac charging port; an AirPods case is not a phone accessory.
         " magsafe 3 "," airpods "
     };
 
-    /**
-     * A charger, power bank, holder or glass with one of these is not for a phone: tool and vehicle batteries, jump starters, AA/AAA cells,
-     * watch, notebook, camera and drone chargers, hubs and adapters, and things that only share the noun (wall film, hair clippers, lanterns).
-     */
     public static final String[] KW_ACCESORIO_TELEFONO_VETO = {
         " arrancador "," arrancadores "," mantenedor "," herramienta "," herramientas "," worksite "," milwaukee "," lusqtoff "," einhell ",
         " ecoline "," dewalt "," bosch "," black+decker "," daihatsu "," ion de litio "," iones de litio "," ion litio "," ion-li "," jump starter ",
@@ -2652,16 +2382,13 @@ public final class GarmentTaxonomy {
         " farol "," linterna "," taza "," cortadora "," cortapelo "," corta pelo "," patillera "," balanza "," kindle ",
         " madera "," bambu "," decoracion "," decorativo "," decorativa "," brazalete "," deportivo "," deportiva "," running "," controller "," mando "
     };
-    /** Battery voltages of tools and vehicles; they veto only when the name gives no USB or phone connector. */
     public static final String[] KW_ACCESORIO_TELEFONO_VETO_TENSION = {
         " 6v "," 12v "," 18v "," 20v "," 21.5v "," 24v "," 40v "," 42v "," 60v "
     };
-    /** A USB or phone connector in the name: a 12 V car socket is then the input of a phone charger, not a car battery. */
     public static final String[] KW_ACCESORIO_TELEFONO_CONECTOR = {
         " usb "," usb-c "," usb‑c "," usb-a "," usbc "," usb/ "," tipo c "," tipo-c "," type-c "," type c "," micro usb "," lightning ",
         " celular "," celulares "
     };
-    /** A charger needs one of these to be a phone charger: a connector, a wireless or magnetic standard, a phone brand, or a form factor. */
     public static final String[] KW_CARGADOR_TELEFONO_SENAL = {
         " usb ","usb-c","usb‑c","usb-a"," usbc "," usb/ "," tipo c "," tipo-c "," type-c "," type c "," micro usb "," lightning "," puerto "," puertos ",
         " inalambrico "," inalambrica "," wireless "," qi "," qi2 "," qi-"," magnetico "," magnetica "," magsafe ",
@@ -2677,7 +2404,6 @@ public final class GarmentTaxonomy {
     public static final String[] KW_VIDRIO_DE_TELEFONO = {
         " vidrio templado "," vidrio "," mica "," micas "," hidrogel "," protector de pantalla "," film protector "
     };
-    /** Brands that name a phone on their own, beyond {@link #KW_CELULAR_ATADO}. */
     public static final String[] KW_TELEFONO_MARCA = {
         " samsung "," motorola "," xiaomi "," redmi "," huawei "," realme "," zte "," infinix "," galaxy "
     };

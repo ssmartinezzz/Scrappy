@@ -1,6 +1,3 @@
-// Store CDNs that can serve a resized product image. Any other host returns
-// null and the caller keeps the original.
-
 const ANY_WIDTH = [240, 360, 480, 720];
 
 const RESIZERS = [
@@ -10,7 +7,6 @@ const RESIZERS = [
     resize: (u, w) => { u.searchParams.set('width', w); return u; },
   },
   {
-    // /arquivos/ids/<id>[-W-H]/file.jpg
     host: h => h.endsWith('.vteximg.com.br'),
     widths: ANY_WIDTH,
     resize: (u, w) => {
@@ -21,9 +17,7 @@ const RESIZERS = [
     },
   },
   {
-    // /stores/.../products/<name>-1024-1024.webp; the 0 keeps the aspect ratio
     host: h => h.endsWith('.mitiendanube.com'),
-    // Only these are published; any other width answers 403.
     widths: [240, 320, 480, 640],
     resize: (u, w) => {
       const size = /-\d+-\d+(\.\w+)$/;

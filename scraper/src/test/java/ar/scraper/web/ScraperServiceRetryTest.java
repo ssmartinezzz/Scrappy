@@ -14,18 +14,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link ScraperService#withRetry(Callable, int, long)}.
- *
- * Uses {@code baseDelayMs=0} so no real sleeping occurs during test execution.
- */
 @Epic("Outfit Orchestration")
 @Feature("Scraper Orchestration")
 @Story("Retry")
 @DisplayName("ScraperService — Retry")
 class ScraperServiceRetryTest {
 
-    // Helper to build a minimal success result
     private static ScrapeResult success() {
         return new ScrapeResult("test", List.of(), null, 0);
     }
@@ -44,7 +38,7 @@ class ScraperServiceRetryTest {
         ScrapeResult result = ScraperService.withRetry(callable, 3, 0);
 
         assertThat(result.error()).isNull();
-        assertThat(result.productos()).isEmpty(); // success() returns empty list, but no error
+        assertThat(result.productos()).isEmpty();
         assertThat(calls.get()).isEqualTo(3);
     }
 

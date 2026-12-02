@@ -7,10 +7,6 @@ import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.Socket;
 
-/**
- * A message that crosses the 8 KiB output buffer leaves in two segments; with Nagle on, the second
- * waits for the ACK of the first, which the peer delays by ~40 ms. Every SMTP socket sets TCP_NODELAY.
- */
 final class SocketsTcpNoDelay {
 
     private SocketsTcpNoDelay() {
@@ -20,7 +16,6 @@ final class SocketsTcpNoDelay {
         return new Plana(SocketFactory.getDefault());
     }
 
-    /** Wraps {@code base}, which keeps deciding trust; only the socket option is added. */
     static SSLSocketFactory tls(SSLSocketFactory base) {
         return new Tls(base);
     }

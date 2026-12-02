@@ -18,7 +18,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Contra un stub {@link HttpServer} que imita el POST /v1: no hace falta FlareSolverr real. */
 @Epic("Scraping")
 @Feature("FlareSolverr Client")
 @DisplayName("FlareSolverrClient — challenge solver contract")
@@ -95,7 +94,6 @@ class FlareSolverrClientTest {
     @Test
     @DisplayName("Solver caído no lanza: devuelve vacío")
     void solverDownReturnsEmpty() {
-        // Point at a port with no listener: stop the stub, keep the URL.
         server.stop(0);
         Optional<FlareSolverrClient.Ticket> ticket = new FlareSolverrClient(baseUrl)
                 .resolver("https://fullh4rd.com.ar/", 5_000);
@@ -219,7 +217,6 @@ class FlareSolverrClientTest {
         java.util.concurrent.atomic.AtomicInteger enVuelo = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.atomic.AtomicInteger maximo = new java.util.concurrent.atomic.AtomicInteger();
         returnSolution(200, "{\"name\":\"cf_clearance\",\"value\":\"abc\"}");
-        // A multi-threaded stub: the default executor is serial and would hide any overlap.
         HttpServer paralelo = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         paralelo.setExecutor(java.util.concurrent.Executors.newFixedThreadPool(4));
         paralelo.createContext("/v1", ex -> {

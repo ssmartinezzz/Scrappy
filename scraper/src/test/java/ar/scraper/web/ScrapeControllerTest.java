@@ -58,8 +58,6 @@ class ScrapeControllerTest {
         dbAdmin = new DbAdminController(service, mlOutput, productos, aggregator);
     }
 
-    // ── GET /api/status ──────────────────────────────────────────────────
-
     @Test
     void statusReturnsIdleWithNoDataWhenLastResultIsNull() {
         when(service.getStatus()).thenReturn(ScraperStatus.IDLE);
@@ -112,8 +110,6 @@ class ScrapeControllerTest {
         assertThat(body.path("progreso").get("sitios").size()).isEqualTo(1);
     }
 
-    // ── POST /api/scrape ─────────────────────────────────────────────────
-
     @Test
     void scrapeReturnsiniciadoTrueWhenScrapingStarts() {
         when(service.iniciarScraping(isNull(), eq(false))).thenReturn(true);
@@ -159,8 +155,6 @@ class ScrapeControllerTest {
         verify(config, never()).setPrecioMinimo(anyDouble());
     }
 
-    // ── DELETE /api/db/productos ─────────────────────────────────────────
-
     @Test
     void limpiarProductosReturns409WhenScrapingRunning() {
         when(service.getStatus()).thenReturn(ScraperStatus.RUNNING);
@@ -195,8 +189,6 @@ class ScrapeControllerTest {
         assertThat(Wire.error(resp).path("message").asText()).doesNotContain("DB error");
     }
 
-    // ── DELETE /api/db/ml ────────────────────────────────────────────────
-
     @Test
     void limpiarMlReturns409WhenScrapingRunning() {
         when(service.getStatus()).thenReturn(ScraperStatus.RUNNING);
@@ -229,8 +221,6 @@ class ScrapeControllerTest {
         assertThat(Wire.error(resp).path("code").asText()).isEqualTo("error_interno");
         assertThat(Wire.error(resp).path("message").asText()).doesNotContain("DB error");
     }
-
-    // ── helpers ──────────────────────────────────────────────────────────
 
     private AggregatedResult mockResult(List<Product> products) {
         var facets = new Facets(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());

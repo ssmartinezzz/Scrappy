@@ -10,7 +10,6 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The Java copy of the vocabulary is pinned by PlatformVocabularySyncTest. */
 @DisplayName("V124 — odoo platform value")
 class V124PlatformOdooTest extends PostgresTestBase {
 
@@ -36,7 +35,6 @@ class V124PlatformOdooTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
-                // the two odoo sites sit on top of the platform value: newest first
                 st.execute(DocumentedRollback.sqlFor("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));

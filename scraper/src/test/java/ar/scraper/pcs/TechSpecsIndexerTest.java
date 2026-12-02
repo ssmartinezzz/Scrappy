@@ -12,11 +12,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-/**
- * {@link TechSpecsIndexer} — pure, against a mock {@link TechSpecsPort}: what
- * reaches the port, and what never does. Molde: {@code PcBuilderTest}'s
- * {@code producto(...)} helper.
- */
 class TechSpecsIndexerTest {
 
     private final TechSpecsPort port = mock(TechSpecsPort.class);

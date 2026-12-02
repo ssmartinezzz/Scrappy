@@ -13,22 +13,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * badges-oportunidades-revamp — comma-delimited multi-badge join/split
- * round-trip (design D1), migrated to {@link PostgresTestBase} per
- * decouple-services-postgres Batch 4 task 4.6.
- *
- * <p>The original {@code DatabaseServiceBadgeMigrationTest} also covered
- * {@code backfillBadgeKeys()} — the idempotent startup migration from the 7
- * old Spanish snake_case badge keys to the new English keys. That method was
- * REMOVED in Batch 1 of {@code decouple-services-postgres}: the Postgres
- * baseline (Flyway {@code V1__baseline.sql}) ships with current badge keys
- * from day one, there is no legacy SQLite data carried over by this infra
- * swap, so those 4 tests have no Postgres-relevant analog and were retired
- * rather than migrated (see {@code sdd/decouple-services-postgres/apply-progress}).
- * Only the badge-agnostic multi-value join/split round-trip — genuine
- * business logic, unaffected by the Postgres swap — is preserved here.</p>
- */
 @Epic("Persistence")
 @Feature("Badge taxonomy")
 @Story("Multi-value ml_badge join/split round-trip")

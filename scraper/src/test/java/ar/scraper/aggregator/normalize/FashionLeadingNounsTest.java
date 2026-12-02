@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Names from the Las Pepas catalogue (2026-11-11) that used to fall in Otros, plus the cross-site negatives. */
 class FashionLeadingNounsTest {
 
     private final CategoryClassifier clasificador = new CategoryClassifier();

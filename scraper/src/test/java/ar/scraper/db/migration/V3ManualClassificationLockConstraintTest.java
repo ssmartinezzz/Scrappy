@@ -19,21 +19,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * manual-classification-lock — review fix F4.
- *
- * <p>{@code chk_productos_bloqueo} (V3) claims that {@code bloqueado_por}/
- * {@code bloqueado_at} are either both NULL (unlocked) or both populated with
- * a non-blank actor (locked) — never a mix. The original expression did not
- * deliver that: for {@code bloqueado_por IS NULL AND bloqueado_at IS NOT NULL},
- * the first OR-branch evaluates to FALSE and the second ({@code bloqueado_por
- * <> ''} against a NULL {@code bloqueado_por}) evaluates to NULL, so the whole
- * CHECK expression is NULL — and PostgreSQL accepts a CHECK that evaluates to
- * NULL (only an explicit FALSE is rejected). The half-locked state the
- * comment says is prevented was silently allowed. V3 has never run against a
- * persistent database (only ephemeral Testcontainers instances), so it is
- * edited in place rather than superseded by a V4.</p>
- */
 @Epic("Persistence")
 @Feature("Manual classification lock")
 @Story("chk_productos_bloqueo rejects the half-locked state, not just full lock/unlock")

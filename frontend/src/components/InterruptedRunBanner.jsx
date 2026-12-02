@@ -1,5 +1,3 @@
-// scrape-run-persistence-and-resume, slice 6. Presentational only: what a dead
-// process left open, and the two things an ADMIN can do about it.
 import { formatFechaHora } from '../lib/fechas';
 import { cn } from '../lib/utils';
 
@@ -26,9 +24,6 @@ export default function InterruptedRunBanner({ run, busy = false, error = '', on
 
       <div className="text-[.75rem] leading-relaxed text-t3">
         {run.soloFaltaLaPasadaFinal ? (
-          // Every site finished and the crash landed in the trailing pass.
-          // Saying "N sitios pendientes" here would misprice the offer: the
-          // resume re-scrapes nothing at all.
           <>Todos los sitios terminaron — sólo falta la pasada final de ML y agregación. Retomar no vuelve a scrapear ningún sitio.</>
         ) : (
           <>{atendidos.length} sitio(s) atendido(s) · {pendientes.length} pendiente(s): {pendientes.join(', ')}</>

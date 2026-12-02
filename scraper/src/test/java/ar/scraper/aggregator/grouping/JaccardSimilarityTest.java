@@ -14,12 +14,6 @@ import java.util.Set;
 import static ar.scraper.aggregator.grouping.GroupingTestFixtures.product;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link JaccardSimilarity}, extracted from
- * {@code GroupingService.subAgruparPorJaccard}/{@code jaccardSimilarity}/
- * {@code palabrasSignificativas} (Work Unit 2 of the aggregator SOLID
- * modularization).
- */
 @Epic("Aggregation & Grouping")
 @Feature("Grouping")
 @Story("Jaccard similarity")
@@ -27,8 +21,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class JaccardSimilarityTest {
 
     private final JaccardSimilarity jaccard = new JaccardSimilarity();
-
-    // ── jaccardSimilarity() threshold boundary ──────────────────────────────
 
     @Test
     void identicalWordSetsHaveSimilarityOne() {
@@ -45,7 +37,6 @@ class JaccardSimilarityTest {
         Allure.parameter("a", forceWords);
         Allure.parameter("b", maxWords);
 
-        // |{nike,air}| / |{nike,air,force,max}| = 2/4 = 0.5 < 0.55 threshold
         assertThat(jaccard.jaccardSimilarity(forceWords, maxWords)).isEqualTo(0.5);
     }
 
@@ -62,8 +53,6 @@ class JaccardSimilarityTest {
         Allure.parameter("b", Set.of());
         assertThat(jaccard.jaccardSimilarity(Set.of("nike"), Set.of())).isEqualTo(0.0);
     }
-
-    // ── palabrasSignificativas() tokenization ───────────────────────────────
 
     @Test
     void palabrasSignificativasFiltersStopWordsAndShortTokens() {
@@ -82,8 +71,6 @@ class JaccardSimilarityTest {
 
         assertThat(words).contains("pantalon", "cargo", "adidas");
     }
-
-    // ── subAgruparPorJaccard() cross-site sub-grouping ──────────────────────
 
     @Test
     void subAgruparMergesCrossSiteProductsAboveThreshold() {
@@ -105,8 +92,6 @@ class JaccardSimilarityTest {
 
         assertThat(grupos).hasSize(2);
     }
-
-    // ── firma() ─────────────────────────────────────────────────────────────
 
     @Test
     void firmaDropsCategoryWordsTolerantToTrailingS() {
@@ -130,11 +115,8 @@ class JaccardSimilarityTest {
         assertThat(jaccard.firma(p)).containsExactlyInAnyOrder("adidas", "supernova", "rise");
     }
 
-    // ── guards and prefix filter ────────────────────────────────────────────
-
     @Test
     void aSubsetAtExactlyTheThresholdStillFindsItsMatch() {
-        // 3 of 5 tokens shared = 0.60: the prefix filter must still index a shared token
         Product longer = product("A", "Teclado Gamer Mecanico Retroiluminado Inalambrico", "", "Perifericos", 100);
         Product shorter = product("B", "Teclado Gamer Mecanico", "", "Perifericos", 90);
         assertThat(jaccard.firma(longer)).hasSize(5);

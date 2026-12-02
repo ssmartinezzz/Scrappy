@@ -28,17 +28,6 @@ import static org.assertj.core.api.Assertions.offset;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for pack unit-price awareness in {@code GET /api/mejores}
- * (mejores-picks-pack-unit-pricing). Mirrors
- * {@code MarcasPicksInfantilVetoTest}'s Mockito-mock constructor
- * convention.
- *
- * <p>Spec requirements: category median in {@code mejoresPorCategoria} MUST be
- * computed on unit price (precio / cantidadUnidades for packs), and every pick
- * payload MUST expose {@code esPack}, {@code cantidadUnidades} and
- * {@code precioUnitario} alongside the existing shelf {@code precio}.</p>
- */
 @Epic("REST API")
 @Feature("Mejores Picks / Recomendados")
 @Story("Pack unit price")
@@ -61,7 +50,6 @@ class MarcasPicksPackUnitPriceTest {
         controller = ar.scraper.web.support.MarcasPicksDePrueba.controller(service, new ar.scraper.web.cache.CatalogoDerivadoCache(service, grouping));
     }
 
-    /** Non-pack product (cantidadUnidades = 1). */
     private Product producto(String url, double precio) {
         return Product.builder()
                 .sitio("Sitio")
@@ -85,7 +73,6 @@ class MarcasPicksPackUnitPriceTest {
                 .build();
     }
 
-    /** Product with an explicit cantidadUnidades (pack when > 1). */
     private Product producto(String url, double precio, int cantidadUnidades) {
         return Product.builder()
                 .sitio("Sitio")
@@ -109,7 +96,6 @@ class MarcasPicksPackUnitPriceTest {
                 .build();
     }
 
-    /** Product with an explicit MlScore and cantidadUnidades, for slot-winning scenarios. */
     private Product producto(String url, double precio, int cantidadUnidades, MlScore ml) {
         return Product.builder()
                 .sitio("Sitio")
@@ -149,8 +135,6 @@ class MarcasPicksPackUnitPriceTest {
         return null;
     }
 
-    // ── precioUnitario(Product) helper ──────────────────────────────────────
-
     @Test
     void precioUnitario_packDivides() {
         Product pack = producto("https://site.com/pack", 15000, 3);
@@ -169,31 +153,26 @@ class MarcasPicksPackUnitPriceTest {
         assertThat(ProductJson.precioUnitario(zero)).isEqualTo(9000.0, offset(0.001));
     }
 
-    // ── Median computed on unit price ───────────────────────────────────────
-
     @Test
     void median_computedOnUnitPriceNotShelfPrice() {
         Product a    = producto("https://site.com/a", 8000);
         Product b    = producto("https://site.com/b", 9000);
         Product c    = producto("https://site.com/c", 10000);
-        Product pack = producto("https://site.com/pack", 15000, 3); // unit = 5000
+        Product pack = producto("https://site.com/pack", 15000, 3);
         when(service.getLastResult()).thenReturn(resultFor(a, b, c, pack));
 
         ResponseEntity<?> resp = controller.mejoresPorCategoria(null);
 
         JsonNode node = zapatillasNode(resp);
         assertThat(node).isNotNull();
-        // Unit prices sorted: 5000, 8000, 9000, 10000 -> skip(4/2=2) -> 9000
-        // (mirrors the pre-existing upper-middle "sorted().skip(size/2)" selection,
-        // now applied over unit prices instead of shelf prices)
         assertThat(node.path("mediana").asLong()).isEqualTo(9000L);
     }
 
     @Test
     void median_allPacksCategory_validNonNull() {
-        Product p1 = producto("https://site.com/p1", 15000, 3); // unit 5000
-        Product p2 = producto("https://site.com/p2", 20000, 4); // unit 5000
-        Product p3 = producto("https://site.com/p3", 30000, 2); // unit 15000
+        Product p1 = producto("https://site.com/p1", 15000, 3);
+        Product p2 = producto("https://site.com/p2", 20000, 4);
+        Product p3 = producto("https://site.com/p3", 30000, 2);
         when(service.getLastResult()).thenReturn(resultFor(p1, p2, p3));
 
         ResponseEntity<?> resp = controller.mejoresPorCategoria(null);
@@ -203,8 +182,6 @@ class MarcasPicksPackUnitPriceTest {
         assertThat(node.path("mediana").isMissingNode()).isFalse();
         assertThat(node.path("mediana").asLong()).isGreaterThan(0L);
     }
-
-    // ── Pick payload composition ────────────────────────────────────────────
 
     @Test
     void pickPayload_packIncludesEsPackCantidadPrecioUnitario() {
@@ -241,21 +218,14 @@ class MarcasPicksPackUnitPriceTest {
         assertThat(valorPick.path("nombre").asText()).isEqualTo("Producto https://site.com/single");
     }
 
-    // ── Pack slot competitiveness ───────────────────────────────────────────
-
     @Test
     void pack_winsSlotOnUnitPriceItWouldLoseOnShelfPrice() {
-        // Category unit-price median ~8000; pack shelf price (15000) is above what a
-        // shelf-based median would be, but its unit price (5000) is well below the
-        // unit-price median. The ML pipeline (out of scope, already unit-price-aware
-        // per ml_pipeline.py) would score such a pack favorably; simulate that here
-        // with a low scoreP so the pack naturally wins the "valor" (min scoreP) slot.
         MlScore packScore = new MlScore(5, "", false, "estable", 5);
         MlScore mediocreScore = new MlScore(80, "", false, "estable", 80);
         Product a    = producto("https://site.com/a", 8000, 1, mediocreScore);
         Product b    = producto("https://site.com/b", 9000, 1, mediocreScore);
         Product c    = producto("https://site.com/c", 10000, 1, mediocreScore);
-        Product pack = producto("https://site.com/pack", 15000, 3, packScore); // unit 5000
+        Product pack = producto("https://site.com/pack", 15000, 3, packScore);
 
         List<Product> withImages = List.of(
                 withImage(a), withImage(b), withImage(c), withImage(pack));
@@ -293,10 +263,6 @@ class MarcasPicksPackUnitPriceTest {
 
     @Test
     void categoryReturnsUpToTwentyPicksAndIncludesMidRankedPack() {
-        // 12 non-pack singles with ascending scoreP (1..12) + a pack scored 6 by its
-        // unit price. The pack is NOT the single best value, but sits comfortably
-        // within the 20 best by scoreP → it must surface among the picks (the whole
-        // point: packs integrate into Mejores Picks, not a separate view).
         java.util.List<Product> productos = new java.util.ArrayList<>();
         for (int i = 0; i < 12; i++) {
             productos.add(withImage(producto(
@@ -304,7 +270,7 @@ class MarcasPicksPackUnitPriceTest {
                     new MlScore(i + 1, "", false, "estable", i + 1))));
         }
         Product pack = withImage(producto("https://site.com/pack", 15000, 3,
-                new MlScore(6, "", false, "estable", 6))); // unit 5000, scoreP 6
+                new MlScore(6, "", false, "estable", 6)));
         productos.add(pack);
         when(service.getLastResult()).thenReturn(resultFor(productos.toArray(new Product[0])));
 
@@ -313,7 +279,6 @@ class MarcasPicksPackUnitPriceTest {
         JsonNode node = zapatillasNode(resp);
         assertThat(node).isNotNull();
         JsonNode picks = node.path("picks");
-        // Below the 20-per-category cap, so all 13 qualifying products are offered.
         assertThat(picks.size()).isEqualTo(13);
         boolean packPresent = false;
         for (JsonNode pk : picks) {
@@ -322,7 +287,6 @@ class MarcasPicksPackUnitPriceTest {
         assertThat(packPresent).isTrue();
     }
 
-    /** Attaches a non-blank imagenUrl, required for the "valor" pick's min-scoreP filter. */
     private Product withImage(Product p) {
         return Product.builder()
                 .sitio(p.sitio())

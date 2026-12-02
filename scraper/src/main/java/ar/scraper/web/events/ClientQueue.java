@@ -3,11 +3,6 @@ package ar.scraper.web.events;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Bounded: a full queue drops its OLDEST entries to make room and guarantees exactly one
- * {@code resync} sits behind them, because a client that missed events must re-read state rather
- * than trust what is left.
- */
 final class ClientQueue {
 
     private final ArrayBlockingQueue<StatusEventJson.Wire> queue;
@@ -37,7 +32,6 @@ final class ClientQueue {
         }
     }
 
-    /** The next entry, or null when none arrived within the timeout. */
     StatusEventJson.Wire poll(long timeoutMs) throws InterruptedException {
         StatusEventJson.Wire next = queue.poll(timeoutMs, TimeUnit.MILLISECONDS);
         if (next != null && next.isResync()) {

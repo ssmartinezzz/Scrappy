@@ -23,10 +23,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Drains the price-drop outbox. Delivery is at-least-once: a crash after a mail left and before
- * its rows were marked sends it again once the lease expires.
- */
 @Component
 @ConditionalOnProperty(name = "notificaciones.enabled", havingValue = "true", matchIfMissing = true)
 public class RelayNotificaciones implements NovedadesEnLaCola {
@@ -79,11 +75,6 @@ public class RelayNotificaciones implements NovedadesEnLaCola {
         }
     }
 
-    /**
-     * Called from the database listener thread, which must never do the work itself. The flag is
-     * cleared before the run starts, so a signal that lands mid-run schedules one more run rather
-     * than being swallowed.
-     */
     @Override
     public void hayNovedades() {
         if (despertado.compareAndSet(false, true)) {
@@ -111,11 +102,6 @@ public class RelayNotificaciones implements NovedadesEnLaCola {
         }
     }
 
-    /**
-     * The purge is slow (minutes on a large backlog) and must never sit in front of delivery: it runs on
-     * its own thread and takes no relay lock. The scheduler pool has one thread by default, which is why
-     * this method only hands the work off. The flag keeps two purges from overlapping.
-     */
     @Scheduled(fixedDelay = 1, initialDelay = 1, timeUnit = TimeUnit.MINUTES)
     public void purgar() {
         if (!purgando.compareAndSet(false, true)) {
@@ -135,10 +121,6 @@ public class RelayNotificaciones implements NovedadesEnLaCola {
         }
     }
 
-    /**
-     * Housekeeping lives with the relay, the outbox's only consumer, rather than in the catalog
-     * upsert: it must not run inside a scrape transaction nor depend on a scrape happening.
-     */
     private void purgarSiCorresponde() {
         Instant ahora = reloj.instant();
         if (proximaPurga != null && ahora.isBefore(proximaPurga)) {
@@ -156,7 +138,6 @@ public class RelayNotificaciones implements NovedadesEnLaCola {
         }
     }
 
-    /** Returns how many recipients were claimed. */
     public synchronized int procesarLote() {
         List<BajaReclamada> reclamadas = outbox.reclamar(config.lote(), config.maxIntentos(), config.lease(),
                 config.maxPorMinuto());
@@ -188,7 +169,6 @@ public class RelayNotificaciones implements NovedadesEnLaCola {
         return porDestinatario.size();
     }
 
-    /** An exception that escapes the dispatcher means nothing in the batch can be vouched for. */
     private Map<String, Entrega> despacharTodos(Map<String, List<BajaReclamada>> porDestinatario) {
         try {
             return despachador.despachar(porDestinatario);

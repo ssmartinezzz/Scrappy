@@ -18,8 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 
-// The run's site name must equal sitio.nombre: sp_upsert_sitio_categoria joins on it,
-// and a monomarca site's marca is that nombre.
 @DisplayName("ScraperFactory - site display name")
 class ScraperFactoryDisplayNameTest {
 

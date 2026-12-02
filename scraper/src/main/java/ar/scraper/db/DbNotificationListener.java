@@ -27,7 +27,6 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** The database pushes; this class never queries it for state. */
 @Component
 public class DbNotificationListener implements SmartLifecycle {
 
@@ -122,7 +121,6 @@ public class DbNotificationListener implements SmartLifecycle {
         return running.get();
     }
 
-    /** True while a LISTEN connection is established. */
     public boolean isUp() {
         return up;
     }
@@ -191,7 +189,6 @@ public class DbNotificationListener implements SmartLifecycle {
         up = true;
         LOG.info("[DB-LISTEN] listening on '{}'", CHANNEL);
         bus.publish(new StatusEvent.Resync());
-        // A signal sent while the connection was down is gone; one look at the outbox covers it.
         relay.ifPresent(NovedadesEnLaCola::hayNovedades);
     }
 

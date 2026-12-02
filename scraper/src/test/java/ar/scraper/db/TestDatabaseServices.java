@@ -10,12 +10,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import javax.sql.DataSource;
 
-/**
- * Builds a {@link DatabaseService} over the real repositories for tests that hand-wire it. Lives
- * in {@code ar.scraper.db} because the repositories are package-private. Repositories with transactional methods are proxied the way Spring does, so the
- * annotation is live. Each call gets its own
- * {@link SiteRegistry}; production wires one shared bean.
- */
 public final class TestDatabaseServices {
 
     private TestDatabaseServices() {}
@@ -41,7 +35,6 @@ public final class TestDatabaseServices {
                 tx(new PreciosExternosRepository(dataSource), tm));
     }
 
-    /** The real product port over {@code raw}, wired as {@link #create} wires it. */
     public static ar.scraper.catalog.ProductPort productos(DataSource raw) {
         PlatformTransactionManager tm = TestTransactions.manager(raw);
         DataSource dataSource = TestTransactions.aware(raw);
@@ -50,7 +43,6 @@ public final class TestDatabaseServices {
                 new SitioCategoriaRepository(dataSource)), tm);
     }
 
-    /** The real promo read side, for tests outside this package (the repository is package-private). */
     public static ar.scraper.catalog.PromoQueryPort promoQuery(DataSource raw) {
         return new PromoQueryRepository(TestTransactions.aware(raw));
     }

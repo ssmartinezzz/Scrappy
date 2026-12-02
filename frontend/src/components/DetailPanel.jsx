@@ -11,14 +11,8 @@ import { SEG_COLORS, SEMANTIC, gaugeColor } from '../lib/colors';
 import { highlightPrices } from '../lib/richText';
 import { dominioPrecio, etiquetaDia, serieDiaria, serieEnRango } from '../lib/serieHistorial';
 
-// MercadoLibre's official brand yellow — third-party partner color, not one
-// of the 7 canonical semantic roles in lib/colors.js. Kept as a local named
-// constant (rather than inline hex) so the grep-for-stray-hex check
-// (Spec Scenario 1.2/2.2) has exactly one place to allowlist.
 const MERCADOLIBRE_YELLOW = '#f0c000';
 
-// Visual cue marking a link that navigates AWAY from the app (new tab/external
-// site), as opposed to in-panel actions/sections that stay inside the Dialog.
 function ExternalCue() {
   return <span aria-hidden="true" className="text-[.85em]">↗</span>;
 }
@@ -29,7 +23,6 @@ function zScoreText(zScore) {
   return `${sign}${Number(zScore).toFixed(2)}`;
 }
 
-// ─── Gauge ───────────────────────────────────────────────────────────────────
 function gaugeLabel(c) {
   if (c <= 20) return 'Muy barato';
   if (c <= 40) return 'Barato';
@@ -56,7 +49,6 @@ function Gauge({ score = 50 }) {
   );
 }
 
-// ─── BoxPlot ──────────────────────────────────────────────────────────────────
 function BoxPlot({ precio, st }) {
   if (!st?.fence_high) return null;
   const W = 280, H = 40, PAD = 10;
@@ -76,11 +68,6 @@ function BoxPlot({ precio, st }) {
   );
 }
 
-// ─── Sparkline ────────────────────────────────────────────────────────────────
-// Eje de tiempo real, un punto por día: los días sin cambio también ocupan su
-// lugar, y un precio que nunca cambió es una recta desde su registro hasta hoy.
-// A diferencia de la página, arranca en el primer registro: en 280px, un año
-// mayormente vacío no deja ver nada.
 function Sparkline({ hist }) {
   const puntos = hist?.puntos;
   const serie = useMemo(() => {
@@ -112,8 +99,6 @@ function Sparkline({ hist }) {
         <span style={{ color: dc }}>${fmt(filas.at(-1).vigente)} · hoy</span>
       </div>
       {delta !== 0 && (
-        // dc is a runtime-computed color (depends on delta sign) — not a static
-        // design token, kept inline per the Pill/chip precedent from PR2/PR3.
         <div style={{ color: dc }} className="text-[.65rem] text-right">
           {delta > 0 ? '+' : ''}{delta}% vs inicio
         </div>
@@ -122,9 +107,8 @@ function Sparkline({ hist }) {
   );
 }
 
-// ─── Comparativa de precios externos ─────────────────────────────────────────
 function PreciosExternos({ product }) {
-  const [data,    setData]    = useState(null);   // { resultados, searchUrl, queryUsada }
+  const [data,    setData]    = useState(null);
   const [loading, setLoading] = useState(false);
   const { nombre, precio, url } = product;
 
@@ -152,8 +136,6 @@ function PreciosExternos({ product }) {
     <div>
       <div className="detail-section-title">💹 Comparativa de precios</div>
 
-      {/* Botones de búsqueda directa — SIEMPRE visibles. Son anchors externos:
-          llevan el cue/aria-label de "se abre en otro sitio" (tasks 3/4). */}
       <div className="flex flex-wrap gap-1.5 mb-[.75rem]">
         <a href={searchUrl} target="_blank" rel="noopener noreferrer"
            aria-label="Buscar en MercadoLibre (se abre en una pestaña nueva)"
@@ -177,7 +159,6 @@ function PreciosExternos({ product }) {
         </a>
       </div>
 
-      {/* Precios de ML — on demand, acción IN-PANEL (no navega, no lleva cue externo) */}
       {data === null && !loading && (
         <button className="btn-sm btn-outline w-full px-[8px] py-[8px] text-[.78rem]"
           onClick={cargar}>
@@ -211,7 +192,6 @@ function PreciosExternos({ product }) {
             </div>
           )}
 
-          {/* Precio de referencia */}
           {items.length > 0 && (
             <>
               <div className="flex items-center justify-between rounded-lg border border-border bg-s2 px-[.75rem] py-[.5rem] text-[.72rem]">
@@ -244,8 +224,6 @@ function PreciosExternos({ product }) {
                         ${fmt(item.precio)}
                       </div>
                       {d && (
-                        // d.color is a runtime-computed comparison color (cheaper/pricier
-                        // vs scraped price) — kept inline per the established exception.
                         <div style={{ color: d.color }} className="text-[.65rem]">
                           {+d.d > 0 ? '+' : ''}{d.d}%
                         </div>
@@ -269,10 +247,8 @@ function PreciosExternos({ product }) {
 }
 
 
-// ─── Contexto estadístico en lenguaje natural ────────────────────────────────
 const cat = p => p.categoria || 'su categoría';
 
-// 1. Percentil
 function percentilItem(ml, p) {
   if (ml.pctil === undefined) return null;
   const pct = ml.pctil;
@@ -287,10 +263,8 @@ function percentilItem(ml, p) {
   return { icon:'📈', color: SEMANTIC.negative, text: `Precio alto — percentil ${pct}°, más caro que el ${pct}% del mercado` };
 }
 
-// False for 0, negatives, NaN, null and undefined alike.
 const esPositivo = v => v > 0;
 
-// 2. Vs media de la categoría
 function mediaItem(st, precioComp, p) {
   if (!st?.mean || !esPositivo(precioComp)) return null;
   const diffTxt = ((precioComp - st.mean) / st.mean * 100).toFixed(1);
@@ -305,7 +279,6 @@ function mediaItem(st, precioComp, p) {
   return null;
 }
 
-// 3. Vs mediana
 function medianaItem(st, precioComp, p) {
   if (!st?.median || !esPositivo(precioComp)) return null;
   const diffMed = Number(((precioComp - st.median) / st.median * 100).toFixed(1));
@@ -316,7 +289,6 @@ function medianaItem(st, precioComp, p) {
     text: `${Math.abs(diffMed)}% ${dir} de la mediana ($${Math.round(st.median).toLocaleString('es-AR')}) de ${cat(p)}` };
 }
 
-// 4. Z-score
 function zScoreItem(ml) {
   if (ml.zScore === undefined) return null;
   const z = ml.zScore;
@@ -329,7 +301,6 @@ function zScoreItem(ml) {
   return null;
 }
 
-// 5. CV de la categoría — qué tan fiable es la comparación
 function cvItem(st, p) {
   if (st?.cv === undefined) return null;
   if (st.cv > 80)
@@ -339,7 +310,6 @@ function cvItem(st, p) {
   return null;
 }
 
-// 6. Historial
 function tendenciaItem(ml) {
   if (ml.tendencia === 'bajando')
     return { icon:'📉', color: SEMANTIC.positive, text: 'El precio viene bajando en los últimos días — buena oportunidad' };
@@ -350,9 +320,6 @@ function tendenciaItem(ml) {
 
 function PriceContext({ product: p, st }) {
   const ml  = p.ml || {};
-  // Category stats (st) are unit-price-based (ml_pipeline `stats_cats` uses
-  // precio_unitario); for packs compare their unit price, not the shelf price,
-  // so the mean/median text agrees with the pack savings badge.
   const precioComp = p.precioUnitario ?? p.precio;
   const items = [
     percentilItem(ml, p),
@@ -370,9 +337,6 @@ function PriceContext({ product: p, st }) {
       <div className="detail-section-title">🧠 Contexto de precio</div>
       <div className="flex flex-col gap-1.5">
         {items.slice(0, 4).map(item => (
-          // border color is per-item runtime data (item.color comes from the ML
-          // context computation above) — not a static design token, kept inline
-          // per the established Pill/chip exception.
           <div key={item.text} style={{ border: `1px solid color-mix(in srgb, ${item.color} 13%, transparent)` }}
                className="flex items-start gap-2.5 rounded-lg bg-s2 px-[.75rem] py-[.5rem] text-[.73rem] text-t3">
             <span className="flex-shrink-0 text-[.85rem]">{item.icon}</span>
@@ -384,19 +348,9 @@ function PriceContext({ product: p, st }) {
   );
 }
 
-// ─── DetailPanel ─────────────────────────────────────────────────────────────
 export default function DetailPanel({ product, catStats, onClose }) {
   const [hist, setHist] = useState(null);
 
-  // No todos los llamadores traen una fila de catálogo. Un ítem de un outfit o
-  // de una PC guardada es una FOTO —{slot, nombre, precio, url, img, key}— y
-  // sin `ml` ni `categoria` este mismo componente se dibuja a medias: sin
-  // gauge, sin segmento/percentil/z-score, sin distribución y sin link al
-  // historial completo. El síntoma se lee como "otro panel", pero el archivo
-  // siempre fue el mismo; lo que cambia es qué tan flaco llega el objeto.
-  // Se hidrata por el handle corto, que es la única pieza que el llamador no
-  // puede derivar solo, y sólo cuando falta algo: una fila de /catalogo o de
-  // /favoritos ya viene entera y no pide nada.
   const [vivo, setVivo] = useState(null);
   const [promos, setPromos] = useState([]);
   useEffect(() => {
@@ -407,8 +361,6 @@ export default function DetailPanel({ product, catStats, onClose }) {
     fetchProductoDetalle(product.key)
       .then(d => {
         if (!montado) return;
-        // Las promos viven sólo en el detalle (no en la fila): se piden siempre.
-        // El producto vivo, en cambio, sólo hace falta si la fila llegó flaca.
         if (!product.ml && d?.producto) setVivo(d.producto);
         if (Array.isArray(d?.promos)) setPromos(d.promos);
       })
@@ -416,26 +368,18 @@ export default function DetailPanel({ product, catStats, onClose }) {
     return () => { montado = false; };
   }, [product.key, product.ml]);
 
-  // La foto gana sobre el catálogo vivo en lo que ya venía: el nombre y el
-  // precio que muestra la tarjeta desde la que se abrió el panel tienen que
-  // ser los mismos que el panel muestra. Lo vivo sólo llena lo que faltaba.
   const p = vivo ? { ...vivo, ...product } : product;
 
   const ml  = p.ml || {};
   let badgeList = [];
   if (ml.badges?.length) badgeList = ml.badges;
   else if (ml.badge) badgeList = [ml.badge];
-  // catStats está keyeado por la categoria CANÓNICA desde V16 (design DD6),
-  // no por la salida de normCat — normCat sigue vivo solo para slugify/URLs.
   const st  = catStats?.[p.categoria];
 
   useEffect(() => {
     if (product.url) fetchHistorial(product.url).then(setHist).catch(() => setHist(null));
   }, [product.url]);
 
-  // Swipe-to-dismiss (TASK-8) — native touch events, no library.
-  // Right-ward swipe only; horizontal-dominant gesture required to avoid
-  // hijacking vertical scroll inside the panel body.
   const touchStart  = useRef(null);
   const isDragging  = useRef(false);
 
@@ -467,29 +411,17 @@ export default function DetailPanel({ product, catStats, onClose }) {
     const el  = e.currentTarget;
     const dx  = e.changedTouches[0].clientX - touchStart.current.x;
     const dt  = performance.now() - touchStart.current.t;
-    const vel = dx / dt; // px/ms
+    const vel = dx / dt;
     touchStart.current = null;
     isDragging.current = false;
     if (dx >= 80 || (dx >= 40 && vel >= 0.5)) {
       onClose();
     } else {
-      // snap back — CSS transition handles the animation
       el.style.transition = 'transform .2s ease';
       el.style.transform  = 'translateX(0)';
     }
   };
 
-  // DetailPanel only mounts while a product is selected (see AppLayout.jsx
-  // `{S.detailProd && <DetailPanel .../>}`), so it is always "open" for as long
-  // as it exists in the tree. Radix Dialog's onOpenChange(false) fires on ESC,
-  // outside-click, and the Close control — all map to the same onClose prop
-  // the parent already passes, so the open/close trigger logic is unchanged.
-  // This replaces the manual ESC keydown useEffect and the hand-rolled
-  // .detail-backdrop onClick with Radix's native focus-trap/ESC/backdrop-click.
-  // Mirrors Sidebar.jsx's wiring: use the raw DialogPrimitive.Content (not the
-  // generic DialogContent) so the existing .detail-panel/.detail-backdrop CSS
-  // classes keep their original z-index/positioning/responsive rules — Radix
-  // only supplies the open/close behavior, not the visual shell.
   return (
     <Dialog open modal onOpenChange={next => { if (!next) onClose(); }}>
       <DialogPrimitive.Portal>
@@ -514,9 +446,6 @@ export default function DetailPanel({ product, catStats, onClose }) {
         )}
 
         <div className="detail-body">
-          {/* Detail view shows ALL badges the product holds (spec "Multi-Badge
-              Display Rules" — card shows principal+1, detail shows the full set).
-              Falls back to [ml.badge] when 'badges' is absent (older cached data). */}
           {(badgeList.length > 0 || p.stock === 'sin_stock') && (
             <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
               <StockBadge product={p} />
@@ -538,8 +467,6 @@ export default function DetailPanel({ product, catStats, onClose }) {
               <div className="detail-stat-lbl">Precio scrapeado</div>
             </div>
             <div className="detail-stat">
-              {/* segment color is data-driven (ml.segment) — runtime value, not a
-                  static token, kept inline per the established exception. */}
               <div className="detail-stat-val"
                    style={{ color: SEG_COLORS[ml.segment] || 'var(--t3)' }}>
                 {(ml.segment || '—').toUpperCase()}
@@ -575,13 +502,8 @@ export default function DetailPanel({ product, catStats, onClose }) {
 
           <PromosDetalle promos={promos} />
 
-          {/* Contexto estadístico */}
           <PriceContext product={p} st={st} />
 
-          {/* Historial de precio: el sparkline resume, el link lleva a la vista
-              dedicada (/historial/{key}) con la serie completa, mín/máx/promedio
-              y tooltip por punto. El link cierra el panel antes de navegar: el
-              Dialog es modal y quedaría abierto encima de la página nueva. */}
           <div>
             <div className="detail-section-title">Historial de precio</div>
             <Sparkline hist={hist} />
@@ -596,7 +518,6 @@ export default function DetailPanel({ product, catStats, onClose }) {
             )}
           </div>
 
-          {/* ── COMPARATIVA DE PRECIOS EXTERNOS ── */}
           {p?.url && <BuySignal url={p.url}/>}
           <PreciosExternos product={p} />
 

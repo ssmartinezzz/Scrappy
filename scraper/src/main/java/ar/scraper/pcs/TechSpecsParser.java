@@ -17,10 +17,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Pure and abstention-first — a field is only ever filled when its category's {@link LectorDeSpecs}
- * actually matched something.
- */
 public final class TechSpecsParser {
 
     private TechSpecsParser() {}

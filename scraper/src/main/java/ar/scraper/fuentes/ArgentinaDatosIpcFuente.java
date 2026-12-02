@@ -12,8 +12,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-// Compounding all of it overflows NUMERIC(14,4) by 1984 (verified 2026-09-18: 1.1e10), and the
-// whole batch aborts.
 @Component
 class ArgentinaDatosIpcFuente implements FuenteIndicePort {
 

@@ -1,23 +1,5 @@
-// Finds the inline tokens renderRichText understands, in a single left-to-right
-// pass.
-//
-// This replaces one big alternation regex:
-//
-//   (\*\*[^*\n]+\*\*)|(`[^`\n]+`)|(\[[^\]\n]+\]\([^)\s(]+\))|(https?:\/\/[^\s<>()[\]]+)
-//
-// Its alternatives stop scanning only at a closing delimiter, so every unclosed
-// opener ("[", "**", "`") rescans the rest of the line before failing — quadratic
-// on a line of openers. Here each scan result is remembered and reused by the
-// next opener that lands inside the same stretch, so the whole line costs O(n).
-// The matches are the regex's, token for token (see inlineMatches.test.js).
-
 const WHITESPACE = /\s/;
 
-/**
- * A memoised "first index >= p whose char satisfies `isStop`" (line.length when
- * none). Later openers ask from a larger p, almost always inside the stretch
- * already scanned, so they get the stored answer.
- */
 function stopScanner(line, isStop) {
   let from = -1;
   let found = -1;
@@ -31,10 +13,6 @@ function stopScanner(line, isStop) {
   };
 }
 
-/**
- * Yields `{ index, token }` for every bold, code, link and bare-URL token in
- * `line`, left to right and non-overlapping.
- */
 export function* inlineMatches(line) {
   const n = line.length;
   const toStar = stopScanner(line, c => c === '*' || c === '\n');
@@ -43,7 +21,6 @@ export function* inlineMatches(line) {
   const toParen = stopScanner(line, c => c === ')' || c === '(' || WHITESPACE.test(c));
   const toUrlStop = stopScanner(line, c => WHITESPACE.test(c) || '<>()[]'.includes(c));
 
-  // Each helper returns the end (exclusive) of a token opening at `i`, or -1.
   const bold = (i) => {
     if (line[i + 1] !== '*') return -1;
     const j = toStar(i + 2);

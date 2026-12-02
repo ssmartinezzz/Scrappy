@@ -13,28 +13,12 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 9 — the {@code iat} check compares like with like.
- *
- * <p>A JWT's {@code iat} is whole seconds. {@code password_changed_at} is a
- * microsecond timestamp. Comparing them directly rejects the token of the very
- * user who just changed their password: they log in at {@code 12:00:00.4}, the
- * token is stamped {@code 12:00:00}, and {@code 12:00:00} is not after
- * {@code 12:00:00.267}.</p>
- *
- * <p>The whole suite missed this because tests use fixed clocks that land on
- * clean second boundaries. It was found by hand, against a live backend, as
- * "login succeeds and then everything 401s for a second, with nothing in the
- * logs". This test reproduces the sub-second case the fixed clocks never
- * produced.</p>
- */
 @Epic("Security")
 @Feature("Enforcement")
 @Story("A freshly issued token survives the password change that preceded it by milliseconds")
 @DisplayName("JwtAuthFilter — iat precision")
 class StaleTokenPrecisionTest {
 
-    /** The comparison the filter makes, isolated from Spring and the database. */
     private static boolean rechazado(Instant iat, Instant passwordChangedAt) {
         return iat.isBefore(passwordChangedAt.truncatedTo(ChronoUnit.SECONDS));
     }
@@ -43,7 +27,7 @@ class StaleTokenPrecisionTest {
     @DisplayName("a token issued in the same second as the change is accepted")
     void aTokenFromTheSameSecondSurvives() {
         Instant cambio = Instant.parse("2026-08-19T12:00:00.267633Z");
-        Instant iat = Instant.parse("2026-08-19T12:00:00Z");   // JWT resolution
+        Instant iat = Instant.parse("2026-08-19T12:00:00Z");
 
         assertThat(rechazado(iat, cambio))
                 .as("this is the legitimate user logging in right after their own reset — "

@@ -8,16 +8,12 @@ import { ImageWithFallback } from './ui/image-with-fallback';
 import { fmt } from '../api';
 import { SEMANTIC } from '../lib/colors';
 
-// Shared fallback icon for every legacy-img spot below (spec: missing image
-// -> placeholder, never a hidden/broken <img>) — same ShoppingBag treatment
-// as ui/category-card.jsx / ui/outfit-collage.jsx.
 function ImgFallbackIcon({ size = 20 }) {
   return <ShoppingBag aria-hidden="true" size={size} className="text-t4" strokeWidth={1.5} />;
 }
 
 const VIEW_MODE_KEY = 'favoritos:viewMode';
 
-// ─── FavoritosPanel ───────────────────────────────────────────────────────────
 export default function FavoritosPanel({
   favoritos, onOpenDetail, onDeleteFavorito,
   savedOutfits = [], savedPcs = [],
@@ -27,16 +23,6 @@ export default function FavoritosPanel({
 }) {
   const items = favoritos || [];
 
-  // View-mode toggle (design ADR-4): view-local state, NOT lifted to the
-  // AppLayout reducer — no other component consumes it. Lazy-initialised
-  // from localStorage; default 'carousel' (spec: "First-ever visit").
-  // Reads/writes are guarded: storage can throw (SecurityError when blocked,
-  // QuotaExceededError when full) and this runs inside a useState
-  // initializer during render — an uncaught throw here would take down the
-  // whole /favoritos route, not just the toggle. Any unrecognized stored
-  // value (corrupted, hand-edited, a retired/future mode) is whitelisted
-  // back to 'carousel' rather than rendered as-is, which would match
-  // neither the 'carousel' nor 'list' branch below and leave the body blank.
   const [viewMode, setViewMode] = useState(() => {
     if (typeof window === 'undefined') return 'carousel';
     try {
@@ -51,25 +37,14 @@ export default function FavoritosPanel({
     try {
       localStorage.setItem(VIEW_MODE_KEY, mode);
     } catch {
-      // Storage blocked/full — the toggle still works for this session,
-      // it just won't persist across reloads.
     }
   }
 
-  // Una sola tira abierta a la vez, identificada por colección + id: abrir una
-  // PC cierra el outfit que estuviera abierto. Dos estados separados dejarían
-  // dos tiras apiladas debajo del mismo carrusel.
-  const [expandido, setExpandido] = useState(null); // { coleccion:'outfit'|'pc', id } | null
+  const [expandido, setExpandido] = useState(null);
   const miembrosId = (coleccion, id) => `favoritos-${coleccion}-miembros-${id}`;
   const toggle = (coleccion, id) => setExpandido(prev =>
     prev && prev.coleccion === coleccion && prev.id === id ? null : { coleccion, id });
 
-  // Slide model (design ADR-2 + nav-guardados-armadores D6). `kind:'outfit'`
-  // es el slide de COLECCIÓN del carrusel —un collage de sus miembros más una
-  // tira expandible—, no algo propio de la ropa: una PC guardada lo usa tal
-  // cual, que es lo que "iguales a los outfits" quiere decir. Sus `picks`
-  // ya traen `{nombre, img, sitio, precio}`, exactamente la forma que
-  // `OutfitCollage` y la tira consumen, así que no hace falta adaptar nada.
   const slides = useMemo(() => {
     const productos = items.map(f => ({
       kind: 'product',
@@ -107,7 +82,6 @@ export default function FavoritosPanel({
 
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
-      {/* Header */}
       <div style={{
         padding:'.65rem 1.25rem', background:'var(--s1)',
         borderBottom:'1px solid var(--bd)',
@@ -161,12 +135,8 @@ export default function FavoritosPanel({
 
       {avisos}
 
-      {/* Body */}
       <div style={{ flex:1, overflowY:'auto', padding:'1rem 1.25rem' }}>
 
-        {/* Sin nada guardado nombramos las TRES cosas que se pueden guardar:
-            un solo mensaje sobre productos escondería que los outfits y las
-            PCs también viven acá. */}
         {!hayAlgo && (
           <div style={{ color:'var(--t4)', textAlign:'center', padding:'3rem', lineHeight:1.9 }}>
             <div>Todavía no marcaste productos como favoritos. Usá el botón ☆ en cada producto del catálogo.</div>
@@ -228,10 +198,6 @@ export default function FavoritosPanel({
           </>
         )}
 
-        {/* La lista es donde viven renombrar y eliminar: el carrusel no tiene
-            dónde ponerlos sin taparle el collage al slide. Las tres secciones
-            se muestran siempre que haya algo, porque son colecciones
-            independientes que comparten pantalla. */}
         {hayAlgo && viewMode === 'list' && (
         <>
         {savedOutfits.length > 0 && (
@@ -271,7 +237,6 @@ export default function FavoritosPanel({
           </section>
         )}
 
-        {/* Individual favorited products */}
         {items.length > 0 && (
           <div style={{ display:'flex', flexDirection:'column', gap:10, maxWidth:680 }}>
             {items.map(f => (

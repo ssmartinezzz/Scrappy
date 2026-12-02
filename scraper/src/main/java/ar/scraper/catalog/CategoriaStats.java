@@ -1,9 +1,5 @@
 package ar.scraper.catalog;
 
-/**
- * {@code n} is a raw count (never rounded), the other 11 are the pipeline's own {@code round()}'d
- * values — this record does not re-round anything, it carries what Python already decided.
- */
 public record CategoriaStats(
         int n,
         long mean,

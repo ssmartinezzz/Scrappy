@@ -17,12 +17,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for the {@code cron_jobs}/{@code cron_executions} CRUD methods
- * added to {@link DatabaseService} (scraper-cronjobs PR1, Phase 1). Uses a
- * real temp-file SQLite connection via the package-private {@code initEn(path)}
- * test seam, mirroring {@link DatabaseServicePresetTest}.
- */
 @Epic("Cron Scheduling")
 @Feature("Persistence")
 @Story("Cron persistence")
@@ -46,8 +40,6 @@ class DatabaseServiceCronTest extends PostgresTestBase {
         return db.insertCronJob(name, 1000, 50000, List.of("Freres", "VCP"),
                 true, false, cronExpr, true, "2026-07-05T03:00:00");
     }
-
-    // ── cron_jobs CRUD ──────────────────────────────────────────────────────
 
     @Test
     void insertCronJobPersistsAllFieldsAndIsRetrievable() {
@@ -152,7 +144,7 @@ class DatabaseServiceCronTest extends PostgresTestBase {
         assertThat(ok).isTrue();
         CronJob job = db.getCronJob(id).orElseThrow();
         assertThat(job.lastRunAt()).isEqualTo(utc("2026-07-05T03:00:05"));
-        assertThat(job.nextRunAt()).isEqualTo(utc("2026-07-05T03:00:00")); // unchanged
+        assertThat(job.nextRunAt()).isEqualTo(utc("2026-07-05T03:00:00"));
     }
 
     @Test
@@ -164,10 +156,8 @@ class DatabaseServiceCronTest extends PostgresTestBase {
         assertThat(ok).isTrue();
         CronJob job = db.getCronJob(id).orElseThrow();
         assertThat(job.nextRunAt()).isEqualTo(utc("2026-07-06T03:00:00"));
-        assertThat(job.lastRunAt()).isNull(); // unchanged
+        assertThat(job.lastRunAt()).isNull();
     }
-
-    // ── cron_executions CRUD ────────────────────────────────────────────────
 
     @Test
     void insertCronExecutionPersistsAndIsRetrievable() {
@@ -254,7 +244,6 @@ class DatabaseServiceCronTest extends PostgresTestBase {
 
         List<CronExecution> remaining = db.listExecutions(jobId, 100);
         assertThat(remaining).hasSize(3);
-        // Newest-first: the 3 most recently inserted (highest ids) survive.
         assertThat(remaining).extracting(CronExecution::startedAt)
                 .containsExactly(utc("2026-07-05T03:00:00"), utc("2026-07-04T03:00:00"), utc("2026-07-03T03:00:00"));
     }
@@ -276,13 +265,6 @@ class DatabaseServiceCronTest extends PostgresTestBase {
         assertThat(db.getExecution(999)).isEmpty();
     }
 
-    /**
-     * normalize-db-schema-fks-1nf, slice A.4: these columns are TIMESTAMPTZ
-     * since V8, so the API renders them as UTC ISO-8601 instead of echoing back
-     * the offset-less local string that was written. Same instant, new shape —
-     * computed here instead of hardcoded so the assertion does not depend on
-     * the machine's timezone.
-     */
     private static String utc(String localIso) {
         return java.time.LocalDateTime.parse(localIso)
                 .atZone(java.time.ZoneId.systemDefault())

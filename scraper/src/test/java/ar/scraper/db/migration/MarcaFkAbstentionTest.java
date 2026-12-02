@@ -19,20 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * close-1nf-and-3nf-foundation extension, Phase 2 (V21, design E4).
- *
- * <p>Real Postgres, {@code TEST-3}. Writes go straight to {@code productos}
- * via JDBC, not through {@code sp_upsert_run} — that stored procedure still
- * writes {@code COALESCE(r->>'marca', '')} (empty string, not {@code NULL})
- * until {@code V23} lands the {@code nullif} substitution (design E6), and
- * {@code V23} is scheduled AFTER this phase. Migrations always apply
- * together in one Flyway run before any scrape can reach the procedure, so
- * there is no live window where this matters in production — but it does
- * mean this test proves the FK/{@code NULL} semantics at the schema layer,
- * independent of the write path; {@code SpUpsertRunRoundTripTest} (Phase 4)
- * covers the same abstention through the real upsert once the fix lands.</p>
- */
 @Epic("Persistence")
 @Feature("Brand")
 @Story("marca FK never rejects abstention")
@@ -41,8 +27,6 @@ class MarcaFkAbstentionTest extends PostgresTestBase {
 
     @BeforeEach
     void seedSitio() throws Exception {
-        // productos.sitio_key tiene FK a sitio (V23) y PostgresTestBase no trunca `sitio` (es dato de referencia):
-        // el test siembra su propia fila en vez de depender de que otro test la haya dejado.
         try (Connection c = dataSource().getConnection(); Statement st = c.createStatement()) {
             st.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                     + "VALUES ('Sitio', 'sitio', 'tiendanube', false, NULL, 'historico') "
@@ -84,8 +68,6 @@ class MarcaFkAbstentionTest extends PostgresTestBase {
 
         assertThat(leido.marca()).isEqualTo("");
     }
-
-    // ─── helpers ───────────────────────────────────────────────────────────
 
     private void insertarConMarca(String url, String marca) throws Exception {
         try (Connection c = dataSource().getConnection();

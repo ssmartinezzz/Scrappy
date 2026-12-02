@@ -19,11 +19,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * sp_upsert_promos is called inside the run's transaction and must raise on bad data. Unlike the
- * product upsert's Java wrapper, nothing here swallows an SQL error, so these tests assert the
- * exception itself.
- */
 @Epic("Base de datos")
 @Feature("sp_upsert_promos")
 @DisplayName("sp_upsert_promos — promos de financiación")

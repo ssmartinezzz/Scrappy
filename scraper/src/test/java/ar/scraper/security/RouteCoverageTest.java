@@ -21,25 +21,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * user-accounts-and-roles, slice 7 — every live route resolves to an explicit
- * rule, never to {@code denyAll()}.
- *
- * <p>The policy table has no catch-all on purpose, which turns "somebody added
- * an endpoint and forgot the rule" from a silent hole into a failing build. This
- * is the test that makes that trade pay: without it, the missing row would only
- * be discovered by whoever got a 403 on a feature that used to work.</p>
- *
- * <p>The mappings are read by reflection off the controllers rather than from a
- * hand-kept list, because a hand-kept list is exactly the thing that stops being
- * updated. This scans for real.</p>
- *
- * <p><b>One row matches nothing, and that is correct.</b> {@code /api/usuarios/**}
- * is ADMIN before the routes exist (slice 9), so those endpoints are born gated —
- * there is no instant in which a user-administration route exists without a rule
- * above it. An unused row is tolerated; a mapping with no row is not. The
- * asymmetry is the whole point.</p>
- */
 @Epic("Security")
 @Feature("Authorization matrix")
 @Story("No live mapping falls through to denyAll()")
@@ -72,11 +53,6 @@ class RouteCoverageTest {
                 .hasSizeGreaterThan(40);
     }
 
-    // Grew from six to seven deliberately, in `apidocs-public-filtered-document`:
-    // GET /api/openapi.yaml moved ADMIN -> PERMIT. It is a read of a static
-    // document that OpenApiDocumentController filters down to the PERMIT +
-    // AUTHENTICATED operations before serialising, so an anonymous caller
-    // reaches nothing a VIEWER could not already reach.
     @Test
     @DisplayName("the permit list is exactly the eight unauthenticated entry points")
     void thePermitListIsExactlyWhatWeExpect() {
@@ -108,14 +84,6 @@ class RouteCoverageTest {
     @Test
     @DisplayName("every live /api/usuarios mapping resolves to ADMIN")
     void everyUserAdminMappingIsAdminOnly() {
-        // Until the administration slice this asserted the opposite: the rule
-        // existed and matched NOTHING. That was the born-gated guarantee — the
-        // rule shipped one slice ahead of the routes, so there was never an
-        // instant in which a user-creation endpoint existed without an ADMIN rule
-        // above it. Now the routes exist, and the same rule covers them.
-        //
-        // The asymmetry that made it work is worth keeping in mind: an unused row
-        // is tolerated, a mapping with no row is not.
         List<Ruta> deUsuarios = rutasDeLaAplicacion().stream()
                 .filter(r -> r.path().startsWith("/api/usuarios"))
                 .toList();
@@ -132,8 +100,6 @@ class RouteCoverageTest {
                     .isEqualTo(Access.ADMIN);
         }
     }
-
-    // ── frontend-auth-ui, Phase 3 · GET /api/auth/me ─────────────────────────
 
     @Test
     @DisplayName("3.1 — GET /api/auth/me resolves to AUTHENTICATED, not denyAll()")
@@ -161,14 +127,10 @@ class RouteCoverageTest {
                 .noneMatch(f -> f.patterns().stream().anyMatch(p -> p.contains("rescrape")));
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
-
-    /** Reads the real {@code @*Mapping} annotations off every controller. */
     private static List<Ruta> rutasDeLaAplicacion() {
         return LiveRoutes.todas();
     }
 
-    /** {@code /api/producto/{key}} → {@code /api/producto/x}, so a matcher can be asked. */
     private static String concretar(String path) {
         return LiveRoutes.concretar(path);
     }

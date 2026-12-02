@@ -8,12 +8,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link CriterioPorEjesTecnicos} — ejes técnicos del slot, luego precio
- * asc, luego url asc. Reemplaza a {@code CriterioScoreMlPrecioUrl}, que
- * rankeaba por {@code baseMlScore} (un percentil de PRECIO) y por eso
- * elegía siempre lo más barato de su categoría (pc-builder-gama T3b).
- */
 @DisplayName("CriterioPorEjesTecnicos — ejes técnicos, luego precio asc, luego url asc")
 class CriterioPorEjesTecnicosTest {
 
@@ -108,10 +102,8 @@ class CriterioPorEjesTecnicosTest {
 
         Product elegido = criterio.elegir(List.of(grande, chico), ContextoDeArmado.inicial(0));
 
-        assertThat(elegido.url()).isEqualTo("https://t/itx"); // más barato, pese a ser más chico
+        assertThat(elegido.url()).isEqualTo("https://t/itx");
     }
-
-    // ── D9, T4c: el ctor por Function<ContextoDeArmado, Comparator> lee la gama del contexto ──
 
     private Product mother(String nombre, double precio, String url) {
         return Product.builder()
@@ -143,11 +135,9 @@ class CriterioPorEjesTecnicosTest {
                 ContextoDeArmado.inicial(0, Gama.MEDIA, Certificacion.NINGUNA));
         Product sinGama = criterio.elegir(List.of(tierB, tierXZ), ContextoDeArmado.inicial(0));
 
-        assertThat(conMedia.url()).isEqualTo("https://t/b650"); // MEDIA prefiere el tier B
-        assertThat(sinGama.url()).isEqualTo("https://t/x670e"); // sin gama, orden absoluto: X/Z gana
+        assertThat(conMedia.url()).isEqualTo("https://t/b650");
+        assertThat(sinGama.url()).isEqualTo("https://t/x670e");
     }
-
-    // ── T18, pc-builder-homelab: sinPresupuesto invierte el desempate de precio ──
 
     @Test
     @DisplayName("T18: sin presupuesto, un empate en el eje técnico desempata por precio DESC — gana el más caro")
@@ -214,7 +204,7 @@ class CriterioPorEjesTecnicosTest {
                 ContextoDeArmado.inicial(0, null, Certificacion.NINGUNA, PreferenciasDeArmado.NINGUNA,
                         java.util.Set.of(), true));
 
-        assertThat(elegido.url()).isEqualTo("https://t/atx"); // más caro, ganó el desempate top-top
+        assertThat(elegido.url()).isEqualTo("https://t/atx");
     }
 
     @Test
@@ -242,6 +232,6 @@ class CriterioPorEjesTecnicosTest {
                 ContextoDeArmado.inicial(0, null, Certificacion.NINGUNA, PreferenciasDeArmado.NINGUNA,
                         java.util.Set.of(), true));
 
-        assertThat(elegido.url()).isEqualTo("https://t/32gb"); // 32GB gana el eje, aunque sea más barata
+        assertThat(elegido.url()).isEqualTo("https://t/32gb");
     }
 }

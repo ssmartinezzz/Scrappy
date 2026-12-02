@@ -64,8 +64,6 @@ class FinanciacionIndicesRecomendacionTest {
         controller = new FinanciacionController(service, indiceService, TestRubros.deflactor(), db.presets(), db.historial(), db.productos(), aggregator);
     }
 
-    // ── GET /api/indices ─────────────────────────────────────────────────
-
     @Test
     void indicesReturnsIpcAndUsdResumenAndActualizado() {
         ResumenIndice ipc = new ResumenIndice(Indice.IPC, 156.3, LocalDate.parse("2025-01-01"),
@@ -101,8 +99,6 @@ class FinanciacionIndicesRecomendacionTest {
         assertThat(body.get("ipc").get("ultimos").size()).isEqualTo(0);
     }
 
-    // ── GET /api/recomendacion ───────────────────────────────────────────
-
     @Test
     void recomendacionReturnsSinDatosWhenNoHistory() {
         when(historial.getHistorialPrecios("https://a.com/1")).thenReturn(List.of());
@@ -116,11 +112,10 @@ class FinanciacionIndicesRecomendacionTest {
 
     @Test
     void recomendacionReturnsComprarAhoraCuandoPrecioEnMinimo() {
-        // Price at historical minimum (pctDelMin <= 10%)
         var puntos = new ArrayList<>(List.of(
                 new HistorialEntry("2024-11-01", 20000.0),
                 new HistorialEntry("2024-12-01", 25000.0),
-                new HistorialEntry("2025-01-01", 20100.0)));  // essentially at minimum
+                new HistorialEntry("2025-01-01", 20100.0)));
 
         when(historial.getHistorialPrecios("https://a.com/1")).thenReturn(puntos);
         when(indiceService.deflactor(eq(Indice.IPC), any(), any())).thenReturn(new Deflactor(1.0, Confianza.OBSERVADO, 0));
@@ -178,7 +173,7 @@ class FinanciacionIndicesRecomendacionTest {
         var puntos = new ArrayList<>(List.of(
                 new HistorialEntry("2024-11-01", 10000.0),
                 new HistorialEntry("2024-12-01", 15000.0),
-                new HistorialEntry("2025-01-01", 12500.0)));  // 50% of range — normal
+                new HistorialEntry("2025-01-01", 12500.0)));
 
         when(historial.getHistorialPrecios("https://a.com/1")).thenReturn(puntos);
         when(indiceService.deflactor(eq(Indice.IPC), any(), any())).thenReturn(new Deflactor(1.0, Confianza.OBSERVADO, 0));

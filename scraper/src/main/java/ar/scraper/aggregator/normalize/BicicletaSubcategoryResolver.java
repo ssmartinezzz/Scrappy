@@ -2,14 +2,6 @@ package ar.scraper.aggregator.normalize;
 
 import java.util.Map;
 
-/**
- * Sub-category of a bicycle: the BIKE TYPE, in the words Argentine stores use (Mountain Bike, Paseo y Playera, Urbana / Fixie...).
- * Every name leads with bicicleta, so the type comes from an explicit word in the name; only when there is none does the RODADO decide
- * ("R29" is a Mountain Bike, "R12" a kid's bike). An exercise bike (fija, spinning, indoor) is not a bike type: the rule that claims it
- * returns {@code ""} so that no later rule gives it one. Same mechanism as {@link ElectroSubcategoryResolver}
- * ({@link LeadingNounRules}: the leader is the bike, {@code any} the type or the rodado). {@code VOCABULARIO} is the text V132 backfills
- * from, and {@code V132BicicletaAgreementTest} fails if the two drift. A name no rule claims keeps {@code ""}.
- */
 final class BicicletaSubcategoryResolver {
 
     private static final String VOCABULARIO =

@@ -30,10 +30,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * {@code stock} on {@code GET /api/data}: every row says what it is (flag), and
- * {@code stock=excluir_sin_stock} drops confirmed sold-out rows only. Unknown and stale-checked rows stay (CODE-5).
- */
 @DisplayName("CatalogoController — stock flag and excluir_sin_stock filter")
 class CatalogoStockTest extends ar.scraper.db.support.PostgresTestBase {
 
@@ -70,7 +66,6 @@ class CatalogoStockTest extends ar.scraper.db.support.PostgresTestBase {
                 .enStock(enStock).build();
     }
 
-    /** Pushes the stock check 30 days back: the stored value stays false, the read must not trust it. */
     private void envejecer(String url) throws SQLException {
         try (Connection c = dataSource().getConnection();
              PreparedStatement ps = c.prepareStatement(

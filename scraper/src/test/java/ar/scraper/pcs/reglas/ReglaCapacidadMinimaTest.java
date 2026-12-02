@@ -29,8 +29,6 @@ class ReglaCapacidadMinimaTest {
 
     @Test
     void permiteMasQueElPiso() {
-        // D3: el piso es "al menos", no "exactamente" — un 2 TB no puede caer
-        // por pedir 1 TB, que es justo el candidato mejor.
         assertThat(new ReglaCapacidadMinima(1024).permite(conCapacidad(2048), contexto)).isTrue();
     }
 
@@ -41,8 +39,6 @@ class ReglaCapacidadMinimaTest {
 
     @Test
     void laAbstencionVetaCuandoSePidioCapacidad() {
-        // D2: de un nombre sin capacidad legible no se puede afirmar que
-        // llegue al piso. Sin pedido no veta a nadie (primer test).
         assertThat(new ReglaCapacidadMinima(512).permite(conCapacidad(0), contexto)).isFalse();
     }
 

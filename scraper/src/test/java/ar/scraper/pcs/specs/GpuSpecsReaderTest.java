@@ -25,8 +25,6 @@ class GpuSpecsReaderTest {
         assertThat(reader.categoria()).isEqualTo("GPU");
     }
 
-    // ── ALTA: RTX x090/x080/x070 ─────────────────────────────────────────
-
     @Test
     void rtx5090EsAlta() {
         assertThat(gama("Placa de Video Asus GeForce RTX 5090 24GB")).isEqualTo(Gama.ALTA);
@@ -42,14 +40,10 @@ class GpuSpecsReaderTest {
         assertThat(gama("Placa de Video MSI GeForce RTX 5070 12GB")).isEqualTo(Gama.ALTA);
     }
 
-    // ── MEDIA: RTX x060 ──────────────────────────────────────────────────
-
     @Test
     void rtx5060EsMedia() {
         assertThat(gama("Placa de Video Zotac GeForce RTX 5060 8GB")).isEqualTo(Gama.MEDIA);
     }
-
-    // ── BAJA: RTX x050, cualquier GTX, cualquier ARC ───────────────────
 
     @Test
     void rtx5050EsBaja() {
@@ -65,8 +59,6 @@ class GpuSpecsReaderTest {
     void cualquierArcEsBaja() {
         assertThat(gama("Placa de Video Intel ARC A380 6GB")).isEqualTo(Gama.BAJA);
     }
-
-    // ── Radeon: x900/x800 alta, x700/x600 media, x500 y abajo baja ──────
 
     @Test
     void rx7900EsAlta() {
@@ -93,16 +85,10 @@ class GpuSpecsReaderTest {
         assertThat(gama("Placa de Video Sapphire Radeon RX 6500 XT 4GB")).isEqualTo(Gama.BAJA);
     }
 
-    // ── DESCONOCIDA: nada matchea ────────────────────────────────────────
-
     @Test
     void nombreSinFamiliaNiModeloEsDesconocida() {
         assertThat(gama("Placa de Video Generica Sin Modelo")).isEqualTo(Gama.DESCONOCIDA);
     }
-
-    // ── RX 9000 (RDNA4): numera por DECENA, como Nvidia — T3a fixed this,
-    // T1 had correctly abstained instead of guessing wrong via la regla de
-    // centena (medido: 4/24/36 filas reales de 9050/9060/9070) ──────────
 
     @Test
     void rx9070EsAltaPorDecenaComoNvidia() {
@@ -120,8 +106,6 @@ class GpuSpecsReaderTest {
         assertThat(gama("Placa de Video PowerColor Radeon RX 9050 8GB")).isEqualTo(Gama.BAJA);
     }
 
-    // ── abstencion por campo: GPU llena gama + marcaChip + generacion + VRAM ─
-
     @Test
     void gpuLlenaGamaMarcaChipGeneracionYVramYAbstieneElResto() {
         TechSpecs t = reader.leer(Tokens.de("Placa de Video Asus GeForce RTX 5090 24GB"));
@@ -136,8 +120,6 @@ class GpuSpecsReaderTest {
         assertThat(t.tipoMemoria()).isEmpty();
         assertThat(t.certificacion()).isEqualTo(ar.scraper.pcs.Certificacion.NINGUNA);
     }
-
-    // ── marcaChip (T3b) ──────────────────────────────────────────────────
 
     @Test
     void marcaChipNvidia() {
@@ -160,8 +142,6 @@ class GpuSpecsReaderTest {
     void marcaChipVacioCuandoNoHayMarcaLegible() {
         assertThat(reader.leer(Tokens.de("Placa de Video Generica Sin Modelo")).marcaChip()).isEmpty();
     }
-
-    // ── generacion: digito de los miles del modelo ──────────────────────
 
     @Test
     void generacionRtx() {
@@ -190,8 +170,6 @@ class GpuSpecsReaderTest {
         assertThat(reader.leer(Tokens.de("Placa de Video Intel ARC A380 6GB")).generacion()).isZero();
     }
 
-    // ── VRAM en capacidadGb ───────────────────────────────────────────────
-
     @Test
     void vramSeLeeDelPrimerTokenNgb() {
         TechSpecs t = reader.leer(
@@ -205,8 +183,6 @@ class GpuSpecsReaderTest {
         assertThat(reader.leer(Tokens.de("Placa de Video Generica Sin Modelo")).capacidadGb()).isZero();
     }
 
-    // ── nivel: la decena del modelo, comparable entre marcas (D1) ────────
-
     @Test
     void rtx5080EsNivel80() {
         assertThat(leer("Placa de Video ASUS ROG GeForce RTX 5080 16GB GDDR7").nivel()).isEqualTo(80);
@@ -219,13 +195,11 @@ class GpuSpecsReaderTest {
 
     @Test
     void rx9070EsNivel70() {
-        // RX 9000 numera por DECENA, como Nvidia — misma ramificación que gama().
         assertThat(leer("Placa de Video ASRock AMD Radeon RX 9070 16GB Challenger").nivel()).isEqualTo(70);
     }
 
     @Test
     void rx6900EsNivel90() {
-        // RX 5000-7000 numera por CENTENA: 6900 es el tope de su serie.
         assertThat(leer("Placa De Video Asrock Phantom Gaming Radeon Rx 6900 Xt 16gb").nivel()).isEqualTo(90);
     }
 

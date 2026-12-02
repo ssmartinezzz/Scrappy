@@ -17,10 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * {@code crearPresetInterno} stays private — it is a helper shared by two port methods, not part of
- * the port surface.
- */
 @Repository
 class PresetRepository implements PresetPort {
 
@@ -37,11 +33,6 @@ class PresetRepository implements PresetPort {
         this.jdbc = new JdbcTemplate(dataSource);
     }
 
-    /**
-     * En el primer arranque (tabla vacía), crea un preset ilustrativo marcado explícitamente como
-     * ejemplo y lo deja activo, para que la señal de financiación tenga un valor de referencia
-     * desde el día uno sin requerir que el usuario configure nada manualmente.
-     */
     @Override
     public void seedPresetIlustrativoSiVacio() {
         Sql.traducir(() -> {
@@ -144,7 +135,6 @@ class PresetRepository implements PresetPort {
         }
     }
 
-    /** Activa el preset {@code id} y desactiva todos los demás, de forma transaccional. */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean activarPreset(int id) {
@@ -163,10 +153,6 @@ class PresetRepository implements PresetPort {
         }
     }
 
-    /**
-     * Si es el ÚNICO preset restante (activo o no) → se borra y se recrea el preset ilustrativo por
-     * defecto, activo (evita un estado de tabla vacía sin recuperación automática).
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean eliminarPreset(int id) {

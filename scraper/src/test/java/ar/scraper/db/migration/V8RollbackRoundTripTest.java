@@ -18,20 +18,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * normalize-db-schema-fks-1nf, slice A.4 (V8).
- *
- * <p>Same contract as {@code V7RollbackRoundTripTest}: an applied Flyway
- * migration is byte-frozen, so V8's rollback is documented in
- * {@code docs/DATABASE.md}, and this test executes that exact block against
- * the real schema inside a transaction it always rolls back — so the rollback
- * is a verified statement, not a plausible one.</p>
- *
- * <p>It also pins the honest part of the story: going back to TEXT preserves
- * the INSTANT but NOT the original string shape ({@code 2026-08-11 20:15:00+00},
- * not {@code 2026-08-11 20:15:00}). Reverting the schema without reverting the
- * application commit leaves the old code parsing something it never expected.</p>
- */
 @Epic("Persistence")
 @Feature("Column domains")
 @Story("V8 rollback returns every timestamp column to TEXT")
@@ -61,14 +47,11 @@ class V8RollbackRoundTripTest extends PostgresTestBase {
                 assertThat(dataType(st, "favoritos", "added_at")).isEqualTo("text");
                 assertThat(dataType(st, "agent_reclassify_audit", "applied_at")).isEqualTo("text");
 
-                // Same instant...
                 String reparseado = valor(st,
                         "SELECT to_char(next_run_at::timestamptz AT TIME ZONE 'UTC', "
                                 + "'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') FROM cron_jobs WHERE id = " + jobId);
                 assertThat(Instant.parse(reparseado)).isEqualTo(Instant.parse(esperado));
 
-                // ...but NOT the same string: TEXT now carries the offset the
-                // TIMESTAMPTZ rendering appends, which no pre-V8 writer ever wrote.
                 String crudo = valor(st, "SELECT next_run_at FROM cron_jobs WHERE id = " + jobId);
                 assertThat(crudo).matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}[+-]\\d{2}");
             } finally {
@@ -76,8 +59,6 @@ class V8RollbackRoundTripTest extends PostgresTestBase {
             }
         }
     }
-
-    // ─── helpers ───────────────────────────────────────────────────────────
 
     private static String valor(Statement st, String sql) throws Exception {
         try (ResultSet rs = st.executeQuery(sql)) {
@@ -92,7 +73,6 @@ class V8RollbackRoundTripTest extends PostgresTestBase {
                 + "AND column_name='" + columna + "'");
     }
 
-    /** El bloque de rollback documentado en {@code docs/DATABASE.md}, verbatim. */
     private static String rollbackSql() {
         return DocumentedRollback.sqlFor("V8");
     }

@@ -15,11 +15,6 @@ import org.slf4j.LoggerFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The console channel is the default, so its default log output must not leak the reset token:
- * anyone who can read {@code logs/} would otherwise take over any account that requests a reset.
- * The clickable link stays available for development, but only when the operator opts into DEBUG.
- */
 @Epic("Security")
 @Feature("Password reset")
 @Story("ConsoleChannel does not leak the token at the default log level")

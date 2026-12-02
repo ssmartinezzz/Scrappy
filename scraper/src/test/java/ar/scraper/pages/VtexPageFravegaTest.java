@@ -196,7 +196,6 @@ class VtexPageFravegaTest {
     @DisplayName("fravega: a complete listing with an absent low-quantity row says out of stock")
     void fravegaAgotado() {
         String body = "[" + filaApi(101, "HELA. GAFA", 5) + "," + filaApi(102, "HELA. OTRA", 5) + "]";
-        // announced 1, captured 1 of 1 => complete; 102 is not listed and its quantity is <= 10
         apiRespondeConTienda(ARBOL_CON_URL, body, listado(1, "101", "Heladera Gafa"));
 
         assertThat(scrape("Fravega", 0)).extracting(Product::enStock).containsExactly(true, false);
@@ -232,7 +231,6 @@ class VtexPageFravegaTest {
         assertThat(out).noneMatch(Product::nombreProvisional);
     }
 
-    /** A row whose API Installments claim Visa 12 interest-free: the overclaim the storefront collection replaces. */
     private static String filaConInstallments(int codigo) {
         return """
                 {"productName":"Heladera %d","linkText":"heladera-%d","categoryId":"7","items":[{"sellers":[{"commertialOffer":{"Price":5000,"ListPrice":0,"AvailableQuantity":5,"Installments":[{"PaymentSystemName":"Visa","NumberOfInstallments":12,"InterestRate":0}]}}]}]}"""

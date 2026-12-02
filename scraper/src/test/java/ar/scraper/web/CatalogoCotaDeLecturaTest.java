@@ -30,15 +30,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * scrape-run-persistence-and-resume, slice 4 — the bound end to end (task 4.7).
- *
- * <p>{@code CatalogQueryRepositoryBoundTest} proves each SQL surface honours a
- * bound it is handed. This proves the endpoints actually hand it one, and hand
- * the SAME one to the 204 gate, the page, the counters and the facets. A bound
- * that reaches {@code buscar} and not {@code resumen} makes the pills advertise
- * filters the page cannot satisfy, and every unit test still passes.</p>
- */
 @Epic("REST API")
 @Feature("Scrape run persistence (scrape-run-persistence-and-resume)")
 @Story("Readers are isolated from a run in flight")
@@ -60,8 +51,6 @@ class CatalogoCotaDeLecturaTest extends ar.scraper.db.support.PostgresTestBase {
         when(config.getMoneda()).thenReturn("ARS");
         db = TestDatabaseServices.create(dataSource());
         IndiceService indiceService = mock(IndiceService.class);
-        // Every seeded product gets a real precio_historico row, so SenalEnricher
-        // always resolves a deflactor for it; this test doesn't care about senal.
         when(indiceService.deflactorParaRubro(
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(ar.scraper.indices.Deflactor.NEUTRO);
@@ -141,9 +130,6 @@ class CatalogoCotaDeLecturaTest extends ar.scraper.db.support.PostgresTestBase {
     void detalleDeProductoNoSeAcota() throws Exception {
         hayCorridaEnCurso();
 
-        // Estructural, no una excepción escrita a mano: productoDetalle entra por
-        // obtenerProductoPorKey, que nunca pasa por CatalogQueryRepository. Este
-        // test existe para que agregarle la cota ahí rompa el build.
         String key = productoKeyDe(FRESCO);
         ResponseEntity<?> resp = controller.productoDetalle(key);
 
@@ -151,8 +137,6 @@ class CatalogoCotaDeLecturaTest extends ar.scraper.db.support.PostgresTestBase {
                 .as("el producto lo está re-tocando la corrida; el detalle igual responde")
                 .isEqualTo(200);
     }
-
-    // ── helpers ──────────────────────────────────────────────────────────────
 
     private ResponseEntity<?> data() {
         return controller.data(0, 24, null, null, null, null, null, null, null, null,

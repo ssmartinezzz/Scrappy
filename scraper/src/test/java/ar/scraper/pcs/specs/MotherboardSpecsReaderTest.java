@@ -6,11 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link MotherboardSpecsReader} — marcaChip, tierChipset, wifi (T3b,
- * pc-builder-deep-taxonomy). Socket/DDR/formFactor coverage lives in
- * {@code TechSpecsParserTest} (phase 1) and is unchanged here.
- */
 @DisplayName("MotherboardSpecsReader — marcaChip por socket, tierChipset, wifi")
 class MotherboardSpecsReaderTest {
 
@@ -24,8 +19,6 @@ class MotherboardSpecsReaderTest {
     void categoriaEsMotherboard() {
         assertThat(reader.categoria()).isEqualTo("Motherboard");
     }
-
-    // ── marcaChip por socket ─────────────────────────────────────────────
 
     @Test
     void marcaChipAmdParaSocketAm() {
@@ -41,8 +34,6 @@ class MotherboardSpecsReaderTest {
     void marcaChipVacioSinSocketLegible() {
         assertThat(leer("Motherboard ECS H81H3-M4 DDR3").marcaChip()).isEmpty();
     }
-
-    // ── tierChipset: X/Z=1, B=2, A/H=3, sin chipset=0 ────────────────────
 
     @Test
     void tierChipsetUnoParaXZ() {
@@ -73,8 +64,6 @@ class MotherboardSpecsReaderTest {
     void tierChipsetCeroSinChipsetLegible() {
         assertThat(leer("Motherboard ECS H81H3-M4 DDR3").tierChipset()).isZero();
     }
-
-    // ── wifi: afirmacion, no abstencion (D2 exception) ──────────────────
 
     @Test
     void wifiTruePalabraSuelta() {

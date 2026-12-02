@@ -18,22 +18,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * normalize-db-schema-fks-1nf, slice B (V7) — design D5's rollback.
- *
- * <p>An applied Flyway migration is byte-frozen, so V7's rollback is
- * documented in {@code docs/DATABASE.md} instead of inside the {@code .sql}
- * (adding a single comment to a shipped migration breaks checksum validation
- * and the backend stops booting). A documented rollback nobody ever runs is a
- * guess, so this test reads that exact block from the doc — between its
- * {@code rollback:V7} markers — and executes it against the real migrated
- * schema inside a transaction that is always rolled back.</p>
- *
- * <p>What it proves is the property that makes the child tables the sole
- * source of truth with no expand/contract window: the round trip is LOSSLESS,
- * precisely because {@code posicion} exists. Without an ordinal, re-aggregating
- * would have to invent an order.</p>
- */
 @Epic("Persistence")
 @Feature("Multi-value normalization")
 @Story("V7 rollback re-aggregates the child tables losslessly")
@@ -76,8 +60,6 @@ class V7RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    // ─── helpers ───────────────────────────────────────────────────────────
-
     private Product producto(String url, List<String> talles, List<String> badges) {
         Product.MlScore ml = new Product.MlScore(80, badges, true, "estable", 20, 0.5, "standard");
         return Product.builder()
@@ -117,7 +99,6 @@ class V7RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    /** El bloque de rollback documentado en {@code docs/DATABASE.md}, verbatim. */
     private static String rollbackSql() {
         return DocumentedRollback.sqlFor("V7");
     }

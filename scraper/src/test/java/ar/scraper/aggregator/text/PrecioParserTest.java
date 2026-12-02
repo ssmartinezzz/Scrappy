@@ -20,15 +20,6 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Pins {@link PrecioParser}'s AR-locale contract against
- * {@code price-parser-cases.tsv} — the SAME fixture {@code V17BackfillParityTest}
- * feeds to {@code sp_parse_precio_ar}. Neither test can go green while the two
- * implementations' semantics differ (design DD2's anti-drift mechanism).
- *
- * <p>The contract is ported verbatim from {@code ml_pipeline.py:354-389}'s
- * {@code safe_price} — that function is the spec, not a competitor.</p>
- */
 @Epic("Aggregation & Grouping")
 @Feature("Normalización de texto")
 @Story("PrecioParser")

@@ -12,7 +12,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** V33 — {@code indice_valor} upsert by (indice, fecha), read back ascending. */
 class IndiceRepositoryTest extends PostgresTestBase {
 
     private IndicePort repository;

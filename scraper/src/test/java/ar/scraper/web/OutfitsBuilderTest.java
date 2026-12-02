@@ -36,26 +36,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Integration tests for {@code GET /api/outfits/builder} added to
- * {@link OutfitsController} by the budget-outfit-builder change.
- *
- * Tests 4.1 — validation paths (400):
- *   - missing/blank categorias
- *   - presupuesto ≤ 0
- *   - more than 10 categories
- *   - all unknown categories
- *
- * Tests 4.2 — success paths (200):
- *   - success JSON shape (slots, total, noCumplePresupuesto:false)
- *   - no-fit JSON shape (slots empty, noCumplePresupuesto:true)
- *
- * Tests 4.3 — new params (UOB-10, UOB-11):
- *   - excluir CSV param parsed and passed as Set
- *   - greedy=true triggers greedy path
- *   - minimoBudgetNecesario in no-fit JSON response
- *   - minimoBudgetNecesario absent/null on success
- */
 @Epic("REST API")
 @Feature("Sitios / Config / Wiring")
 @Story("Controller wiring")
@@ -78,7 +58,6 @@ class OutfitsBuilderTest {
     void setUp() {
         wireController();
 
-        // Stubs used by the feedback-model builder inside outfitsBuilder()
         when(feedback.obtenerOutfitFeedback(any())).thenReturn(List.of());
         when(feedback.obtenerCategoriaDismiss(any())).thenReturn(Set.of());
     }
@@ -97,14 +76,10 @@ class OutfitsBuilderTest {
         controller = new OutfitsController(service, db.feedback(), db.outfitsGuardados(), outfitService, new ar.scraper.security.ActorResolver());
     }
 
-    // ── Helper to create a minimal AggregatedResult with the given products ──
-
     private ResultAggregator.AggregatedResult aggregatedResult(List<Product> productos) {
         return new ResultAggregator.AggregatedResult(
                 productos, Map.of(), Map.of(), null, 0, 0);
     }
-
-    // ── Test 4.1 — Validation → HTTP 400 ────────────────────────────────────
 
     @Test
     void missingCategorias_returns400() {
@@ -138,7 +113,6 @@ class OutfitsBuilderTest {
 
     @Test
     void moreThan20ValidCategories_returns400() {
-        // 21 canonical categories (all valid, none duplicated) — exceeds the max-20 guard
         String cats = "Buzo,Remera,Camisa,Short,Jean,Zapatilla,Zapatilla Running," +
                       "Gorra,Medias,Mochila,Puffer,Campera,Sweater,Calza,Baggy," +
                       "Jogging,Bermuda,Pollera,Sneaker,Botines,Borcego";
@@ -153,8 +127,6 @@ class OutfitsBuilderTest {
 
         assertThat(resp.getStatusCode().value()).isEqualTo(400);
     }
-
-    // ── Test 4.2 — Success paths → HTTP 200 ──────────────────────────────────
 
     @Test
     void successResponse_containsExpectedJsonShape() {
@@ -212,8 +184,6 @@ class OutfitsBuilderTest {
         assertThat(body.path("totalEstimado").asDouble()).isEqualTo(0.0);
         assertThat(body.path("reason").asText()).isNotBlank();
     }
-
-    // ── Test 4.3 — New params: excluir, greedy, minimoBudgetNecesario ────────
 
     @Test
     void excluirParamParsedAndPassedThrough() {
@@ -295,7 +265,6 @@ class OutfitsBuilderTest {
         JsonNode body = Wire.data(resp);
         assertThat(body).isNotNull();
         assertThat(body.path("status").asText()).isEqualTo("ok");
-        // minimoBudgetNecesario should be absent or null for success
         assertThat(body.has("minimoBudgetNecesario")).isFalse();
     }
 }

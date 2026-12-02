@@ -14,10 +14,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Views derived from the in-memory snapshot, cached per snapshot version. Only {@code @Cacheable} methods and their
- * keys live here: anything that calls one of them from this class would bypass the proxy (see {@link CatalogoPaginas}).
- */
 @Component
 public class CatalogoDerivadoCache {
 
@@ -26,7 +22,6 @@ public class CatalogoDerivadoCache {
     private final PoliticaStock politicaStock;
     private final CatalogoDeCapacidades capacidades;
 
-    /** Default stock policy (7 days, system clock): for callers that build the cache by hand. */
     public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping) {
         this(snapshot, grouping, PoliticaStock.porDefecto());
     }
@@ -35,7 +30,6 @@ public class CatalogoDerivadoCache {
         this(snapshot, grouping, politicaStock, CatalogoDeCapacidades.porDefecto());
     }
 
-    /** The Spring entry point; a context that registers no {@code CatalogoDeCapacidades} (hand-built ones) gets the default levels. */
     @org.springframework.beans.factory.annotation.Autowired
     public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping, PoliticaStock politicaStock,
             org.springframework.beans.factory.ObjectProvider<CatalogoDeCapacidades> capacidades) {
@@ -50,21 +44,12 @@ public class CatalogoDerivadoCache {
         this.capacidades = capacidades;
     }
 
-    /**
-     * {@code q}, {@code categoria} and {@code rubro} are lower-cased and blank-normalized, not
-     * trimmed: the filters match case-insensitively but compare the raw text otherwise.
-     */
     public record GruposKey(long ver, String q, String categoria, String rubro, boolean soloMulti) {
         public static GruposKey de(long ver, String q, String categoria, String rubro, boolean soloMulti) {
             return new GruposKey(ver, normalizar(q), normalizar(categoria), normalizar(rubro), soloMulti);
         }
     }
 
-    /**
-     * The grouped catalog BEFORE the {@code sitio} filter and paging. {@code sync=true} forbids
-     * {@code unless}, and the entry cannot outlive the snapshot it was keyed under because loading
-     * one bumps the version.
-     */
     @Cacheable(cacheNames = CacheNames.GRUPOS, key = "#k", sync = true)
     public List<ProductGroup> grupos(GruposKey k) {
         var r = snapshot.getLastResult();
@@ -118,10 +103,6 @@ public class CatalogoDerivadoCache {
         return List.copyOf(MarcasPicksView.mejores(r, k.rubro(), k.gymrat(), k.genero(), politicaStock));
     }
 
-    /**
-     * The full per-category ranking behind {@code /api/mejores/picks}, keyed like {@code mejores}: a page is a binary
-     * search over this list, not a re-sort of the catalog.
-     */
     @Cacheable(cacheNames = CacheNames.MEJORES_RANKING, key = "#k", sync = true)
     public Map<String, List<MarcasPicksView.Ranked>> rankingPicks(MejoresKey k) {
         var r = snapshot.getLastResult();

@@ -29,17 +29,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for the additive {@code precioMin}/{@code precioMax} optional
- * query params on {@code GET /api/data} (frontend-redesign-responsive PR1,
- * Phase 2). Mirrors {@code FinanciacionControllerTest}'s convention:
- * {@code CatalogoController} is a plain {@code @RestController} POJO instantiated
- * directly with Mockito-mocked collaborators.
- *
- * <p>Regression guard: omitting both params must preserve {@code /api/data}
- * behavior exactly as it was before this change — verified by
- * {@link #omittingBothParamsPreservesPriorBehaviorExactly()}.</p>
- */
 @Epic("REST API")
 @Feature("Filtros / Facets")
 @Story("Precio range")
@@ -71,18 +60,9 @@ class CatalogoPrecioRangeTest extends ar.scraper.db.support.PostgresTestBase {
         controller = new CatalogoController(service, db.presets(), db.historial(), db.catalogQuery(), db.productos(), config, indiceService);
     }
 
-    /**
-     * `/api/data` lee de la BASE desde `sql-catalog-filtering`, no del snapshot
-     * en memoria: sembrar es un upsert real. Stubbear el mock en vez de esto
-     * dejaría estos tests verificando que Mockito devuelve lo que se le dijo.
-     */
     private final java.util.List<Product> sembrados = new java.util.ArrayList<>();
 
     private void sembrar(Product... productos) {
-        // Acumulativo a propósito: upsertProductos hace soft-delete de todo lo
-        // que NO viene en el batch, así que sembrar dos veces desactivaría lo
-        // sembrado antes. PostgresTestBase trunca entre tests, no hace falta
-        // limpiar la lista a mano.
         sembrados.addAll(java.util.List.of(productos));
         db.upsertProductos(java.util.List.copyOf(sembrados));
     }
@@ -108,7 +88,6 @@ class CatalogoPrecioRangeTest extends ar.scraper.db.support.PostgresTestBase {
                 .build();
     }
 
-    /** Pack/combo product — {@code precioTotal} is the bundle price, not the per-unit price. */
     private Product productoPack(String url, double precioTotal, int cantidadUnidades) {
         return Product.builder()
                 .sitio("Sitio")
@@ -138,8 +117,6 @@ class CatalogoPrecioRangeTest extends ar.scraper.db.support.PostgresTestBase {
         return new AggregatedResult(lista, Map.of("Sitio", lista.size()), Map.of(),
                 ResultAggregator.calcularFacets(lista), min, max);
     }
-
-    // ── precioMin/precioMax filter products within range ───────────────────
 
     @Test
     void precioMinAndPrecioMaxFilterProductsWithinRangeInclusive() {
@@ -208,13 +185,9 @@ class CatalogoPrecioRangeTest extends ar.scraper.db.support.PostgresTestBase {
         assertThat(productos).hasSize(2);
     }
 
-    // ── Pack/combo products are filtered by unit price, not total price ────
-
     @Test
     void packProductIsFilteredByUnitPriceNotTotalPrice() {
-        // 3-pack at $36000 total => $12000/unit, falls inside [10000, 15000]
         Product packDentroDelRango = productoPack("https://site.com/pack-in", 36000, 3);
-        // single unit at $36000, falls outside [10000, 15000]
         Product unidadFueraDelRango = producto("https://site.com/unidad-out", 36000);
         sembrar(packDentroDelRango, unidadFueraDelRango);
 
@@ -229,8 +202,6 @@ class CatalogoPrecioRangeTest extends ar.scraper.db.support.PostgresTestBase {
 
     @Test
     void packProductOutsideUnitPriceRangeIsExcludedEvenIfTotalPriceWouldMatch() {
-        // 5-pack at $12000 total => $2400/unit, total $12000 would match [10000, 15000]
-        // but the real per-unit price ($2400) does not — must be excluded.
         Product pack = productoPack("https://site.com/pack-cheap-unit", 12000, 5);
         sembrar(pack);
 
@@ -241,8 +212,6 @@ class CatalogoPrecioRangeTest extends ar.scraper.db.support.PostgresTestBase {
         JsonNode productos = Wire.data(resp).path("productos");
         assertThat(productos).isEmpty();
     }
-
-    // ── Backward compatibility: omitting both params ────────────────────────
 
     @Test
     void omittingBothParamsPreservesPriorBehaviorExactly() {

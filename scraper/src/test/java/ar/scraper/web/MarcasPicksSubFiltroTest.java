@@ -20,7 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** GET /api/mejores/picks?subCategoria=: the sub filters the cached ranking BEFORE keyset paging. */
 @DisplayName("MarcasPicksController — /api/mejores/picks subCategoria filter")
 class MarcasPicksSubFiltroTest {
 
@@ -47,7 +46,6 @@ class MarcasPicksSubFiltroTest {
         return new AggregatedResult(ps, Map.of("Sitio", ps.size()), Map.of(), ResultAggregator.calcularFacets(ps), 0, 0);
     }
 
-    /** 60 ssd ranked first, 30 hdd sitting behind them, 5 without sub and 3 "inalámbrico" at the very end. */
     private List<Product> almacenamiento() {
         List<Product> ps = new ArrayList<>();
         for (int i = 0; i < 60; i++) ps.add(p("https://s/ssd" + String.format("%03d", i), 10 + i % 7, "ssd"));

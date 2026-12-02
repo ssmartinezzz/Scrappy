@@ -28,7 +28,6 @@ beforeEach(() => {
   options = { sleep: (ms, signal) => new Promise(resolve => { sleeps.push(resolve); signal?.addEventListener('abort', resolve, { once: true }); }), random: () => 0 };
 });
 
-/** Mounts the hook under a provider fed by `open`, and settles the status read it fires on mount. */
 async function mountHook(open) {
   const wrapper = ({ children }) => createElement(EventStreamProvider, { open, connectOptions: options }, children);
   const view = renderHook(() => useScrapeStatusPolling(), { wrapper });
@@ -113,7 +112,6 @@ describe('useScrapeStatusPolling — an unreachable backend is a state, not sile
     await waitFor(() => expect(result.current.status).toBe('RUNNING'));
     expect(result.current.backendUnreachable).toBe(false);
 
-    // The backend dies: the read REJECTS, it does not resolve to a non-ok response.
     await act(async () => { s.fail(); });
 
     await waitFor(() => expect(result.current.backendUnreachable).toBe(true));
@@ -171,9 +169,6 @@ describe('useScrapeStatusPolling — an unreachable backend is a state, not sile
 
 describe('useScrapeStatusPolling — a run already live at mount is joined (slice 6, task 6.3)', () => {
   it('flags that a run is in flight when the mount read finds one already RUNNING', async () => {
-    // Landing on /splash after a resume — or after a reload mid-run — finds a live run nobody
-    // in this tab started. Without the flag the screen showed RUNNING and nothing ever
-    // navigated away when it finished.
     fetchStatus.mockResolvedValue(RUNNING);
 
     const { result } = await mountHook(vi.fn(() => new Promise(() => {})));
@@ -182,8 +177,6 @@ describe('useScrapeStatusPolling — a run already live at mount is joined (slic
   });
 
   it('carries that run\'s progress in from the mount read, not one event later', async () => {
-    // The bar is drawn from `progreso`. Without this the screen showed a live run with an empty
-    // bar until the first push landed.
     fetchStatus.mockResolvedValue(RUNNING);
 
     const { result } = await mountHook(vi.fn(() => new Promise(() => {})));
@@ -210,7 +203,6 @@ describe('useScrapeStatusPolling — a run already live at mount is joined (slic
   });
 
   it('does not flag it when the backend could not be reached at mount', async () => {
-    // Unreachable is not "running": `backendUnreachable` already says what actually happened.
     fetchStatus.mockRejectedValue(new TypeError('Failed to fetch'));
 
     const { result } = await mountHook(vi.fn(() => new Promise(() => {})));
@@ -224,7 +216,6 @@ describe('useScrapeStatusPolling — a run already live at mount is joined (slic
     const { result } = await mountHook(open);
     expect(result.current.runInFlightAtMount).toBe(false);
 
-    // A scrape launched from this very tab arrives as a RUNNING event; the flag must stay down.
     await act(async () => { s.frame('snapshot', snapshot({ status: 'IDLE', mensaje: '', tieneData: true })); });
     await act(async () => { s.frame('scrape.status', { status: 'RUNNING', mensaje: 'go' }); });
 
@@ -302,9 +293,6 @@ describe('useScrapeStatusPolling — a read never overwrites a newer push', () =
 });
 
 describe('useScrapeStatusPolling — totalProds es el CATÁLOGO, no la cantidad de sitios', () => {
-  // `progreso.total` es ProgressData(totalSitios, ...) — la cantidad de sitios
-  // de la corrida. Leer de ahí hacía que el botón dijera "Ver 3 productos
-  // disponibles" con 8000 productos en la base.
   it('lee st.total y NO st.progreso.total', async () => {
     fetchStatus.mockResolvedValue({
       status: 'DONE', mensaje: 'Listo', tieneData: true,
@@ -329,8 +317,6 @@ describe('useScrapeStatusPolling — totalProds es el CATÁLOGO, no la cantidad 
     await waitFor(() => expect(result.current.totalProds).toBe(8000));
   });
 
-  // Estaba gateado en RUNNING, así que en reposo quedaba 0 y la salida al
-  // catálogo del splash no se dibujaba nunca.
   it('lo levanta en la lectura de montaje, sin corrida en curso', async () => {
     fetchStatus.mockResolvedValue({ status: 'IDLE', mensaje: '', tieneData: true, total: 1234 });
 

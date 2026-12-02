@@ -10,10 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.concurrent.Executor;
 
-/**
- * One line at boot saying whether mail can leave. The connection test runs on its own thread
- * after the app is ready, so a slow or dead SMTP server can neither delay nor fail the boot.
- */
 @Component
 public class ChequeoSmtpAlArrancar {
 

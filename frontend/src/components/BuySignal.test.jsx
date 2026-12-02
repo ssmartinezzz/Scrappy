@@ -5,10 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BuySignal from '@/components/BuySignal';
 import { fetchHistorial, fetchIndices, fetchRecomendacion } from '@/api';
 
-// Mocking the api module (not global.fetch) is deliberate: it pins the
-// component to the seam that carries VITE_API_BASE_URL. A component that went
-// back to a bare fetch('/api/...') would keep passing a fetch-level mock while
-// being broken in any deployment where the origins differ.
 vi.mock('@/api', () => ({
   fetchHistorial: vi.fn(),
   fetchIndices: vi.fn(),
@@ -43,9 +39,6 @@ describe('BuySignal', () => {
     render(<BuySignal url="https://tienda.test/p/1" />);
 
     expect(screen.getByText(/analizando precio/i)).toBeInTheDocument();
-    // Let the pending request settle inside the test. Without this the state
-    // update lands after teardown and React reports an act(...) warning — a
-    // suite that warns on green gets ignored on red.
     await waitFor(() =>
       expect(screen.queryByText(/analizando precio/i)).not.toBeInTheDocument());
   });
@@ -147,16 +140,6 @@ describe('BuySignal — which index deflated the signal (indices-service D1)', (
   });
 });
 
-/**
- * El sparkline leía `d.historial`, pero GET /api/historial devuelve
- * `{ puntos: [...] }` — nunca una clave `historial`. La condición era siempre
- * falsa, el estado quedaba en [] y el componente devolvía null: un gráfico que
- * no se dibujó nunca.
- *
- * Sobrevivió porque se ve igual que "todavía no hay historial", que es lo que
- * pasa de verdad la mayor parte del tiempo. DetailPanel siempre leyó `puntos`
- * bien, así que el bug era de este componente, no del endpoint.
- */
 describe('BuySignal — el sparkline lee la clave que el endpoint devuelve', () => {
   it('dibuja la serie cuando el endpoint devuelve puntos', async () => {
     fetchHistorial.mockResolvedValue({

@@ -1,30 +1,3 @@
-"""Textual presenter: a command console over the same headless `core/` the
-plain runner drives (design.md §2, ADR-001).
-
-Holds NO business logic of its own — every command below is a thin call
-into `core/`, dispatched off the UI thread via a `@work(thread=True)`
-worker so a blocking REST call or a multi-minute build never freezes
-rendering.
-
-**Shape.** One column, three rows of chrome: a one-line status strip, the
-console (everything else), a prompt with a one-line hint under it. There is
-no sidebar, no button grid, no bordered panel stack — the previous layout
-needed a maximized window before it was usable. Operations are reached by
-typing their verb, autocompleted from `core/commands.py` (the same registry
-`help` and the plain runner's menu render), not by single-letter keys —
-which also means letters like `q` are typeable instead of being swallowed
-as actions.
-
-**The console owns the terminal.** Nothing else may write to it. That is
-enforced in `core/processes.py`, where every child's stdout/stderr is bound
-to a log file (`core/logs.py`) — an inherited stdout is what used to paint
-Spring Boot and Vite output over the rendered frame and shred it. The
-`logs` command reads those files back into the console instead.
-
-`cli/__main__.py` is the only place that decides whether this module gets
-imported at all (capability-detection routing) — this file assumes Textual
-is present, by design.
-"""
 from __future__ import annotations
 
 import time
@@ -63,13 +36,8 @@ from cli.tui.widgets import (
     verb_completion,
 )
 
-# How often (seconds) the status strip re-probes build state + service
-# ports, so a service coming up flips ○ -> ● without any user action.
 HEALTH_REFRESH_SECONDS = 2.0
 
-# How long to let a just-launched service live before believing it. A
-# fail-fast backend (RequiredEnvVarsGuard) or a port clash dies well
-# inside this; it runs on a worker thread, so nothing blocks rendering.
 STARTUP_GRACE_SECONDS = 1.5
 
 BANNER = "scrappy · consola nativa — `help` lista todo"
@@ -77,9 +45,6 @@ PROMPT = "#prompt"
 
 
 class Prompt(Input):
-    """The command line. Adds Tab-to-complete and ↑/↓ history on top of
-    `Input`; everything else (editing, selection) is inherited."""
-
     BINDINGS = [
         Binding("tab", "complete", "Completar", show=False),
         Binding("up", "history_prev", "Anterior", show=False),
@@ -87,9 +52,6 @@ class Prompt(Input):
     ]
 
     def action_complete(self) -> None:
-        """Accept the verb completion. Computed from the shared registry
-        rather than read off the widget's async ghost-text state, so Tab
-        behaves identically whether or not the suggestion has landed."""
         completed = verb_completion(self.value)
         if completed:
             self.value = completed
@@ -103,17 +65,8 @@ class Prompt(Input):
 
 
 class ScrappyConsole(App):
-    """Command console: build / start / stop / scrape / retrain / status /
-    site CRUD / logs / open dashboard. `quit` and `Ctrl+C` both tear down
-    backend + frontend before exiting."""
-
     TITLE = "scrappy"
 
-    # Palette first, then layout. Textual resolves `$name` at parse time,
-    # so a theme change is one edit here rather than a hunt through every
-    # selector. Deliberately literal rather than Textual's theme tokens:
-    # the console commits to one dark terminal look instead of inheriting
-    # whatever theme is active.
     CSS = """
     $bg:        #0b0f14;
     $bg-raised: #0e141b;
@@ -201,9 +154,6 @@ class ScrappyConsole(App):
     }
     """
 
-    # Only two global keys. Everything else is a typed command, so the
-    # letters stay usable at the prompt. `priority` is required for
-    # ctrl+c: `Input` binds it to `copy` by default and would win.
     BINDINGS = [
         Binding("ctrl+c", "quit_app", "Salir", priority=True, show=False),
         Binding("ctrl+l", "wipe_console", "Limpiar", priority=True, show=False),
@@ -238,16 +188,11 @@ class ScrappyConsole(App):
         self.flaresolverr = flaresolverr or FlareSolverrService()
         self.grafana = grafana or GrafanaService()
         self.open_url = open_url
-        self.active_origins = None  # set by `start`; see _cmd_open
+        self.active_origins = None
         self.opener = opener
-        # Socket probe used by the status strip; injectable so tests never
-        # touch a real port (defaults to a real TCP connect).
         self.connect = connect
-        # Submitted command lines, oldest first, plus the cursor ↑/↓ walks.
         self.history: list[str] = []
         self._history_pos = 0
-        # Set while `mail` is asking its questions; the next submitted lines
-        # are answers, not commands.
         self._wizard: Optional[smtp_setup.SmtpWizard] = None
         self._wizard_rechazos = 0
         self._prompt_suggester = None
@@ -266,36 +211,26 @@ class ScrappyConsole(App):
         yield HintBar(id="hint")
 
     def on_mount(self) -> None:
-        """Greet, focus the prompt, and start the health poll: one
-        immediate refresh, then every `HEALTH_REFRESH_SECONDS` so services
-        flip ○ -> ● as they come up."""
         self._emit("info", BANNER)
         self.query_one(PROMPT, Prompt).focus()
         self._refresh_health()
         self.set_interval(HEALTH_REFRESH_SECONDS, self._refresh_health)
 
-    # -- health poll -------------------------------------------------
-
     @work(thread=True, exclusive=True, group="health")
     def _refresh_health(self) -> None:
-        """Compute the build + service report off the UI thread (the TCP
-        probes block briefly) and marshal it back for rendering. `exclusive`
-        + a fixed group means overlapping ticks never pile up."""
         report = health.health_report(self.cfg, connect=self.connect)
         self.call_from_thread(self._apply_health, report)
 
     def _apply_health(self, report) -> None:
         try:
             self.query_one("#statusbar", StatusBar).update_health(report)
-        except Exception:  # noqa: BLE001 - widget may not be mounted yet
+        except Exception:  # noqa: BLE001
             pass
-
-    # -- console helpers ---------------------------------------------
 
     def _emit(self, kind: str, text: object) -> None:
         try:
             self.query_one("#console", Console).emit(kind, format_payload(text))
-        except Exception:  # noqa: BLE001 - widget may not be mounted yet
+        except Exception:  # noqa: BLE001
             pass
 
     def _emit_error(self, exc: CliError) -> None:
@@ -303,10 +238,7 @@ class ScrappyConsole(App):
         if exc.action:
             self._emit("info", exc.action)
 
-    # -- prompt ------------------------------------------------------
-
     def on_input_changed(self, event: Input.Changed) -> None:
-        """Keep the hint line pointed at the verb being typed."""
         if self._wizard is not None:
             return
         verb = event.value.strip().split(" ")[0]
@@ -332,16 +264,11 @@ class ScrappyConsole(App):
         self.dispatch(line)
 
     def _remember(self, line: str) -> None:
-        """Append to history, collapsing an immediate repeat — walking back
-        through five identical `status` calls helps nobody."""
         if not self.history or self.history[-1] != line:
             self.history.append(line)
         self._history_pos = len(self.history)
 
     def recall_history(self, delta: int) -> None:
-        """Walk history with ↑/↓. Position `len(history)` is the live empty
-        line, so walking forward past the newest entry clears the prompt
-        rather than sticking on it."""
         if not self.history:
             return
         self._history_pos = max(0, min(len(self.history), self._history_pos + delta))
@@ -351,11 +278,7 @@ class ScrappyConsole(App):
         )
         prompt.cursor_position = len(prompt.value)
 
-    # -- dispatch ----------------------------------------------------
-
     def dispatch(self, line: str) -> None:
-        """Route one submitted line. Never raises: an unknown verb, a bad
-        argument count or a failing command all end as a console line."""
         parts = line.split()
         verb, args = parts[0], parts[1:]
         cmd = find(verb)
@@ -365,37 +288,27 @@ class ScrappyConsole(App):
             return
 
         try:
-            # Inside the try on purpose: the registry and these methods are
-            # coupled only by name, so an entry added without its handler
-            # must degrade to a console line rather than raise into
-            # Textual's event loop and take the app down.
             handler = getattr(self, f"_cmd_{cmd.name.replace('-', '_')}")
             handler(args)
         except AttributeError:
             self._emit("err", f"comando sin implementar: {cmd.name}")
-        except CliError as exc:  # noqa: BLE001 - surfaced, never fatal
+        except CliError as exc:  # noqa: BLE001
             self._emit_error(exc)
-        except Exception as exc:  # noqa: BLE001 - the console must never crash
+        except Exception as exc:  # noqa: BLE001
             self._emit("err", str(exc))
 
     @work(thread=True, exclusive=False)
     def _run_core(self, label: str, fn: Callable[[], object]) -> None:
-        """Runs `fn` in a real OS thread (never the Textual event loop), so
-        a blocking `urllib` REST call or a multi-minute `npm`/`mvn` build
-        never freezes rendering. Results and errors are marshalled back onto
-        the UI thread via `call_from_thread`."""
         try:
             result = fn()
         except CliError as exc:
             self.call_from_thread(self._emit_error, exc)
             return
-        except Exception as exc:  # noqa: BLE001 - a worker must never crash the app
+        except Exception as exc:  # noqa: BLE001
             self.call_from_thread(self._emit, "err", f"{label}: {exc}")
             return
         self.call_from_thread(self._emit, "out", result)
         if label in ("build", "start", "stop"):
-            # Local state just changed — reflect it now instead of waiting
-            # for the next poll tick.
             self.call_from_thread(self._refresh_health)
 
     def _usage(self, name: str) -> None:
@@ -403,8 +316,6 @@ class ScrappyConsole(App):
         self._emit("err", "faltan argumentos")
         if cmd:
             self._emit("info", cmd.usage)
-
-    # -- commands: remote / slow (worker thread) ---------------------
 
     def _cmd_build(self, args: list[str]) -> None:
         from cli.core.builder import build_project
@@ -429,7 +340,6 @@ class ScrappyConsole(App):
             self.call_from_thread(self._refresh_health)
 
         env = parse_env(self.cfg.repo_root / ".env")
-        # After the build: apply_mode writes into frontend/dist.
         startup = apply_mode(self.cfg, mode, env, proxy=self.lan_proxy)
         self.active_origins = startup.origins
         self.call_from_thread(self._emit, "info", f"modo {mode} — API en {startup.origins.backend}")
@@ -445,11 +355,6 @@ class ScrappyConsole(App):
         self.processes.launch_frontend(self.cfg, env=env)
         self.notices.start()
 
-        # Reporting success the moment Popen returns would be a lie: a
-        # backend with a bad DATABASE_URL, or a frontend whose port is
-        # taken, exits within a second. That death used to be visible
-        # because its output landed on the terminal; now that we redirect
-        # it, saying so here is the only honest signal left.
         time.sleep(STARTUP_GRACE_SECONDS)
         dead = [name for name in ("backend", "frontend") if name not in self.processes.alive()]
         if dead:
@@ -480,8 +385,6 @@ class ScrappyConsole(App):
 
     @work(thread=True, exclusive=False, group="watch")
     def _follow_scrape(self, trigger: bool) -> None:
-        """Follow the running scrape on a worker thread, repainting the live
-        panel as events arrive, and leave a final summary in the console."""
         self._stop_follower()
         follower = None
         view = ScrapeView()
@@ -505,7 +408,7 @@ class ScrappyConsole(App):
                     break
         except CliError as exc:
             self._ui(self._emit_error, exc)
-        except Exception as exc:  # noqa: BLE001 - a worker must never crash the app
+        except Exception as exc:  # noqa: BLE001
             self._ui(self._emit, "err", f"watch: {exc}")
         finally:
             if follower is not None:
@@ -515,7 +418,6 @@ class ScrappyConsole(App):
             self._ui(self._finish_live, view)
 
     def _ui(self, fn: Callable, *args) -> None:
-        """`call_from_thread`, tolerating an app that already exited."""
         try:
             self.call_from_thread(fn, *args)
         except Exception:  # noqa: BLE001
@@ -527,7 +429,7 @@ class ScrappyConsole(App):
     def _finish_live(self, view: ScrapeView) -> None:
         try:
             self.query_one("#live", LiveScrape).hide()
-        except Exception:  # noqa: BLE001 - widget may be gone
+        except Exception:  # noqa: BLE001
             return
         if view.progreso is not None and not view.running:
             self._emit("info", f"Scrape terminó: {view.status} — {view.mensaje}".rstrip(" —"))
@@ -563,13 +465,7 @@ class ScrappyConsole(App):
         nombre = args[0]
         self._run_core("del-site", lambda: self.rest.eliminar_sitio(nombre))
 
-    # -- commands: local / instant -----------------------------------
-
     def _cmd_logs(self, args: list[str]) -> None:
-        """Read a service's log file back into the console. This is the
-        only way service output reaches the screen — the processes
-        themselves are redirected to these files precisely so they can't
-        write here directly."""
         try:
             service = logs.resolve_service(args[0] if args else None)
         except ValueError as exc:
@@ -605,8 +501,6 @@ class ScrappyConsole(App):
         question = self._wizard.current()
         prompt = self.query_one(PROMPT, Prompt)
         self._emit("info", question.text + (f" [{question.default}]" if question.default else ""))
-        # A secret is never echoed, never offered a completion (a suggester
-        # would ghost-print what is being typed) and never kept in history.
         prompt.password = question.secret
         if question.secret:
             if prompt.suggester is not None:
@@ -655,8 +549,6 @@ class ScrappyConsole(App):
         self._emit("out", describe_grafana(self.grafana.info(self.cfg)))
 
     def _cmd_open(self, args: list[str]) -> None:
-        # The active mode wins over APP_OPEN_URL: that records whatever the
-        # .env was last frozen at, not where this run actually serves.
         url = (
             self.active_origins.frontend
             if self.active_origins
@@ -675,8 +567,6 @@ class ScrappyConsole(App):
     def _cmd_quit(self, args: list[str]) -> None:
         self.action_quit_app()
 
-    # -- global key actions ------------------------------------------
-
     def action_wipe_console(self) -> None:
         try:
             self.query_one("#console", Console).wipe()
@@ -684,9 +574,6 @@ class ScrappyConsole(App):
             pass
 
     def action_quit_app(self) -> None:
-        """Bound to `ctrl+c` and reached by the `quit` verb — the single
-        clean-teardown funnel (spec: native-cli-orchestration, "Clean
-        teardown on exit")."""
         self._stop_follower()
         self.notices.stop()
         self.processes.shutdown_all()
@@ -700,8 +587,6 @@ def _utcnow() -> datetime:
 
 
 def run(cfg: Config, force_env: bool = False) -> int:
-    """Entry point called by `cli/__main__.py` when capability detection
-    routes to the interactive console."""
     if force_env:
         generate_env(
             cfg.repo_root / ".env.example",

@@ -18,7 +18,6 @@ describe('serieEnRango', () => {
   it('Todo arranca en el primer registro con un margen del 10% de la historia', () => {
     const s = serieEnRango(PUNTOS, 'Todo', HOY);
 
-    // 273 días de datos: 27 de margen, no un año vacío a la izquierda.
     expect(s.desde).toBe(dia('2025-12-14'));
     expect(s.desdeDatos).toBe(dia('2026-01-10'));
     expect(s.hasta).toBe(dia(HOY));
@@ -28,7 +27,6 @@ describe('serieEnRango', () => {
       [dia('2026-09-20'), 16000, true],
       [dia(HOY), 16000, false],
     ]);
-    // 20000 rigió 203 días, 18000 50 y 16000 20: el promedio pesa por tiempo, no por registro.
     expect(s.stats).toEqual({
       min: 16000, max: 20000, avg: (20000 * 203 + 18000 * 50 + 16000 * 20) / 273, deltaPct: -20, registros: 3,
     });
@@ -74,7 +72,6 @@ describe('serieEnRango', () => {
   it('Todo con historia vieja también deja el margen proporcional', () => {
     const viejos = [{ fecha: '2024-03-01', precio: 1 }, ...PUNTOS];
     const s = serieEnRango(viejos, 'Todo', HOY);
-    // 953 días de datos: 95 de margen.
     expect(s.desde).toBe(dia('2023-11-27'));
     expect(s.desdeDatos).toBe(dia('2024-03-01'));
   });

@@ -13,18 +13,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The random assembler ({@code OutfitService.armar}) used to weigh candidates by
- * price distance and user likes only — {@code p.ml()} was never read, so within
- * one price band a {@code fake_discount} item and an {@code all_time_low} item
- * were equally likely to be shown. The budget builder maximizes exactly that
- * signal and the "Para ti" feed ranks by it, so the gym surface was the only
- * place in the app where ML opportunity was ignored.
- *
- * <p>These tests pin the fix and, just as importantly, its bounds: the ML factor
- * must stay below the feedback boost (an explicit like beats a badge) and a
- * product with no ML data must weigh exactly as it did before.</p>
- */
 @Epic("Outfit Orchestration")
 @Feature("Outfit Building")
 @Story("ML weighting")
@@ -54,7 +42,6 @@ class OutfitServiceMlWeightingTest {
                 .build();
     }
 
-    /** scoreP only, no badges → baseMlScore == 100 - scoreP. */
     private Product.MlScore score(int scoreP) {
         return new Product.MlScore(scoreP, "", false, "estable", 50);
     }
@@ -63,7 +50,6 @@ class OutfitServiceMlWeightingTest {
         return new Product.MlScore(scoreP, badge, false, "estable", 50);
     }
 
-    /** How many of RUNS outfits carried the product at this url in the torso slot. */
     private int vecesElegido(List<Product> catalogo, OutfitService.FeedbackModel feedback, String url) {
         int veces = 0;
         for (int i = 0; i < RUNS; i++) {
@@ -78,8 +64,6 @@ class OutfitServiceMlWeightingTest {
     @Test
     @DisplayName("a real deal is picked far more often than a dud at the same price")
     void armarPrefiereElProductoConMejorSenalMl() {
-        // Identical price → identical price-distance weight, so any difference in
-        // pick rate comes from the ML factor and nothing else.
         Product oportunidad = producto("Remera Oportunidad", 20000, "Remera", "Nike",
                 scoreConBadge(5, "all_time_low"));
         Product cara = producto("Remera Cara", 20000, "Remera", "Puma", score(95));
@@ -91,18 +75,13 @@ class OutfitServiceMlWeightingTest {
         int conOportunidad = vecesElegido(catalogo, OutfitService.FeedbackModel.empty(), oportunidad.url());
         int conCara = vecesElegido(catalogo, OutfitService.FeedbackModel.empty(), cara.url());
 
-        // Weight ratio is 2.2 : 0.5 (the low score clamps at the floor), so ~4.4x.
-        // Asserting only 2x keeps the test immune to sampling noise at RUNS=400.
         assertThat(conOportunidad).isGreaterThan(conCara * 2);
-        // Variety must survive: the worse product is down-weighted, never vetoed.
         assertThat(conCara).isGreaterThan(0);
     }
 
     @Test
     @DisplayName("an explicit like still outranks a badge")
     void elBoostDeFeedbackGanaSobreElFactorMl() {
-        // The ML factor is capped BELOW the feedback boost on purpose: a like is a
-        // statement of taste, a badge is a price observation.
         Product conLikes = producto("Remera Querida", 20000, "Remera", "Ena", score(50));
         Product conBadge = producto("Remera Oportunidad", 20000, "Remera", "Nike",
                 scoreConBadge(0, "all_time_low"));
@@ -122,8 +101,6 @@ class OutfitServiceMlWeightingTest {
     @Test
     @DisplayName("the ML factor never resurrects a vetoed pair")
     void elFactorMlNoAnulaElVetoDeDislike() {
-        // Highest possible ML signal on the vetoed pair — the veto is a hard filter
-        // that runs upstream of the weighting, and must stay that way.
         Product vetada = producto("Remera Vetada", 20000, "Remera", "Nike",
                 scoreConBadge(0, "all_time_low"));
         Product permitida = producto("Remera Permitida", 20000, "Remera", "Puma", score(95));
@@ -143,9 +120,6 @@ class OutfitServiceMlWeightingTest {
     @Test
     @DisplayName("products with no ML data weigh exactly as before")
     void productosSinDatosMlConservanElPesoPrevio() {
-        // MlScore.EMPTY is scoreP=50 with no badges, which is precisely the neutral
-        // point of the normalization — factor 1.0, so the pre-existing price weights
-        // are untouched for a catalog that has never been through the ML pipeline.
         Product remeraA = producto("Remera A", 20000, "Remera", "Nike", Product.MlScore.EMPTY);
         Product remeraB = producto("Remera B", 20000, "Remera", "Puma", Product.MlScore.EMPTY);
         Product shortAdidas = producto("Short Adidas", 20000, "Short", "Adidas", Product.MlScore.EMPTY);
@@ -155,8 +129,6 @@ class OutfitServiceMlWeightingTest {
 
         int vecesA = vecesElegido(catalogo, OutfitService.FeedbackModel.empty(), remeraA.url());
 
-        // Equal price and equal (neutral) ML → a fair coin. Anything outside this
-        // window means the normalization moved the neutral point off 1.0.
         assertThat(vecesA).isBetween(RUNS / 4, RUNS * 3 / 4);
     }
 }

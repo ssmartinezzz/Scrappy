@@ -40,10 +40,6 @@ import java.util.Set;
 
 import static java.util.Map.entry;
 
-/**
- * The URL-based fallbacks ({@code myshopify.com}, {@code vtexcommercestable.com.br}) stay in code:
- * they are not name-based and cannot live in a static seed table.
- */
 public class ScraperFactory {
 
     @FunctionalInterface
@@ -88,7 +84,6 @@ public class ScraperFactory {
             entry("odoo",        simple(OdooPage::new)),
             entry(TIENDANUBE,    paginated(TiendanubePage::new)));
 
-    /** Platforms whose registry value wins over a VTEX or Shopify URL; the rest yield to the URL. */
     private static final Set<String> GANAN_A_LA_URL = Set.of(
             "woocommerce", "maximus", "fullh4rd", "compragamer", "vaypol", "qloud", "oscommerce", "inpro", "prestashop", "gamerfactory", "vtex");
 
@@ -107,7 +102,6 @@ public class ScraperFactory {
                 fuenteDePromos(efectiva, config.isPromosSitioHabilitado()));
     }
 
-    /** Storefronts that embed Tiendanube's per-product payment data; every other platform reads banners. */
     private static final Set<String> TIENDANUBE_STOREFRONT = Set.of(TIENDANUBE, "hadriatica", "monkyforce");
 
     static SitePromoSource fuenteDePromos(String plataforma, boolean habilitado) {
@@ -115,7 +109,6 @@ public class ScraperFactory {
         return TIENDANUBE_STOREFRONT.contains(plataforma) ? new TiendanubeSitePromoSource() : new BannerSitePromoSource();
     }
 
-    /** The platform whose page class scrapes this site: the registry value, unless the url says otherwise. */
     private static String plataformaEfectiva(String plataforma, String url) {
         if (GANAN_A_LA_URL.contains(plataforma)) return plataforma;
         if (url.contains("vtexcommercestable.com.br") || url.contains("vteximg.com.br")) return "vtex";

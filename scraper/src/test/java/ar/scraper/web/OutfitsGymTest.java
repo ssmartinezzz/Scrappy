@@ -63,8 +63,6 @@ class OutfitsGymTest {
         controller = new OutfitsController(service, db.feedback(), db.outfitsGuardados(), outfitService, new ar.scraper.security.ActorResolver());
     }
 
-    // ── GET /api/outfits ─────────────────────────────────────────────────
-
     @Test
     void outfitsReturns204WhenNoLastResult() {
         when(service.getLastResult()).thenReturn(null);
@@ -134,8 +132,6 @@ class OutfitsGymTest {
         verify(outfitService).armar(any(), any(), eq("gym"), any(), anyDouble(),
                 eq(Set.of("https://a.com/1", "https://b.com/2")));
     }
-
-    // ── helpers ──────────────────────────────────────────────────────────
 
     private AggregatedResult mockResult(List<Product> products) {
         var facets = new Facets(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());

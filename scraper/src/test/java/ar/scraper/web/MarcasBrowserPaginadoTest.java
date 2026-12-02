@@ -24,7 +24,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** GET /api/marcas-browser: every brand with >= 2 products, keyset-paged, never skip-N. */
 @DisplayName("MarcasPicksController — /api/marcas-browser keyset pagination")
 class MarcasBrowserPaginadoTest {
 

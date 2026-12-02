@@ -42,9 +42,6 @@ class PcsControllerBuilderTest {
         SujetoDePrueba.entrar("ADMIN");
         service = mock(ScraperService.class);
         DatabaseService db = mock(DatabaseService.class);
-        // Real RecommendationService: PcBuilder is built inline from it in PcsController,
-        // so a mock here would make baseMlScore always 0.0 — harmless for these fixtures,
-        // which don't rely on ML tiebreaks, but real is closer to production wiring.
         RecommendationService recommendationService = new RecommendationService();
         controller = new PcsController(service, new ar.scraper.pcs.PcBuilder(), db.pcsGuardadas(), db.preferenciaArmador(), new ar.scraper.security.ActorResolver());
     }
@@ -146,8 +143,6 @@ class PcsControllerBuilderTest {
         }
     }
 
-    // ── gama query param (pc-builder-gama T6) ─────────────────────────────
-
     @Test
     void gamaValidReachesBuilderWithTheMappedGama() {
         when(service.getLastResult()).thenReturn(mockResult(List.of(
@@ -194,8 +189,6 @@ class PcsControllerBuilderTest {
         assertThat(e.status().value()).isEqualTo(400);
         assertThat(e.code()).isEqualTo("solicitud_invalida");
     }
-
-    // ── preferencias técnicas (pc-builder-deep-taxonomy T5c) ──────────────
 
     @Test
     void ddrValidFiltersMotherboard() {
@@ -317,8 +310,6 @@ class PcsControllerBuilderTest {
         assertThat(body.get("picks").get(0).get("url").asText()).isEqualTo("https://t/wifi");
     }
 
-    // ── uso (pc-builder-homelab T5) ─────────────────────────────────────
-
     @Test
     void usoHomelabArmaSistemaYDatos() {
         when(service.getLastResult()).thenReturn(mockResult(List.of(
@@ -363,8 +354,6 @@ class PcsControllerBuilderTest {
         assertThat(e.code()).isEqualTo("solicitud_invalida");
         assertThat(e.getMessage()).contains("uso");
     }
-
-    // ── ramMinimaGb ──────────────────────────────────────────────────────
 
     @Test
     void ramMinimaGbElijeElKitQueLlegaAlPiso() {

@@ -67,7 +67,6 @@ class ResultAggregatorFusionarRefrescadosTest {
         AggregatedResult previo = previo(sinUrl, a, b, c, f, d);
         Set<String> urls = Set.of("u/b", "u/e", "u/f");
 
-        // The database now: b re-priced, e new, f gone; the rest as before. cargarProductos order.
         List<Product> bd = new ArrayList<>(List.of(p("X", "u/a", 100, Product.SenalCompra.EMPTY),
                 p("S", "u/b", 450, Product.SenalCompra.EMPTY), p("X", "u/c", 300, Product.SenalCompra.EMPTY),
                 p("X", "u/d", 400, Product.SenalCompra.EMPTY), p("S", "u/e", 50, Product.SenalCompra.EMPTY)));

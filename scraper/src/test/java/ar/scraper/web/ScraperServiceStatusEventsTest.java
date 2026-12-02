@@ -17,7 +17,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Every status mutation of the scrape service reaches the bus, in order. */
 class ScraperServiceStatusEventsTest {
 
     private final List<StatusEvent> heard = new CopyOnWriteArrayList<>();

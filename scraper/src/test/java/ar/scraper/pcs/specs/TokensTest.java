@@ -26,9 +26,6 @@ class TokensTest {
 
     @Test
     void hasNeverMatchesASubstringInsideALongerToken() {
-        // "1851" must not match inside a SKU like "sku21851034" — tokens
-        // compare whole, never as a substring (same guarantee TechSpecsParser
-        // already relied on for the chipset/socket rules).
         Tokens t = Tokens.de("ASRock B650 Steel Legend SKU21851034");
 
         assertThat(t.has("1851")).isFalse();
@@ -44,10 +41,6 @@ class TokensTest {
 
     @Test
     void originalPreservesPunctuationThatTokenizationThrowsAway() {
-        // "1.92TB" tokeniza a "1"+"92tb" — el punto decimal se pierde. Un
-        // llamador que lo necesite de vuelta (AlmacenamientoSpecsReader, para
-        // capacidades decimales) lee `original()`, que es el string
-        // acento-stripeado y lowercased ANTES del colapso a espacios.
         Tokens t = Tokens.de("HD SSD 1.92TB KINGSTON");
 
         assertThat(t.original()).isEqualTo("hd ssd 1.92tb kingston");

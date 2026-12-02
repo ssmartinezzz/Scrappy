@@ -6,22 +6,17 @@ import org.jsoup.nodes.Document;
 
 import java.util.regex.Pattern;
 
-/** Fetch + sanity check shared by the sources: a block page or an empty body is a failed read. */
 final class PaginasLeidas {
 
     private static final int TEXTO_MINIMO = 40;
-    /** A real storefront carries far more text than an interstitial ("verify you are human"). */
     private static final int TEXTO_DE_INTERSTICIAL = 300;
     private static final Pattern TITULO_DE_BLOQUEO = Pattern.compile(
             "<title>\\s*(Just a moment|Attention Required|Access Denied)|__cf_chl", Pattern.CASE_INSENSITIVE);
-    // Ordinary pages embed these too (invisible reCAPTCHA v3, Cloudflare's injected script):
-    // they only mean "blocked" on a page with almost no text of its own.
     private static final Pattern WIDGET_DE_DESAFIO = Pattern.compile(
             "challenge-platform|g-recaptcha|h-captcha|cf-turnstile|px-captcha", Pattern.CASE_INSENSITIVE);
 
     private PaginasLeidas() {}
 
-    /** Throws {@link LecturaFallidaException} unless {@code url} came back as a real page. */
     static Document leer(PaginaWeb web, String url) {
         String html;
         try {

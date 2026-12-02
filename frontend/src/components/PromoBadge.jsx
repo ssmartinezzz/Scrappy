@@ -1,8 +1,6 @@
 import { MEDIOS_VISIBLES, textoPromoCorta } from '../lib/promos';
 import MedioPagoIcon from './MedioPagoIcon';
 
-// Mismo patrón que StockBadge: dueño único, la card es un caller fino. Sólo se
-// pinta si el servidor mandó `mejorPromo` (recargo nunca llega como mejor).
 function Cupon() {
   return (
     <svg className="badge-promo-ico" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"
@@ -24,8 +22,6 @@ export default function PromoBadge({ product }) {
   );
 }
 
-// Fila de iconos en el orden del servidor (Mercado Pago, Transferencia y
-// Santander primero), capeada a MEDIOS_VISIBLES + "+N" con el resto en el title.
 export function MediosPago({ medios }) {
   if (!medios?.length) return null;
   const visibles = medios.slice(0, MEDIOS_VISIBLES);

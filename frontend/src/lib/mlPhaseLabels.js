@@ -1,6 +1,3 @@
-// Shared training-phase labels for the ML training UI (GpuTrainingOverlay +
-// MlStatusPanel). Previously duplicated as two independent literals that had
-// already drifted once (RELY-101) — kept as a single source of truth here.
 export const PHASE_LABELS = {
   renormalizando: 'Actualizando catálogo...',
   starting:       'Iniciando...',

@@ -19,7 +19,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** {@code /api/grupos} asks the cache bean for the grouped list, keyed by the snapshot version. */
 class ComparadorGruposCacheTest {
 
     private ScraperService service;

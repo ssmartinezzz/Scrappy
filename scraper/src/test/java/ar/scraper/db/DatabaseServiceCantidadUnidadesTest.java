@@ -16,17 +16,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Regression tests for PR2 (pack-pricing-detection propagation): the
- * {@code cantidad_unidades} column must survive the SQLite upsert +
- * hydration round-trip via {@code productoDesdeFila()}. Before this fix,
- * the column did not exist and {@code productoDesdeFila()} rebuilt
- * {@link Product} via the legacy constructor, always resetting the value
- * to 1 on server restart.
- *
- * <p>Uses a real (temp-file) SQLite connection via the package-private
- * {@code initEn(path)} test seam, mirroring {@link DatabaseServicePresetTest}.</p>
- */
 @Epic("Persistence")
 @Feature("Presets / Pack Pricing / Category Dismiss")
 @Story("Pack pricing")
@@ -109,7 +98,6 @@ class DatabaseServiceCantidadUnidadesTest extends PostgresTestBase {
 
     @Test
     void upsertUpdatesCantidadUnidadesOnReRunWithSameUrl() {
-        // Simulates the name being re-detected as a non-pack on a later run.
         Allure.parameter("cantidadUnidades", 4);
         Product packInicial = producto("https://site.com/p1", "Pack x4 Medias", 4);
         db.upsertProductos(List.of(packInicial));

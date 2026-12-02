@@ -60,8 +60,6 @@ class OutfitsSavedTest {
         controller = new OutfitsController(service, db.feedback(), db.outfitsGuardados(), outfitService, new ar.scraper.security.ActorResolver());
     }
 
-    // ── POST /api/outfits/save ─────────────────────────────────────────────
-
     @Test
     void saveOutfitValidPayloadPersistsAndReturnsIdAndOk() {
         when(outfitsGuardados.guardarOutfit(any(), eq("Test Outfit"), anyString(), any(), eq(50000.0))).thenReturn(1);
@@ -90,7 +88,6 @@ class OutfitsSavedTest {
 
     @Test
     void saveOutfitBlankNombreDefaultsToOutfit() {
-        // blank nombre is trimmed; controller does not 400 on empty name
         when(outfitsGuardados.guardarOutfit(any(), anyString(), anyString(), any(), eq(0.0))).thenReturn(1);
 
         ResponseEntity<?> resp = controller.saveOutfit(
@@ -101,8 +98,6 @@ class OutfitsSavedTest {
         assertThat(body.path("ok").asBoolean()).isTrue();
         verify(outfitsGuardados).guardarOutfit(any(), anyString(), anyString(), any(), eq(0.0));
     }
-
-    // ── GET /api/outfits/saved ─────────────────────────────────────────────
 
     @Test
     void getSavedOutfitsReturnsListFromDb() {
@@ -115,8 +110,6 @@ class OutfitsSavedTest {
         assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(Wire.data(resp)).hasSize(2);
     }
-
-    // ── DELETE /api/outfits/saved/{id} ─────────────────────────────────────
 
     @Test
     void deleteSavedOutfitFoundReturnsOkTrue() {
@@ -141,8 +134,6 @@ class OutfitsSavedTest {
         JsonNode body = Wire.data(resp);
         assertThat(body.path("ok").asBoolean()).isFalse();
     }
-
-    // ── PATCH /api/outfits/saved/{id}/nombre ──────────────────────────────
 
     @Test
     void renameSavedOutfitValidPayloadUpdatesAndReturnsOk() {

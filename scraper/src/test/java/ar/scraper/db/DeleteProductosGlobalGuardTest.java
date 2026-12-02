@@ -18,29 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * user-accounts-and-roles, slice 8 — the catalogue-wipe guard counts
- * <b>everybody's</b> favourites, not the caller's.
- *
- * <p>This is the one place in the change where scoping is deliberately <i>not</i>
- * applied, and the reason is worth stating because the opposite looks tidier.
- * {@code DELETE /api/db/productos} destroys the <b>shared</b> product catalogue.
- * A product somebody else favourited is destroyed just the same, whoever presses
- * the button. Scoping the guard to the caller would make an ADMIN's "no protected
- * favourites" check pass <b>precisely when it is most misleading</b> — an admin
- * with no favourites of their own would wipe everybody's, and be told the coast
- * was clear.</p>
- *
- * <p>Ownership governs reads and writes of the favourite <i>row</i>. It does not
- * govern the lifetime of the shared product that row points at. These tests exist
- * so that distinction survives a future tidy-up that "makes the guard consistent
- * with the rest of slice 8".</p>
- *
- * <p>Accepted consequence: the 409 tells an ADMIN that <i>somebody</i> has
- * favourites. It reports a <b>count only</b> — never an owner, never a URL — and
- * an ADMIN already holds full catalogue control, so this is not a meaningful
- * escalation.</p>
- */
 @Epic("Persistence")
 @Feature("Data ownership")
 @Story("DELETE /api/db/productos is guarded globally, not per caller")

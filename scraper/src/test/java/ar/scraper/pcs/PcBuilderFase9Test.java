@@ -9,12 +9,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link PcBuilder} con las cuatro preferencias de la fase 9 cableadas
- * (T4): el slot cooler que se abre por pedido (D4) y el piso de watts que
- * sube pero nunca baja (D5) son las dos que cambian el ARMADO, no sólo el
- * pool de un slot.
- */
 @DisplayName("PcBuilder — capacidad, tamaño de gabinete, cooler y watts pedidos (fase 9)")
 class PcBuilderFase9Test {
 
@@ -54,8 +48,6 @@ class PcBuilderFase9Test {
         return new PreferenciasDeArmado(null, null, null, null, null, null, null, null, null, w);
     }
 
-    // ── capacidad mínima ─────────────────────────────────────────────────
-
     @Test
     void laCapacidadPedidaVetaElDiscoQueNoLlega() {
         List<Product> catalogo = List.of(
@@ -78,11 +70,8 @@ class PcBuilderFase9Test {
         assertThat(build.picks()).extracting(PcPick::url).contains("https://t/2tb");
     }
 
-    // ── tamaño de gabinete ───────────────────────────────────────────────
-
     @Test
     void elTamanioPedidoVetaAlGabineteQueNoLoDeclara() {
-        // El caso frecuente: 576 de 622 gabinetes no dicen su tamaño (D2).
         List<Product> catalogo = List.of(
                 producto("Gabinete Adata XPG Invader X BTF Black", 90_000, "Gabinete", "https://t/g"));
 
@@ -104,11 +93,8 @@ class PcBuilderFase9Test {
         assertThat(build.picks()).extracting(PcPick::url).contains("https://t/full");
     }
 
-    // ── cooler: D4, el slot se ABRE por pedido ───────────────────────────
-
     @Test
     void sinPedidoDeCoolerYSinGamaAltaNoHaySlotCooler() {
-        // Byte por byte como la fase 8: el cooler es una decisión de tier.
         List<Product> catalogo = List.of(
                 producto("CPU Water Cooler Lovingcool 360mm AK-B360-03", 120_000, "Cooler", "https://t/aio"));
 
@@ -140,8 +126,6 @@ class PcBuilderFase9Test {
         assertThat(build.mensajes().get("cooler")).contains("AIRE");
     }
 
-    // ── watts: D5, el piso pedido SUBE pero nunca baja ───────────────────
-
     @Test
     void elPisoDeWattsPedidoVetaLaFuenteQueNoLoAlcanza() {
         List<Product> catalogo = List.of(
@@ -154,8 +138,6 @@ class PcBuilderFase9Test {
 
     @Test
     void unPisoPedidoMasBajoQueElDeLaGamaNoBajaElDeLaGama() {
-        // D5: gama ALTA con GPU pide 1000 W. Pedir 550 no puede dejar entrar
-        // una de 650: el piso de seguridad es del armado, no del usuario.
         List<Product> catalogo = List.of(
                 producto("Fuente Corsair RM650 650W 80 Plus Gold", 120_000, "Fuente", "https://t/650"));
 
@@ -166,7 +148,6 @@ class PcBuilderFase9Test {
 
     @Test
     void unPisoPedidoMasAltoQueElDeLaGamaSiMandaSobreElDeLaGama() {
-        // Sin gama el piso es 450; pedir 1200 tiene que vetar una de 750.
         List<Product> catalogo = List.of(
                 producto("Fuente Corsair RM750 750W 80 Plus Gold", 130_000, "Fuente", "https://t/750"));
 

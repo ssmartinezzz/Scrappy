@@ -1,13 +1,3 @@
-"""Textual `App.run_test()`/`Pilot` tests for the command console.
-
-The console is command-driven, not menu-driven: there are no sidebar
-buttons and no single-letter action keys. Every operation is reached by
-typing its verb at the prompt, so these tests drive the real input widget
-and submit it, which is exactly the path a user takes.
-
-Requires `textual` to be importable — this whole module is skipped rather
-than failing the suite when it is not installed.
-"""
 from __future__ import annotations
 
 import pytest
@@ -110,22 +100,13 @@ def _make_app(tmp_path, connect=lambda *a: False, **services):
         rest=rest,
         processes=processes,
         opener=lambda url: opened.append(url),
-        connect=connect,  # stubbed: health probes never touch a real port
+        connect=connect,
         **services,
     )
     return app, rest, processes
 
 
 async def _settle(app) -> None:
-    """Wait for the app's workers, tolerating a cancelled one.
-
-    The health poll is `@work(exclusive=True, group="health")`, so a fresh
-    tick deliberately cancels the in-flight one — and commands that finish
-    by refreshing health (`start`, `stop`, `build`) trigger exactly that.
-    `wait_for_complete` raises `WorkerCancelled` for it, which is the
-    designed behavior surfacing as a test failure, not a defect. Swallowing
-    it here is what makes these tests deterministic instead of timing-
-    dependent."""
     from textual.worker import WorkerCancelled
 
     try:
@@ -135,8 +116,6 @@ async def _settle(app) -> None:
 
 
 async def _submit(app, pilot, line: str) -> None:
-    """Type `line` at the prompt and press enter, then let the worker
-    finish — the same sequence a user performs."""
     app.query_one("#prompt").value = line
     await pilot.press("enter")
     await _settle(app)
@@ -146,8 +125,6 @@ async def _submit(app, pilot, line: str) -> None:
 def _console_text(app) -> str:
     return "\n".join(app.query_one("#console", Console).history)
 
-
-# -- command dispatch --------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -177,9 +154,6 @@ async def test_aliases_dispatch_to_the_canonical_command(tmp_path):
 
 @pytest.mark.asyncio
 async def test_add_site_takes_its_arguments_from_the_command_line(tmp_path):
-    """Arguments come from the typed line, not from a form — and a hostile
-    name is passed through as one opaque argument (`core.rest` json-encodes
-    it; nothing here ever reaches a shell)."""
     app, rest, _ = _make_app(tmp_path)
     async with app.run_test() as pilot:
         await _submit(app, pilot, 'add-site a"b;$(x) http://example.com tiendanube')
@@ -255,15 +229,9 @@ async def test_a_rest_failure_is_reported_in_the_console_and_never_crashes(tmp_p
     assert "Levantá el backend con `start`." in text
 
 
-# -- worker discipline -------------------------------------------------
-
 
 @pytest.mark.asyncio
 async def test_commands_run_off_the_ui_thread(tmp_path):
-    """A REST call or a multi-minute build must never run on the event
-    loop, or rendering freezes. Spies on `run_worker` (what
-    `@work(thread=True)` calls under the hood) because a fast fake can
-    finish before a post-hoc check of `app.workers` would see it."""
     app, _, _ = _make_app(tmp_path)
     recorded: dict = {}
     original = app.run_worker
@@ -277,8 +245,6 @@ async def test_commands_run_off_the_ui_thread(tmp_path):
         await _submit(app, pilot, "scrape")
     assert recorded.get("thread") is True
 
-
-# -- local commands ----------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -364,8 +330,6 @@ async def test_logs_rejects_an_unknown_service_name(tmp_path):
         assert "unknown service" in _console_text(app).lower()
 
 
-# -- teardown ----------------------------------------------------------
-
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("how", ["quit", "q", "exit"])
@@ -416,8 +380,6 @@ async def test_grafana_verb_says_how_to_opt_in_when_not_activated(tmp_path, fake
 
 @pytest.mark.asyncio
 async def test_ctrl_c_tears_down_processes_and_exits(tmp_path):
-    """`ctrl+c` stays bound app-wide with priority — `Input` binds it to
-    `copy` by default, and quitting must win over that."""
     app, _, processes = _make_app(tmp_path)
     async with app.run_test() as pilot:
         await pilot.press("ctrl+c")
@@ -428,8 +390,6 @@ async def test_ctrl_c_tears_down_processes_and_exits(tmp_path):
 
 @pytest.mark.asyncio
 async def test_typing_q_is_not_swallowed_as_a_quit_key(tmp_path):
-    """The old menu bound bare `q` to quit, which made the letter untypeable.
-    In a command console `q` is just a character until you submit it."""
     app, _, _ = _make_app(tmp_path)
     async with app.run_test() as pilot:
         app.query_one("#prompt").focus()
@@ -438,8 +398,6 @@ async def test_typing_q_is_not_swallowed_as_a_quit_key(tmp_path):
         assert app.is_running is True
         assert app.query_one("#prompt").value == "q"
 
-
-# -- autocomplete ------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -456,8 +414,6 @@ async def test_suggester_returns_none_for_an_unmatched_prefix():
 
 @pytest.mark.asyncio
 async def test_suggester_stops_suggesting_once_the_verb_is_complete():
-    """After the first space the user is typing arguments; ghost-completing
-    them against command names would be noise."""
     suggester = CommandSuggester()
     assert await suggester.get_suggestion("add-site fre") is None
 
@@ -493,8 +449,6 @@ async def test_tab_on_an_unmatched_prefix_leaves_the_value_alone(tmp_path):
         await pilot.pause()
         assert prompt.value == "zz"
 
-
-# -- history -----------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -542,12 +496,8 @@ async def test_history_does_not_record_repeated_identical_commands(tmp_path):
         assert app.history == ["status"]
 
 
-# -- status bar --------------------------------------------------------
-
 
 def test_status_bar_line_is_a_single_row():
-    """The whole point of the redesign: health is one line, not a bordered
-    panel, so the console fits a small terminal."""
     line = StatusBar.line(
         [Check("Backend", True, ":3000"), Check("Postgres", False, ":5432")]
     )
@@ -563,7 +513,6 @@ def test_status_bar_marks_up_and_down_services():
 
 
 def test_status_bar_uses_short_labels():
-    """Long names ('frontend build') would wrap a narrow terminal."""
     line = StatusBar.line([Check("frontend build", True, "compilado", short="dist")])
     assert "dist" in line
     assert "frontend build" not in line
@@ -577,7 +526,7 @@ def test_status_bar_falls_back_to_the_full_name_without_a_short_label():
 @pytest.mark.asyncio
 async def test_status_bar_populates_on_mount_from_the_connect_probe(tmp_path):
     def connect(host, port, timeout=0.35):
-        return port == 3000  # only the backend is "up"
+        return port == 3000
 
     app, _, _ = _make_app(tmp_path, connect=connect)
     async with app.run_test() as pilot:
@@ -587,8 +536,6 @@ async def test_status_bar_populates_on_mount_from_the_connect_probe(tmp_path):
     assert "[b green]●[/] api" in rendered
     assert "[b red]○[/] pg" in rendered
 
-
-# -- hint bar ----------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -609,12 +556,8 @@ async def test_hint_bar_returns_to_the_default_on_an_unknown_verb(tmp_path):
         assert "help" in app.query_one("#hint", HintBar).text
 
 
-# -- console rendering -------------------------------------------------
-
 
 def test_console_renders_payloads_as_plain_text_not_markup():
-    """A payload is data, never markup: a `[red]` in a site name or a REST
-    error must render literally instead of restyling the console."""
     text = Console.build_line("out", "[red]not a tag[/red]")
     assert text.plain.endswith("[red]not a tag[/red]")
 
@@ -629,12 +572,8 @@ def test_console_marks_errors_differently_from_output():
     assert Console.build_line("err", "x").plain != Console.build_line("out", "x").plain
 
 
-# -- payload formatting ------------------------------------------------
-
 
 def test_dict_payloads_render_as_indented_json_not_python_repr():
-    """`{'estado': 'ocioso'}` is a Python repr leaking into the UI. JSON is
-    what the API actually returned, and it reads in a narrow terminal."""
     from cli.tui.widgets import format_payload
 
     out = format_payload({"estado": "ocioso", "productos": 6692})
@@ -676,8 +615,6 @@ async def test_the_console_shows_rest_results_as_json(tmp_path):
 
 
 def test_lists_render_one_compact_entry_per_line():
-    """A fully indented list of 20 sites is 80 lines of scroll. One compact
-    JSON object per line keeps a list scannable in a small terminal."""
     from cli.tui.widgets import format_payload
 
     out = format_payload([{"nombre": "freres", "url": "x"}, {"nombre": "harvey", "url": "y"}])
@@ -701,8 +638,6 @@ def test_dicts_keep_the_indented_form():
 
 @pytest.mark.asyncio
 async def test_only_the_first_line_of_a_multi_line_result_is_timestamped(tmp_path):
-    """Repeating the clock down the left edge of a JSON block is noise; the
-    continuation lines align under it instead."""
     app, _, _ = _make_app(tmp_path)
     async with app.run_test() as pilot:
         await _submit(app, pilot, "status")
@@ -713,9 +648,6 @@ async def test_only_the_first_line_of_a_multi_line_result_is_timestamped(tmp_pat
 
 @pytest.mark.asyncio
 async def test_the_first_line_of_a_result_still_carries_the_clock(tmp_path):
-    """Targets the first line of the RESULT, not the echoed command.
-    Indexing blindly into history would hit the echo, which is always
-    stamped, and pass even if the multi-line stamping regressed."""
     app, _, _ = _make_app(tmp_path)
     async with app.run_test() as pilot:
         await _submit(app, pilot, "status")
@@ -727,22 +659,13 @@ async def test_the_first_line_of_a_result_still_carries_the_clock(tmp_path):
         assert not history[body + 1].startswith(("0", "1", "2"))
 
 
-# -- registry/handler coupling -----------------------------------------
-
 
 @pytest.mark.asyncio
 async def test_every_registry_command_has_a_handler_and_never_raises(tmp_path, monkeypatch):
-    """The console routes by building a method name from the registry
-    entry. A command added to `core.commands` without its `_cmd_*` method
-    would otherwise raise an uncaught AttributeError into Textual's event
-    loop — `dispatch` promises it never raises, so prove it."""
     from cli.core import builder as builder_mod
     from cli.core.commands import COMMANDS
     from cli.tui import app as app_mod
 
-    # `build` and `start` are in the registry and would otherwise shell out
-    # to a real npm/mvn build here, making the test slow and its worker
-    # outlive the harness.
     monkeypatch.setattr(builder_mod, "build_project", lambda cfg, *a, **k: None)
     monkeypatch.setattr(builder_mod, "is_built", lambda cfg: True)
     monkeypatch.setattr(app_mod, "STARTUP_GRACE_SECONDS", 0)
@@ -750,17 +673,14 @@ async def test_every_registry_command_has_a_handler_and_never_raises(tmp_path, m
     for cmd in COMMANDS:
         app, _, _ = _make_app(tmp_path)
         async with app.run_test() as pilot:
-            app.dispatch(cmd.name)  # must not raise for any registered verb
+            app.dispatch(cmd.name)
             if cmd.name != "quit":
-                # `quit` exits the app and tears its workers down by design.
                 await _settle(app)
             await pilot.pause()
 
 
 @pytest.mark.asyncio
 async def test_a_registry_entry_with_no_handler_degrades_to_a_console_line(tmp_path, monkeypatch):
-    """The failure mode itself, forced: an unhandled verb becomes an error
-    line, not a crash."""
     from cli.core import commands as commands_mod
 
     orphan = commands_mod.Command("orphan-verb", "no handler on purpose")
@@ -772,12 +692,6 @@ async def test_a_registry_entry_with_no_handler_degrades_to_a_console_line(tmp_p
         assert app.is_running is True
         assert "orphan-verb" in _console_text(app)
 
-
-# -- build / start through the console ---------------------------------
-#
-# These two carry the most side effects (a multi-minute build, a service
-# launch) and the rewrite dropped their old key-binding tests. Restored
-# against the command path a user actually drives.
 
 
 @pytest.mark.asyncio
@@ -795,14 +709,12 @@ async def test_build_runs_the_project_build(tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_start_auto_builds_when_nothing_is_compiled(tmp_path, monkeypatch):
-    """Pressing start with no jar/dist compiles first — the user should not
-    have to remember `build`."""
     from cli.core import builder as builder_mod
 
     calls = {"n": 0}
     monkeypatch.setattr(builder_mod, "build_project", lambda cfg, *a, **k: calls.__setitem__("n", calls["n"] + 1))
 
-    app, _, processes = _make_app(tmp_path)  # nothing built in tmp_path
+    app, _, processes = _make_app(tmp_path)
     async with app.run_test() as pilot:
         await _submit(app, pilot, "start")
     assert calls["n"] == 1
@@ -812,9 +724,6 @@ async def test_start_auto_builds_when_nothing_is_compiled(tmp_path, monkeypatch)
 
 @pytest.mark.asyncio
 async def test_start_reports_a_service_that_died_immediately(tmp_path, monkeypatch):
-    """Redirecting child output removed the user's only crash signal. If a
-    service exits on boot (bad DATABASE_URL, port taken), say so instead of
-    reporting success."""
     from cli.core import builder as builder_mod
     from cli.tui import app as app_mod
 
@@ -823,7 +732,7 @@ async def test_start_reports_a_service_that_died_immediately(tmp_path, monkeypat
     monkeypatch.setattr(app_mod, "STARTUP_GRACE_SECONDS", 0)
 
     app, _, processes = _make_app(tmp_path)
-    processes.alive = lambda: ["frontend"]  # backend died on boot
+    processes.alive = lambda: ["frontend"]
     async with app.run_test() as pilot:
         await _submit(app, pilot, "start")
         text = _console_text(app).lower()
@@ -867,9 +776,6 @@ async def test_start_brings_back_the_flaresolverr_a_previous_quit_stopped(tmp_pa
 
 @pytest.mark.asyncio
 async def test_start_passes_its_mode_through(tmp_path, monkeypatch):
-    """`start lan` en la consola tiene que llegar como modo. Tragarse el
-    argumento arranca en local sin decirlo, y el síntoma aparece recién en el
-    otro dispositivo: la app carga y no anda."""
     app, _, _ = _make_app(tmp_path)
     vistos: list[str] = []
     monkeypatch.setattr(
@@ -895,8 +801,6 @@ async def test_start_without_a_mode_stays_local(tmp_path, monkeypatch):
 
     assert vistos == ["local"]
 
-
-# -- LAN trust report + Docker pre-flight -------------------------------
 
 
 @pytest.mark.asyncio
@@ -926,10 +830,6 @@ async def test_start_lan_prints_the_trust_report_computed_not_transcribed(tmp_pa
         await _submit(app, pilot, "start lan")
         text = _console_text(app)
 
-    # Continuation lines get left-padded to align under the clock stamp
-    # (Console.emit), so each line is checked as a substring rather than
-    # the whole block verbatim — still computed from `render`, not
-    # transcribed by hand.
     for line in lan_report.render(fixed).splitlines():
         assert line in text
 
@@ -978,13 +878,8 @@ async def test_start_local_prints_no_trust_report(tmp_path, monkeypatch):
     assert "Ajustes" not in text
 
 
-# -- live scrape view (watch) --------------------------------------------
-
 
 class _LiveFollower:
-    """Yields scripted events; with `gate` set, parks after the first one
-    until the test releases it, so the test can look at the mid-run panel."""
-
     def __init__(self, *events, gate=None):
         import threading
 
@@ -1120,8 +1015,6 @@ async def test_quitting_closes_a_live_stream(tmp_path):
         gate.set()
 
 
-# -- cloudflare notices ---------------------------------------------------------
-
 
 class _NoticeFollower:
     def __init__(self, *events):
@@ -1209,8 +1102,6 @@ async def test_quitting_closes_the_notice_follower(tmp_path, monkeypatch):
         await _submit(app, pilot, "quit")
     assert follower.closed.is_set()
 
-
-# -- mail: SMTP setup dialogue ------------------------------------------
 
 
 @pytest.mark.asyncio

@@ -17,28 +17,12 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * frontend-auth-ui, Phase 1 (design threat matrix — "Allow-list drift between
- * CORS and the bootstrap check") — pins that {@link CorsConfig} and
- * {@link AllowedOrigins} parse {@code app.cors.allowed-origins} identically.
- *
- * <p>The two cannot share a bean ({@code CorsConfigTest} and
- * {@code CorsCredentialsTest.Estructural} pin {@code CorsConfig}'s no-arg
- * constructor and its {@code String allowedOrigins} field — see that class's
- * javadoc) but they do share {@link AllowedOrigins#parsear}. This test is what
- * makes that sharing load-bearing rather than aspirational: if a future change
- * edits {@code CorsConfig.origenes()} to call something other than
- * {@code AllowedOrigins.parsear} — reintroducing a second, independent copy —
- * this fails the moment the two disagree on an awkward input, rather than
- * waiting for a normalisation mismatch to become a live CSRF gap.</p>
- */
 @Epic("REST API")
 @Feature("CORS configuration")
 @Story("CorsConfig and AllowedOrigins parse the same origin list identically")
 @DisplayName("CorsConfig / AllowedOrigins — parsing parity")
 class AllowedOriginsParsingParityTest {
 
-    /** {@code getCorsConfigurations()} is protected; a subclass is the cheapest way to read it. */
     private static final class RegistroVisible extends CorsRegistry {
         Map<String, CorsConfiguration> configuraciones() {
             return getCorsConfigurations();

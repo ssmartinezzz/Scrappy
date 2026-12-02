@@ -26,11 +26,6 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Real-process coverage of every PythonRunner launch path, driven by a shell stand-in for Python
- * (the Windows-only tests in this package cover the same seams with cmd.exe and are skipped on
- * Linux). Pins the log prefixes, the probe wiring and the stderr tail.
- */
 @Epic("ML Pipeline")
 @Feature("Python Runner")
 @Story("Subprocess launch, drain and probes")
@@ -84,7 +79,6 @@ class PythonRunnerProcessLaunchTest {
         }
     }
 
-    /** Probes print {@code torch}/{@code cuda}; a forced-CPU probe never sees CUDA. */
     private Path fakePython(String torch, String cuda, String comportamiento) throws Exception {
         Path script = dir.resolve("fake_python.sh");
         Files.writeString(script, """

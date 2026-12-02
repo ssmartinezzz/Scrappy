@@ -1,5 +1,3 @@
-"""Tests for cli.core.health — build/service signals with an injected
-socket connect (no real ports, deterministic)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -42,7 +40,6 @@ def test_port_open_uses_injected_connect_false():
 
 def test_build_checks_reflect_missing_artifacts(tmp_path: Path):
     checks = {c.name: c for c in build_checks(_cfg(tmp_path))}
-    # Nothing created yet -> every build signal is not-ok.
     assert checks[".env"].ok is False
     assert checks["backend jar"].ok is False
     assert checks["frontend build"].ok is False
@@ -68,7 +65,7 @@ def test_service_checks_probe_each_port(tmp_path: Path):
 
     def fake(host, port, timeout):
         probed.append(port)
-        return port == 3000  # only backend "up"
+        return port == 3000
 
     checks = {c.name: c for c in service_checks(_cfg(tmp_path), connect=fake)}
     assert probed == [5432, 3000, 5173]

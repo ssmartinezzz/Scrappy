@@ -10,10 +10,6 @@ import java.net.UnknownHostException;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/**
- * Fail-fast screening of operator-supplied URLs. It is UX, not the defense: DNS names are not resolved
- * here, the egress proxy checks the address actually connected to.
- */
 public final class OutboundUrl {
 
     private static final String OCTET = "(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";

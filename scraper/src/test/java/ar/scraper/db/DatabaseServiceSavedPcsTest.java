@@ -101,7 +101,7 @@ class DatabaseServiceSavedPcsTest extends PostgresTestBase {
     @Test
     void obtenerPcsGuardadasReturnsMostRecentFirst() throws InterruptedException {
         db.guardarPc(yo(), "PC A", List.of(), 0.0, false, 0.0, null);
-        Thread.sleep(1001); // ensure different created_at (second-precision timestamps)
+        Thread.sleep(1001);
         db.guardarPc(yo(), "PC B", List.of(), 0.0, false, 0.0, null);
 
         List<Map<String, Object>> list = db.obtenerPcsGuardadas(yo());
@@ -146,8 +146,6 @@ class DatabaseServiceSavedPcsTest extends PostgresTestBase {
         assertThat(result).isFalse();
     }
 
-    // ── gama (pc-builder-gama T6) ───────────────────────────────────────────
-
     @Test
     void guardarPcPersistsGamaAndAppearsInObtenerPcsGuardadas() {
         db.guardarPc(yo(), "Test", List.of(pick("cpu", "https://t/cpu")), 500000.0, true, 250000.0, Gama.ALTA);
@@ -175,10 +173,6 @@ class DatabaseServiceSavedPcsTest extends PostgresTestBase {
         assertThat(list.get(0).get("gama")).isNull();
     }
 
-    /**
-     * @see DatabaseServiceSavedOutfitsTest#yo() — mismo motivo: seedear en cada
-     * llamada es correcto porque {@code PostgresTestBase} truncatea entre tests.
-     */
     private UUID yo() {
         return UsuarioDePrueba.yo(dataSource());
     }

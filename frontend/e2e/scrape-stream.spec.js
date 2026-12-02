@@ -1,16 +1,3 @@
-// A progress bar that keeps advancing over a backend that stopped answering is
-// worse than no progress bar: it is a screen that lies, and it lies for as long
-// as the tab stays open. Someone watched one all night.
-//
-// The status used to be POLLED, and this spec guarded the poller against a `fetch` that REJECTS
-// instead of resolving non-ok. The server now PUSHES it over /api/events, so the same failure is
-// a stream that breaks, and the spec asserts the same two things: the screen says it cannot reach
-// the server, and it stops claiming progress. It also asserts the new claim — that a pushed event
-// moves the screen with no status request behind it.
-//
-// Only the events endpoint is a stand-in (see event-stream-stub.js); POST /api/scrape and the
-// one-shot GET /api/status are stubbed because this is about the UI, not about crawling 26 live
-// stores.
 import { expect, test } from '@playwright/test';
 
 import {
@@ -27,7 +14,7 @@ import {
 
 const MENSAJE_RED = /No se pudo contactar al servidor/;
 const MENSAJE_PROGRESO = 'Scrapeando el sitio de prueba';
-const BACKOFF_MAXIMO_MS = 2_000; // 1 s for the first retry, 2 s for the second, plus the round trip
+const BACKOFF_MAXIMO_MS = 2_000;
 
 const IDLE = { status: 'IDLE', mensaje: '', progreso: null, tieneData: true };
 const RUNNING = {
@@ -69,14 +56,12 @@ test('the splash follows a run from pushed events, without asking for the status
     'the run never reached RUNNING, so the rest of this test would prove nothing'
   ).toBeVisible();
 
-  // Launching costs ONE reconcile read, because a rejected POST pushes nothing. From here on
-  // the screen must move on pushes alone.
   await expect.poll(() => lecturas.status).toBeGreaterThan(alLlegar);
   const antes = lecturas.status;
   await empujar(page, 'scrape.status', { status: 'RUNNING', mensaje: 'Scrapeando vcp' });
   await expect(page.getByText('Scrapeando vcp')).toBeVisible();
   await empujar(page, 'scrape.progress', { total: 3, completados: 2, productos: 40, sitios: [] });
-  await page.waitForTimeout(4_000); // longer than the 1.8 s interval this used to tick on
+  await page.waitForTimeout(4_000);
 
   expect(
     lecturas.status,
@@ -111,8 +96,6 @@ test('the splash leaves RUNNING within the backoff when the backend stops answer
     'status stays frozen on screen, still claiming a run is advancing.'
   ).toHaveCount(0);
 
-  // Unreachable is a state, not a dead end: the stream keeps retrying, so the screen repairs
-  // itself with the snapshot of the first connection that gets through.
   await fijarElSnapshot(page, { ...SNAPSHOT_IDLE, status: { ...RUNNING } });
   await restaurarElBackend(context);
   await restaurarElStream(page);

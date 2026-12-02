@@ -29,8 +29,6 @@ class CoolerSpecsReaderTest {
 
     @Test
     void abstieneCuandoSoloDiceIntelOAmdSinSocket() {
-        // Medido: 45 nombres dicen "intel"/"amd" pelado sin socket explícito —
-        // no cuenta como señal, D6 exige que se pueda leer el socket en sí.
         assertThat(leer("Cooler CPU AMD Intel Universal RGB").socketsSoportados()).isEmpty();
     }
 
@@ -42,7 +40,6 @@ class CoolerSpecsReaderTest {
 
     @Test
     void leeVariosSocketsEnUnSoloNombre() {
-        // Nombre real del catálogo: "Fan Cooler CPU Kelyx 95W AMD-Intel AM4 AM5 1200 1700"
         assertThat(leer("Fan Cooler CPU Kelyx 95W AMD-Intel AM4 AM5 1200 1700").socketsSoportados())
                 .containsExactlyInAnyOrder("AM4", "AM5", "LGA1200", "LGA1700");
     }
@@ -81,8 +78,6 @@ class CoolerSpecsReaderTest {
         assertThat(t.watts()).isZero();
     }
 
-    // ── tipoCooler (T4d-2): LIQUIDO/AIRE/DESCONOCIDO off the cooler's name ──
-
     @Test
     void aguaExplicitaEsLiquido() {
         assertThat(leer("CPU Water Cooler Lovingcool 240mm AK-B240-03 - ARGB - Black").tipoCooler())
@@ -103,8 +98,6 @@ class CoolerSpecsReaderTest {
 
     @Test
     void unFanDeGabineteNoEsUnCoolerDeCpu() {
-        // Líder "fan" con diámetro de fan (120mm), no un radiador de AIO ni
-        // un cooler de CPU nombrado como tal.
         assertThat(leer("Fan Cooler 120mm Lovingcool DZPKK-120-Logo - Black").tipoCooler())
                 .isEqualTo(TipoCooler.DESCONOCIDO);
     }
@@ -121,11 +114,8 @@ class CoolerSpecsReaderTest {
                 .isEqualTo(TipoCooler.DESCONOCIDO);
     }
 
-    // ── radiador: fase 9 (pc-builder-fine-grained-prefs T1) ──────────────
-
     @Test
     void leeElRadiadorDeUnaRefrigeracionLiquida() {
-        // 84 de los 171 líquidos del catálogo declaran radiador (medido 2026-09-22).
         assertThat(leer("CPU Water Cooler Lovingcool 360mm AK-B360-03 - Argb - Black").radiadorMm())
                 .isEqualTo(360);
         assertThat(leer("Water Cooling Sharkoon S70 Rgb Aio 240mm 600rpm A 2000rpm").radiadorMm())
@@ -134,17 +124,12 @@ class CoolerSpecsReaderTest {
 
     @Test
     void unNumeroSueltoQueNoLleveMmNoEsUnRadiador() {
-        // "Masterliquid 360 Core" y "Th240" dejan un 360/un th240 dando
-        // vueltas: sólo el token entero digitos+mm cuenta, misma política
-        // que la capacidad de AlmacenamientoSpecsReader.
         assertThat(leer("Water Cooling Thermaltake Th240 V2 Argb Sync Aio Snow White").radiadorMm())
                 .isZero();
     }
 
     @Test
     void elDiametroDeUnFanDeGabineteNoEsUnRadiador() {
-        // El líder "fan" ya abstiene el tipo; el radiador tiene que abstener
-        // por el mismo motivo o un fan de 120mm rankearía como AIO chico.
         assertThat(leer("Fan Cooler 120mm Lovingcool DZPKK-120-Logo - Black").radiadorMm())
                 .isZero();
     }
@@ -156,13 +141,6 @@ class CoolerSpecsReaderTest {
 
     @Test
     void unFanDeGabineteQueLideraConCoolerTampocoEsUnCoolerDeCpu() {
-        // El guard de la fase 7 mira SÓLO el primer token, así que ataja
-        // "Fan Cooler 120mm..." y deja pasar "Cooler Fan 120mm...", que es el
-        // mismo producto con las dos palabras al revés. Medido sobre la dev DB
-        // (2026-09-22): las 6 filas activas que lideran con "cooler fan" son
-        // fans de gabinete de 120/140mm, ninguna es un cooler de CPU — y la
-        // más barata ($7.250) ganaba el slot cuando se pedía refrigeración
-        // por aire.
         assertThat(leer("Cooler Fan ID-Cooling FL-12025 White").tipoCooler())
                 .isEqualTo(TipoCooler.DESCONOCIDO);
         assertThat(leer("Cooler FAN Be Quiet! LIGHT WINGS LX 140mm ARGB PWM").tipoCooler())
@@ -173,15 +151,11 @@ class CoolerSpecsReaderTest {
 
     @Test
     void unCoolerDeCpuQueNombraUnFanMasAdelanteSigueSiendoUnCooler() {
-        // El par tiene que ser ADYACENTE y al principio: acá "fan" aparece,
-        // pero el producto se nombra a sí mismo como cooler de CPU primero.
         assertThat(leer("Cooler CPU Deepcool AK400 con Fan de 120mm").tipoCooler())
                 .isEqualTo(TipoCooler.AIRE);
         assertThat(leer("Cooler Master Hyper 212 Black Edition").tipoCooler())
                 .isEqualTo(TipoCooler.AIRE);
     }
-
-    // ── T15, pc-builder-homelab: AIOs de ASUS sin "cooler" ni radiador "mm" ──
 
     @Test
     @DisplayName("T15: los AIO de ASUS con el token \"lc\" + un radiador sin \"mm\" son LIQUIDO")
@@ -207,8 +181,6 @@ class CoolerSpecsReaderTest {
         assertThat(leer("ROG RYUO 3 240").radiadorMm()).isEqualTo(240);
         assertThat(leer("ROG RYUJIN III 360").radiadorMm()).isEqualTo(360);
     }
-
-    // ── T16, pc-builder-homelab: profundidad del eje AIRE ────────────────
 
     @Test
     @DisplayName("T16: clase doble torre — nombres reales medidos en la dev DB")

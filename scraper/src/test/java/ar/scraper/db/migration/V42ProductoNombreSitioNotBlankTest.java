@@ -14,11 +14,6 @@ import java.sql.Statement;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * {@code V42}: a product row needs a visible {@code nombre} and {@code sitio}. The negative cases
- * insert directly and assert the CHECK violation SQLState, because the upsert path swallows SQL
- * errors and would only surface the rejection as "0 nuevos".
- */
 @DisplayName("V42 migration — productos.nombre and productos.sitio must not be blank")
 class V42ProductoNombreSitioNotBlankTest extends PostgresTestBase {
 
@@ -26,9 +21,6 @@ class V42ProductoNombreSitioNotBlankTest extends PostgresTestBase {
 
     @BeforeEach
     void seedSitios() throws SQLException {
-        // productos.sitio_key is derived from sitio and is an FK to sitio.sitio_key, so a blank
-        // sitio can only reach productos if a row with the empty key exists; seed one so the
-        // CHECK, not the FK, is what rejects the product.
         ejecutar("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) VALUES "
                 + "('Tienda V42', 'tiendav42', 'shopify', false, NULL, 'historico'), "
                 + "('', '', 'shopify', false, NULL, 'historico') ON CONFLICT DO NOTHING");

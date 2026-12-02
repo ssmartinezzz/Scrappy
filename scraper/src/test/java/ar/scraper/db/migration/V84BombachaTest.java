@@ -14,7 +14,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Replays V84's own SQL over seeded rows (names modelled on the classifier's Bombacha cases, 2026-11-10). */
 @DisplayName("V84 — Bombacha category row, backfill of Calzoncillos/Otros rows and the women's gender")
 class V84BombachaTest extends PostgresTestBase {
 
@@ -25,7 +24,6 @@ class V84BombachaTest extends PostgresTestBase {
     void seedsTheCategoriaRow() throws Exception {
         enTransaccion(st -> {
             assertThat(unaColumna(st, "SELECT count(*) FROM categoria WHERE nombre = 'Bombacha'")).isEqualTo("1");
-            // The documented rollback removes it; the replay must put it back (idempotent insert).
             st.execute(DocumentedRollback.sqlFor("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
             st.execute(DocumentedRollback.sqlFor("V143"));

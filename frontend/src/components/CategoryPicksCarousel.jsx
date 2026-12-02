@@ -1,21 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardDescription, CardContent } from './ui/card';
 
-// Generic, category-agnostic carousel (ADR-4/5/6/7 in the design doc).
-// Hybrid responsive strategy: JS items-per-view + translateX paging on
-// tablet/desktop (matchMedia ≥1024px→3, 640-1023px→2), CSS scroll-snap swipe
-// track on mobile (<640px, native touch semantics, no transform, no chevrons).
-// renderItem keeps this reusable beyond PickCard for the planned per-category
-// series (design doc "Reusability contract").
-//
-// Shell is the shadcn-token Card from ./ui/card (ADR-6): Card is the outer
-// frame, CardHeader holds the subtitle + chevron controls, CardContent holds
-// the viewport/track. CardTitle is intentionally NOT wired here — `title`
-// stays an accessible name only (aria-label on the region below), because
-// every current caller (CategoryPicksView) already renders the category name
-// as its own <h2> right above the carousel; rendering CardTitle too would
-// duplicate that heading. CardTitle stays exported from ui/card for a future
-// consumer that has no heading of its own.
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const TABLET_MIN_QUERY = '(min-width: 640px)';
 
@@ -23,23 +8,18 @@ function computeItemsPerView() {
   if (typeof window === 'undefined') return 3;
   if (window.matchMedia(DESKTOP_QUERY).matches) return 3;
   if (window.matchMedia(TABLET_MIN_QUERY).matches) return 2;
-  return 1; // mobile: informational only, real layout comes from scroll-snap CSS
+  return 1;
 }
 
 function computeIsMobile() {
   return typeof window !== 'undefined' && !window.matchMedia(TABLET_MIN_QUERY).matches;
 }
 
-// `trailing` (optional) is rendered inside the item one page before the last, so a caller's infinite-scroll sentinel
-// becomes visible while there is still a page left to show. A sentinel after the track would sit in the clipped gap
-// past the viewport and never intersect.
 export default function CategoryPicksCarousel({ title, subtitle, items, renderItem, className, trailing }) {
   const [itemsPerView, setItemsPerView] = useState(computeItemsPerView);
   const [mobile, setMobile] = useState(computeIsMobile);
   const [page, setPage] = useState(0);
 
-  // Track breakpoint changes — recompute itemsPerView + mobile mode together
-  // so the transform/scroll-snap toggle and the page-count math stay in sync.
   useEffect(() => {
     const desktopMq = window.matchMedia(DESKTOP_QUERY);
     const tabletMinMq = window.matchMedia(TABLET_MIN_QUERY);
@@ -58,7 +38,6 @@ export default function CategoryPicksCarousel({ title, subtitle, items, renderIt
   const safeItems = items || [];
   const pageCount = Math.max(1, Math.ceil(safeItems.length / itemsPerView));
 
-  // Clamp page when itemsPerView changes (e.g. resizing from desktop to tablet)
   useEffect(() => {
     setPage(p => Math.min(p, pageCount - 1));
   }, [pageCount]);
@@ -70,7 +49,7 @@ export default function CategoryPicksCarousel({ title, subtitle, items, renderIt
   const goNext = useCallback(() => setPage(p => (p < pageCount - 1 ? p + 1 : p)), [pageCount]);
 
   const handleKeyDown = useCallback(e => {
-    if (mobile) return; // mobile uses native swipe/scroll, not the transform track
+    if (mobile) return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
     if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
   }, [mobile, goPrev, goNext]);

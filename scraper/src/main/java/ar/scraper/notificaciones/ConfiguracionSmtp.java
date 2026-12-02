@@ -12,7 +12,6 @@ public record ConfiguracionSmtp(String host, int port, String username, String p
         this(host, port, username, password, from, true);
     }
 
-    /** The first thing wrong with the settings, or empty when they look usable. */
     public Optional<String> problema() {
         if (StringUtils.containsAny(host, ':', '/') || StringUtils.containsWhitespace(host)) {
             return Optional.of("SMTP_HOST debe ser sólo el nombre del servidor, sin esquema, puerto ni ruta.");
@@ -30,7 +29,6 @@ public record ConfiguracionSmtp(String host, int port, String username, String p
         return Optional.empty();
     }
 
-    /** {@code host:port (modo)} for the log line; no credentials. */
     public String destino() {
         String modo = port == PUERTO_SMTPS ? "SSL/TLS" : starttlsObligatorio ? "STARTTLS" : "sin TLS obligatorio";
         return host + ":" + port + " (" + modo + ")";

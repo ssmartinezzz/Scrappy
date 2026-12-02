@@ -8,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Used while {@code SMTP_HOST} is blank: the outbox still drains, the mail is only announced. */
 public class ConsoleMailAdapter implements MailPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(ConsoleMailAdapter.class);

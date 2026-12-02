@@ -14,13 +14,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link OutfitService}, focused on the new {@code excludeCategoria}
- * axis added by personalized-recommendations-feed (design.md Decision 1 / spec.md
- * "Category-wide Exclude Axis Honored by Outfit Generation"). Also covers the
- * explicit non-regression requirement (spec.md "No Regression to Existing
- * Outfit-Builder Behavior") for the pre-existing pair-exclude axis.
- */
 @Epic("Outfit Orchestration")
 @Feature("Outfit Building")
 @Story("Core building")
@@ -59,9 +52,6 @@ class OutfitServiceTest {
 
     @Test
     void armarExcludesProductWhoseCategoriaIsInExcludeCategoriaRegardlessOfMarca() {
-        // Two torso candidates of the same categoria but different marca — both
-        // must be excluded once the bare categoria is in excludeCategoria,
-        // per spec "regardless of marca".
         Product remeraNike  = producto("Remera Nike",  20000, "Remera", "hombre", "Nike", true);
         Product remeraNoName = producto("Remera Sin Marca", 21000, "Remera", "hombre", "", true);
         Product shortAdidas = producto("Short Adidas", 15000, "Short", "hombre", "Adidas", true);
@@ -80,15 +70,11 @@ class OutfitServiceTest {
 
     @Test
     void armarIsByteEquivalentToPreChangeBehaviorWhenExcludeCategoriaIsEmpty() {
-        // Same dislike/like rows that existed before this change (pair-exclude
-        // only) — outfit generation must behave identically (spec "Pre-existing
-        // pair-exclude/boost behavior unchanged").
         Product remeraNike   = producto("Remera Nike",  20000, "Remera", "hombre", "Nike", true);
         Product remeraPuma   = producto("Remera Puma",  20500, "Remera", "hombre", "Puma", true);
         Product shortAdidas  = producto("Short Adidas", 15000, "Short", "hombre", "Adidas", true);
         Product zapatillaNike = producto("Zapatilla Nike", 80000, "Zapatilla", "hombre", "Nike", true);
 
-        // Pair-exclude on Nike|Remera, as it worked before excludeCategoria existed.
         OutfitService.FeedbackModel feedback = new OutfitService.FeedbackModel(
                 Set.of("Nike|Remera"), Map.of(), Set.of());
 
@@ -96,8 +82,6 @@ class OutfitServiceTest {
                 List.of(remeraNike, remeraPuma, shortAdidas, zapatillaNike),
                 "hombre", "gym", feedback);
 
-        // Nike|Remera pair must still be excluded; Puma|Remera remains eligible —
-        // identical to pre-change pair-exclude semantics.
         assertThat(outfit.slots())
                 .noneMatch(p -> "Nike".equals(p.marca()) && "Remera".equals(p.categoria()));
     }
@@ -111,26 +95,11 @@ class OutfitServiceTest {
         OutfitService.Outfit outfit = service.armar(
                 List.of(remeraNike, shortAdidas, zapatillaNike), "hombre");
 
-        // No feedback at all — legacy 2-arg overload must still produce an outfit
-        // with no exclusion applied (spec: existing overload unaffected).
         assertThat(outfit.slots()).isNotEmpty();
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // outfits-v2 — Paso-2 fallback: género correctness
-    //
-    // Paso 2 is the last resort before marking a slot partial. It must
-    // include ONLY products with genero="" (ungendered) or genero="unisex".
-    // It MUST NOT include products of the opposite gender — previously,
-    // filtrar(base, "unisex", ...) would call generoElegible(p, "unisex")
-    // which returned true for ALL genders, leaking women's calzas into
-    // men's outfits when the piernas pool was small.
-    // ══════════════════════════════════════════════════════════════════
-
     @Test
     void paso2FallbackNoIncluyeProductosMujerEnOutfitHombre() {
-        // Only a women's calza is available for piernas — paso 2 must NOT
-        // pick it; the slot must be left empty (partial=true).
         Allure.parameter("generoSolicitado", "hombre");
         Product remera    = producto("Remera Nike",      20000, "Remera",    "hombre", "Nike",   true);
         Product zapatilla = producto("Zapatilla Adidas", 80000, "Zapatilla", "hombre", "Adidas", false);
@@ -146,8 +115,6 @@ class OutfitServiceTest {
 
     @Test
     void paso2FallbackIncluyeProductoUnisexEnOutfitHombre() {
-        // When only a mujer calza and a unisex calza are available, paso 2
-        // must pick the unisex one for a hombre outfit.
         Allure.parameter("generoSolicitado", "hombre");
         Product remera       = producto("Remera Nike",      20000, "Remera",    "hombre",  "Nike",   true);
         Product zapatilla    = producto("Zapatilla Adidas", 80000, "Zapatilla", "hombre",  "Adidas", false);
@@ -166,8 +133,6 @@ class OutfitServiceTest {
 
     @Test
     void productosConGeneroVacioSonElegiblesEnOutfitHombre() {
-        // Products with genero="" are ungendered — they must be eligible in
-        // steps 0 and 1 (not just paso 2) for any requested gender.
         Product remera       = producto("Remera Nike",      20000, "Remera",    "hombre", "Nike",   true);
         Product zapatilla    = producto("Zapatilla Adidas", 80000, "Zapatilla", "hombre", "Adidas", false);
         Product shortVacio   = producto("Short Generico",   22000, "Short",     "",       "Generic", true);
@@ -182,7 +147,6 @@ class OutfitServiceTest {
 
     @Test
     void paso2FallbackNoIncluyeProductosMujerEnOutfitMujer_regresion() {
-        // Mirror test: hombre products must not leak into a mujer outfit via paso 2.
         Allure.parameter("generoSolicitado", "mujer");
         Product remera       = producto("Remera Mujer",     20000, "Remera",    "mujer",  "Nike",   true);
         Product zapatilla    = producto("Zapatilla Mujer",  80000, "Zapatilla", "mujer",  "Adidas", false);

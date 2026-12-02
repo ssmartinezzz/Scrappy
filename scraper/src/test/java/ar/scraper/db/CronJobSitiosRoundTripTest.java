@@ -16,15 +16,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * V9 — `cron_jobs.sitios_json` pasó a `cron_job_sitio`.
- *
- * <p>Era la última violación de 1FN sobre una columna que el backend
- * interpreta: de esa lista salen los sitios que el job scrapea. Lo que estos
- * tests fijan es lo mismo que en V7 con los talles: el orden sobrevive, una
- * lista que se ACHICA no deja sitios viejos vivos, y borrar el job se lleva
- * sus hijas.</p>
- */
 @Epic("Persistence")
 @Feature("Multi-value normalization")
 @Story("cron_job_sitio — V9")

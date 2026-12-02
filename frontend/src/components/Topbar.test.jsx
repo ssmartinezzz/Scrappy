@@ -1,6 +1,3 @@
-// frontend-auth-ui, Phase 7 (design D6, tasks-part2 7.5). Topbar's scrape
-// affordance is hidden — not disabled — for a non-ADMIN, and this is also
-// where logout finally gets a home (5.11 left it unbuilt).
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -54,10 +51,6 @@ describe('Topbar — user menu + logout (5.11 / 7.5)', () => {
     expect(screen.getByText('valeria')).toBeInTheDocument();
   });
 
-  // Logout moved behind the avatar dropdown (UserMenu), so it is no longer a
-  // button sitting in the row — this test opens the menu first. What it
-  // guarantees is unchanged: exactly one call into the shared authSession
-  // path, never a second implementation.
   it('choosing "Cerrar sesión" calls the shared authSession logout path — no second implementation', async () => {
     const user = userEvent.setup();
     const logout = vi.fn();
@@ -79,10 +72,6 @@ describe('Topbar — user menu + logout (5.11 / 7.5)', () => {
   });
 });
 
-// perf/dedupe-load-requests: Topbar used to fetch GET /api/status + GET
-// /api/ml/estado itself for this banner — AppLayout already reads both once
-// on its own mount for other reasons, so it now hands the same { st, ml }
-// shape down as a prop and Topbar renders it without fetching anything.
 describe('Topbar — ML banner renders from the mlBanner prop (perf/dedupe-load-requests)', () => {
   it('shows accuracy and refined count once a text model exists', () => {
     useAuth.mockReturnValue({ identity: { username: 'valeria', roles: ['VIEWER'] }, logout: vi.fn() });

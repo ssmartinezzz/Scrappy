@@ -30,7 +30,6 @@ public class FavoritosController {
     private final ActorResolver actorResolver;
     private final PoliticaStock politicaStock;
 
-    /** Default stock policy (7 days, system clock): for callers that build the controller by hand. */
     public FavoritosController(FavoritosPort favoritos, ProductPort productos, ActorResolver actorResolver) {
         this(favoritos, productos, actorResolver, PoliticaStock.porDefecto());
     }

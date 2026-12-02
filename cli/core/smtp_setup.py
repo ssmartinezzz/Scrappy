@@ -1,7 +1,3 @@
-"""Headless model of the "Configurar mail (SMTP)" dialogue, shared by the
-console and the plain runner so both ask the same questions in the same order
-and write the same keys. It never prints, logs or echoes an answer; the
-password is only ever handed back through `values()`."""
 from __future__ import annotations
 
 import os
@@ -15,8 +11,6 @@ from cli.core.env_file import parse_env, update_env
 
 PROVEEDOR = "PROVEEDOR"
 _LOOPBACK = {"localhost", "127.0.0.1", "::1"}
-# Same policy as DireccionDeCorreo.java: one plain ASCII address. Every pattern is a single
-# character class with a fixed length bound, so none of them can backtrack.
 _PARTE_LOCAL = re.compile(r"[a-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64}")
 _ETIQUETA = re.compile(r"[a-z0-9-]{1,63}")
 _MAX_DIRECCION = 254
@@ -67,8 +61,6 @@ class SmtpWizard:
         self._answers: dict[str, str] = {}
         self._step = PROVEEDOR
 
-    # -- questions ---------------------------------------------------
-
     def current(self) -> Optional[Question]:
         step = self._step
         if step == PROVEEDOR:
@@ -98,8 +90,6 @@ class SmtpWizard:
         return self._step == ""
 
     def answer(self, text: str) -> Optional[str]:
-        """Feed the reply to `current()`. Returns an error message (and stays
-        on the question) or `None` after moving on."""
         handler = {
             PROVEEDOR: self._answer_provider,
             "SMTP_HOST": self._answer_host,
@@ -164,8 +154,6 @@ class SmtpWizard:
         self._step = "SMTP_FROM_ADDRESS"
         return None
 
-    # -- result ------------------------------------------------------
-
     def values(self) -> dict[str, str]:
         out = {
             "SMTP_HOST": self._answers["SMTP_HOST"],
@@ -192,10 +180,6 @@ class SmtpWizard:
 
 
 def known_public_origin(env: Mapping[str, str], environ: Mapping[str, str]) -> Optional[str]:
-    """A backend origin other devices can reach, if one is configured:
-    `SCRAPPY_BACKEND_ORIGIN` (LAN mode / tunnel override) first, then the
-    `VITE_API_BASE_URL` the install froze. Loopback never counts — it is the
-    default the backend already has."""
     for candidate in (environ.get("SCRAPPY_BACKEND_ORIGIN", ""), env.get("VITE_API_BASE_URL", "")):
         candidate = candidate.strip()
         parsed = urlparse(candidate)
@@ -206,7 +190,6 @@ def known_public_origin(env: Mapping[str, str], environ: Mapping[str, str]) -> O
 
 CANCEL_WORD = "cancelar"
 
-#: A dialogue that is refused this many times in a row gives up instead of looping.
 MAX_RECHAZOS_SEGUIDOS = 3
 
 RESTART_NOTE = (
@@ -225,8 +208,6 @@ def save(repo_root: Path, wizard: SmtpWizard) -> None:
 
 
 def send_test_mail(rest, repo_root: Path, destino: Optional[str]) -> str:
-    """Ask the running backend to send a test mail. The service account has no
-    address of its own, so without `destino` the configured sender is used."""
     destino = destino or parse_env(repo_root / ".env").get("SMTP_FROM_ADDRESS") or None
     payload = rest.correo_prueba(destino)
     if isinstance(payload, dict) and payload.get("mensaje"):

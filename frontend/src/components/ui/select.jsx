@@ -1,6 +1,3 @@
-// shadcn/ui Select primitive — ported to JSX + project tokens
-// (background -> s2/s1, input -> bd2, muted-foreground -> t4, accent -> s3,
-// ring -> primary). Requires @radix-ui/react-select.
 import * as React from 'react';
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';

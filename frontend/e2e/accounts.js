@@ -1,11 +1,3 @@
-// Shared account bookkeeping for the browser suite.
-//
-// The suite needs an ADMIN and a VIEWER logged in through the real UI. The
-// ADMIN is whichever account tests/e2e/run-e2e.sh seeded (`e2e-admin`), passed
-// in by environment — never hardcoded, and in particular never the
-// `.env.example` placeholder, which AdminSeeder refuses to seed with. The
-// VIEWER is created per run through POST /api/usuarios, the same endpoint an
-// operator would use, and deactivated in teardown.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

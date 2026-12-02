@@ -12,12 +12,7 @@ describe('scrapeDefaults', () => {
     expect(Object.isFrozen(CONFIG_DEFAULT)).toBe(true);
   });
 
-  // El test que importa: el número del frontend y el de config.properties son
-  // el MISMO valor escrito en dos lenguajes distintos. Si se separan, la UI
-  // lanza scrapes con una banda y el backend filtra con otra — sin error, sólo
-  // productos que el scraper trae y el filtro descarta.
   it('coincide con precio.maximo/precio.minimo de config.properties', () => {
-    // vitest corre con cwd = frontend/, así que el backend está un nivel arriba.
     const ruta = resolve(process.cwd(), '../scraper/src/main/resources/config.properties');
     expect(existsSync(ruta), `config.properties encontrado en ${ruta}`).toBe(true);
     const props = readFileSync(ruta, 'utf8');

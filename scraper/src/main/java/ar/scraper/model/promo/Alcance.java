@@ -1,6 +1,5 @@
 package ar.scraper.model.promo;
 
-/** Mirrors the {@code promo_financiacion.alcance} CHECK. */
 public enum Alcance {
     SITIO("sitio"),
     PRODUCTO("producto");

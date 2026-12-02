@@ -159,7 +159,6 @@ class ScraperServiceCorridaTest {
     void errorDuranteLaRecoleccion() throws Exception {
         sitios("A", "B", "C");
         CountDownLatch enVuelo = new CountDownLatch(1);
-        // The Error waits for the next site to be running: otherwise it may stop the pool first.
         when(productos.upsertParcial(anyString(), anyList(), any())).thenAnswer(i -> {
             assertThat(enVuelo.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
             throw new OutOfMemoryError("Java heap space");

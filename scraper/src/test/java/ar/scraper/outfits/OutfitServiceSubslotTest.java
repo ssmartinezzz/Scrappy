@@ -47,8 +47,6 @@ class OutfitServiceSubslotTest {
         categoriaSubslot = (Map<String, String>) f.get(null);
     }
 
-    // ── Taxonomy snapshot tests ───────────────────────────────────────────
-
     @Test
     void categoriaSubslot_remeraMapsTorsoBase() {
         assertThat(categoriaSubslot.get("Remera")).isEqualTo(OutfitService.SUBSLOT_TORSO_BASE);
@@ -73,8 +71,6 @@ class OutfitServiceSubslotTest {
     void categoriaSubslot_mediasAccesorioFeet() {
         assertThat(categoriaSubslot.get("Medias")).isEqualTo(OutfitService.SUBSLOT_ACCESORIO_FEET);
     }
-
-    // ── armarPorCategorias integration tests ─────────────────────────────
 
     @Test
     void armarPorCategorias_remeraYBuzoPick2Items() {
@@ -137,9 +133,6 @@ class OutfitServiceSubslotTest {
         assertThat(result.slots()).isEmpty();
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────
-
-    /** gymrat=true — required for torso and piernas slots to pass the eligibility gate. */
     private Product gymProd(String categoria, String nombre, double precio) {
         return Product.builder()
                 .sitio("Sitio")
@@ -158,7 +151,6 @@ class OutfitServiceSubslotTest {
                 .build();
     }
 
-    /** gymrat=false — calzado and accesorio slots do not require gymrat. */
     private Product prod(String categoria, String nombre, double precio) {
         return Product.builder()
                 .sitio("Sitio")
