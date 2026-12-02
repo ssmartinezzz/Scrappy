@@ -4,6 +4,11 @@ import ProductCard from './ProductCard';
 
 const PAGE_SIZE = 24;
 
+export function claveDeGusto(p) {
+  const marca = (p.marca || '').trim();
+  return marca ? `${marca}|${(p.categoria || '').trim()}` : `url:${p.url}`;
+}
+
 function FeedbackRow({ product: p, sent, onFeedback, onDismissCategoria }) {
   if (sent) {
     return <div className="recomendados-fb-sent">Guardado</div>;
@@ -11,10 +16,10 @@ function FeedbackRow({ product: p, sent, onFeedback, onDismissCategoria }) {
   return (
     <div className="recomendados-fb-row">
       <div style={{ display: 'flex', gap: 6 }}>
-        <button className="outfit-fb-btn like" onClick={() => onFeedback(p.url, true)}>
+        <button className="outfit-fb-btn like" onClick={() => onFeedback(p, true)}>
           Me gusta
         </button>
-        <button className="outfit-fb-btn dislike" onClick={() => onFeedback(p.url, false)}>
+        <button className="outfit-fb-btn dislike" onClick={() => onFeedback(p, false)}>
           No me gusta
         </button>
       </div>
@@ -39,6 +44,7 @@ export default function RecomendadosPanel({ catStats = {} }) {
   const [error, setError] = useState(false);
   const [sentUrls, setSentUrls] = useState(() => new Set());
   const [dismissedCats, setDismissedCats] = useState(() => new Set());
+  const [likesPendientes, setLikesPendientes] = useState(0);
   const loaderRef = useRef(null);
 
   const load = useCallback(async (targetPage, replace) => {
@@ -51,21 +57,26 @@ export default function RecomendadosPanel({ catStats = {} }) {
         setError(replace);
         return;
       }
+      const items = data.items || [];
       setTotal(data.total || 0);
-      setProds(prev => replace ? (data.items || []) : [...prev, ...(data.items || [])]);
-      const loadedCount = (replace ? 0 : prods.length) + (data.items?.length || 0);
-      setHasMore(loadedCount < (data.total || 0));
+      setProds(prev => {
+        if (replace) return items;
+        const vistos = new Set(prev.map(p => p.url));
+        return [...prev, ...items.filter(p => !vistos.has(p.url))];
+      });
+      setHasMore((targetPage + 1) * PAGE_SIZE < (data.total || 0));
     } catch {
       if (replace) { setProds([]); setTotal(0); setHasMore(false); }
       setError(replace);
     } finally {
       setLoading(false);
     }
-  }, [genero, prods.length]);
+  }, [genero]);
 
   useEffect(() => {
     setPage(0);
     setSentUrls(new Set());
+    setLikesPendientes(0);
     load(0, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [genero]);
@@ -88,9 +99,22 @@ export default function RecomendadosPanel({ catStats = {} }) {
     return () => observer.disconnect();
   }, [hasMore, loading, page, load]);
 
-  async function handleFeedback(url, liked) {
-    const ok = await sendRecomendadosFeedback(genero, [{ url, liked }]);
-    if (ok) setSentUrls(prev => new Set(prev).add(url));
+  async function handleFeedback(product, liked) {
+    const ok = await sendRecomendadosFeedback(genero, [{ url: product.url, liked }]);
+    if (!ok) return;
+    setSentUrls(prev => new Set(prev).add(product.url));
+    if (liked) {
+      setLikesPendientes(n => n + 1);
+    } else {
+      const clave = claveDeGusto(product);
+      setProds(prev => prev.filter(p => claveDeGusto(p) !== clave));
+    }
+  }
+
+  function actualizarOrden() {
+    setLikesPendientes(0);
+    setPage(0);
+    load(0, true);
   }
 
   async function handleDismissCategoria(categoria) {
@@ -141,6 +165,12 @@ export default function RecomendadosPanel({ catStats = {} }) {
             <div style={{ fontSize: '.7rem', color: 'var(--t4)', margin: '0 0 10px 2px' }}>
               Mostrando {visibleProds.length} de {total} productos
             </div>
+            {likesPendientes > 0 && (
+              <div className="recomendados-actualizar" role="status">
+                <span>Tus me gusta ya reordenan el feed</span>
+                <button type="button" onClick={actualizarOrden}>Actualizar recomendaciones</button>
+              </div>
+            )}
             <div className="grid">
               {visibleProds.map(p => (
                 <div key={p.url} className="recomendados-card-wrap">

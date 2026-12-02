@@ -697,6 +697,11 @@ body { overflow-x: hidden; }
   background: transparent; cursor: pointer; font: 600 .62rem/1 var(--font); color: var(--t4);
   text-align: center; transition: color .15s ease; }
 .recomendados-dismiss-cat-btn:hover { color: var(--r); }
+.recomendados-actualizar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center;
+  justify-content: space-between; gap: 8px; margin: 0 0 10px; padding: 8px 12px; border-radius: var(--rb);
+  border: 1px solid var(--bd2); background: var(--s1); font: 600 .72rem/1.2 var(--font); color: var(--t2); }
+.recomendados-actualizar button { padding: 6px 10px; border-radius: var(--rb); border: 0; cursor: pointer;
+  background: var(--p); color: var(--on-accent); font: 700 .68rem/1 var(--font); }
 
 .reroll-btn { padding: 9px 20px; border-radius: 20px; border: none; cursor: pointer;
   font: 700 .8rem/1 var(--font); color: var(--on-accent); background: linear-gradient(135deg, var(--p), var(--p2));
