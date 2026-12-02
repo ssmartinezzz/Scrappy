@@ -719,7 +719,8 @@ hay barredor. `/producto/{key}`, `/recomendados` y `/favoritos` conservan ademá
 otro valor es 400 `solicitud_invalida`. Va en el `WHERE` de `/data` (también en modo cursor) y en `/grupos`
 reconstruye cada grupo sin las ofertas agotadas, de modo que `precioMin` y `ahorroPct` describen ofertas
 comprables y un grupo que queda con menos sitios que `minSitios` desaparece. Los armadores excluyen por defecto
-los `sin_stock` y aceptan `incluirSinStock=true`.
+los `sin_stock` y aceptan `incluirSinStock=true`. `/mejores` y `/mejores/picks` los excluyen siempre, sin
+parámetro: un `sin_stock` fresco no es pick ni suma al `count` de su categoría; `desconocido` se queda.
 
 `orden` acepta además `mercado_asc` (el más barato contra su mercado primero: `ml_score`
 ascendente, donde 0 es el más barato). `composite`/`ml_score` ordenan el mismo score DESC, o sea

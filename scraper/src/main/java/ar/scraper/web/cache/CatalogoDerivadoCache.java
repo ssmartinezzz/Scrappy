@@ -107,7 +107,7 @@ public class CatalogoDerivadoCache {
     public Map<String, List<MarcasPicksView.Ranked>> rankingPicks(MejoresKey k) {
         var r = snapshot.getLastResult();
         if (r == null) return Map.of();
-        return MarcasPicksView.ranking(r, k.rubro(), k.gymrat(), k.genero(), capacidades::valor);
+        return MarcasPicksView.ranking(r, k.rubro(), k.gymrat(), k.genero(), capacidades::valor, politicaStock);
     }
 
     private static String normalizar(String s) {

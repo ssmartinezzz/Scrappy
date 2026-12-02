@@ -36,14 +36,40 @@ class MarcasPicksStockTest {
     @Test
     @DisplayName("mejores: a pick carries its derived stock and timestamps")
     void mejoresPicksCarryStock() {
-        var out = MarcasPicksView.mejores(catalogo(ssd("SSD A", false, AHORA.minusSeconds(60))),
+        var out = MarcasPicksView.mejores(catalogo(ssd("SSD A", true, AHORA.minusSeconds(60))),
                         "tecnologia", false, "", politica)
                 .stream().flatMap(c -> c.getPicks().stream()).toList();
 
         assertThat(out).isNotEmpty().allSatisfy(p -> {
-            assertThat(p.getStock()).isEqualTo("sin_stock");
+            assertThat(p.getStock()).isEqualTo("en_stock");
             assertThat(p.getStockChequeadoAt()).isEqualTo("2026-11-13T11:59:00Z");
         });
+    }
+
+    @Test
+    @DisplayName("mejores: a sold-out product is never a pick, nor counted in its category")
+    void mejoresExcludesSoldOut() {
+        var out = MarcasPicksView.mejores(catalogo(
+                        ssd("SSD A", true, AHORA.minusSeconds(60)),
+                        ssd("SSD Agotado", false, AHORA.minusSeconds(60))),
+                "tecnologia", false, "", politica);
+
+        assertThat(out).hasSize(1);
+        assertThat(out.get(0).getCount()).isEqualTo(1);
+        assertThat(out.get(0).getPicks()).extracting(MarcasPicksDtos.Pick::getNombre).containsExactly("SSD A");
+    }
+
+    @Test
+    @DisplayName("ranking: a sold-out product is left out; an expired sold-out check reads unknown and stays")
+    void rankingExcludesSoldOutButKeepsExpiredChecks() {
+        var ranking = MarcasPicksView.ranking(catalogo(
+                        ssd("SSD Agotado", false, AHORA.minusSeconds(60)),
+                        ssd("SSD Viejo", false, AHORA.minus(Duration.ofDays(30))),
+                        ssd("SSD Disponible", true, AHORA.minusSeconds(60))),
+                "tecnologia", false, "", p -> 0, politica).get("Almacenamiento");
+
+        assertThat(ranking).extracting(r -> r.producto().nombre())
+                .containsExactlyInAnyOrder("SSD Viejo", "SSD Disponible");
     }
 
     @Test

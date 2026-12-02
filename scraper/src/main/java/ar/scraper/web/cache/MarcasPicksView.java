@@ -1,5 +1,6 @@
 package ar.scraper.web.cache;
 
+import ar.scraper.catalog.EstadoStock;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.catalog.ProductKey;
 import ar.scraper.pcs.capacidad.NivelCapacidad;
@@ -172,7 +173,7 @@ final class MarcasPicksView {
 
     static List<MarcasPicksDtos.MejoresCategoria> mejores(AggregatedResult r, String rubro, boolean gymrat,
                                                           String genero, PoliticaStock politica) {
-        java.util.Map<String, java.util.List<Product>> byCat = elegibles(r, rubro, gymrat, genero)
+        java.util.Map<String, java.util.List<Product>> byCat = elegibles(r, rubro, gymrat, genero, politica)
             .collect(java.util.stream.Collectors.groupingBy(p -> etiquetaDeCategoria(p, gymrat)));
 
         List<MarcasPicksDtos.MejoresCategoria> result = new ArrayList<>();
@@ -210,7 +211,7 @@ final class MarcasPicksView {
     }
 
     private static java.util.stream.Stream<Product> elegibles(AggregatedResult r, String rubro, boolean gymrat,
-                                                              String genero) {
+                                                              String genero, PoliticaStock politica) {
         return r.productos().stream()
             .filter(p -> StringUtils.isNotBlank(p.categoria()))
             .filter(p -> !gymrat || !"Otros".equals(p.categoria()))
@@ -218,7 +219,8 @@ final class MarcasPicksView {
                 || rubro.equalsIgnoreCase(p.rubro() != null ? p.rubro() : "indumentaria"))
             .filter(p -> !gymrat || (p.esGymrat() && SiteClassification.esMarcaGymPicks(p.sitio(), p.marca())))
             .filter(MarcasPicksView::elegibleEnPicks)
-            .filter(p -> aplicaAGenero(p, genero));
+            .filter(p -> aplicaAGenero(p, genero))
+            .filter(p -> politica.estado(p) != EstadoStock.SIN_STOCK);
     }
 
     private static boolean elegibleEnPicks(Product p) {
@@ -236,13 +238,13 @@ final class MarcasPicksView {
         java.util.Comparator.comparingInt(Ranked::clave).thenComparing(Ranked::url);
 
     static Map<String, List<Ranked>> ranking(AggregatedResult r, String rubro, boolean gymrat, String genero) {
-        return ranking(r, rubro, gymrat, genero, p -> 0);
+        return ranking(r, rubro, gymrat, genero, p -> 0, PoliticaStock.porDefecto());
     }
 
     static Map<String, List<Ranked>> ranking(AggregatedResult r, String rubro, boolean gymrat, String genero,
-            java.util.function.ToIntFunction<Product> valor) {
+            java.util.function.ToIntFunction<Product> valor, PoliticaStock politica) {
         Map<String, Map<String, Ranked>> porCategoria = new java.util.HashMap<>();
-        elegibles(r, rubro, gymrat, genero).forEach(p -> {
+        elegibles(r, rubro, gymrat, genero, politica).forEach(p -> {
             String url = StringUtils.defaultString(p.url());
             if (url.isBlank()) return;
             int clave = p.ml() != null ? clave(p) : 999;
