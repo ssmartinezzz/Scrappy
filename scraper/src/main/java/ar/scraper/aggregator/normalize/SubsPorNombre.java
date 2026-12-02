@@ -30,6 +30,12 @@ final class SubsPorNombre {
     private static final String MARCA_3D = "(?:creality|bambu ?lab|bambulab|anycubic|elegoo|artillery|flashforge|sovol|qidi|prusa|snapmaker)";
 
     private static final Map<String, List<Regla>> POR_CATEGORIA = Map.ofEntries(
+        Map.entry("Gabinete", List.of(
+            r("Con fuente", "^(?!.* (?:s|sin|solo|sfx) (?:fuente|psu) )(?=.* (?:fuente|psu|[0-9]{3,4} ?w) )"),
+            r("Panorámico", " (?:panoramic[oa]?s?|panorama|pano|pecera|dual chamber|doble camara|vista|view) "),
+            r("Mini / Micro", "^(?!.* (?:teclado|keyboard) )(?=.* (?:mini itx|itx|micro atx|matx|m atx|mini tower|mini|micro) )"),
+            r("Full Tower", " (?:full tower|e atx|eatx) "),
+            r("Airflow / Mesh", " (?:mesh|airflow) "))),
         // Resolution, highest first: a "1080p/30 720p/60" webcam is Full HD. The last two rules are models whose spec is a fact.
         Map.entry("Webcam", List.of(
             r("4k", " (?:4k|uhd|ultra hd|2160p) "),

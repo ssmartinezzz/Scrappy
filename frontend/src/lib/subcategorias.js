@@ -38,6 +38,7 @@ const CHIPS = {
   'tecnologia/Cooler': ['Cooler de aire', 'Ventilador', c('líquida', 'Líquida'), c('gabinete', 'Gabinete'), c('pasta', 'Pasta térmica')],
   // V148: barebone (no memory or disk) first, then the CPU maker; Title Case values (SubsPorNombre).
   'tecnologia/Mini PC': ['Barebone', 'Intel', 'AMD Ryzen'],
+  'tecnologia/Gabinete': ['Con fuente', 'Panorámico', 'Mini / Micro', 'Full Tower', 'Airflow / Mesh'],
   'tecnologia/Fuente': [c('80 plus', '80 Plus'), c('modular', 'Modular')],
   // V147: gamer wins; then the Mac, then the chip family (Core Ultra is matched before Intel Core); "básica" is Celeron, Pentium, Athlon and N-series.
   'tecnologia/Notebook': [c('gamer', 'Gamer'), c('macbook', 'MacBook'), c('core ultra', 'Core Ultra'), c('intel core', 'Intel Core'),

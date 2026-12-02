@@ -72,7 +72,7 @@ class V103AgreementTest extends PostgresTestBase {
                     // V146 owns the socket subs of Combo de Actualización (V103 predates them).
                     // V148 owns the Cooler subs and the keyboard + mouse combos (V103 predates both).
                     boolean compararSub = (CON_SUB_EN_SQL.contains(javaCat) || !javaCat.equals(f.raw())) && !"Consola".equals(javaCat)
-                            && !"Combo de Actualización".equals(javaCat) && !"Cooler".equals(javaCat) && !"Combo teclado + mouse".equals(javaSub);
+                            && !"Combo de Actualización".equals(javaCat) && !"Cooler".equals(javaCat) && !"Gabinete".equals(javaCat) && !"Combo teclado + mouse".equals(javaSub);
                     boolean otrosPorFaltaDeSenal = "Otros".equals(sql[0]) && OTROS_SI_EL_NOMBRE_NO_DICE.contains(f.raw())
                             && "Otros".equals(clasificador.normalizarCategoria("", f.nombre(), null));
                     if (otrosPorFaltaDeSenal) continue;

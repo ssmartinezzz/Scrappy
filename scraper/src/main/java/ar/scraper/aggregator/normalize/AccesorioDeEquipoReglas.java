@@ -96,6 +96,9 @@ final class AccesorioDeEquipoReglas {
             Regla.de("Celular", "^ " + VENTA_KIT + "fuentes? (?:de alimentacion )?(?=.* (?:cargador|puertos? usb|pd port) )" + DE_PC),
             Regla.de("Accesorio para Mascota", "^ " + VENTA_KIT + "bebederos? "),
             Regla.de("TV y Audio", "^ " + VENTA_KIT + "amplificador(?:es)? ")),
+        Contexto.de(" gabinete ",
+            Regla.de("Cooler", "^(?!.* (?:water|aio|liquida|liquido|liquid|watercooling|watercooler|coreliquid|masterliquid|ryuo|ryujin) ) "
+                    + VENTA + "(?:cooler )?(?:ventiladores|ventilador|fans|fan) ")),
         // Baking moulds and measuring cups the kitchen family did not claim ("Moldes de Playa" is a toy, a putty tray a tool).
         Contexto.de(" (?:moldes?|tazas? medidoras?) ",
             Regla.de("Bazar", "^ " + VENTA_KIT + "(?:moldes? (?:budineras?|tortera|de silicona)|tazas? medidoras?) ")));

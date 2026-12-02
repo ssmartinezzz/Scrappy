@@ -224,6 +224,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V146` | Subs de profundidad para `/picks`: `Webcam` (`4k`, `2k`, `full hd`, `hd`), `Impresión` (`impresora 3d`, `filamento`), `Librería` (Title Case: `Cartuchera`, `Carpeta`, `Cuaderno`, `Agenda`, `Arte`, `Marcador y Lápiz`), `Combo de Actualización` (`am4`, `am5`, `lga1700`, `lga1851`) y `comedor` para las sillas sin sub que nombran un material o un artículo de comedor; sólo llena subs vacías (en `Impresión` también las `impresora` que son 3D), con las mismas reglas que el Java |
 | `V147` | Fugas y subs de `tecnologia`, lote 2: saca de `Tablet`, `Notebook` y `Micrófono` lo que se vende *para* el equipo (soportes, fundas, cargadores, webcams, brazos de micrófono, e-readers...) a una categoría que ya existe (`Soporte Laptop`, `Mochila`, `Librería`, `Mesa`, `Webcam`, `Teclado`, `Joystick`, `TV y Audio`, `Otros`) y suma subs: `Micrófono` (`Corbatero`, `Inalámbrico`, `USB`, `Condensador`, `Dinámico`), `UPS` (`UPS`, `Estabilizador`), `Tablet` (`Kids`, `iPad`, `Samsung`, `Lenovo`), `Notebook` (`macbook`, `core ultra`, `intel core`, `ryzen`, `básica`) y `Accesorio Gaming` por plataforma; sólo llena subs vacías, con las mismas reglas que el Java |
 | `V148` | Fugas y subs de `tecnologia` y `oficina`, lote 3: saca de `Teclado` los teclados musicales (`Otros`), de `Fuente` lo que no es de PC (LED y CCTV a `Iluminación`, PoE a `Networking`, cargadores USB / PD a `Celular` (sub `Cargador`), moldes a `Bazar`...) y de `Notebook` los periféricos que sólo nombran la notebook; suma subs: `Teclado` (`Combo teclado + mouse`), `Mouse` (`ergonómico`), `Cooler` (`Cooler de aire`, `Ventilador`, y `líquida` ahora también para `watercooler`), `Mini PC` (`Barebone`, `Intel`, `AMD Ryzen`) y `Escritorio` (`Gamer`); con las mismas reglas que el Java |
+| `V149` | Subs de `Gabinete` por tipo (`Con fuente`, `Panorámico`, `Mini / Micro`, `Full Tower`, `Airflow / Mesh`; el resto queda vacío) y los 6 ventiladores "para gabinete" de `Gabinete` a `Cooler` (sub `gabinete`); con las mismas reglas que el Java |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -6862,3 +6863,45 @@ DELETE FROM flyway_schema_history WHERE version = '148';
 ```
 
 Devuelve las subs que escribió la migración a lo que daba el tier de palabras clave (`Teclado` y `Mouse`: `mecánico`, `inalámbrico`, `gamer` o vacía) y vacía las nuevas; probado sobre una copia (`scraper_lote3_rb`): después del rollback no queda ninguna sub distinta de la base original. **No devuelve las filas movidas** (59 con las inactivas): no recuerda de qué categoría venía cada una (un `Mouse` que era `Notebook` es indistinguible de uno que ya lo era); para eso hace falta un `pg_dump` previo. Una `Combo teclado + mouse` que antes estaba vacía y cuyo nombre dice `inalámbrico` vuelve con esa sub, no vacía. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V147`, y no depende de él.
+
+## `V149` — subs de `Gabinete`
+
+Dos pasos sobre lo guardado, con **las mismas reglas** que el Java (`AccesorioDeEquipoReglas` para la fuga, `SubsPorNombre` para las subs), así que un `renormalizar` posterior escribe lo mismo. Una fila con `bloqueado_por` no se toca; activas e inactivas. Las regex son las del Java sobre los mismos tokens (nombre en minúsculas, sin acentos, cada tramo no `[a-z0-9]` un espacio, con espacios a los lados).
+
+**1. Fuga.** Una fila guardada en `Gabinete` cuyo nombre abre con `ventilador` / `fan` (o `cooler fan`, tras las palabras de venta) y lleva el token `gabinete` es un ventilador, no un gabinete: pasa a `Cooler`, sub `gabinete` (la regla de `Cooler` que lee ese token), salvo que diga `water`, `aio`, `líquido`... (la regla `líquida` lo leería primero). El rubro lo da `RubroResolver`, como en `V148`.
+
+**2. Subs** (gana la primera regla por prioridad; sólo se llena una sub vacía, sobre filas que siguen en `Gabinete`):
+
+| Prioridad | Sub (valor guardado) | Regla |
+|---|---|---|
+| 1 | `Con fuente` | nombra `fuente`, `psu` o una potencia de 3-4 cifras en W; no si dice `S/Fuente`, `sin fuente`, `solo fuente` o `SFX` delante |
+| 2 | `Panorámico` | `panoramic*`, `panorama`, `pano`, `pecera`, `dual chamber`, `doble cámara`, `vista`, `view` (las líneas Thermaltake View, MSI Pano / Vista y Gamemax Vista son panorámicas por diseño) |
+| 3 | `Mini / Micro` | `mini-itx`, `itx`, `micro-atx`, `matx`, `m-atx`, `mini tower`, `mini`; no si el nombre trae teclado (un combo con "K70 PRO MINI") |
+| 4 | `Full Tower` | `full tower`, `e-atx`, `eatx` |
+| 5 | `Airflow / Mesh` | `mesh`, `airflow` |
+
+Un gabinete que no nombra ninguno queda vacío: su tamaño solo (ATX, "mid tower") no es un tipo y no se adivina.
+
+Re-ejecutable: una segunda corrida no encuentra nada que mover ni sub vacía que llenar (mismo hash de `(url, categoria, sub_categoria, rubro)` tras una y dos corridas). Medido sobre copias de la base de dev (`scraper_gabinete`, `scraper_gabinete2`; filas activas): `Gabinete` 855 -> 849 (6 ventiladores a `Cooler`); `Panorámico` 73, `Airflow / Mesh` 63, `Mini / Micro` 46, `Con fuente` 39, `Full Tower` 24 (245 con sub, 604 vacías). Con las inactivas se llenan 404 filas. Corriendo el Java (`SubcategoryResolver` y `CategoryClassifier`) sobre las 1.377 filas de `Gabinete` y `Cooler` con "gabinete" de la copia no hay diferencias: sólo `Cooler Fan Para Gabinete Havit F2095` (ya estaba en `Cooler`) difería en la categoría y la regla nueva lo ubica donde estaba.
+
+Quedan fuera, y se corrigen con el próximo scrape o una migración propia: `Kit Herramientas Corsair Diy Pc`, `CONTROLADORA ARGB COOLERMASTER INTERNA USB`, `ACCESORIOS NZXT HUE 2 RGB UNDERGLOW` y `Centro de Planchado Ricchezze` siguen en `Gabinete` (no hay categoría clara para ellos).
+
+### Rollback
+
+```sql
+-- >>> rollback:V149
+UPDATE productos
+   SET sub_categoria = ''
+ WHERE categoria = 'Gabinete'
+   AND sub_categoria IN ('Con fuente', 'Panorámico', 'Mini / Micro', 'Full Tower', 'Airflow / Mesh');
+UPDATE productos p
+   SET categoria = 'Gabinete', sub_categoria = ''
+  FROM (SELECT url, ' ' || btrim(regexp_replace(' ' || lower(translate(nombre, 'áàäéèëíìïóòöúùüñÁÀÄÉÈËÍÌÏÓÒÖÚÙÜÑ', 'aaaeeeiiiooouuunAAAEEEIIIOOOUUUN')) || ' ', '[^a-z0-9]+', ' ', 'g')) || ' ' AS t FROM productos) x
+ WHERE p.url = x.url AND p.categoria = 'Cooler' AND p.sub_categoria = 'gabinete' AND p.bloqueado_por IS NULL
+   AND x.t ~ ' gabinete '
+   AND x.t ~ '^(?!.* (?:water|aio|liquida|liquido|liquid|watercooling|watercooler|coreliquid|masterliquid|ryuo|ryujin) ) (?:(?:pack|set|nuevo|mini|outlet|x|[0-9]+) )*(?:ventiladores|ventilador|fans|fan) ';
+DELETE FROM flyway_schema_history WHERE version = '149';
+-- <<< rollback:V149
+```
+
+Vacía las subs nuevas y devuelve a `Gabinete` los ventiladores movidos; probado sobre una copia (`scraper_gabinete2_rb`): después del rollback el hash de `(url, categoria, sub_categoria, rubro)` es el de la base original. Un `Cooler Fan Para Gabinete ...` que ya estaba en `Cooler` antes de la migración no vuelve (la regex del rollback no lee `cooler fan`). Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V148`, y no depende de él.
