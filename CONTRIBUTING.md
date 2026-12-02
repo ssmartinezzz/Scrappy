@@ -238,6 +238,10 @@ Excepciones: las directivas que una herramienta lee (`NOSONAR`,
 `eslint-disable`, `noqa`, `@vite-ignore`, shebangs) y las migraciones `V*.sql`
 ya aplicadas, que son byte-frozen.
 
+El hook `scripts/hooks/pre-commit` lo hace cumplir sobre el contenido staged (se
+activa con el mismo `git config core.hooksPath scripts/hooks`), y
+`python3 scripts/check_no_comments.py --all` audita el repo entero.
+
 ---
 
 # Tests
@@ -434,7 +438,7 @@ Una vez por clon:
 git config core.hooksPath scripts/hooks
 ```
 
-Bloquea dos cosas antes de que el commit exista:
+Instala dos hooks. `commit-msg` bloquea dos cosas antes de que el commit exista:
 
 - **`COMMIT-1`, solo la forma** — que el subject sea `tipo(scope): descripción`
   con un tipo de la lista. Minúscula inicial, sin punto final e imperativo son
@@ -448,6 +452,9 @@ que es el que de verdad importa. Tampoco valida largo — varios de los mejores
 subjects de este repo pasan los 72 caracteres con razón.
 
 Exentos: merges, reverts y los `fixup!`/`squash!` autogenerados.
+
+`pre-commit` bloquea `CODE-8`: comentarios en Java, JS/JSX, Python y SQL staged
+(`python3 scripts/check_no_comments.py --staged`).
 
 Para saltearlo en un caso puntual: `git commit --no-verify`. Si lo estás usando
 seguido, la regla está mal escrita — arreglá la regla, no la esquives.
