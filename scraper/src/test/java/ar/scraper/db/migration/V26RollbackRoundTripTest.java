@@ -30,6 +30,7 @@ class V26RollbackRoundTripTest extends PostgresTestBase {
                     assertThat(tablaExiste(st, tabla)).as("%s exists before rollback", tabla).isTrue();
                 }
 
+                st.execute(DocumentedRollback.sqlFor("V150"));
                 st.execute(DocumentedRollback.sqlFor("V49"));
                 st.execute(DocumentedRollback.sqlFor("V26"));
 
@@ -49,6 +50,7 @@ class V26RollbackRoundTripTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlFor("V150"));
                 st.execute(DocumentedRollback.sqlFor("V49"));
                 st.execute(DocumentedRollback.sqlFor("V26"));
 
@@ -86,6 +88,7 @@ class V26RollbackRoundTripTest extends PostgresTestBase {
 
                 assertThat(contarFavoritos(st)).isEqualTo(3);
 
+                st.execute(DocumentedRollback.sqlFor("V150"));
                 st.execute(DocumentedRollback.sqlFor("V49"));
                 st.execute(DocumentedRollback.sqlFor("V26"));
 

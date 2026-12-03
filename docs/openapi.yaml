@@ -1828,6 +1828,41 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiResponse"
 
+  /api/recomendados/eventos:
+    post:
+      tags: [Para ti]
+      summary: Record implicit signals (impression, detail, view, favorite, like, dislike) for the feed. Own rows only.
+      x-access: AUTHENTICATED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventos]
+              properties:
+                eventos:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [url, tipo]
+                    properties:
+                      url: { type: string, maxLength: 2048 }
+                      tipo: { type: string, enum: [impresion, detalle, ver, favorito, like, dislike] }
+                      dwellMs: { type: integer, minimum: 0 }
+                      posicion: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: Events recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          description: "`solicitud_invalida`: empty or missing list, more than 200 events, blank url or longer than 2048 characters, unknown tipo, negative dwellMs or posicion. Nothing is written."
+
   /api/recomendados/dismiss-categoria:
     post:
       tags: [Para ti]

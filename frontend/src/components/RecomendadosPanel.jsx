@@ -1,8 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchRecomendados, sendRecomendadosFeedback, dismissCategoria } from '../api';
 import ProductCard from './ProductCard';
+import { useRastreador } from '../lib/eventosRecomendados';
 
 const PAGE_SIZE = 24;
+const UMBRAL_VISIBLE = 0.5;
+
+function TarjetaRecomendada({ product, posicion, rastreador, children }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined' || !ref.current) return undefined;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) rastreador.entrar(product.url, posicion);
+        else rastreador.salir(product.url);
+      }
+    }, { threshold: UMBRAL_VISIBLE });
+    observer.observe(ref.current);
+    return () => {
+      observer.disconnect();
+      rastreador.salir(product.url);
+    };
+  }, [product.url, posicion, rastreador]);
+
+  function alClick(e) {
+    if (e.target.closest?.('a.ver-btn')) rastreador.registrar('ver', product.url);
+  }
+
+  return (
+    <div ref={ref} className="recomendados-card-wrap" onClickCapture={alClick}>
+      {children}
+    </div>
+  );
+}
 
 export function claveDeGusto(p) {
   const marca = (p.marca || '').trim();
@@ -46,6 +77,7 @@ export default function RecomendadosPanel({ catStats = {} }) {
   const [dismissedCats, setDismissedCats] = useState(() => new Set());
   const [likesPendientes, setLikesPendientes] = useState(0);
   const loaderRef = useRef(null);
+  const rastreador = useRastreador();
 
   const load = useCallback(async (targetPage, replace) => {
     setLoading(true);
@@ -82,7 +114,7 @@ export default function RecomendadosPanel({ catStats = {} }) {
   }, [genero]);
 
   useEffect(() => {
-    if (!loaderRef.current) return;
+    if (!loaderRef.current || typeof IntersectionObserver === 'undefined') return undefined;
     let pending = false;
     const observer = new IntersectionObserver(
       entries => {
@@ -100,6 +132,7 @@ export default function RecomendadosPanel({ catStats = {} }) {
   }, [hasMore, loading, page, load]);
 
   async function handleFeedback(product, liked) {
+    rastreador.registrar(liked ? 'like' : 'dislike', product.url);
     const ok = await sendRecomendadosFeedback(genero, [{ url: product.url, liked }]);
     if (!ok) return;
     setSentUrls(prev => new Set(prev).add(product.url));
@@ -172,8 +205,8 @@ export default function RecomendadosPanel({ catStats = {} }) {
               </output>
             )}
             <div className="grid">
-              {visibleProds.map(p => (
-                <div key={p.url} className="recomendados-card-wrap">
+              {visibleProds.map((p, i) => (
+                <TarjetaRecomendada key={p.url} product={p} posicion={i} rastreador={rastreador}>
                   <ProductCard
                     product={p}
                     catStats={catStats}
@@ -189,7 +222,7 @@ export default function RecomendadosPanel({ catStats = {} }) {
                     onFeedback={handleFeedback}
                     onDismissCategoria={handleDismissCategoria}
                   />
-                </div>
+                </TarjetaRecomendada>
               ))}
             </div>
 

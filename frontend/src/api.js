@@ -433,6 +433,16 @@ export async function sendRecomendadosFeedback(genero, items) {
   return softUnwrap(r);
 }
 
+export async function sendRecomendadosEventos(eventos, { keepalive = false } = {}) {
+  const r = await authedFetch(`${BASE}/api/recomendados/eventos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventos }),
+    keepalive
+  });
+  return r.ok;
+}
+
 export async function dismissCategoria(categoria) {
   const r = await authedFetch(`${BASE}/api/recomendados/dismiss-categoria`, {
     method: 'POST',

@@ -20,4 +20,6 @@ public interface FeedbackPort {
     void borrarCategoriaDismiss(UUID usuarioId, String categoria);
 
     Set<String> obtenerCategoriaDismiss(UUID usuarioId);
+
+    void guardarRecomendacionEventos(UUID usuarioId, List<RecomendacionEvento> eventos);
 }
