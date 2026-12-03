@@ -69,7 +69,7 @@ class RecomendadosEvaluacionControllerTest {
         assertThat(respuesta.getStatusCode().value()).isEqualTo(200);
         assertThat(data.k()).isEqualTo(12);
         assertThat(data.usuariosEvaluados()).isEqualTo(1);
-        assertThat(data.rankers()).containsOnlyKeys("actual", "texto", "perfil");
+        assertThat(data.rankers()).containsOnlyKeys("actual", "texto", "perfil", "multifuente");
         verify(feedback).obtenerRecomendacionEventos(RecomendadosEvaluacionController.EVENTOS_MAXIMOS);
     }
 

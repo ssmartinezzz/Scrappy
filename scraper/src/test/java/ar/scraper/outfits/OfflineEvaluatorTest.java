@@ -241,7 +241,7 @@ class OfflineEvaluatorTest {
 
         assertThat(r.usuariosEvaluados()).isZero();
         assertThat(r.usuariosOmitidos()).isZero();
-        assertThat(r.rankers().get("grabador")).isEqualTo(new OfflineEvaluator.Metricas(0, 0, 0));
+        assertThat(r.rankers().get("grabador")).isEqualTo(new OfflineEvaluator.Metricas(0, 0, 0, 0, 0));
     }
 
     @Test
@@ -312,14 +312,53 @@ class OfflineEvaluatorTest {
     }
 
     @Test
-    @DisplayName("the default evaluation wires the three rankers under their names")
+    @DisplayName("intra-list diversity averages distinct categories and brands in the top-k per user")
+    void diversityMetric() {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        List<RecomendacionEventoRegistrado> eventos = new ArrayList<>();
+        eventos.addAll(positivos(a, "a", 5));
+        eventos.addAll(positivos(b, "b", 5));
+        List<Product> catalogo = List.of(
+                producto("x1", "Nike", "Buzo"), producto("x2", "nike ", "buzo"), producto("x3", "Puma", "Remera"),
+                producto("y1", "Nike", "Buzo"), producto("y2", "Adidas", "Remera"), producto("y3", "Puma", "Gorra"),
+                producto("y4", "", "Gorra"));
+        Map<UUID, List<String>> respuestas = Map.of(
+                a, urls("x1", "x2", "x3", "ausente"),
+                b, urls("y1", "y2", "y3", "y4"));
+
+        var r = OfflineEvaluator.evaluar(eventos, catalogo, 4, List.of(new Grabador(respuestas)));
+
+        var m = r.rankers().get("grabador");
+        assertThat(m.categoriasDistintas()).isCloseTo((2.0 + 3.0) / 2, within(1e-9));
+        assertThat(m.marcasDistintas()).isCloseTo((2.0 + 3.0) / 2, within(1e-9));
+    }
+
+    @Test
+    @DisplayName("the multifuente ranker excludes history positives and answers at most k urls")
+    void multifuenteRanker() {
+        List<Product> catalogo = new ArrayList<>();
+        for (int i = 1; i <= 40; i++) catalogo.add(producto("p" + i, "M" + (i % 9), "C" + (i % 7)));
+        UUID u = UUID.randomUUID();
+        var historial = new Historial(u, List.of(ev(u, "p1", "like", null, 1)), Set.of(PREFIJO + "p1"), Set.of());
+        var ranker = new OfflineEvaluator.RankerMultifuente(new RecommendationService(), catalogo,
+                ImageEmbeddingIndex.sinDatos());
+
+        var ranking = ranker.rankear(historial, 10);
+
+        assertThat(ranker.nombre()).isEqualTo("multifuente");
+        assertThat(ranking).hasSize(10).doesNotContain(PREFIJO + "p1").doesNotHaveDuplicates();
+    }
+
+    @Test
+    @DisplayName("the default evaluation wires the four rankers under their names")
     void defaultRankers() {
         UUID u = UUID.randomUUID();
         List<Product> catalogo = List.of(producto("p1", "Nike", "Zapatilla"), producto("p5", "Nike", "Zapatilla"));
 
         var r = OfflineEvaluator.evaluar(positivos(u, "p", 5), catalogo, 5, new RecommendationService());
 
-        assertThat(r.rankers()).containsOnlyKeys("actual", "texto", "perfil");
+        assertThat(r.rankers()).containsOnlyKeys("actual", "texto", "perfil", "multifuente");
         assertThat(r.k()).isEqualTo(5);
     }
 

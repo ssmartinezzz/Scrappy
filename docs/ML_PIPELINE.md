@@ -675,14 +675,15 @@ filas (≈0,5 µs por fila, ~9 %). Quedan mal, y ya lo estaban: `Set De Tenis` (
 3. La historia son los eventos **estrictamente anteriores** al primer evento positivo del holdout; un like posterior no entra al ranker (sin fuga).
 4. Se omite al usuario (`usuariosOmitidos`) si no tiene positivos en la historia o si no le queda holdout (con un solo positivo).
 
-**Rankers** (interfaz `OfflineEvaluator.Ranker`). Los tres sacan de la lista las URL positivas de la historia:
+**Rankers** (interfaz `OfflineEvaluator.Ranker`). Los cuatro sacan de la lista las URL positivas de la historia:
 - `actual`: `RecommendationService` alimentado sólo con los likes y dislikes de la historia, convertidos con `FeedbackModels.build` como en `RecomendadosController.recomendados`.
 - `perfil`: el `TasteProfile` (sección siguiente) construido con los eventos de la historia y `ahora` = el instante de corte del holdout, ordenado con `RecommendationService.rankPagina(..., perfil, ...)`; el dislike de la historia excluye sólo esa URL, como en `/recomendados`.
+- `multifuente`: el feed de `/recomendados` completo (sección "Candidatos, diversidad y exploración"), con el mismo perfil y `FeedbackModel` que `perfil` y el tope por categoría activo.
 - `texto`: perfil `TextSimilarityIndex` = suma de los vectores de los positivos (peso +1) y de los dislikes (peso -0,5); sólo entran productos con puntaje positivo.
 
 **`TextSimilarityIndex`:** tokens del nombre (minúsculas, sin acentos, partidos en no alfanuméricos, largo >= 2) más `m:marca`, `c:categoria` y `s:sub_categoria` (sin vacíos ni centinelas `DESCONOCIDA`/`NINGUNA`). TF-IDF con tf sublineal (`1 + ln tf`), idf suavizado (`ln((1+n)/(1+df)) + 1`) y norma L2; índice invertido término → (producto, peso) en arrays primitivos, y el puntaje de un perfil recorre sólo los postings de sus términos.
 
-**Métricas por ranker** (promedio sobre `usuariosEvaluados`): `hitAtK` (parte de usuarios con al menos una URL del holdout entre las primeras `k`), `recallAtK` (URL del holdout en el top-k dividido el tamaño del holdout; las que no están en el catálogo cuentan en el denominador y nunca aciertan), `mrr` (1 / posición del primer acierto, 0 si no hay en el top-k). `holdoutFueraDeCatalogo` cuenta las URL del holdout que ya no están en el catálogo en memoria.
+**Métricas por ranker** (promedio sobre `usuariosEvaluados`): `hitAtK` (parte de usuarios con al menos una URL del holdout entre las primeras `k`), `recallAtK` (URL del holdout en el top-k dividido el tamaño del holdout; las que no están en el catálogo cuentan en el denominador y nunca aciertan), `mrr` (1 / posición del primer acierto, 0 si no hay en el top-k), `categoriasDistintas` y `marcasDistintas` (valores distintos no vacíos, sin distinguir mayúsculas, dentro del top-k). `holdoutFueraDeCatalogo` cuenta las URL del holdout que ya no están en el catálogo en memoria.
 
 **Costo medido** (2026-12-03, copia de la base de dev, 173.469 activos, `-Xmx2g`): el índice se construye en cada llamada; sin eventos la respuesta tarda ~0,44 s y con 3 usuarios ~0,64 s. El RSS del proceso sube ~80 MB. No hay caché porque es un endpoint de admin, offline.
 

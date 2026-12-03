@@ -1030,9 +1030,11 @@ Evalúa offline el feed `/recomendados` sobre los eventos de `recomendacion_even
 
 ```json
 { "data": { "k": 24, "usuariosEvaluados": 3, "usuariosOmitidos": 1, "holdoutFueraDeCatalogo": 0,
-            "rankers": { "actual": { "hitAtK": 0.33, "recallAtK": 0.33, "mrr": 0.05 },
-                         "texto":  { "hitAtK": 0.67, "recallAtK": 0.5,  "mrr": 0.25 } } } }
+            "rankers": { "actual": { "hitAtK": 0.33, "recallAtK": 0.33, "mrr": 0.05, "categoriasDistintas": 3.0, "marcasDistintas": 4.5 },
+                         "texto":  { "hitAtK": 0.67, "recallAtK": 0.5,  "mrr": 0.25, "categoriasDistintas": 5.0, "marcasDistintas": 7.5 } } } }
 ```
+
+Cada ranker (`actual`, `texto`, `perfil`, `multifuente`) reporta además `categoriasDistintas` y `marcasDistintas`: el promedio, sobre los usuarios evaluados, de categorías y marcas distintas (no vacías, sin distinguir mayúsculas) dentro de su top-k. `multifuente` es el feed de `/recomendados` (candidatos de perfil, vecinos visuales y tendencia, con topes de diversidad y exploración).
 
 Sin eventos todo sale en cero con `usuariosEvaluados: 0`.
 
