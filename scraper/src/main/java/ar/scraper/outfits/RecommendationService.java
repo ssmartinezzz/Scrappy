@@ -24,6 +24,7 @@ public class RecommendationService {
     private static final double BOOST_STEP_PER_LIKE = 0.15;
     private static final int    BOOST_LIKES_CAP      = 5;
     private static final double BOOST_MULTIPLIER_CAP = 1.75;
+    private static final double PERFIL_AMPLITUD     = 0.75;
 
     public List<Product> rank(List<Product> productos, OutfitService.FeedbackModel feedback) {
         return rankPagina(productos, feedback, 0, Integer.MAX_VALUE).productos();
@@ -36,13 +37,25 @@ public class RecommendationService {
 
     public PaginaRankeada rankPagina(List<Product> productos, OutfitService.FeedbackModel feedback,
             int desde, int tamanio, boolean empateComoAgrupado) {
+        return rankear(productos, feedback, null, desde, tamanio, empateComoAgrupado);
+    }
+
+    public PaginaRankeada rankPagina(List<Product> productos, OutfitService.FeedbackModel feedback,
+            TasteProfile perfil, int desde, int tamanio, boolean empateComoAgrupado) {
+        return rankear(productos, feedback, perfil == null ? TasteProfile.sinDatos() : perfil,
+                desde, tamanio, empateComoAgrupado);
+    }
+
+    private PaginaRankeada rankear(List<Product> productos, OutfitService.FeedbackModel feedback,
+            TasteProfile perfil, int desde, int tamanio, boolean empateComoAgrupado) {
         if (productos == null) return new PaginaRankeada(List.of(), 0);
         OutfitService.FeedbackModel modelo = feedback != null ? feedback : OutfitService.FeedbackModel.empty();
 
         Set<String> exclude          = modelo.exclude();
         Set<String> excludeCategoria = modelo.excludeCategoria();
         Map<String, Integer> boostLikeCount = modelo.boostLikeCount();
-        boolean usaClave = !exclude.isEmpty() || !boostLikeCount.isEmpty();
+        boolean porPerfil = perfil != null;
+        boolean usaClave = !porPerfil && (!exclude.isEmpty() || !boostLikeCount.isEmpty());
 
         Desempate desempate = new Desempate(productos, empateComoAgrupado);
         Comparator<Puntuado> orden = Comparator
@@ -57,13 +70,13 @@ public class RecommendationService {
         int total = 0;
         for (Product p : productos) {
             if (!EligibilityPolicy.elegible(p)) continue;
+            String url = StringUtils.defaultString(p.url());
             String clave = usaClave ? OutfitService.FeedbackModel.keyOf(p) : null;
-            if (usaClave && exclude.contains(clave)) continue;
+            if (excluido(porPerfil, exclude, url, clave)) continue;
             if (p.categoria() != null && excludeCategoria.contains(p.categoria())) continue;
 
-            double scoreNegado = -finalScore(p, boostLikeCount, clave);
+            double scoreNegado = -puntaje(p, perfil, boostLikeCount, clave);
             int scoreP = p.ml() != null ? p.ml().scoreP() : 50;
-            String url = StringUtils.defaultString(p.url());
             int posicion = total++;
             if (mejores.size() < necesarios) {
                 mejores.add(new Puntuado(p, scoreNegado, scoreP, url, posicion));
@@ -80,6 +93,15 @@ public class RecommendationService {
             pagina.add(ordenados[i].producto());
         }
         return new PaginaRankeada(pagina, total);
+    }
+
+    private static boolean excluido(boolean porPerfil, Set<String> exclude, String url, String clave) {
+        return porPerfil ? exclude.contains(url) : clave != null && exclude.contains(clave);
+    }
+
+    private double puntaje(Product p, TasteProfile perfil, Map<String, Integer> boostLikeCount, String clave) {
+        if (perfil == null) return finalScore(p, boostLikeCount, clave);
+        return baseMlScore(p) * (1.0 + PERFIL_AMPLITUD * perfil.afinidad(p));
     }
 
     private static boolean entraAntesQue(double scoreNegado, int scoreP, String url, Product p, int posicion,

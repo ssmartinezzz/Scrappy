@@ -13,6 +13,17 @@ public final class FeedbackModels {
 
     private FeedbackModels() {}
 
+    public static OutfitService.FeedbackModel buildPorUrl(
+            List<ar.scraper.feedback.OutfitItemRow> rows, Set<String> dismissCategorias) {
+        Set<String> exclude = new HashSet<>();
+        for (var row : rows) {
+            if (!row.liked() && StringUtils.isNotBlank(row.url())) exclude.add(row.url());
+        }
+        Set<String> excludeCategoria = dismissCategorias != null
+                ? new HashSet<>(dismissCategorias) : new HashSet<>();
+        return new OutfitService.FeedbackModel(exclude, Map.of(), excludeCategoria);
+    }
+
     public static OutfitService.FeedbackModel build(
             List<ar.scraper.feedback.OutfitItemRow> rows, List<Product> productos,
             Set<String> dismissCategorias) {

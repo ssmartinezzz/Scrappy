@@ -312,14 +312,45 @@ class OfflineEvaluatorTest {
     }
 
     @Test
-    @DisplayName("the default evaluation wires both rankers under their names")
+    @DisplayName("the default evaluation wires the three rankers under their names")
     void defaultRankers() {
         UUID u = UUID.randomUUID();
         List<Product> catalogo = List.of(producto("p1", "Nike", "Zapatilla"), producto("p5", "Nike", "Zapatilla"));
 
         var r = OfflineEvaluator.evaluar(positivos(u, "p", 5), catalogo, 5, new RecommendationService());
 
-        assertThat(r.rankers()).containsOnlyKeys("actual", "texto");
+        assertThat(r.rankers()).containsOnlyKeys("actual", "texto", "perfil");
         assertThat(r.k()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("the perfil ranker lifts the liked category, excludes history positives and a disliked url only")
+    void perfilRankerUsesTheProfile() {
+        List<Product> catalogo = List.of(
+                producto("p1", "Nike", "Zapatilla"), producto("buzo", "Puma", "Buzo"),
+                producto("zap", "Otra", "Zapatilla"), producto("vetado", "Nike", "Zapatilla"));
+        UUID u = UUID.randomUUID();
+        var eventos = List.of(ev(u, "p1", "like", null, 1), ev(u, "vetado", "dislike", null, 2));
+        var historial = new Historial(u, eventos, Set.of(PREFIJO + "p1"), Set.of(PREFIJO + "vetado"),
+                T0.plusSeconds(10));
+        var perfil = new OfflineEvaluator.RankerPerfil(new RecommendationService(), catalogo);
+
+        var ranking = perfil.rankear(historial, 10);
+
+        assertThat(perfil.nombre()).isEqualTo("perfil");
+        assertThat(ranking).doesNotContain(PREFIJO + "p1", PREFIJO + "vetado");
+        assertThat(ranking).containsExactlyInAnyOrder(PREFIJO + "buzo", PREFIJO + "zap");
+    }
+
+    @Test
+    @DisplayName("the perfil ranker works without a cutoff and with an empty history")
+    void perfilRankerFallbacks() {
+        List<Product> catalogo = List.of(producto("a", "Nike", "Zapatilla"));
+        UUID u = UUID.randomUUID();
+        var perfil = new OfflineEvaluator.RankerPerfil(new RecommendationService(), catalogo);
+
+        assertThat(perfil.rankear(new Historial(u, List.of(), Set.of(), Set.of()), 5)).containsExactly(PREFIJO + "a");
+        assertThat(perfil.rankear(new Historial(u, List.of(ev(u, "a", "like", null, 1)),
+                Set.of(PREFIJO + "a"), Set.of()), 5)).isEmpty();
     }
 }

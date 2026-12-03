@@ -75,4 +75,33 @@ class RecomendadosEventosLecturaTest extends PostgresTestBase {
         assertThat(feedback.obtenerRecomendacionEventos(10)).extracting(RecomendacionEventoRegistrado::url)
                 .containsExactly("https://t/primero", "https://t/segundo");
     }
+
+    @Test
+    void perUserReadReturnsOnlyThatUsersEventsNewestFirst() {
+        insertar(ana, "https://t/a1", "ver", null, null, 1);
+        insertar(beto, "https://t/b1", "like", null, null, 2);
+        insertar(ana, "https://t/a2", "like", null, null, 3);
+
+        assertThat(feedback.obtenerRecomendacionEventos(ana, 10)).extracting(RecomendacionEventoRegistrado::url)
+                .containsExactly("https://t/a2", "https://t/a1");
+    }
+
+    @Test
+    void perUserReadLimitKeepsTheNewestAndBreaksTiesByInsertionDescending() {
+        insertar(ana, "https://t/viejo", "ver", null, null, 1);
+        insertar(ana, "https://t/primero", "ver", null, null, 9);
+        insertar(ana, "https://t/segundo", "like", null, null, 9);
+
+        assertThat(feedback.obtenerRecomendacionEventos(ana, 2)).extracting(RecomendacionEventoRegistrado::url)
+                .containsExactly("https://t/segundo", "https://t/primero");
+    }
+
+    @Test
+    void perUserReadOfAUserWithoutEventsIsEmptyAndCarriesAllColumns() {
+        insertar(ana, "https://t/a", "impresion", 2500, 4, 10);
+
+        assertThat(feedback.obtenerRecomendacionEventos(beto, 10)).isEmpty();
+        assertThat(feedback.obtenerRecomendacionEventos(ana, 10)).containsExactly(
+                new RecomendacionEventoRegistrado(ana, "https://t/a", "impresion", 2500, 4, T0.plusSeconds(10)));
+    }
 }

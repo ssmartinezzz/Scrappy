@@ -105,7 +105,7 @@ class RecomendadosEquivalenciaTest {
                     productos, Map.of(), Map.of(), null, 0, 0, Map.of()));
             when(feedback.obtenerOutfitFeedback(any())).thenReturn(rows);
             when(feedback.obtenerCategoriaDismiss(any())).thenReturn(descartadas);
-            OutfitService.FeedbackModel modelo = FeedbackModels.build(rows, productos, descartadas);
+            OutfitService.FeedbackModel modelo = FeedbackModels.buildPorUrl(rows, descartadas);
 
             for (String pedido : PEDIDOS) {
                 for (String filtro : FILTROS) {
@@ -212,7 +212,6 @@ class RecomendadosEquivalenciaTest {
             RecommendationService servicio = new RecommendationService();
             Set<String> exclude = modelo.exclude();
             Set<String> excludeCategoria = modelo.excludeCategoria();
-            Map<String, Integer> boostLikeCount = modelo.boostLikeCount();
 
             long necesarios = Math.max(1L, (long) desde + tamanio);
             PriorityQueue<Puntuado> mejores = new PriorityQueue<>(
@@ -220,10 +219,10 @@ class RecomendadosEquivalenciaTest {
             int total = 0;
             for (Product p : productos) {
                 if (!EligibilityPolicy.elegible(p)) continue;
-                if (exclude.contains(OutfitService.FeedbackModel.keyOf(p))) continue;
+                if (exclude.contains(StringUtils.defaultString(p.url()))) continue;
                 if (p.categoria() != null && excludeCategoria.contains(p.categoria())) continue;
 
-                Puntuado candidato = new Puntuado(p, -finalScore(servicio, p, boostLikeCount),
+                Puntuado candidato = new Puntuado(p, -servicio.baseMlScore(p),
                         p.ml() != null ? p.ml().scoreP() : 50, StringUtils.defaultString(p.url()), total++);
                 if (mejores.size() < necesarios) {
                     mejores.add(candidato);
@@ -246,12 +245,5 @@ class RecomendadosEquivalenciaTest {
                 .thenComparingInt(Puntuado::scoreP)
                 .thenComparing(Puntuado::url)
                 .thenComparingInt(Puntuado::posicion);
-
-        private static double finalScore(RecommendationService servicio, Product p, Map<String, Integer> likes) {
-            double base = servicio.baseMlScore(p);
-            int n = likes.getOrDefault(OutfitService.FeedbackModel.keyOf(p), 0);
-            double multiplier = Math.min(1.0 + Math.min(n, 5) * 0.15, 1.75);
-            return base * multiplier;
-        }
     }
 }

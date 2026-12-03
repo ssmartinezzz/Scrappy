@@ -24,4 +24,6 @@ public interface FeedbackPort {
     void guardarRecomendacionEventos(UUID usuarioId, List<RecomendacionEvento> eventos);
 
     List<RecomendacionEventoRegistrado> obtenerRecomendacionEventos(int limite);
+
+    List<RecomendacionEventoRegistrado> obtenerRecomendacionEventos(UUID usuarioId, int limite);
 }
