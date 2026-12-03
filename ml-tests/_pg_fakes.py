@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import hashlib
 
 
 class FakeCursor:
@@ -29,21 +30,26 @@ class FakeCursor:
             conn._embeddings[url] = (bytes(raw), dim, model_version)
             self._result = None
 
-        elif normalized.startswith("SELECT url, imagen_url FROM productos"):
+        elif normalized.startswith("SELECT url, imagen_url, categoria FROM productos"):
             if conn.raise_on_productos_select:
                 raise RuntimeError('simulated: relation "productos" does not exist')
+            conn.productos_selects.append((normalized, tuple(params)))
+            rubro = params[0] if "AND rubro = %s" in normalized else None
             self._results = [
-                (url, row.get("imagen_url"))
+                (url, row.get("imagen_url"), row.get("categoria"))
                 for url, row in conn._productos.items()
                 if row.get("activo", 1) == 1 and row.get("imagen_url")
+                and (rubro is None or row.get("rubro") == rubro)
             ]
+            if "ORDER BY md5(url), url" in normalized:
+                self._results.sort(key=lambda r: (hashlib.md5(r[0].encode()).hexdigest(), r[0]))
 
         elif normalized.startswith("UPDATE productos SET fit"):
             fit, estampado, escote, color, url = params
             row = conn._productos.setdefault(url, {})
-            row["fit"] = fit
-            row["estampado"] = estampado
-            row["escote"] = escote
+            row["fit"] = fit or row.get("fit", "")
+            row["estampado"] = estampado or row.get("estampado", "")
+            row["escote"] = escote or row.get("escote", "")
             if color is not None:
                 row["color_dominante"] = color
             self._result = None
@@ -71,6 +77,7 @@ class FakeConnection:
         self._embeddings = {}
         self._productos = productos if productos is not None else {}
         self.commit_count = 0
+        self.productos_selects = []
         self.closed = False
         self.raise_on_embeddings_select = raise_on_embeddings_select
         self.raise_on_productos_select = raise_on_productos_select

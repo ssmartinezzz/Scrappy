@@ -415,9 +415,49 @@ en orden Fortran: en orden C, scipy lo copia entero en cada `predict_proba` de u
 visual es zero-shot, sin entrenamiento.
 
 **`ml_embeddings.py`:** `hf-hub:Marqo/marqo-fashionSigLIP` vía `open_clip`,
-zero-shot con prompts en inglés y labels en español, abstención por margen.
+zero-shot con prompts en inglés y labels en español; abstiene bajo umbral (ver abajo).
 Cache en `image_embeddings` (invalidada por `MODEL_VERSION`). `HF_HOME` =
 `<SCRAPER_MODELS_ROOT>/marqo`.
+
+**Umbrales de `classify`: probabilidad para fit/estampado/escote, coseno para
+categoría/género.** El coseno crudo imagen-texto de SigLIP no pasa de ~0,09
+(p90 medido sobre 2.492 imágenes reales), así que el viejo `min_prob` 0,20
+nunca se cumplía y fit/estampado/escote quedaban siempre vacíos. Para esos tres,
+`classify` aplica softmax sobre `coseno × logit_scale` (91,86 en este modelo) y
+asigna sólo si la probabilidad top llega al umbral, calibrado contra la etiqueta
+que trae el nombre del producto en una muestra al azar de 2.000 imágenes:
+
+| Señal | Umbral | Acierto medido |
+|---|---|---|
+| `estampado` | 0,80 | 0,96 (n=55) |
+| `escote` | 0,80 | 0,99 (n=95) |
+| `fit` | se abstiene siempre | 0,77 a 0,85; nunca ≥0,85 con n≥30 |
+
+Categoría y género siguen con el coseno crudo a propósito: el stage 1b compara
+`catMLConf` contra la probabilidad del texto, y una categoría de imagen que
+acierta 57% le ganaría al texto. Con `classify(embedding, categoria)` la
+categoría de texto acota la señal: `escote` sólo en prendas de arriba,
+`estampado` sólo en prendas (nunca calzado, bolsos, accesorios, `Medias` ni
+`Otros`). Persistir es aditivo: un `''` no pisa un valor existente.
+
+**Backfill visual (`ml_embeddings.py backfill`):** `--rubro <r>`, `--limit <n>`
+(cuenta pendientes después del filtro de cache, así un segundo piloto avanza),
+`--workers <n>` (descargas concurrentes, 8), `--batch <n>` (un forward por
+chunk, 64), `--force`, `--no-gpu`. Orden `md5(url), url`: estable pero repartido
+entre sitios; con `ORDER BY url` un piloto de 500 salía casi entero de un sitio.
+Corre sobre `_tools/vision-venv` (CUDA), no sobre `_tools/ml-venv`:
+
+```bash
+DATABASE_URL=postgresql://postgres@127.0.0.1:5432/scraper SCRAPER_MODELS_ROOT=$PWD/_models \
+  _tools/vision-venv/bin/python scraper/src/main/resources/ml/ml_embeddings.py backfill --rubro indumentaria
+```
+
+Medido en una RTX 3080: 8,5–25 img/s, limitado por la descarga; 0,16–0,28 MB por
+imagen. La corrida completa sobre indumentaria (2026-12-03, 52.190 imágenes):
+82 min, ~7,9 GB de descarga, 259 fallos (0,5%). Cobertura sobre las 52.193
+filas activas: embedding 51.933 (99,5%), `color_dominante` 51.933 (antes
+1.132), `estampado` 18.048 (69,8% de las 25.839 prendas), `escote` 11.309
+(70,6% de las 16.024 prendas de arriba), `fit` 0 (abstención).
 
 ⚠️ **El scoring NO es reentrante, y a lo sumo corre UNA vez a la vez.**
 `PythonRunner.ejecutar` resuelve tres rutas **fijas** en el cwd del proceso

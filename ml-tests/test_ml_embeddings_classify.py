@@ -118,7 +118,8 @@ def test_classify_above_threshold_uses_only_closed_spanish_labels(monkeypatch):
     allowed = _all_spanish_labels()
     english_texts = {e for entries in ml_embeddings.PROMPTS.values() for e, _label in entries}
     for signal in ("categoria", "fit", "estampado", "escote", "genero"):
-        assert result[signal] == ml_embeddings.PROMPTS[signal][0][1]
+        expected = "" if signal == "fit" else ml_embeddings.PROMPTS[signal][0][1]
+        assert result[signal] == expected
         assert result[signal] in allowed[signal]
         assert result[signal] not in english_texts
     assert result["catMLConf"] == pytest.approx(1.0)
@@ -257,3 +258,93 @@ def test_dominant_color_degrades_to_empty_on_broken_image():
 
 def test_dominant_color_degrades_to_empty_when_no_pixel_data():
     assert ml_embeddings.dominant_color(_FakeImage([])) == ""
+
+
+
+def _scaled_vector(dim, index, strength):
+    v = np.zeros(dim, dtype="float32")
+    v[index] = strength
+    return v
+
+
+def _install_prompts(monkeypatch, scale=91.86):
+    fake_prompts, dim = _one_hot_prompt_embeddings()
+    monkeypatch.setattr(ml_embeddings, "_get_prompt_embeddings", lambda db_path="scraper.db": fake_prompts)
+    monkeypatch.setattr(ml_embeddings, "_logit_scale", scale)
+    return dim
+
+
+def test_estampado_and_escote_assigned_when_softmax_prob_reaches_threshold(monkeypatch):
+    dim = _install_prompts(monkeypatch)
+    result = ml_embeddings.classify(_scaled_vector(dim, 0, 0.05))
+    assert result["estampado"] == "estampado"
+    assert result["escote"] == "cuello redondo"
+
+
+def test_estampado_and_escote_abstain_below_threshold(monkeypatch):
+    dim = _install_prompts(monkeypatch)
+    weak = np.zeros(dim, dtype="float32")
+    weak[0] = 0.003
+    result = ml_embeddings.classify(weak)
+    assert result["estampado"] == ""
+    assert result["escote"] == ""
+
+
+def test_softmax_threshold_boundary_on_estampado(monkeypatch):
+    import math
+
+    dim = _install_prompts(monkeypatch)
+    need = math.log(0.80 / 0.20) / 91.86
+    above = ml_embeddings.classify(_scaled_vector(dim, 0, need * 1.05))
+    below = ml_embeddings.classify(_scaled_vector(dim, 0, need * 0.95))
+    assert above["estampado"] == "estampado"
+    assert below["estampado"] == ""
+
+
+def test_fit_is_never_assigned_even_with_dominant_score(monkeypatch):
+    dim = _install_prompts(monkeypatch)
+    assert ml_embeddings.THRESHOLDS["fit"]["min_prob"] is None
+    for index in range(3):
+        result = ml_embeddings.classify(_scaled_vector(dim, index, 1.0))
+        assert result["fit"] == ""
+
+
+def test_categoria_and_genero_keep_raw_cosine_behaviour(monkeypatch):
+    dim = _install_prompts(monkeypatch)
+    strong = ml_embeddings.classify(_scaled_vector(dim, 0, 0.3))
+    assert strong["categoria"] == ml_embeddings.PROMPTS["categoria"][0][1]
+    assert strong["catMLConf"] == pytest.approx(0.3)
+    assert strong["genero"] == "hombre"
+    assert strong["genImgConf"] == pytest.approx(0.3)
+    weak = ml_embeddings.classify(_scaled_vector(dim, 0, 0.1))
+    assert weak["categoria"] == ""
+    assert weak["catMLConf"] == pytest.approx(0.1)
+    assert weak["genero"] == "unisex"
+
+
+@pytest.mark.parametrize("categoria,estampado,escote", [
+    ("Remera", "estampado", "cuello redondo"),
+    ("Zapatilla", "", ""),
+    ("Medias", "", ""),
+    ("Otros", "", ""),
+    ("", "", ""),
+    ("Pantalón", "estampado", ""),
+    ("Traje Deportivo", "estampado", ""),
+    ("Top Deportivo", "estampado", "cuello redondo"),
+    (None, "estampado", "cuello redondo"),
+])
+def test_categoria_gating_of_estampado_and_escote(monkeypatch, categoria, estampado, escote):
+    dim = _install_prompts(monkeypatch)
+    result = ml_embeddings.classify(_scaled_vector(dim, 0, 0.3), categoria=categoria)
+    assert result["estampado"] == estampado
+    assert result["escote"] == escote
+    assert result["fit"] == ""
+
+
+def test_gating_does_not_touch_categoria_or_genero(monkeypatch):
+    dim = _install_prompts(monkeypatch)
+    embedding = _scaled_vector(dim, 0, 0.3)
+    gated = ml_embeddings.classify(embedding, categoria="Zapatilla")
+    ungated = ml_embeddings.classify(embedding)
+    for key in ("categoria", "genero", "genImgConf", "catMLConf"):
+        assert gated[key] == ungated[key]
