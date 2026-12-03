@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-import hashlib
 import threading
 import time
 
@@ -7,7 +6,7 @@ import numpy as np
 import pytest
 
 import ml_embeddings
-from _pg_fakes import FakeConnection
+from _pg_fakes import FakeConnection, hash_order_key
 
 
 @pytest.fixture(autouse=True)
@@ -28,7 +27,7 @@ _ATTRS = {
 
 
 def _hash_order(productos):
-    return [productos[u]["imagen_url"] for u in sorted(productos, key=lambda u: (hashlib.md5(u.encode()).hexdigest(), u))]
+    return [productos[u]["imagen_url"] for u in sorted(productos, key=hash_order_key)]
 
 
 def _productos(n, rubro_of=lambda i: "indumentaria"):
@@ -240,8 +239,10 @@ def test_invalid_numeric_flags_are_rejected(flag, value):
 
 def test_cli_parsing_keeps_the_flags_java_passes_and_defaults():
     args = ml_embeddings._parse_backfill_args(["--force", "--no-gpu"])
-    assert args.force and args.no_gpu
-    assert args.rubro is None and args.limit is None
+    assert args.force
+    assert args.no_gpu
+    assert args.rubro is None
+    assert args.limit is None
     assert args.workers == ml_embeddings._BACKFILL_WORKERS
     assert args.batch == ml_embeddings._BACKFILL_CHUNK_SIZE
     args = ml_embeddings._parse_backfill_args(["--rubro", "indumentaria", "--limit", "500", "--workers", "4", "--batch", "32"])

@@ -578,6 +578,62 @@ def _warm_embedding_cache(conn, images, model_version):
         print(f"[ml_embeddings] backfill: batched inference failed, falling back per image: {e}", file=sys.stderr)
 
 
+def _close_quietly(conn):
+    try:
+        conn.close()
+    except Exception:
+        pass
+
+
+def _open_pending(force, rubro, limit):
+    try:
+        conn = _get_connection()
+    except Exception as e:
+        print(f"[ml_embeddings] backfill: DB connect failed: {e}", file=sys.stderr)
+        _emit_progress(0, "error: no se pudo conectar a la base de datos")
+        return None, []
+
+    try:
+        pending = _pending_urls(conn, force, MODEL_VERSION, rubro=rubro, limit=limit)
+    except Exception as e:
+        print(f"[ml_embeddings] backfill: query failed: {e}", file=sys.stderr)
+        _emit_progress(0, "error: no se pudieron leer productos")
+        _close_quietly(conn)
+        return None, []
+    return conn, pending
+
+
+def _color_of(image, imagen_url):
+    if image is None:
+        return None
+    try:
+        return dominant_color(image)
+    except Exception as e:
+        print(f"[ml_embeddings] backfill: color extraction failed for {imagen_url}: {e}", file=sys.stderr)
+        return None
+
+
+def _backfill_product(conn, url, imagen_url, categoria, embeddings, images):
+    try:
+        attrs = classify(embeddings.get(imagen_url), categoria=categoria or "")
+        if attrs.get("genero", "") == "":
+            print(
+                f"[ml_embeddings] backfill: no visual signal for {url}, leaving existing attrs untouched",
+                file=sys.stderr,
+            )
+            return
+        _persist_visual_attrs(conn, url, attrs, _color_of(images.get(imagen_url), imagen_url))
+    except Exception as e:
+        print(f"[ml_embeddings] backfill: failed processing {url}: {e}", file=sys.stderr)
+
+
+def _commit_chunk(conn):
+    try:
+        conn.commit()
+    except Exception as e:
+        print(f"[ml_embeddings] backfill: commit failed for chunk: {e}", file=sys.stderr)
+
+
 def backfill(force=False, use_gpu=True, rubro=None, limit=None, workers=_BACKFILL_WORKERS, batch=None):
     import time
 
@@ -585,31 +641,14 @@ def backfill(force=False, use_gpu=True, rubro=None, limit=None, workers=_BACKFIL
     if not use_gpu:
         os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 
-    try:
-        conn = _get_connection()
-    except Exception as e:
-        print(f"[ml_embeddings] backfill: DB connect failed: {e}", file=sys.stderr)
-        _emit_progress(0, "error: no se pudo conectar a la base de datos")
-        return
-
-    try:
-        pending = _pending_urls(conn, force, MODEL_VERSION, rubro=rubro, limit=limit)
-    except Exception as e:
-        print(f"[ml_embeddings] backfill: query failed: {e}", file=sys.stderr)
-        _emit_progress(0, "error: no se pudieron leer productos")
-        try:
-            conn.close()
-        except Exception:
-            pass
+    conn, pending = _open_pending(force, rubro, limit)
+    if conn is None:
         return
 
     total = len(pending)
     if total == 0:
         _emit_progress(100, "sin productos pendientes")
-        try:
-            conn.close()
-        except Exception:
-            pass
+        _close_quietly(conn)
         return
 
     _emit_progress(0, f"iniciando backfill de {total} productos")
@@ -619,7 +658,6 @@ def backfill(force=False, use_gpu=True, rubro=None, limit=None, workers=_BACKFIL
     started = time.monotonic()
     for chunk_start in range(0, total, batch):
         chunk = pending[chunk_start:chunk_start + batch]
-
         chunk_imagen_urls = list(dict.fromkeys(imagen_url for _url, imagen_url, _categoria in chunk))
 
         images = _download_chunk(chunk_imagen_urls, workers)
@@ -627,36 +665,10 @@ def backfill(force=False, use_gpu=True, rubro=None, limit=None, workers=_BACKFIL
         images_done += len(images)
 
         _warm_embedding_cache(conn, images, MODEL_VERSION)
-
-        embeddings = embed_images(
-            chunk_imagen_urls,
-            model_version=MODEL_VERSION,
-            preloaded_images=images,
-        )
+        embeddings = embed_images(chunk_imagen_urls, model_version=MODEL_VERSION, preloaded_images=images)
 
         for url, imagen_url, categoria in chunk:
-            try:
-                embedding = embeddings.get(imagen_url)
-                attrs = classify(embedding, categoria=categoria or "")
-
-                if attrs.get("genero", "") == "":
-                    print(
-                        f"[ml_embeddings] backfill: no visual signal for {url}, leaving existing attrs untouched",
-                        file=sys.stderr,
-                    )
-                else:
-                    color = None
-                    image = images.get(imagen_url)
-                    if image is not None:
-                        try:
-                            color = dominant_color(image)
-                        except Exception as e:
-                            print(f"[ml_embeddings] backfill: color extraction failed for {imagen_url}: {e}", file=sys.stderr)
-
-                    _persist_visual_attrs(conn, url, attrs, color)
-            except Exception as e:
-                print(f"[ml_embeddings] backfill: failed processing {url}: {e}", file=sys.stderr)
-
+            _backfill_product(conn, url, imagen_url, categoria, embeddings, images)
             processed += 1
             rate = images_done / max(time.monotonic() - started, 1e-9)
             _emit_progress(
@@ -664,15 +676,9 @@ def backfill(force=False, use_gpu=True, rubro=None, limit=None, workers=_BACKFIL
                 f"{processed}/{total} — {url} — {rate:.1f} img/s, {download_failures} fallos de descarga",
             )
 
-        try:
-            conn.commit()
-        except Exception as e:
-            print(f"[ml_embeddings] backfill: commit failed for chunk: {e}", file=sys.stderr)
+        _commit_chunk(conn)
 
-    try:
-        conn.close()
-    except Exception:
-        pass
+    _close_quietly(conn)
     _emit_progress(100, "backfill completo")
 
 
