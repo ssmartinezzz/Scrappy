@@ -67,7 +67,7 @@ public final class OfflineEvaluator {
         TextSimilarityIndex indice = new TextSimilarityIndex(catalogo);
         return evaluar(eventos, catalogo, k, List.of(new RankerActual(servicio, catalogo), new RankerTexto(indice),
                 new RankerPerfil(servicio, catalogo, embeddings),
-                new RankerMultifuente(servicio, catalogo, embeddings)));
+                new RankerMultifuente(servicio, catalogo, embeddings, indice)));
     }
 
     public static Resultado evaluar(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo, int k,
@@ -290,12 +290,19 @@ public final class OfflineEvaluator {
         private final FeedReranker reranker;
         private final List<Product> catalogo;
         private final ImageEmbeddingIndex embeddings;
+        private final TextSimilarityIndex texto;
 
         public RankerMultifuente(RecommendationService servicio, List<Product> catalogo,
                                  ImageEmbeddingIndex embeddings) {
+            this(servicio, catalogo, embeddings, TextSimilarityIndex.sinDatos());
+        }
+
+        public RankerMultifuente(RecommendationService servicio, List<Product> catalogo,
+                                 ImageEmbeddingIndex embeddings, TextSimilarityIndex texto) {
             this.reranker = new FeedReranker(servicio);
             this.catalogo = catalogo;
             this.embeddings = embeddings;
+            this.texto = texto;
         }
 
         @Override
@@ -310,7 +317,9 @@ public final class OfflineEvaluator {
             var modelo = FeedbackModels.buildPorUrl(votos(historial), Set.of());
             var solicitud = new FeedReranker.Solicitud(catalogo, catalogo, modelo, perfil, historial.usuarioId(),
                     ahora, true, true);
-            List<Product> ranking = reranker.pagina(solicitud, 0, k + historial.positivos().size()).productos();
+            int limite = FeedReranker.limite(0, k + historial.positivos().size(), catalogo.size());
+            List<Product> ranking = reranker.rankear(solicitud, new FeedReranker.Adicionales(texto, null), limite)
+                    .productos();
             return sinPositivos(ranking, historial, k);
         }
     }

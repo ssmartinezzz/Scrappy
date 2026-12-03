@@ -37,25 +37,46 @@ public final class FeedReranker {
                             OutfitService.FeedbackModel modelo, TasteProfile perfil, UUID sujeto, Instant ahora,
                             boolean topeCategoria, boolean empateAgrupado) {}
 
+    public record Adicionales(TextSimilarityIndex texto, CandidateSources.BaseTendencia base) {
+        public static final Adicionales NINGUNO = new Adicionales(null, null);
+    }
+
+    public record Ranking(List<Product> productos, int total) {}
+
+    public CandidateSources.BaseTendencia baseTendencia(List<Product> productos, boolean empateAgrupado) {
+        return fuentes.baseTendencia(productos, empateAgrupado);
+    }
+
+    public static int limite(int desde, int tamanio, int universo) {
+        return (int) Math.min((long) Math.max(0, desde) + Math.max(0, tamanio), universo);
+    }
+
     public RecommendationService.PaginaRankeada pagina(Solicitud s, int desde, int tamanio) {
         if (s.productos() == null) return new RecommendationService.PaginaRankeada(List.of(), 0);
-        TasteProfile perfil = s.perfil() == null ? TasteProfile.sinDatos() : s.perfil();
-        int limite = (int) Math.min((long) Math.max(0, desde) + Math.max(0, tamanio), s.productos().size());
+        int limite = limite(desde, tamanio, s.productos().size());
+        return recortar(rankear(s, Adicionales.NINGUNO, limite), desde, limite);
+    }
 
+    public static RecommendationService.PaginaRankeada recortar(Ranking ranking, int desde, int limite) {
+        List<Product> salida = ranking.productos();
+        int inicio = Math.min(Math.max(0, desde), salida.size());
+        int fin = Math.min(limite, salida.size());
+        return new RecommendationService.PaginaRankeada(new ArrayList<>(salida.subList(inicio, Math.max(inicio, fin))),
+                ranking.total());
+    }
+
+    public Ranking rankear(Solicitud s, Adicionales extra, int limite) {
+        TasteProfile perfil = s.perfil() == null ? TasteProfile.sinDatos() : s.perfil();
         int capacidad = limite + limite / CADA_EXPLORACION + LOOKAHEAD + 1;
         var muestra = new ExplorationSample(semilla(s), capacidad + CandidateSources.MAX_POOL);
-        CandidateSources.Pool pool = fuentes.generar(s.productos(), s.modelo(), perfil, s.empateAgrupado(), muestra);
+        CandidateSources.Pool pool = fuentes.generar(s.productos(), s.modelo(), perfil, s.empateAgrupado(), muestra,
+                CandidateSources.Texto.de(extra.texto(), perfil), extra.base());
         Set<String> clavesPool = new HashSet<>();
         for (Product p : pool.productos()) clavesPool.add(CandidateSources.clave(p));
 
         List<Product> principal = completarConCola(s, perfil, pool, clavesPool, limite);
         List<Product> exploracion = new ArrayList<>(pool.exploracion());
-        List<Product> salida = armar(s, principal, exploracion, limite);
-
-        int inicio = Math.min(Math.max(0, desde), salida.size());
-        int fin = Math.min(limite, salida.size());
-        return new RecommendationService.PaginaRankeada(new ArrayList<>(salida.subList(inicio, Math.max(inicio, fin))),
-                pool.total());
+        return new Ranking(armar(s, principal, exploracion, limite), pool.total());
     }
 
     private List<Product> completarConCola(Solicitud s, TasteProfile perfil, CandidateSources.Pool pool,

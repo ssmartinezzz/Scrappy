@@ -6,6 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -39,7 +40,8 @@ public final class TasteProfile {
     private static final double MILLIS_POR_DIA = 86_400_000.0;
     private static final String RUBRO_VISUAL = "indumentaria";
     private static final TasteProfile VACIO =
-            new TasteProfile(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), null, ImageEmbeddingIndex.sinDatos());
+            new TasteProfile(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), null, ImageEmbeddingIndex.sinDatos(),
+                    Map.of());
 
     private final Map<String, Nodo> raices;
     private final Map<String, Double> marcas;
@@ -48,10 +50,12 @@ public final class TasteProfile {
     private final Map<String, Double> escotes;
     private final Centroide centroide;
     private final ImageEmbeddingIndex indice;
+    private final Map<String, Double> pesosPorUrl;
 
     private TasteProfile(Map<String, Nodo> raices, Map<String, Double> marcas, Map<String, Double> colores,
                          Map<String, Double> estampados, Map<String, Double> escotes, Centroide centroide,
-                         ImageEmbeddingIndex indice) {
+                         ImageEmbeddingIndex indice, Map<String, Double> pesosPorUrl) {
+        this.pesosPorUrl = pesosPorUrl;
         this.centroide = centroide;
         this.indice = indice;
         this.raices = raices;
@@ -88,6 +92,7 @@ public final class TasteProfile {
         private final Map<String, Nodo> colores = new HashMap<>();
         private final Map<String, Nodo> estampados = new HashMap<>();
         private final Map<String, Nodo> escotes = new HashMap<>();
+        private final Map<String, Double> pesosPorUrl = new HashMap<>();
         private final ImageEmbeddingIndex indice;
         private final float[] suma;
         private double pesoEmbebido;
@@ -98,6 +103,7 @@ public final class TasteProfile {
         }
 
         void agregar(Product p, double peso) {
+            if (p.url() != null) pesosPorUrl.merge(p.url(), peso, Double::sum);
             taxonomia(p, peso);
             sumar(marcas, p.marca(), peso);
             embeber(p, peso);
@@ -144,7 +150,7 @@ public final class TasteProfile {
         TasteProfile cerrar() {
             for (Nodo n : raices.values()) n.calcular(0.0);
             return new TasteProfile(raices, hojas(marcas), hojas(colores), hojas(estampados), hojas(escotes),
-                    centroide(), indice);
+                    centroide(), indice, pesosPorUrl);
         }
 
         private static Map<String, Double> hojas(Map<String, Nodo> nodos) {
@@ -206,6 +212,17 @@ public final class TasteProfile {
                 + PESO_MARCA * marcas.getOrDefault(p.marca(), 0.0)
                 + PESO_VISUAL * afinidadVisual(p);
         return recortar(bruta);
+    }
+
+    public Map<String, Double> pesosTexto() {
+        return Collections.unmodifiableMap(pesosPorUrl);
+    }
+
+    public boolean hayMasaTextual() {
+        for (double peso : pesosPorUrl.values()) {
+            if (peso > 0.0) return true;
+        }
+        return false;
     }
 
     public boolean usaEmbeddings() {

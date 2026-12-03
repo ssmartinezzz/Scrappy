@@ -21,6 +21,11 @@ public final class CandidateSources {
     static final double PESO_PERFIL = 0.6;
     static final double PESO_VISUAL = 0.25;
     static final double PESO_TENDENCIA = 0.15;
+    static final int K_TEXTO = 200;
+    static final int K_BASE = 1000;
+    static final double PESO_PERFIL_CON_TEXTO = 0.5;
+    static final double PESO_VISUAL_CON_TEXTO = 0.2;
+    static final double PESO_TEXTO = 0.15;
 
     private static final Comparator<Vecino> MEJOR_VECINO = Comparator
             .comparingDouble(Vecino::coseno).reversed()
@@ -39,6 +44,28 @@ public final class CandidateSources {
             List<Product> lista = new ArrayList<>(candidatos.size());
             for (Candidato c : candidatos) lista.add(c.producto());
             return lista;
+        }
+    }
+
+    public record BaseTendencia(List<Product> ordenados, boolean completa) {}
+
+    public static final class Texto {
+        private final TextSimilarityIndex indice;
+        private final double[] puntajes;
+
+        private Texto(TextSimilarityIndex indice, double[] puntajes) {
+            this.indice = indice;
+            this.puntajes = puntajes;
+        }
+
+        public static Texto de(TextSimilarityIndex indice, TasteProfile perfil) {
+            if (indice == null || indice.tamanio() == 0 || perfil == null || !perfil.hayMasaTextual()) return null;
+            TextSimilarityIndex.Perfil vector = indice.perfil(perfil.pesosTexto());
+            return vector.estaVacio() ? null : new Texto(indice, indice.puntuar(vector));
+        }
+
+        double puntajeDe(Product p) {
+            return indice.puntaje(puntajes, p.url());
         }
     }
 
@@ -64,7 +91,41 @@ public final class CandidateSources {
         return new double[]{perfil / suma, visual / suma, PESO_TENDENCIA / suma};
     }
 
-    static final int MAX_POOL = K_PERFIL + K_VISUAL + K_TENDENCIA;
+    static double[] pesos(boolean hayPerfil, boolean hayVisual, boolean hayTexto) {
+        if (!hayTexto) {
+            double[] sinTexto = pesos(hayPerfil, hayVisual);
+            return new double[]{sinTexto[0], sinTexto[1], 0.0, sinTexto[2]};
+        }
+        double perfil = hayPerfil ? PESO_PERFIL_CON_TEXTO : 0.0;
+        double visual = hayVisual ? PESO_VISUAL_CON_TEXTO : 0.0;
+        double suma = perfil + visual + PESO_TEXTO + PESO_TENDENCIA;
+        return new double[]{perfil / suma, visual / suma, PESO_TEXTO / suma, PESO_TENDENCIA / suma};
+    }
+
+    static final int MAX_POOL = K_PERFIL + K_VISUAL + K_TEXTO + K_TENDENCIA;
+
+    public BaseTendencia baseTendencia(List<Product> productos, boolean empateAgrupado) {
+        RecommendationService.Seleccion seleccion = servicio.seleccion(servicio.desempate(productos, empateAgrupado),
+                K_BASE);
+        OutfitService.FeedbackModel sinFiltros = OutfitService.FeedbackModel.empty();
+        int elegibles = 0;
+        for (Product p : productos) {
+            if (!RecommendationService.admitido(p, sinFiltros)) continue;
+            seleccion.ofrecer(p, servicio.baseMlScore(p), elegibles++);
+        }
+        return new BaseTendencia(seleccion.ordenados(), elegibles <= K_BASE);
+    }
+
+    private static List<Product> tendenciaDeLaBase(BaseTendencia base, OutfitService.FeedbackModel modelo) {
+        if (base == null) return null;
+        List<Product> tendencia = new ArrayList<>(K_TENDENCIA);
+        for (Product p : base.ordenados()) {
+            if (!RecommendationService.admitido(p, modelo)) continue;
+            tendencia.add(p);
+            if (tendencia.size() == K_TENDENCIA) return tendencia;
+        }
+        return base.completa() ? tendencia : null;
+    }
 
     public Pool generar(List<Product> productos, OutfitService.FeedbackModel modelo, TasteProfile perfil,
                         boolean empateAgrupado) {
@@ -73,31 +134,42 @@ public final class CandidateSources {
 
     public Pool generar(List<Product> productos, OutfitService.FeedbackModel feedback, TasteProfile perfil,
                         boolean empateAgrupado, ExplorationSample muestra) {
+        return generar(productos, feedback, perfil, empateAgrupado, muestra, null, null);
+    }
+
+    public Pool generar(List<Product> productos, OutfitService.FeedbackModel feedback, TasteProfile perfil,
+                        boolean empateAgrupado, ExplorationSample muestra, Texto texto, BaseTendencia base) {
         OutfitService.FeedbackModel modelo = feedback != null ? feedback : OutfitService.FeedbackModel.empty();
         TasteProfile gusto = perfil == null ? TasteProfile.sinDatos() : perfil;
         boolean hayPerfil = !gusto.vacio();
         boolean hayVisual = gusto.usaEmbeddings();
-        double[] pesos = pesos(hayPerfil, hayVisual);
+        boolean hayTexto = texto != null;
+        double[] pesos = pesos(hayPerfil, hayVisual, hayTexto);
 
         RecommendationService.Desempate desempate = servicio.desempate(productos, empateAgrupado);
-        RecommendationService.Seleccion tendencia = servicio.seleccion(desempate, K_TENDENCIA);
+        List<Product> deLaBase = tendenciaDeLaBase(base, modelo);
+        RecommendationService.Seleccion tendencia = servicio.seleccion(desempate,
+                deLaBase == null ? K_TENDENCIA : 0);
         RecommendationService.Seleccion delPerfil = servicio.seleccion(desempate, hayPerfil ? K_PERFIL : 0);
+        RecommendationService.Seleccion delTexto = servicio.seleccion(desempate, hayTexto ? K_TEXTO : 0);
         PriorityQueue<Vecino> vecinos = new PriorityQueue<>(K_VISUAL + 1, MEJOR_VECINO.reversed());
         int total = 0;
         for (Product p : productos) {
             if (!RecommendationService.admitido(p, modelo)) continue;
             double coseno = hayVisual ? gusto.similitudVisual(p) : Double.NaN;
-            tendencia.ofrecer(p, servicio.baseMlScore(p), total);
+            if (deLaBase == null) tendencia.ofrecer(p, servicio.baseMlScore(p), total);
             if (hayPerfil) delPerfil.ofrecer(p, servicio.puntajePerfil(p, gusto, coseno), total);
+            if (hayTexto) ofrecerTexto(delTexto, texto, p, total);
             if (!Double.isNaN(coseno)) ofrecerVecino(vecinos, p, coseno);
             if (muestra != null && !gusto.tocado(p)) muestra.ofrecer(p);
             total++;
         }
 
         Map<String, Entrada> entradas = new LinkedHashMap<>();
-        sumar(entradas, tendencia.ordenados(), K_TENDENCIA, pesos[2]);
+        sumar(entradas, deLaBase == null ? tendencia.ordenados() : deLaBase, K_TENDENCIA, pesos[3]);
         if (hayPerfil) sumar(entradas, delPerfil.ordenados(), K_PERFIL, pesos[0]);
         if (hayVisual) sumar(entradas, ordenarVecinos(vecinos), K_VISUAL, pesos[1]);
+        if (hayTexto) sumar(entradas, delTexto.ordenados(), K_TEXTO, pesos[2]);
 
         List<Candidato> ordenados = new ArrayList<>(entradas.size());
         for (Map.Entry<String, Entrada> e : entradas.entrySet()) {
@@ -112,6 +184,12 @@ public final class CandidateSources {
             exploracion = muestra.sin(clavesPool, muestra.capacidad() - MAX_POOL);
         }
         return new Pool(ordenados, total, exploracion);
+    }
+
+    private static void ofrecerTexto(RecommendationService.Seleccion seleccion, Texto texto, Product p,
+                                     int posicion) {
+        double puntaje = texto.puntajeDe(p);
+        if (puntaje > 0.0) seleccion.ofrecer(p, puntaje, posicion);
     }
 
     private static void sumar(Map<String, Entrada> entradas, List<Product> ranking, int k, double peso) {
