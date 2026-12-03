@@ -276,7 +276,8 @@ public abstract class PostgresTestBase {
                     -- financiacion-promos (V101). `medio_pago` is deliberately absent, same
                     -- reason as `rol`/`indice`: the migration seeds it. The link table
                     -- cascades from promo_financiacion/productos, but is named.
-                    promo_financiacion_producto, promo_financiacion
+                    promo_financiacion_producto, promo_financiacion,
+                    recomendacion_evento
                 RESTART IDENTITY CASCADE
                 """);
         }

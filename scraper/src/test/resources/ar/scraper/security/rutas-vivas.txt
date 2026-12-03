@@ -73,6 +73,7 @@ GET /api/recomendacion
 GET /api/recomendados
 DELETE /api/recomendados/dismiss-categoria
 POST /api/recomendados/dismiss-categoria
+POST /api/recomendados/eventos
 POST /api/recomendados/feedback
 POST /api/scrape
 POST /api/scrape/cancel

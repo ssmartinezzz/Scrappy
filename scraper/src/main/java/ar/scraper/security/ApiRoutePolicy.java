@@ -125,6 +125,8 @@ public final class ApiRoutePolicy {
             new RoutePolicy(Set.of(HttpMethod.GET), List.of("/api/recomendados"), Access.AUTHENTICATED),
             new RoutePolicy(Set.of(HttpMethod.POST),
                     List.of("/api/recomendados/feedback"), Access.AUTHENTICATED, "own rows only"),
+            new RoutePolicy(Set.of(HttpMethod.POST),
+                    List.of("/api/recomendados/eventos"), Access.AUTHENTICATED, "own rows only"),
             new RoutePolicy(Set.of(HttpMethod.POST, HttpMethod.DELETE),
                     List.of("/api/recomendados/dismiss-categoria"), Access.AUTHENTICATED, "own rows only"),
             new RoutePolicy(Set.of(HttpMethod.GET, HttpMethod.POST, HttpMethod.DELETE),

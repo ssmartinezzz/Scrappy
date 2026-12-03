@@ -11,6 +11,7 @@ import ar.scraper.outfits.RecommendationService;
 import ar.scraper.api.ApiException;
 import ar.scraper.api.ApiResponse;
 import ar.scraper.api.PageMeta;
+import ar.scraper.web.dto.EventosRecomendadosRequest;
 import ar.scraper.web.dto.OpResult;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -155,6 +156,13 @@ public class RecomendadosController {
             }
         }
 
+        return ResponseEntity.ok(ApiResponse.ok(OpResult.ok()));
+    }
+
+    @PostMapping("/recomendados/eventos")
+    public ResponseEntity<ApiResponse<OpResult>> recomendadosEventos(@RequestBody EventosRecomendadosRequest body) {
+        var eventos = body.validar();
+        feedback.guardarRecomendacionEventos(Sujeto.de(actorResolver), eventos);
         return ResponseEntity.ok(ApiResponse.ok(OpResult.ok()));
     }
 

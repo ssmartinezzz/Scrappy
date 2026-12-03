@@ -75,6 +75,7 @@ indice / indice_valor       -- Índices macro (IPC, USD oficial) + su serie hist
 gama                        -- Lookup sembrado: ECONOMICA/MEDIA/ALTA (V35)
 preferencia_armador         -- Última gama/presupuesto/conGpu pedida por usuario (V35)
 notificacion_precio         -- Outbox de avisos de baja de precio entre 5% y 90%: una fila por (usuario, url, precio nuevo) (V49)
+recomendacion_evento        -- Señales implícitas de /recomendados por usuario (impresión, detalle, ver, favorito, like, dislike) (V150)
 socket / ddr / form_factor / tipo_memoria / certificacion / tipo_almacenamiento
                              -- Lookups sembrados para producto_tech_specs (V35)
 producto_tech_specs         -- Specs normalizadas por producto tech, url PK (V35)
@@ -225,6 +226,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V147` | Fugas y subs de `tecnologia`, lote 2: saca de `Tablet`, `Notebook` y `Micrófono` lo que se vende *para* el equipo (soportes, fundas, cargadores, webcams, brazos de micrófono, e-readers...) a una categoría que ya existe (`Soporte Laptop`, `Mochila`, `Librería`, `Mesa`, `Webcam`, `Teclado`, `Joystick`, `TV y Audio`, `Otros`) y suma subs: `Micrófono` (`Corbatero`, `Inalámbrico`, `USB`, `Condensador`, `Dinámico`), `UPS` (`UPS`, `Estabilizador`), `Tablet` (`Kids`, `iPad`, `Samsung`, `Lenovo`), `Notebook` (`macbook`, `core ultra`, `intel core`, `ryzen`, `básica`) y `Accesorio Gaming` por plataforma; sólo llena subs vacías, con las mismas reglas que el Java |
 | `V148` | Fugas y subs de `tecnologia` y `oficina`, lote 3: saca de `Teclado` los teclados musicales (`Otros`), de `Fuente` lo que no es de PC (LED y CCTV a `Iluminación`, PoE a `Networking`, cargadores USB / PD a `Celular` (sub `Cargador`), moldes a `Bazar`...) y de `Notebook` los periféricos que sólo nombran la notebook; suma subs: `Teclado` (`Combo teclado + mouse`), `Mouse` (`ergonómico`), `Cooler` (`Cooler de aire`, `Ventilador`, y `líquida` ahora también para `watercooler`), `Mini PC` (`Barebone`, `Intel`, `AMD Ryzen`) y `Escritorio` (`Gamer`); con las mismas reglas que el Java |
 | `V149` | Subs de `Gabinete` por tipo (`Con fuente`, `Panorámico`, `Mini / Micro`, `Full Tower`, `Airflow / Mesh`; el resto queda vacío) y los 6 ventiladores "para gabinete" de `Gabinete` a `Cooler` (sub `gabinete`); con las mismas reglas que el Java |
+| `V150` | `recomendacion_evento`: una fila por señal implícita de `/recomendados` (`impresion`, `detalle`, `ver`, `favorito`, `like`, `dislike`) de un usuario, con `dwell_ms` y `posicion` opcionales; sólo captura, no cambia el ranking |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -6904,4 +6906,34 @@ DELETE FROM flyway_schema_history WHERE version = '149';
 -- <<< rollback:V149
 ```
 
-Vacía las subs nuevas y devuelve a `Gabinete` los ventiladores movidos; probado sobre una copia (`scraper_gabinete2_rb`): después del rollback el hash de `(url, categoria, sub_categoria, rubro)` es el de la base original. Un `Cooler Fan Para Gabinete ...` que ya estaba en `Cooler` antes de la migración no vuelve (la regex del rollback no lee `cooler fan`). Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V148`, y no depende de él.
+Vacía las subs nuevas y devuelve a `Gabinete` los ventiladores movidos; probado sobre una copia (`scraper_gabinete2_rb`): después del rollback el hash de `(url, categoria, sub_categoria, rubro)` es el de la base original. Un `Cooler Fan Para Gabinete ...` que ya estaba en `Cooler` antes de la migración no vuelve (la regex del rollback no lee `cooler fan`). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V150`, antes que el de `V148`, y no depende de él.
+
+---
+
+## `V150` — `recomendacion_evento`
+
+Captura de señales implícitas de `/recomendados`: nada puede aprender ni evaluarse sin ellas. Esta migración no cambia el ranking; sólo guarda.
+
+| Columna | Qué guarda |
+|---|---|
+| `id` | `BIGINT GENERATED ALWAYS AS IDENTITY`, clave primaria |
+| `usuario_id` | FK a `usuario`, `ON DELETE CASCADE`: las señales mueren con la cuenta |
+| `producto_url` | URL del producto, `TEXT NOT NULL`. **Sin FK a `productos`**: el catálogo se purga y se reescribe, y una señal vieja sobre un producto que ya no está sigue siendo una señal válida |
+| `tipo` | `impresion`, `detalle`, `ver`, `favorito`, `like` o `dislike` (CHECK) |
+| `dwell_ms` | Milisegundos visible (`impresion`); `NULL` en el resto; `>= 0` |
+| `posicion` | Índice en la lista renderizada; `NULL` si no aplica; `>= 0` |
+| `ocurrido_en` | `TIMESTAMPTZ NOT NULL DEFAULT now()` |
+
+`idx_recomendacion_evento_usuario` sobre `(usuario_id, ocurrido_en DESC)` sirve la lectura de "lo último de este usuario". 3FN: cada columna depende sólo de `id`. La inserta `FeedbackPort.guardarRecomendacionEventos` con un `batchUpdate` en una transacción; un fallo de SQL sube como excepción, no se traga. No hay purga por retención (ver [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md)). Agregada a `PostgresTestBase.truncateAll`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V150
+DROP INDEX idx_recomendacion_evento_usuario;
+DROP TABLE recomendacion_evento;
+DELETE FROM flyway_schema_history WHERE version = '150';
+-- <<< rollback:V150
+```
+
+Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V149`, y no depende de él ni nada depende de la tabla.

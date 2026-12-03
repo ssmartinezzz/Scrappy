@@ -1,6 +1,7 @@
 package ar.scraper.db;
 
 import ar.scraper.feedback.OutfitItemRow;
+import ar.scraper.feedback.RecomendacionEvento;
 
 import ar.scraper.feedback.FeedbackPort;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -145,5 +146,21 @@ class FeedbackRepository implements FeedbackPort {
             LOG.warn("[DB] Error cargando categoria dismiss: {}", e.getMessage());
         }
         return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void guardarRecomendacionEventos(UUID usuarioId, List<RecomendacionEvento> eventos) {
+        if (eventos.isEmpty()) return;
+        jdbc.batchUpdate("""
+                INSERT INTO recomendacion_evento (usuario_id, producto_url, tipo, dwell_ms, posicion)
+                VALUES (?, ?, ?, ?, ?)
+                """, eventos, eventos.size(), (ps, e) -> {
+            ps.setObject(1, usuarioId);
+            ps.setString(2, e.url());
+            ps.setString(3, e.tipo());
+            ps.setObject(4, e.dwellMs(), java.sql.Types.INTEGER);
+            ps.setObject(5, e.posicion(), java.sql.Types.INTEGER);
+        });
     }
 }

@@ -941,6 +941,25 @@ no el catálogo).
 
 ---
 
+## POST /recomendados/eventos
+
+Captura señales implícitas del feed `/recomendados` para personalizarlo más adelante. **No cambia el ranking.** Requiere sesión; las filas son del usuario del token, nunca de un campo del request.
+
+```json
+{ "eventos": [ { "url": "https://...", "tipo": "impresion", "dwellMs": 1200, "posicion": 3 } ] }
+```
+
+| Campo | Regla |
+|---|---|
+| `eventos` | Obligatorio, de 1 a 200 elementos |
+| `url` | Obligatorio, no vacío, hasta 2048 caracteres |
+| `tipo` | `impresion`, `detalle`, `ver`, `favorito`, `like` o `dislike` |
+| `dwellMs`, `posicion` | Opcionales; enteros `>= 0` |
+
+Responde `200` con `{ ok: true }`. Cualquier violación responde `400 solicitud_invalida` y **no escribe nada** (el lote entero se valida antes). El frontend lo manda en lotes (a los 20 eventos, cada 10 s y al ocultar la página con `keepalive`) y descarta el lote si falla. Hoy manda `impresion`, `ver`, `like` y `dislike`: `detalle` y `favorito` se aceptan, pero en `/recomendados` esos dos botones todavía no hacen nada, y registrarlos guardaría acciones que no pasaron.
+
+---
+
 ## GET /recomendacion?url=URL
 
 Señal de compra puntual para un producto —"¿conviene comprarlo ahora?"—,
