@@ -125,14 +125,23 @@ def insert_cache(conn, url, embedding, dim, model_version):
 
 
 
+_URL_SAFE_CHARS = ":/?#[]@!$&'()*+,;=%~"
+
+
+def _request_url(url):
+    from urllib.parse import quote
+
+    if url.startswith("//"):
+        url = "https:" + url
+    return quote(url.strip(), safe=_URL_SAFE_CHARS)
+
+
 def _download_image(url):
     import urllib.request
     from io import BytesIO
     from PIL import Image
 
-    if url.startswith("//"):
-        url = "https:" + url
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    req = urllib.request.Request(_request_url(url), headers={"User-Agent": "Mozilla/5.0"})
     data = urllib.request.urlopen(req, timeout=8).read()
     return Image.open(BytesIO(data)).convert("RGB")
 
