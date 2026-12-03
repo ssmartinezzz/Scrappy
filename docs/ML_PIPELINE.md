@@ -620,3 +620,27 @@ Medido sobre las 82.654 filas activas de la base de dev (clasificador viejo cont
 salen de `Conjunto` (477 a `Otros`, 369 a `Juguete`, el resto a su categoría: `Accesorio de Herramienta`, `Medias`, `Pantalón`, `Remera`, `Decoración`...),
 86 de `Sweater` y 5 de `Alimentos`; `Conjunto` baja de 2.122 a 363. Ninguna fila entra a `Conjunto`. El clasificador tarda ~45 ms más sobre las 82.654
 filas (≈0,5 µs por fila, ~9 %). Quedan mal, y ya lo estaban: `Set De Tenis` (zapatilla) y `Metal Machines ... Pack` (zapatilla running).
+
+---
+
+## Evaluación offline de recomendados
+
+`GET /api/ml/recomendados/evaluacion?k=24` (ADMIN; contrato en `docs/openapi.yaml`, semántica en `docs/API_REFERENCE.md`) mide qué tan bien un ranker anticipa lo que cada usuario terminó eligiendo, sin tocar `GET /api/recomendados`. Código: `OfflineEvaluator` y `TextSimilarityIndex` en `ar.scraper.outfits`.
+
+**Positivo** = evento `like`, `ver`, `favorito` o `detalle`, o `impresion` con `dwell_ms >= 2000` (`OfflineEvaluator.DWELL_POSITIVO_MS`). **Negativo** = `dislike`.
+
+**Protocolo por usuario:**
+1. Se ordenan las URL positivas distintas por el instante de su primer evento positivo.
+2. El holdout son las últimas `max(1, n / 5)` (el 20 %, mínimo una).
+3. La historia son los eventos **estrictamente anteriores** al primer evento positivo del holdout; un like posterior no entra al ranker (sin fuga).
+4. Se omite al usuario (`usuariosOmitidos`) si no tiene positivos en la historia o si no le queda holdout (con un solo positivo).
+
+**Rankers** (interfaz `OfflineEvaluator.Ranker`, para sumar más en PR 3). Los dos sacan de la lista las URL positivas de la historia:
+- `actual`: `RecommendationService` alimentado sólo con los likes y dislikes de la historia, convertidos con `FeedbackModels.build` como en `RecomendadosController.recomendados`.
+- `texto`: perfil `TextSimilarityIndex` = suma de los vectores de los positivos (peso +1) y de los dislikes (peso -0,5); sólo entran productos con puntaje positivo.
+
+**`TextSimilarityIndex`:** tokens del nombre (minúsculas, sin acentos, partidos en no alfanuméricos, largo >= 2) más `m:marca`, `c:categoria` y `s:sub_categoria` (sin vacíos ni centinelas `DESCONOCIDA`/`NINGUNA`). TF-IDF con tf sublineal (`1 + ln tf`), idf suavizado (`ln((1+n)/(1+df)) + 1`) y norma L2; índice invertido término → (producto, peso) en arrays primitivos, y el puntaje de un perfil recorre sólo los postings de sus términos.
+
+**Métricas por ranker** (promedio sobre `usuariosEvaluados`): `hitAtK` (parte de usuarios con al menos una URL del holdout entre las primeras `k`), `recallAtK` (URL del holdout en el top-k dividido el tamaño del holdout; las que no están en el catálogo cuentan en el denominador y nunca aciertan), `mrr` (1 / posición del primer acierto, 0 si no hay en el top-k). `holdoutFueraDeCatalogo` cuenta las URL del holdout que ya no están en el catálogo en memoria.
+
+**Costo medido** (2026-12-03, copia de la base de dev, 173.469 activos, `-Xmx2g`): el índice se construye en cada llamada; sin eventos la respuesta tarda ~0,44 s y con 3 usuarios ~0,64 s. El RSS del proceso sube ~80 MB. No hay caché porque es un endpoint de admin, offline.

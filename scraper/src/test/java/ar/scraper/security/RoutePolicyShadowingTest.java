@@ -40,6 +40,13 @@ class RoutePolicyShadowingTest {
     }
 
     @Test
+    @DisplayName("GET /api/ml/recomendados/evaluacion resolves to ADMIN, not to the /api/recomendados rules")
+    void theOfflineEvaluationIsAdmin() {
+        assertThat(ApiRoutePolicy.resolver(HttpMethod.GET, "/api/ml/recomendados/evaluacion"))
+                .isEqualTo(Access.ADMIN);
+    }
+
+    @Test
     @DisplayName("GET /api/db/export resolves to ADMIN despite being a GET")
     void theExportIsAdminEvenThoughItIsARead() {
         assertThat(ApiRoutePolicy.resolver(HttpMethod.GET, "/api/db/export"))

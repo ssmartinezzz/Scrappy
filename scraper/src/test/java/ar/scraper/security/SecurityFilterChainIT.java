@@ -68,6 +68,7 @@ class SecurityFilterChainIT {
         @GetMapping("/api/data")              String data()        { return "{}"; }
         @GetMapping("/api/ml/estado")         String mlEstado()    { return "{}"; }
         @GetMapping("/api/ml/resultado")      String mlResultado() { return "{}"; }
+        @GetMapping("/api/ml/recomendados/evaluacion") String mlEvaluacion() { return "{}"; }
         @PostMapping("/api/ml/entrenar")      String mlEntrenar()  { return "{}"; }
         @GetMapping("/api/db/export")         String dbExport()    { return "{}"; }
         @PostMapping("/api/scrape")           String scrape()      { return "{}"; }
@@ -144,6 +145,19 @@ class SecurityFilterChainIT {
                 .andExpect(status().isForbidden());
         mockMvc.perform(delete("/api/data").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("GET /api/ml/recomendados/evaluacion is ADMIN only")
+    void theOfflineEvaluationIsAdminOnly() throws Exception {
+        mockMvc.perform(get("/api/ml/recomendados/evaluacion")
+                        .header("Authorization", "Bearer " + tokenDe(VIEWER, "VIEWER")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/ml/recomendados/evaluacion"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/ml/recomendados/evaluacion")
+                        .header("Authorization", "Bearer " + tokenDe(ADMIN, "ADMIN")))
+                .andExpect(status().isOk());
     }
 
     @Test

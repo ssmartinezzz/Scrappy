@@ -48,6 +48,7 @@ GET /api/notificaciones/smtp
 POST /api/ml/aplicar
 POST /api/ml/entrenar
 GET /api/ml/estado
+GET /api/ml/recomendados/evaluacion
 POST /api/ml/renormalizar
 GET /api/ml/resultado
 GET /api/outfits

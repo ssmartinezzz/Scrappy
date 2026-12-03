@@ -2,6 +2,7 @@ package ar.scraper.db;
 
 import ar.scraper.feedback.OutfitItemRow;
 import ar.scraper.feedback.RecomendacionEvento;
+import ar.scraper.feedback.RecomendacionEventoRegistrado;
 
 import ar.scraper.feedback.FeedbackPort;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -162,5 +163,23 @@ class FeedbackRepository implements FeedbackPort {
             ps.setObject(4, e.dwellMs(), java.sql.Types.INTEGER);
             ps.setObject(5, e.posicion(), java.sql.Types.INTEGER);
         });
+    }
+
+    @Override
+    public List<RecomendacionEventoRegistrado> obtenerRecomendacionEventos(int limite) {
+        return jdbc.query("""
+                SELECT usuario_id, producto_url, tipo, dwell_ms, posicion, ocurrido_en
+                FROM (SELECT id, usuario_id, producto_url, tipo, dwell_ms, posicion, ocurrido_en
+                      FROM recomendacion_evento
+                      ORDER BY ocurrido_en DESC, id DESC
+                      LIMIT ?) recientes
+                ORDER BY ocurrido_en, id
+                """, (rs, i) -> new RecomendacionEventoRegistrado(
+                rs.getObject("usuario_id", UUID.class),
+                rs.getString("producto_url"),
+                rs.getString("tipo"),
+                rs.getObject("dwell_ms", Integer.class),
+                rs.getObject("posicion", Integer.class),
+                rs.getObject("ocurrido_en", java.time.OffsetDateTime.class).toInstant()), limite);
     }
 }
