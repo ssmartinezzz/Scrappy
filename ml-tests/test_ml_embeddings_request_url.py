@@ -1,3 +1,6 @@
+import sys
+import types
+
 import pytest
 
 import ml_embeddings
@@ -32,6 +35,9 @@ def test_download_image_requests_the_encoded_url(monkeypatch):
         seen.append(req.full_url)
         return Response()
 
+    pil = types.ModuleType("PIL")
+    pil.Image = types.ModuleType("PIL.Image")
+    monkeypatch.setitem(sys.modules, "PIL", pil)
     monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
 
     with pytest.raises(IOError):
