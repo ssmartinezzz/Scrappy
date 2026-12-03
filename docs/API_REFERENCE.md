@@ -943,7 +943,7 @@ no el catálogo).
 
 ## GET /recomendados (ranking personalizado)
 
-El orden parte del puntaje base de siempre y lo multiplica por `1 + 0,75 × afinidad` (de 0,25 a 1,75), con la `afinidad` del perfil de gusto del usuario: se arma en cada request con sus últimos 500 eventos de `recomendacion_evento` (ver [`ML_PIPELINE.md`](./ML_PIPELINE.md#perfil-de-gusto-del-feed-recomendados)). Sin eventos el multiplicador es 1. El boost por cantidad de likes ya no se aplica acá (sigue en los outfits).
+El orden parte del puntaje base de siempre y lo multiplica por `1 + 0,75 × afinidad` (de 0,25 a 1,75), con la `afinidad` del perfil de gusto del usuario: se arma en cada request con sus últimos 500 eventos de `recomendacion_evento` (ver [`ML_PIPELINE.md`](./ML_PIPELINE.md#perfil-de-gusto-del-feed-recomendados)). Sin eventos el multiplicador es 1. En indumentaria, si hay embeddings de imagen cargados, la afinidad suma además la similitud visual con lo que el usuario tocó. El boost por cantidad de likes ya no se aplica acá (sigue en los outfits).
 
 - **Dislike** (`POST /recomendados/feedback` con `liked: false`): excluye **sólo esa URL**. Su marca+categoría ya no queda vetada: la aversión es la penalidad que el perfil acumula con los dislikes y que decae (vida media de 14 días).
 - **Descartar categoría** (`POST /recomendados/dismiss-categoria`): sigue siendo permanente.

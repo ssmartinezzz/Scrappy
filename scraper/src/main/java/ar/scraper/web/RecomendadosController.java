@@ -7,6 +7,7 @@ import ar.scraper.model.Product;
 import ar.scraper.json.ProductJson;
 import ar.scraper.security.Sujeto;
 import ar.scraper.outfits.FeedbackModels;
+import ar.scraper.outfits.ImageEmbeddingIndexProvider;
 import ar.scraper.outfits.RecommendationService;
 import ar.scraper.outfits.TasteProfile;
 import ar.scraper.api.ApiException;
@@ -40,6 +41,7 @@ public class RecomendadosController {
     private final ar.scraper.security.ActorResolver actorResolver;
     private final PoliticaStock politicaStock;
     private final Clock reloj;
+    private final ImageEmbeddingIndexProvider indices;
 
     public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                                   RecommendationService recommendationService,
@@ -47,23 +49,39 @@ public class RecomendadosController {
         this(service, feedback, recommendationService, actorResolver, PoliticaStock.porDefecto());
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                                   RecommendationService recommendationService,
                                   ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock) {
         this(service, feedback, recommendationService, actorResolver, politicaStock, Clock.systemUTC());
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
+                                  RecommendationService recommendationService,
+                                  ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock,
+                                  ImageEmbeddingIndexProvider indices) {
+        this(service, feedback, recommendationService, actorResolver, politicaStock, Clock.systemUTC(), indices);
+    }
+
     public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                                   RecommendationService recommendationService,
                                   ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock,
                                   Clock reloj) {
+        this(service, feedback, recommendationService, actorResolver, politicaStock, reloj,
+                ImageEmbeddingIndexProvider.vacio());
+    }
+
+    public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
+                                  RecommendationService recommendationService,
+                                  ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock,
+                                  Clock reloj, ImageEmbeddingIndexProvider indices) {
         this.service = service;
         this.feedback = feedback;
         this.recommendationService = recommendationService;
         this.actorResolver = actorResolver;
         this.politicaStock = politicaStock;
         this.reloj = reloj;
+        this.indices = indices;
     }
 
     private List<Product> broadenGenero(List<Product> base, String generoSolicitado) {
@@ -122,7 +140,7 @@ public class RecomendadosController {
         var dismissCats  = feedback.obtenerCategoriaDismiss(sujeto);
         var modelo = FeedbackModels.buildPorUrl(feedbackRows, dismissCats);
         var perfil = TasteProfile.construir(feedback.obtenerRecomendacionEventos(sujeto, EVENTOS_PERFIL),
-                r.productos(), reloj.instant());
+                r.productos(), reloj.instant(), indices.actual());
 
         List<Product> candidatos = r.productos();
         if (StringUtils.isNotBlank(categoria)) {

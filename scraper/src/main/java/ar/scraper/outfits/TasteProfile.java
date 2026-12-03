@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 public final class TasteProfile {
@@ -28,19 +29,31 @@ public final class TasteProfile {
     private static final double PESO_TAXONOMIA = 0.6;
     private static final double PESO_MARCA = 0.25;
     private static final double PESO_VISUAL = 0.15;
+    private static final double PESO_TAXONOMIA_EMBEBIDO = 0.45;
+    private static final double PESO_MARCA_EMBEBIDO = 0.20;
+    private static final double PESO_VISUAL_EMBEBIDO = 0.10;
+    private static final double PESO_EMBEBIDO = 0.25;
+    private static final double NORMA_MINIMA = 1e-6;
+    private static final int MUESTRA_CALIBRACION = 2000;
+    private static final long SEMILLA_CALIBRACION = 42L;
     private static final double MILLIS_POR_DIA = 86_400_000.0;
     private static final String RUBRO_VISUAL = "indumentaria";
     private static final TasteProfile VACIO =
-            new TasteProfile(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+            new TasteProfile(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), null, ImageEmbeddingIndex.sinDatos());
 
     private final Map<String, Nodo> raices;
     private final Map<String, Double> marcas;
     private final Map<String, Double> colores;
     private final Map<String, Double> estampados;
     private final Map<String, Double> escotes;
+    private final Centroide centroide;
+    private final ImageEmbeddingIndex indice;
 
     private TasteProfile(Map<String, Nodo> raices, Map<String, Double> marcas, Map<String, Double> colores,
-                         Map<String, Double> estampados, Map<String, Double> escotes) {
+                         Map<String, Double> estampados, Map<String, Double> escotes, Centroide centroide,
+                         ImageEmbeddingIndex indice) {
+        this.centroide = centroide;
+        this.indice = indice;
         this.raices = raices;
         this.marcas = marcas;
         this.colores = colores;
@@ -75,14 +88,42 @@ public final class TasteProfile {
         private final Map<String, Nodo> colores = new HashMap<>();
         private final Map<String, Nodo> estampados = new HashMap<>();
         private final Map<String, Nodo> escotes = new HashMap<>();
+        private final ImageEmbeddingIndex indice;
+        private final float[] suma;
+        private double pesoEmbebido;
+
+        Acumulado(ImageEmbeddingIndex indice) {
+            this.indice = indice;
+            this.suma = indice.habilitado() ? new float[indice.dimension()] : null;
+        }
 
         void agregar(Product p, double peso) {
             taxonomia(p, peso);
             sumar(marcas, p.marca(), peso);
+            embeber(p, peso);
             if (!RUBRO_VISUAL.equals(p.rubro()) || p.visual() == null) return;
             sumar(colores, p.visual().colorDominante(), peso);
             sumar(estampados, p.visual().estampado(), peso);
             sumar(escotes, p.visual().escote(), peso);
+        }
+
+        private void embeber(Product p, double peso) {
+            if (suma == null || !RUBRO_VISUAL.equals(p.rubro())) return;
+            int slot = indice.slot(p.imagenUrl());
+            if (slot < 0) return;
+            indice.acumular(suma, slot, peso);
+            pesoEmbebido += Math.abs(peso);
+        }
+
+        private Centroide centroide() {
+            if (suma == null || pesoEmbebido == 0.0) return null;
+            double norma2 = 0.0;
+            for (float v : suma) norma2 += (double) v * v;
+            double norma = Math.sqrt(norma2);
+            if (norma < NORMA_MINIMA) return null;
+            float inversa = (float) (1.0 / norma);
+            for (int i = 0; i < suma.length; i++) suma[i] *= inversa;
+            return Centroide.calibrar(suma, indice);
         }
 
         private void taxonomia(Product p, double peso) {
@@ -102,7 +143,8 @@ public final class TasteProfile {
 
         TasteProfile cerrar() {
             for (Nodo n : raices.values()) n.calcular(0.0);
-            return new TasteProfile(raices, hojas(marcas), hojas(colores), hojas(estampados), hojas(escotes));
+            return new TasteProfile(raices, hojas(marcas), hojas(colores), hojas(estampados), hojas(escotes),
+                    centroide(), indice);
         }
 
         private static Map<String, Double> hojas(Map<String, Nodo> nodos) {
@@ -116,10 +158,15 @@ public final class TasteProfile {
 
     public static TasteProfile construir(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo,
                                          Instant ahora) {
+        return construir(eventos, catalogo, ahora, ImageEmbeddingIndex.sinDatos());
+    }
+
+    public static TasteProfile construir(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo,
+                                         Instant ahora, ImageEmbeddingIndex indice) {
         if (eventos == null || eventos.isEmpty() || catalogo == null) return VACIO;
         Instant ultimo = ultimoEvento(eventos);
         Map<String, Product> productos = productosTocados(eventos, catalogo);
-        Acumulado acumulado = new Acumulado();
+        Acumulado acumulado = new Acumulado(indice == null ? ImageEmbeddingIndex.sinDatos() : indice);
         boolean hayEvidencia = false;
         for (RecomendacionEventoRegistrado e : eventos) {
             Product p = productos.get(e.url());
@@ -141,10 +188,80 @@ public final class TasteProfile {
 
     public double afinidad(Product p) {
         if (vacio()) return 0.0;
+        int slot = slotEmbebible(p);
+        if (slot >= 0) {
+            return recortar(parteBarata(p) + PESO_EMBEBIDO * afinidadEmbebida(slot));
+        }
         double bruta = PESO_TAXONOMIA * afinidadTaxonomia(p)
                 + PESO_MARCA * marcas.getOrDefault(p.marca(), 0.0)
                 + PESO_VISUAL * afinidadVisual(p);
-        return Math.max(-1.0, Math.min(1.0, bruta));
+        return recortar(bruta);
+    }
+
+    public boolean usaEmbeddings() {
+        return centroide != null;
+    }
+
+    public double cotaBarata(Product p) {
+        if (centroide == null || slotEmbebible(p) < 0) return Double.NaN;
+        return parteBarata(p);
+    }
+
+    public static double afinidadMinima(double parteBarata) {
+        return recortar(parteBarata - PESO_EMBEBIDO);
+    }
+
+    public static double afinidadMaxima(double parteBarata) {
+        return recortar(parteBarata + PESO_EMBEBIDO);
+    }
+
+    private int slotEmbebible(Product p) {
+        if (centroide == null || !RUBRO_VISUAL.equals(p.rubro())) return -1;
+        return indice.slot(p.imagenUrl());
+    }
+
+    private double parteBarata(Product p) {
+        return PESO_TAXONOMIA_EMBEBIDO * afinidadTaxonomia(p)
+                + PESO_MARCA_EMBEBIDO * marcas.getOrDefault(p.marca(), 0.0)
+                + PESO_VISUAL_EMBEBIDO * afinidadVisual(p);
+    }
+
+    private static double recortar(double valor) {
+        return Math.max(-1.0, Math.min(1.0, valor));
+    }
+
+    private double afinidadEmbebida(int slot) {
+        double z = (indice.coseno(centroide.vector, slot) - centroide.media) / (2.0 * centroide.desvio);
+        return recortar(z);
+    }
+
+    private static final class Centroide {
+        private final ImageEmbeddingIndex.Consulta vector;
+        private final double media;
+        private final double desvio;
+
+        private Centroide(ImageEmbeddingIndex.Consulta vector, double media, double desvio) {
+            this.vector = vector;
+            this.media = media;
+            this.desvio = desvio;
+        }
+
+        static Centroide calibrar(float[] vector, ImageEmbeddingIndex indice) {
+            int n = indice.size();
+            int muestras = Math.min(MUESTRA_CALIBRACION, n);
+            Random azar = new Random(SEMILLA_CALIBRACION);
+            ImageEmbeddingIndex.Consulta consulta = indice.consulta(vector);
+            double suma = 0.0;
+            double sumaCuadrados = 0.0;
+            for (int i = 0; i < muestras; i++) {
+                double c = indice.coseno(consulta, azar.nextInt(n));
+                suma += c;
+                sumaCuadrados += c * c;
+            }
+            double media = suma / muestras;
+            double desvio = Math.sqrt(Math.max(0.0, sumaCuadrados / muestras - media * media));
+            return desvio < NORMA_MINIMA ? null : new Centroide(consulta, media, desvio);
+        }
     }
 
     private double afinidadTaxonomia(Product p) {

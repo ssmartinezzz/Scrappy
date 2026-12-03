@@ -58,9 +58,14 @@ public final class OfflineEvaluator {
 
     public static Resultado evaluar(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo, int k,
                                     RecommendationService servicio) {
+        return evaluar(eventos, catalogo, k, servicio, ImageEmbeddingIndex.sinDatos());
+    }
+
+    public static Resultado evaluar(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo, int k,
+                                    RecommendationService servicio, ImageEmbeddingIndex embeddings) {
         TextSimilarityIndex indice = new TextSimilarityIndex(catalogo);
         return evaluar(eventos, catalogo, k, List.of(new RankerActual(servicio, catalogo), new RankerTexto(indice),
-                new RankerPerfil(servicio, catalogo)));
+                new RankerPerfil(servicio, catalogo, embeddings)));
     }
 
     public static Resultado evaluar(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo, int k,
@@ -205,10 +210,16 @@ public final class OfflineEvaluator {
     public static final class RankerPerfil implements Ranker {
         private final RecommendationService servicio;
         private final List<Product> catalogo;
+        private final ImageEmbeddingIndex embeddings;
 
         public RankerPerfil(RecommendationService servicio, List<Product> catalogo) {
+            this(servicio, catalogo, ImageEmbeddingIndex.sinDatos());
+        }
+
+        public RankerPerfil(RecommendationService servicio, List<Product> catalogo, ImageEmbeddingIndex embeddings) {
             this.servicio = servicio;
             this.catalogo = catalogo;
+            this.embeddings = embeddings;
         }
 
         @Override
@@ -219,7 +230,7 @@ public final class OfflineEvaluator {
         @Override
         public List<String> rankear(Historial historial, int k) {
             Instant ahora = historial.corte() != null ? historial.corte() : ultimoEvento(historial);
-            var perfil = TasteProfile.construir(historial.eventos(), catalogo, ahora);
+            var perfil = TasteProfile.construir(historial.eventos(), catalogo, ahora, embeddings);
             var modelo = FeedbackModels.buildPorUrl(votos(historial), Set.of());
             return topSinPositivos(servicio, catalogo, modelo, perfil, historial, k);
         }
