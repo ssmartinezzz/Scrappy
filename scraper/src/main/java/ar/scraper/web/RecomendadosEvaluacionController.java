@@ -4,6 +4,7 @@ import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.api.ApiException;
 import ar.scraper.api.ApiResponse;
 import ar.scraper.feedback.FeedbackPort;
+import ar.scraper.outfits.ImageEmbeddingIndexProvider;
 import ar.scraper.outfits.OfflineEvaluator;
 import ar.scraper.outfits.RecommendationService;
 import org.springframework.http.HttpStatus;
@@ -25,8 +26,18 @@ public class RecomendadosEvaluacionController {
     private final FeedbackPort feedback;
     private final RecommendationService recommendationService;
 
+    private final ImageEmbeddingIndexProvider indices;
+
     public RecomendadosEvaluacionController(ScraperService service, FeedbackPort feedback,
                                             RecommendationService recommendationService) {
+        this(service, feedback, recommendationService, ImageEmbeddingIndexProvider.vacio());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public RecomendadosEvaluacionController(ScraperService service, FeedbackPort feedback,
+                                            RecommendationService recommendationService,
+                                            ImageEmbeddingIndexProvider indices) {
+        this.indices = indices;
         this.service = service;
         this.feedback = feedback;
         this.recommendationService = recommendationService;
@@ -46,6 +57,6 @@ public class RecomendadosEvaluacionController {
         }
         var eventos = feedback.obtenerRecomendacionEventos(EVENTOS_MAXIMOS);
         return ResponseEntity.ok(ApiResponse.ok(
-                OfflineEvaluator.evaluar(eventos, r.productos(), k, recommendationService)));
+                OfflineEvaluator.evaluar(eventos, r.productos(), k, recommendationService, indices.actual())));
     }
 }
