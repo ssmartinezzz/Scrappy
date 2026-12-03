@@ -1012,6 +1012,20 @@ error: todos los campos numéricos salen `null`, `confianza: "sin_datos"`.
 
 ---
 
+## GET /ml/recomendados/evaluacion?k=24
+
+Evalúa offline el feed `/recomendados` sobre los eventos de `recomendacion_evento`. Sólo ADMIN (entra por `/api/ml/**`). **No cambia el ranking.** `k` va de 1 a 200 (default 24); fuera de rango responde `400 solicitud_invalida`, y sin catálogo en memoria `409 catalogo_no_disponible`. Lee hasta el 1.000.000 de eventos más recientes y evalúa sobre el catálogo en memoria; es síncrono. El protocolo y las métricas están en [`ML_PIPELINE.md`](./ML_PIPELINE.md#evaluación-offline-de-recomendados).
+
+```json
+{ "data": { "k": 24, "usuariosEvaluados": 3, "usuariosOmitidos": 1, "holdoutFueraDeCatalogo": 0,
+            "rankers": { "actual": { "hitAtK": 0.33, "recallAtK": 0.33, "mrr": 0.05 },
+                         "texto":  { "hitAtK": 0.67, "recallAtK": 0.5,  "mrr": 0.25 } } } }
+```
+
+Sin eventos todo sale en cero con `usuariosEvaluados: 0`.
+
+---
+
 ## GET /ml/estado
 
 `embeddingsCount` / `totalProductos` / `coveragePct` reportan la cobertura del

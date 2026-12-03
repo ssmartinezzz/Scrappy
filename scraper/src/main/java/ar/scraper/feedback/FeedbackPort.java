@@ -22,4 +22,6 @@ public interface FeedbackPort {
     Set<String> obtenerCategoriaDismiss(UUID usuarioId);
 
     void guardarRecomendacionEventos(UUID usuarioId, List<RecomendacionEvento> eventos);
+
+    List<RecomendacionEventoRegistrado> obtenerRecomendacionEventos(int limite);
 }
