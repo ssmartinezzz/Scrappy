@@ -94,7 +94,7 @@ class RecomendadosEquivalenciaTest {
     }
 
     @Test
-    void theServedPageEqualsTheOldAlgorithmOnRandomCatalogs() {
+    void theServedPageDrawsFromTheOldEligibleSetAndKeepsItsTotalOnRandomCatalogs() {
         int comparados = 0;
         for (long semilla = 1; semilla <= 120; semilla++) {
             Random r = new Random(semilla);
@@ -113,11 +113,13 @@ class RecomendadosEquivalenciaTest {
                         var respuesta = controller.recomendados(pagina[0], pagina[1], pedido, filtro);
 
                         var esperado = Viejo.pagina(productos, modelo, pedido, filtro, pagina[0], pagina[1]);
-                        assertThat(respuesta.getBody().getData())
-                                .as("semilla %d genero=%s categoria=%s pagina=%s", semilla, pedido, filtro,
-                                        Arrays.toString(pagina))
-                                .isEqualTo(esperado.items());
-                        assertThat(respuesta.getBody().getPage().getTotal()).isEqualTo(esperado.total());
+                        var elegibles = Viejo.pagina(productos, modelo, pedido, filtro, 0, Integer.MAX_VALUE / 2);
+                        var data = respuesta.getBody().getData();
+                        String contexto = "semilla %d genero=%s categoria=%s pagina=%s".formatted(semilla, pedido,
+                                filtro, Arrays.toString(pagina));
+                        assertThat(data).as(contexto).hasSizeLessThanOrEqualTo(pagina[1]);
+                        assertThat(elegibles.items()).as(contexto).containsAll(data);
+                        assertThat(respuesta.getBody().getPage().getTotal()).as(contexto).isEqualTo(esperado.total());
                         comparados++;
                     }
                 }

@@ -189,9 +189,19 @@ public final class TasteProfile {
     public double afinidad(Product p) {
         if (vacio()) return 0.0;
         int slot = slotEmbebible(p);
-        if (slot >= 0) {
-            return recortar(parteBarata(p) + PESO_EMBEBIDO * afinidadEmbebida(slot));
-        }
+        return slot >= 0 ? afinidadConCoseno(p, indice.coseno(centroide.vector, slot)) : afinidadSinEmbedding(p);
+    }
+
+    public double afinidad(Product p, double coseno) {
+        if (vacio()) return 0.0;
+        return Double.isNaN(coseno) ? afinidadSinEmbedding(p) : afinidadConCoseno(p, coseno);
+    }
+
+    private double afinidadConCoseno(Product p, double coseno) {
+        return recortar(parteBarata(p) + PESO_EMBEBIDO * afinidadEmbebida(coseno));
+    }
+
+    private double afinidadSinEmbedding(Product p) {
         double bruta = PESO_TAXONOMIA * afinidadTaxonomia(p)
                 + PESO_MARCA * marcas.getOrDefault(p.marca(), 0.0)
                 + PESO_VISUAL * afinidadVisual(p);
@@ -200,6 +210,17 @@ public final class TasteProfile {
 
     public boolean usaEmbeddings() {
         return centroide != null;
+    }
+
+    public double similitudVisual(Product p) {
+        int slot = slotEmbebible(p);
+        return slot < 0 ? Double.NaN : indice.coseno(centroide.vector, slot);
+    }
+
+    public boolean tocado(Product p) {
+        if (vacio() || StringUtils.isBlank(p.rubro())) return false;
+        Nodo rubro = raices.get(p.rubro());
+        return rubro != null && rubro.hijos.containsKey(p.categoria());
     }
 
     public double cotaBarata(Product p) {
@@ -230,8 +251,8 @@ public final class TasteProfile {
         return Math.max(-1.0, Math.min(1.0, valor));
     }
 
-    private double afinidadEmbebida(int slot) {
-        double z = (indice.coseno(centroide.vector, slot) - centroide.media) / (2.0 * centroide.desvio);
+    private double afinidadEmbebida(double coseno) {
+        double z = (coseno - centroide.media) / (2.0 * centroide.desvio);
         return recortar(z);
     }
 

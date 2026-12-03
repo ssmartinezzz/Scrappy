@@ -715,3 +715,22 @@ filas (≈0,5 µs por fila, ~9 %). Quedan mal, y ya lo estaban: `Set De Tenis` (
 *Medición* (2026-12-03, base de dev, 173.469 activos, 50.342 vectores, usuario con 500 eventos, `-Xmx2g`, 400 corridas alternadas de construir perfil + `rankPagina`): índice cargado en 2,4–3,8 s, heap +49 MB. Perfil sin embeddings p50 35 ms / p95 40 ms; con embeddings y poda p50 49 ms / p95 56 ms (+14 ms). Sin poda, con producto punto en float, eran p50 90 ms / p95 100 ms. El primer request después de un cambio de catálogo paga la carga del índice.
 
 **Multiplicador:** `1 + 0,75·afinidad` (0,25 a 1,75, el mismo techo que tenía el boost) sobre `baseMlScore`. Con perfil, `RecommendationService.rankPagina(..., perfil, ...)` lee el `exclude` del `FeedbackModel` como URL exactas (`FeedbackModels.buildPorUrl`): el dislike saca sólo ese producto y el descarte de categoría sigue permanente. Los outfits y las demás llamadas conservan el comportamiento anterior.
+
+## Candidatos, diversidad y exploración del feed /recomendados
+
+`GET /api/recomendados` ya no ordena el catálogo entero por un solo puntaje. `FeedReranker` (`ar.scraper.outfits`) arma la lista en tres pasos, después de aplicar los filtros `categoria`/`genero` como antes. No hay migración ni estado nuevo; los outfits no cambian.
+
+**Candidatos** (`CandidateSources`, una sola pasada por el catálogo). Cada fuente aporta un top-K con las mismas reglas de elegibilidad, dislike por URL exacta y descarte de categoría del perfil:
+- `perfil`: top 400 por el puntaje con perfil (`baseMlScore · (1 + 0,75·afinidad)`).
+- `visual`: top 200 de indumentaria por coseno puro contra el centroide, sólo si el perfil tiene centroide. El coseno int8 se calcula una vez por producto y sirve también para el puntaje de `perfil`.
+- `tendencia`: top 200 por `baseMlScore`, igual para todos.
+
+Se deduplican por URL y cada candidato suma `w · (1 − posición/K)` por cada fuente donde aparece, con `w` = 0,6 / 0,25 / 0,15 renormalizados sobre las fuentes presentes. Sin eventos sólo queda `tendencia`.
+
+**Diversidad.** Recorrido codicioso en ventanas de 24: como máximo 4 por categoría (se desactiva si se pidió `categoria`), 3 por marca y 6 por sitio; un valor vacío no tiene tope. El que no entra se posterga, no se descarta; si en 200 posiciones de adelanto nada cumple los topes, sale el primero igual.
+
+**Exploración.** Uno de cada 8 lugares (12,5%) sale de productos elegibles fuera del pool cuyo `rubro|categoria` el perfil no tocó, ordenados por un hash de la URL con semilla = hash(usuario, día UTC, identidad del catálogo). La lista entera es la misma para todas las páginas del mismo día, así que la página n es un tramo de ella: no se repiten URL entre páginas. Cambia al día siguiente o cuando se recarga el catálogo.
+
+**Más allá del pool** sigue el ranking con perfil sin las URL ya emitidas. `total` conserva su significado: cantidad de productos elegibles.
+
+*Medición* (2026-12-03, base de dev, 173.469 activos, 50.342 vectores, usuario con 500 eventos, `-Xmx2g`, 2 procesos por lado × 300 requests alternados, construir perfil + página de 24): página 0 master p50 64–65 / p95 65–67 ms, este feed p50 95 / p95 96–97 ms; página 10 igual; sin eventos master 40 / 41 ms, este feed 84–85 / 85 ms. La primera versión, con una pasada por fuente, daba p95 183–191 ms.

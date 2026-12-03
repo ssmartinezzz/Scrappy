@@ -947,6 +947,8 @@ El orden parte del puntaje base de siempre y lo multiplica por `1 + 0,75 × afin
 
 - **Dislike** (`POST /recomendados/feedback` con `liked: false`): excluye **sólo esa URL**. Su marca+categoría ya no queda vetada: la aversión es la penalidad que el perfil acumula con los dislikes y que decae (vida media de 14 días).
 - **Descartar categoría** (`POST /recomendados/dismiss-categoria`): sigue siendo permanente.
+
+Ese puntaje ya no ordena el catálogo entero: decide el top de la fuente `perfil`. La página sale de un pool de candidatos (perfil, vecinos visuales en indumentaria y tendencia) reordenado con topes por ventana de 24 (4 por categoría, salvo que se pida `categoria`; 3 por marca; 6 por sitio) y con 1 de cada 8 lugares para exploración de categorías que el usuario no tocó. El orden es estable durante el día UTC y mientras no se recargue el catálogo, así que las páginas no repiten URL. `total` sigue siendo la cantidad de productos elegibles. Detalle en [`ML_PIPELINE.md`](./ML_PIPELINE.md#candidatos-diversidad-y-exploración-del-feed-recomendados).
 - La forma de la respuesta no cambió.
 
 ---

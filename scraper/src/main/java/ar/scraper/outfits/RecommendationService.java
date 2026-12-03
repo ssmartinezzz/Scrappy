@@ -26,6 +26,11 @@ public class RecommendationService {
     private static final double BOOST_MULTIPLIER_CAP = 1.75;
     private static final double PERFIL_AMPLITUD     = 0.75;
 
+    private static final Comparator<Puntuado> ORDEN_BASE = Comparator
+            .comparingDouble(Puntuado::scoreNegado)
+            .thenComparingInt(Puntuado::scoreP)
+            .thenComparing(Puntuado::url);
+
     public List<Product> rank(List<Product> productos, OutfitService.FeedbackModel feedback) {
         return rankPagina(productos, feedback, 0, Integer.MAX_VALUE).productos();
     }
@@ -56,11 +61,7 @@ public class RecommendationService {
         boolean usaClave = !porPerfil && (!modelo.exclude().isEmpty() || !boostLikeCount.isEmpty());
 
         Desempate desempate = new Desempate(productos, empateComoAgrupado);
-        Comparator<Puntuado> orden = Comparator
-                .comparingDouble(Puntuado::scoreNegado)
-                .thenComparingInt(Puntuado::scoreP)
-                .thenComparing(Puntuado::url)
-                .thenComparing(desempate::comparar);
+        Comparator<Puntuado> orden = ORDEN_BASE.thenComparing(desempate::comparar);
 
         long necesarios = Math.max(1L, (long) desde + tamanio);
         PriorityQueue<Puntuado> mejores = new PriorityQueue<>(
@@ -84,6 +85,48 @@ public class RecommendationService {
             pagina.add(ordenados[i].producto());
         }
         return new PaginaRankeada(pagina, total);
+    }
+
+    Desempate desempate(List<Product> productos, boolean agrupado) {
+        return new Desempate(productos, agrupado);
+    }
+
+    Seleccion seleccion(Desempate desempate, int capacidad) {
+        return new Seleccion(desempate, capacidad);
+    }
+
+    double puntajePerfil(Product p, TasteProfile perfil, double coseno) {
+        return baseMlScore(p) * (1.0 + PERFIL_AMPLITUD * perfil.afinidad(p, coseno));
+    }
+
+    final class Seleccion {
+        private final Desempate desempate;
+        private final int capacidad;
+        private final Comparator<Puntuado> orden;
+        private final PriorityQueue<Puntuado> mejores;
+
+        private Seleccion(Desempate desempate, int capacidad) {
+            this.desempate = desempate;
+            this.capacidad = capacidad;
+            this.orden = ORDEN_BASE.thenComparing(desempate::comparar);
+            this.mejores = new PriorityQueue<>(capacidad + 1, orden.reversed());
+        }
+
+        void ofrecer(Product p, double puntaje, int posicion) {
+            insertar(mejores, capacidad, p, -puntaje, posicion, desempate);
+        }
+
+        List<Product> ordenados() {
+            Puntuado[] arreglo = mejores.toArray(new Puntuado[0]);
+            Arrays.sort(arreglo, orden);
+            List<Product> lista = new ArrayList<>(arreglo.length);
+            for (Puntuado x : arreglo) lista.add(x.producto());
+            return lista;
+        }
+    }
+
+    static boolean admitido(Product p, OutfitService.FeedbackModel modelo) {
+        return !descartado(p, true, modelo, null);
     }
 
     private static boolean descartado(Product p, boolean porPerfil, OutfitService.FeedbackModel modelo,
@@ -216,12 +259,12 @@ public class RecommendationService {
 
     private record Puntuado(Product producto, double scoreNegado, int scoreP, String url, int posicion) {}
 
-    private static final class Desempate {
+    static final class Desempate {
         private final List<Product> productos;
         private final boolean agrupado;
         private Map<String, Integer> ordenDeCategoria;
 
-        Desempate(List<Product> productos, boolean agrupado) {
+        private Desempate(List<Product> productos, boolean agrupado) {
             this.productos = productos;
             this.agrupado = agrupado;
         }
