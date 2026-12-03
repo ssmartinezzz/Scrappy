@@ -91,10 +91,10 @@ def _launch_cmd(tmp_path: Path, monkeypatch, env=None, is_windows=False) -> list
     return captured["cmd"]
 
 
-def test_backend_heap_defaults_to_2g(tmp_path: Path, monkeypatch):
+def test_backend_heap_defaults_to_2304m(tmp_path: Path, monkeypatch):
     cmd = _launch_cmd(tmp_path, monkeypatch)
 
-    assert "-Xmx2g" in cmd
+    assert "-Xmx2304m" in cmd
     assert "-Xmx768m" not in cmd
 
 
@@ -109,7 +109,7 @@ def test_backend_heap_comes_from_the_dotenv_passed_in(tmp_path: Path, monkeypatc
 def test_backend_heap_blank_value_falls_back_to_default(tmp_path: Path, monkeypatch):
     cmd = _launch_cmd(tmp_path, monkeypatch, env={"SCRAPER_MAX_HEAP": "  "})
 
-    assert "-Xmx2g" in cmd
+    assert "-Xmx2304m" in cmd
 
 
 @pytest.mark.parametrize("value", ["2gb", "g", "-1g", "2 g", "1.5g", "2048", "2g;rm", "0x10m"])

@@ -39,7 +39,7 @@ def _java_exe(cfg: Config) -> str:
     return str(vendored) if vendored.is_file() else "java"
 
 
-DEFAULT_MAX_HEAP = "2g"
+DEFAULT_MAX_HEAP = "2304m"
 _HEAP_RE = re.compile(r"\d+[mMgG]")
 
 
