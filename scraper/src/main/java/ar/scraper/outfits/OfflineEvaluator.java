@@ -33,7 +33,12 @@ public final class OfflineEvaluator {
     private OfflineEvaluator() {}
 
     public record Historial(UUID usuarioId, List<RecomendacionEventoRegistrado> eventos,
-                            Set<String> positivos, Set<String> negativos) {}
+                            Set<String> positivos, Set<String> negativos, Instant corte) {
+        public Historial(UUID usuarioId, List<RecomendacionEventoRegistrado> eventos,
+                         Set<String> positivos, Set<String> negativos) {
+            this(usuarioId, eventos, positivos, negativos, null);
+        }
+    }
 
     public interface Ranker {
         String nombre();
@@ -54,7 +59,8 @@ public final class OfflineEvaluator {
     public static Resultado evaluar(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo, int k,
                                     RecommendationService servicio) {
         TextSimilarityIndex indice = new TextSimilarityIndex(catalogo);
-        return evaluar(eventos, catalogo, k, List.of(new RankerActual(servicio, catalogo), new RankerTexto(indice)));
+        return evaluar(eventos, catalogo, k, List.of(new RankerActual(servicio, catalogo), new RankerTexto(indice),
+                new RankerPerfil(servicio, catalogo)));
     }
 
     public static Resultado evaluar(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo, int k,
@@ -119,7 +125,7 @@ public final class OfflineEvaluator {
             if (TIPO_DISLIKE.equals(e.tipo()) && StringUtils.isNotBlank(e.url())) negativos.add(e.url());
         }
         if (positivos.isEmpty()) return null;
-        return new Corte(new Historial(usuarioId, historia, positivos, negativos), List.copyOf(holdout));
+        return new Corte(new Historial(usuarioId, historia, positivos, negativos, corte), List.copyOf(holdout));
     }
 
     private static final class Acumulador {
@@ -164,23 +170,63 @@ public final class OfflineEvaluator {
 
         @Override
         public List<String> rankear(Historial historial, int k) {
-            List<OutfitItemRow> filas = new ArrayList<>();
-            Map<String, Boolean> ultimoVoto = new HashMap<>();
-            for (RecomendacionEventoRegistrado e : historial.eventos()) {
-                if (StringUtils.isBlank(e.url())) continue;
-                if (TIPO_LIKE.equals(e.tipo())) ultimoVoto.put(e.url(), true);
-                if (TIPO_DISLIKE.equals(e.tipo())) ultimoVoto.put(e.url(), false);
-            }
-            ultimoVoto.forEach((url, liked) -> filas.add(new OutfitItemRow(ESTILO_CATALOGO, url, liked, ESTILO_CATALOGO)));
-            var modelo = FeedbackModels.build(filas, catalogo, Set.of());
-            int necesarios = k + historial.positivos().size();
-            List<Product> ranking = servicio.rankPagina(catalogo, modelo, 0, necesarios, true).productos();
-            List<String> urls = new ArrayList<>(k);
-            for (Product p : ranking) {
-                if (urls.size() == k) break;
-                if (!historial.positivos().contains(p.url())) urls.add(p.url());
-            }
-            return urls;
+            var modelo = FeedbackModels.build(votos(historial), catalogo, Set.of());
+            return topSinPositivos(servicio, catalogo, modelo, null, historial, k);
+        }
+    }
+
+    private static List<OutfitItemRow> votos(Historial historial) {
+        Map<String, Boolean> ultimoVoto = new HashMap<>();
+        for (RecomendacionEventoRegistrado e : historial.eventos()) {
+            if (StringUtils.isBlank(e.url())) continue;
+            if (TIPO_LIKE.equals(e.tipo())) ultimoVoto.put(e.url(), true);
+            if (TIPO_DISLIKE.equals(e.tipo())) ultimoVoto.put(e.url(), false);
+        }
+        List<OutfitItemRow> filas = new ArrayList<>();
+        ultimoVoto.forEach((url, liked) -> filas.add(new OutfitItemRow(ESTILO_CATALOGO, url, liked, ESTILO_CATALOGO)));
+        return filas;
+    }
+
+    private static List<String> topSinPositivos(RecommendationService servicio, List<Product> catalogo,
+                                                OutfitService.FeedbackModel modelo, TasteProfile perfil,
+                                                Historial historial, int k) {
+        int necesarios = k + historial.positivos().size();
+        List<Product> ranking = perfil == null
+                ? servicio.rankPagina(catalogo, modelo, 0, necesarios, true).productos()
+                : servicio.rankPagina(catalogo, modelo, perfil, 0, necesarios, true).productos();
+        List<String> urls = new ArrayList<>(k);
+        for (Product p : ranking) {
+            if (urls.size() == k) break;
+            if (!historial.positivos().contains(p.url())) urls.add(p.url());
+        }
+        return urls;
+    }
+
+    public static final class RankerPerfil implements Ranker {
+        private final RecommendationService servicio;
+        private final List<Product> catalogo;
+
+        public RankerPerfil(RecommendationService servicio, List<Product> catalogo) {
+            this.servicio = servicio;
+            this.catalogo = catalogo;
+        }
+
+        @Override
+        public String nombre() {
+            return "perfil";
+        }
+
+        @Override
+        public List<String> rankear(Historial historial, int k) {
+            Instant ahora = historial.corte() != null ? historial.corte() : ultimoEvento(historial);
+            var perfil = TasteProfile.construir(historial.eventos(), catalogo, ahora);
+            var modelo = FeedbackModels.buildPorUrl(votos(historial), Set.of());
+            return topSinPositivos(servicio, catalogo, modelo, perfil, historial, k);
+        }
+
+        private static Instant ultimoEvento(Historial historial) {
+            return historial.eventos().stream().map(RecomendacionEventoRegistrado::ocurridoEn)
+                    .max(Comparator.naturalOrder()).orElse(Instant.EPOCH);
         }
     }
 

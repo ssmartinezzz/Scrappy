@@ -675,8 +675,9 @@ filas (≈0,5 µs por fila, ~9 %). Quedan mal, y ya lo estaban: `Set De Tenis` (
 3. La historia son los eventos **estrictamente anteriores** al primer evento positivo del holdout; un like posterior no entra al ranker (sin fuga).
 4. Se omite al usuario (`usuariosOmitidos`) si no tiene positivos en la historia o si no le queda holdout (con un solo positivo).
 
-**Rankers** (interfaz `OfflineEvaluator.Ranker`, para sumar más en PR 3). Los dos sacan de la lista las URL positivas de la historia:
+**Rankers** (interfaz `OfflineEvaluator.Ranker`). Los tres sacan de la lista las URL positivas de la historia:
 - `actual`: `RecommendationService` alimentado sólo con los likes y dislikes de la historia, convertidos con `FeedbackModels.build` como en `RecomendadosController.recomendados`.
+- `perfil`: el `TasteProfile` (sección siguiente) construido con los eventos de la historia y `ahora` = el instante de corte del holdout, ordenado con `RecommendationService.rankPagina(..., perfil, ...)`; el dislike de la historia excluye sólo esa URL, como en `/recomendados`.
 - `texto`: perfil `TextSimilarityIndex` = suma de los vectores de los positivos (peso +1) y de los dislikes (peso -0,5); sólo entran productos con puntaje positivo.
 
 **`TextSimilarityIndex`:** tokens del nombre (minúsculas, sin acentos, partidos en no alfanuméricos, largo >= 2) más `m:marca`, `c:categoria` y `s:sub_categoria` (sin vacíos ni centinelas `DESCONOCIDA`/`NINGUNA`). TF-IDF con tf sublineal (`1 + ln tf`), idf suavizado (`ln((1+n)/(1+df)) + 1`) y norma L2; índice invertido término → (producto, peso) en arrays primitivos, y el puntaje de un perfil recorre sólo los postings de sus términos.
