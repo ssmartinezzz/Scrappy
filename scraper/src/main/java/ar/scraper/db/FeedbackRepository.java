@@ -182,4 +182,21 @@ class FeedbackRepository implements FeedbackPort {
                 rs.getObject("posicion", Integer.class),
                 rs.getObject("ocurrido_en", java.time.OffsetDateTime.class).toInstant()), limite);
     }
+
+    @Override
+    public List<RecomendacionEventoRegistrado> obtenerRecomendacionEventos(UUID usuarioId, int limite) {
+        return jdbc.query("""
+                SELECT usuario_id, producto_url, tipo, dwell_ms, posicion, ocurrido_en
+                FROM recomendacion_evento
+                WHERE usuario_id = ?
+                ORDER BY ocurrido_en DESC, id DESC
+                LIMIT ?
+                """, (rs, i) -> new RecomendacionEventoRegistrado(
+                rs.getObject("usuario_id", UUID.class),
+                rs.getString("producto_url"),
+                rs.getString("tipo"),
+                rs.getObject("dwell_ms", Integer.class),
+                rs.getObject("posicion", Integer.class),
+                rs.getObject("ocurrido_en", java.time.OffsetDateTime.class).toInstant()), usuarioId, limite);
+    }
 }

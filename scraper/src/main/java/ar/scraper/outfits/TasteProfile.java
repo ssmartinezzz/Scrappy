@@ -1,0 +1,220 @@
+package ar.scraper.outfits;
+
+import ar.scraper.feedback.RecomendacionEventoRegistrado;
+import ar.scraper.model.Product;
+import org.apache.commons.lang3.StringUtils;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public final class TasteProfile {
+
+    private static final double PESO_LIKE = 3.0;
+    private static final double PESO_FAVORITO = 3.0;
+    private static final double PESO_VER = 2.0;
+    private static final double PESO_DETALLE = 1.0;
+    private static final double PESO_IMPRESION = 0.5;
+    private static final double PESO_DISLIKE = -3.0;
+    private static final int DWELL_MINIMO_MS = 2000;
+    private static final double VIDA_MEDIA_DIAS = 14.0;
+    private static final Duration VENTANA_SESION = Duration.ofMinutes(30);
+    private static final double FACTOR_SESION = 2.0;
+    private static final double ENCOGIMIENTO = 3.0;
+    private static final double PESO_TAXONOMIA = 0.6;
+    private static final double PESO_MARCA = 0.25;
+    private static final double PESO_VISUAL = 0.15;
+    private static final double MILLIS_POR_DIA = 86_400_000.0;
+    private static final String RUBRO_VISUAL = "indumentaria";
+    private static final TasteProfile VACIO =
+            new TasteProfile(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+
+    private final Map<String, Nodo> raices;
+    private final Map<String, Double> marcas;
+    private final Map<String, Double> colores;
+    private final Map<String, Double> estampados;
+    private final Map<String, Double> escotes;
+
+    private TasteProfile(Map<String, Nodo> raices, Map<String, Double> marcas, Map<String, Double> colores,
+                         Map<String, Double> estampados, Map<String, Double> escotes) {
+        this.raices = raices;
+        this.marcas = marcas;
+        this.colores = colores;
+        this.estampados = estampados;
+        this.escotes = escotes;
+    }
+
+    private static final class Nodo {
+        private double suma;
+        private double evidencia;
+        private double afinidad;
+        private final Map<String, Nodo> hijos = new HashMap<>();
+
+        void sumar(double peso) {
+            suma += peso;
+            evidencia += Math.abs(peso);
+        }
+
+        Nodo hijo(String clave) {
+            return hijos.computeIfAbsent(clave, k -> new Nodo());
+        }
+
+        void calcular(double afinidadPadre) {
+            afinidad = (suma + ENCOGIMIENTO * afinidadPadre) / (evidencia + ENCOGIMIENTO);
+            for (Nodo h : hijos.values()) h.calcular(afinidad);
+        }
+    }
+
+    private static final class Acumulado {
+        private final Map<String, Nodo> raices = new HashMap<>();
+        private final Map<String, Nodo> marcas = new HashMap<>();
+        private final Map<String, Nodo> colores = new HashMap<>();
+        private final Map<String, Nodo> estampados = new HashMap<>();
+        private final Map<String, Nodo> escotes = new HashMap<>();
+
+        void agregar(Product p, double peso) {
+            taxonomia(p, peso);
+            sumar(marcas, p.marca(), peso);
+            if (!RUBRO_VISUAL.equals(p.rubro()) || p.visual() == null) return;
+            sumar(colores, p.visual().colorDominante(), peso);
+            sumar(estampados, p.visual().estampado(), peso);
+            sumar(escotes, p.visual().escote(), peso);
+        }
+
+        private void taxonomia(Product p, double peso) {
+            if (StringUtils.isBlank(p.rubro())) return;
+            Nodo rubro = raices.computeIfAbsent(p.rubro(), k -> new Nodo());
+            rubro.sumar(peso);
+            if (StringUtils.isBlank(p.categoria())) return;
+            Nodo categoria = rubro.hijo(p.categoria());
+            categoria.sumar(peso);
+            if (StringUtils.isNotBlank(p.subCategoria())) categoria.hijo(p.subCategoria()).sumar(peso);
+        }
+
+        private static void sumar(Map<String, Nodo> destino, String clave, double peso) {
+            if (StringUtils.isBlank(clave)) return;
+            destino.computeIfAbsent(clave, k -> new Nodo()).sumar(peso);
+        }
+
+        TasteProfile cerrar() {
+            for (Nodo n : raices.values()) n.calcular(0.0);
+            return new TasteProfile(raices, hojas(marcas), hojas(colores), hojas(estampados), hojas(escotes));
+        }
+
+        private static Map<String, Double> hojas(Map<String, Nodo> nodos) {
+            Map<String, Double> afinidades = new HashMap<>(nodos.size() * 2);
+            for (Map.Entry<String, Nodo> e : nodos.entrySet()) {
+                afinidades.put(e.getKey(), e.getValue().suma / (e.getValue().evidencia + ENCOGIMIENTO));
+            }
+            return afinidades;
+        }
+    }
+
+    public static TasteProfile construir(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo,
+                                         Instant ahora) {
+        if (eventos == null || eventos.isEmpty() || catalogo == null) return VACIO;
+        Instant ultimo = ultimoEvento(eventos);
+        Map<String, Product> productos = productosTocados(eventos, catalogo);
+        Acumulado acumulado = new Acumulado();
+        boolean hayEvidencia = false;
+        for (RecomendacionEventoRegistrado e : eventos) {
+            Product p = productos.get(e.url());
+            double peso = p == null ? 0.0 : pesoPonderado(e, ultimo, ahora);
+            if (peso == 0.0) continue;
+            acumulado.agregar(p, peso);
+            hayEvidencia = true;
+        }
+        return hayEvidencia ? acumulado.cerrar() : VACIO;
+    }
+
+    public static TasteProfile sinDatos() {
+        return VACIO;
+    }
+
+    public boolean vacio() {
+        return this == VACIO || raices.isEmpty() && marcas.isEmpty();
+    }
+
+    public double afinidad(Product p) {
+        if (vacio()) return 0.0;
+        double bruta = PESO_TAXONOMIA * afinidadTaxonomia(p)
+                + PESO_MARCA * marcas.getOrDefault(p.marca(), 0.0)
+                + PESO_VISUAL * afinidadVisual(p);
+        return Math.max(-1.0, Math.min(1.0, bruta));
+    }
+
+    private double afinidadTaxonomia(Product p) {
+        Nodo rubro = raices.get(p.rubro());
+        if (rubro == null) return 0.0;
+        Nodo categoria = rubro.hijos.get(p.categoria());
+        if (categoria == null) return rubro.afinidad;
+        Nodo sub = categoria.hijos.get(p.subCategoria());
+        return sub == null ? categoria.afinidad : sub.afinidad;
+    }
+
+    private double afinidadVisual(Product p) {
+        Product.VisualAttrs v = p.visual();
+        if (v == null || !RUBRO_VISUAL.equals(p.rubro())) return 0.0;
+        double suma = 0.0;
+        int presentes = 0;
+        if (StringUtils.isNotBlank(v.colorDominante())) {
+            suma += colores.getOrDefault(v.colorDominante(), 0.0);
+            presentes++;
+        }
+        if (StringUtils.isNotBlank(v.estampado())) {
+            suma += estampados.getOrDefault(v.estampado(), 0.0);
+            presentes++;
+        }
+        if (StringUtils.isNotBlank(v.escote())) {
+            suma += escotes.getOrDefault(v.escote(), 0.0);
+            presentes++;
+        }
+        return presentes == 0 ? 0.0 : suma / presentes;
+    }
+
+    private static Instant ultimoEvento(List<RecomendacionEventoRegistrado> eventos) {
+        Instant ultimo = Instant.MIN;
+        for (RecomendacionEventoRegistrado e : eventos) {
+            if (e.ocurridoEn().isAfter(ultimo)) ultimo = e.ocurridoEn();
+        }
+        return ultimo;
+    }
+
+    private static Map<String, Product> productosTocados(List<RecomendacionEventoRegistrado> eventos,
+                                                         List<Product> catalogo) {
+        Set<String> urls = new HashSet<>();
+        for (RecomendacionEventoRegistrado e : eventos) {
+            if (StringUtils.isNotBlank(e.url())) urls.add(e.url());
+        }
+        Map<String, Product> encontrados = new HashMap<>();
+        for (Product p : catalogo) {
+            if (p.url() != null && urls.contains(p.url())) encontrados.putIfAbsent(p.url(), p);
+        }
+        return encontrados;
+    }
+
+    private static double pesoPonderado(RecomendacionEventoRegistrado e, Instant ultimo, Instant ahora) {
+        double base = pesoBase(e);
+        if (base == 0.0) return 0.0;
+        double edadDias = Math.max(0.0, Duration.between(e.ocurridoEn(), ahora).toMillis() / MILLIS_POR_DIA);
+        double decaimiento = Math.pow(0.5, edadDias / VIDA_MEDIA_DIAS);
+        boolean enSesion = Duration.between(e.ocurridoEn(), ultimo).compareTo(VENTANA_SESION) <= 0;
+        return base * decaimiento * (enSesion ? FACTOR_SESION : 1.0);
+    }
+
+    private static double pesoBase(RecomendacionEventoRegistrado e) {
+        return switch (StringUtils.defaultString(e.tipo())) {
+            case "like" -> PESO_LIKE;
+            case "favorito" -> PESO_FAVORITO;
+            case "ver" -> PESO_VER;
+            case "detalle" -> PESO_DETALLE;
+            case "impresion" -> e.dwellMs() != null && e.dwellMs() >= DWELL_MINIMO_MS ? PESO_IMPRESION : 0.0;
+            case "dislike" -> PESO_DISLIKE;
+            default -> 0.0;
+        };
+    }
+}

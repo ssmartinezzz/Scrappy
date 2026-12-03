@@ -941,9 +941,19 @@ no el catálogo).
 
 ---
 
+## GET /recomendados (ranking personalizado)
+
+El orden parte del puntaje base de siempre y lo multiplica por `1 + 0,75 × afinidad` (de 0,25 a 1,75), con la `afinidad` del perfil de gusto del usuario: se arma en cada request con sus últimos 500 eventos de `recomendacion_evento` (ver [`ML_PIPELINE.md`](./ML_PIPELINE.md#perfil-de-gusto-del-feed-recomendados)). Sin eventos el multiplicador es 1. El boost por cantidad de likes ya no se aplica acá (sigue en los outfits).
+
+- **Dislike** (`POST /recomendados/feedback` con `liked: false`): excluye **sólo esa URL**. Su marca+categoría ya no queda vetada: la aversión es la penalidad que el perfil acumula con los dislikes y que decae (vida media de 14 días).
+- **Descartar categoría** (`POST /recomendados/dismiss-categoria`): sigue siendo permanente.
+- La forma de la respuesta no cambió.
+
+---
+
 ## POST /recomendados/eventos
 
-Captura señales implícitas del feed `/recomendados` para personalizarlo más adelante. **No cambia el ranking.** Requiere sesión; las filas son del usuario del token, nunca de un campo del request.
+Captura señales implícitas del feed `/recomendados`; alimentan el perfil de gusto que ordena ese mismo feed. Requiere sesión; las filas son del usuario del token, nunca de un campo del request.
 
 ```json
 { "eventos": [ { "url": "https://...", "tipo": "impresion", "dwellMs": 1200, "posicion": 3 } ] }

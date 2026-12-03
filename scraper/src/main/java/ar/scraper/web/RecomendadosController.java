@@ -8,6 +8,7 @@ import ar.scraper.json.ProductJson;
 import ar.scraper.security.Sujeto;
 import ar.scraper.outfits.FeedbackModels;
 import ar.scraper.outfits.RecommendationService;
+import ar.scraper.outfits.TasteProfile;
 import ar.scraper.api.ApiException;
 import ar.scraper.api.ApiResponse;
 import ar.scraper.api.PageMeta;
@@ -19,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,11 +32,14 @@ import org.apache.commons.lang3.StringUtils;
 @RequestMapping("/api")
 public class RecomendadosController {
 
+    static final int EVENTOS_PERFIL = 500;
+
     private final ScraperService service;
     private final ar.scraper.feedback.FeedbackPort feedback;
     private final RecommendationService recommendationService;
     private final ar.scraper.security.ActorResolver actorResolver;
     private final PoliticaStock politicaStock;
+    private final Clock reloj;
 
     public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                                   RecommendationService recommendationService,
@@ -46,11 +51,19 @@ public class RecomendadosController {
     public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                                   RecommendationService recommendationService,
                                   ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock) {
+        this(service, feedback, recommendationService, actorResolver, politicaStock, Clock.systemUTC());
+    }
+
+    public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
+                                  RecommendationService recommendationService,
+                                  ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock,
+                                  Clock reloj) {
         this.service = service;
         this.feedback = feedback;
         this.recommendationService = recommendationService;
         this.actorResolver = actorResolver;
         this.politicaStock = politicaStock;
+        this.reloj = reloj;
     }
 
     private List<Product> broadenGenero(List<Product> base, String generoSolicitado) {
@@ -107,7 +120,9 @@ public class RecomendadosController {
         java.util.UUID sujeto = Sujeto.de(actorResolver);
         var feedbackRows = feedback.obtenerOutfitFeedback(sujeto);
         var dismissCats  = feedback.obtenerCategoriaDismiss(sujeto);
-        var feedback = FeedbackModels.build(feedbackRows, r.productos(), dismissCats);
+        var modelo = FeedbackModels.buildPorUrl(feedbackRows, dismissCats);
+        var perfil = TasteProfile.construir(feedback.obtenerRecomendacionEventos(sujeto, EVENTOS_PERFIL),
+                r.productos(), reloj.instant());
 
         List<Product> candidatos = r.productos();
         if (StringUtils.isNotBlank(categoria)) {
@@ -124,7 +139,7 @@ public class RecomendadosController {
         int desde = (int) Math.min((long) paginaPedida * tamanio, candidatos.size());
 
         RecommendationService.PaginaRankeada ranked =
-                recommendationService.rankPagina(candidatos, feedback, desde, tamanio, mantieneTodos);
+                recommendationService.rankPagina(candidatos, modelo, perfil, desde, tamanio, mantieneTodos);
         List<Product> pagina = ranked.productos();
         int total = ranked.total();
 

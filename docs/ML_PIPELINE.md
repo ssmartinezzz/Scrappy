@@ -684,3 +684,17 @@ filas (≈0,5 µs por fila, ~9 %). Quedan mal, y ya lo estaban: `Set De Tenis` (
 **Métricas por ranker** (promedio sobre `usuariosEvaluados`): `hitAtK` (parte de usuarios con al menos una URL del holdout entre las primeras `k`), `recallAtK` (URL del holdout en el top-k dividido el tamaño del holdout; las que no están en el catálogo cuentan en el denominador y nunca aciertan), `mrr` (1 / posición del primer acierto, 0 si no hay en el top-k). `holdoutFueraDeCatalogo` cuenta las URL del holdout que ya no están en el catálogo en memoria.
 
 **Costo medido** (2026-12-03, copia de la base de dev, 173.469 activos, `-Xmx2g`): el índice se construye en cada llamada; sin eventos la respuesta tarda ~0,44 s y con 3 usuarios ~0,64 s. El RSS del proceso sube ~80 MB. No hay caché porque es un endpoint de admin, offline.
+
+## Perfil de gusto del feed /recomendados
+
+`TasteProfile` (`ar.scraper.outfits`) reemplaza, en `GET /api/recomendados`, el boost por likes de marca+categoría. Se arma en cada request con los últimos 500 eventos del usuario (`FeedbackPort.obtenerRecomendacionEventos(usuario, 500)`, más nuevo primero) y el catálogo en memoria; las URL que ya no están en el catálogo se ignoran. No hay migración ni estado nuevo.
+
+**Peso de un evento:** `like` y `favorito` +3, `ver` +2, `detalle` +1, `impresion` +0,5 sólo con `dwell_ms >= 2000` (si no, 0), `dislike` -3. Se multiplica por el decaimiento `0,5^(edadEnDías / 14)` (vida media de 14 días; un instante futuro tiene edad 0) y por 2 si el evento cae dentro de los 30 minutos previos al evento más nuevo del usuario (sesión actual).
+
+**Evidencia por feature**, de cada producto tocado: los tres niveles de taxonomía (`rubro`, `rubro|categoria`, `rubro|categoria|sub_categoria`, saltando los vacíos), la marca y, sólo en indumentaria, `color_dominante`, `estampado` y `escote`. Cada feature guarda `S` (suma firmada de pesos) y `N` (suma de los valores absolutos).
+
+**Encogimiento** con `K = 3`: una hoja sin padre vale `S / (N + K)` (queda en (-1, 1) y tiende a 0 con poca evidencia). La taxonomía se encoge hacia su padre: `A_rubro = S/(N+K)`, `A_cat = (S + K·A_rubro)/(N + K)`, `A_sub = (S + K·A_cat)/(N + K)`. Un producto usa el nivel más profundo con evidencia: sin evidencia en su sub hereda la de su categoría, sin la categoría la de su rubro.
+
+**Mezcla:** `afinidad = 0,6·taxonomía + 0,25·marca + 0,15·visual`, recortada a [-1, 1]. `visual` es el promedio de las afinidades de los atributos no vacíos del producto (0 si no hay o no es indumentaria). Perfil vacío = 0 para todo.
+
+**Multiplicador:** `1 + 0,75·afinidad` (0,25 a 1,75, el mismo techo que tenía el boost) sobre `baseMlScore`. Con perfil, `RecommendationService.rankPagina(..., perfil, ...)` lee el `exclude` del `FeedbackModel` como URL exactas (`FeedbackModels.buildPorUrl`): el dislike saca sólo ese producto y el descarte de categoría sigue permanente. Los outfits y las demás llamadas conservan el comportamiento anterior.
