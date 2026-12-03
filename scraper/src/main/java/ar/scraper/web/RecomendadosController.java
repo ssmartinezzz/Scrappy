@@ -6,6 +6,7 @@ import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.model.Product;
 import ar.scraper.json.ProductJson;
 import ar.scraper.security.Sujeto;
+import ar.scraper.outfits.FeedReranker;
 import ar.scraper.outfits.FeedbackModels;
 import ar.scraper.outfits.ImageEmbeddingIndexProvider;
 import ar.scraper.outfits.RecommendationService;
@@ -42,6 +43,7 @@ public class RecomendadosController {
     private final PoliticaStock politicaStock;
     private final Clock reloj;
     private final ImageEmbeddingIndexProvider indices;
+    private final FeedReranker reranker;
 
     public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                                   RecommendationService recommendationService,
@@ -82,6 +84,7 @@ public class RecomendadosController {
         this.politicaStock = politicaStock;
         this.reloj = reloj;
         this.indices = indices;
+        this.reranker = new FeedReranker(recommendationService);
     }
 
     private List<Product> broadenGenero(List<Product> base, String generoSolicitado) {
@@ -156,8 +159,9 @@ public class RecomendadosController {
         int tamanio      = Math.max(1, size);
         int desde = (int) Math.min((long) paginaPedida * tamanio, candidatos.size());
 
-        RecommendationService.PaginaRankeada ranked =
-                recommendationService.rankPagina(candidatos, modelo, perfil, desde, tamanio, mantieneTodos);
+        var solicitud = new FeedReranker.Solicitud(candidatos, r.productos(), modelo, perfil, sujeto,
+                reloj.instant(), StringUtils.isBlank(categoria), mantieneTodos);
+        RecommendationService.PaginaRankeada ranked = reranker.pagina(solicitud, desde, tamanio);
         List<Product> pagina = ranked.productos();
         int total = ranked.total();
 

@@ -46,7 +46,8 @@ public final class OfflineEvaluator {
         List<String> rankear(Historial historial, int k);
     }
 
-    public record Metricas(double hitAtK, double recallAtK, double mrr) {}
+    public record Metricas(double hitAtK, double recallAtK, double mrr, double categoriasDistintas,
+                           double marcasDistintas) {}
 
     public record Resultado(int k, int usuariosEvaluados, int usuariosOmitidos, int holdoutFueraDeCatalogo,
                             Map<String, Metricas> rankers) {}
@@ -65,13 +66,15 @@ public final class OfflineEvaluator {
                                     RecommendationService servicio, ImageEmbeddingIndex embeddings) {
         TextSimilarityIndex indice = new TextSimilarityIndex(catalogo);
         return evaluar(eventos, catalogo, k, List.of(new RankerActual(servicio, catalogo), new RankerTexto(indice),
-                new RankerPerfil(servicio, catalogo, embeddings)));
+                new RankerPerfil(servicio, catalogo, embeddings),
+                new RankerMultifuente(servicio, catalogo, embeddings)));
     }
 
     public static Resultado evaluar(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo, int k,
                                     List<Ranker> rankers) {
-        Set<String> enCatalogo = new HashSet<>();
-        for (Product p : catalogo) enCatalogo.add(StringUtils.defaultString(p.url()));
+        Map<String, Product> porUrl = new HashMap<>();
+        for (Product p : catalogo) porUrl.putIfAbsent(StringUtils.defaultString(p.url()), p);
+        Set<String> enCatalogo = porUrl.keySet();
 
         Map<UUID, List<RecomendacionEventoRegistrado>> porUsuario = new LinkedHashMap<>();
         for (RecomendacionEventoRegistrado e : eventos) {
@@ -79,7 +82,7 @@ public final class OfflineEvaluator {
         }
 
         Map<String, Acumulador> acumuladores = new LinkedHashMap<>();
-        for (Ranker r : rankers) acumuladores.put(r.nombre(), new Acumulador());
+        for (Ranker r : rankers) acumuladores.put(r.nombre(), new Acumulador(porUrl));
         int evaluados = 0;
         int omitidos = 0;
         int fueraDeCatalogo = 0;
@@ -134,15 +137,36 @@ public final class OfflineEvaluator {
     }
 
     private static final class Acumulador {
+        private final Map<String, Product> porUrl;
         private int usuariosConHit;
+        private double sumaCategorias;
+        private double sumaMarcas;
         private double sumaRecall;
         private double sumaMrr;
+
+        Acumulador(Map<String, Product> porUrl) {
+            this.porUrl = porUrl;
+        }
+
+        private void diversidad(List<String> ranking, int limite) {
+            Set<String> categorias = new HashSet<>();
+            Set<String> marcas = new HashSet<>();
+            for (int i = 0; i < limite; i++) {
+                Product p = porUrl.get(ranking.get(i));
+                if (p == null) continue;
+                if (StringUtils.isNotBlank(p.categoria())) categorias.add(p.categoria().trim().toLowerCase());
+                if (StringUtils.isNotBlank(p.marca())) marcas.add(p.marca().trim().toLowerCase());
+            }
+            sumaCategorias += categorias.size();
+            sumaMarcas += marcas.size();
+        }
 
         void agregar(List<String> ranking, List<String> holdout, int k) {
             Set<String> objetivo = new HashSet<>(holdout);
             int hits = 0;
             int primero = 0;
             int limite = Math.min(k, ranking.size());
+            diversidad(ranking, limite);
             for (int i = 0; i < limite; i++) {
                 if (!objetivo.contains(ranking.get(i))) continue;
                 hits++;
@@ -154,8 +178,9 @@ public final class OfflineEvaluator {
         }
 
         Metricas metricas(int usuarios) {
-            if (usuarios == 0) return new Metricas(0, 0, 0);
-            return new Metricas((double) usuariosConHit / usuarios, sumaRecall / usuarios, sumaMrr / usuarios);
+            if (usuarios == 0) return new Metricas(0, 0, 0, 0, 0);
+            return new Metricas((double) usuariosConHit / usuarios, sumaRecall / usuarios, sumaMrr / usuarios,
+                    sumaCategorias / usuarios, sumaMarcas / usuarios);
         }
     }
 
@@ -199,6 +224,10 @@ public final class OfflineEvaluator {
         List<Product> ranking = perfil == null
                 ? servicio.rankPagina(catalogo, modelo, 0, necesarios, true).productos()
                 : servicio.rankPagina(catalogo, modelo, perfil, 0, necesarios, true).productos();
+        return sinPositivos(ranking, historial, k);
+    }
+
+    private static List<String> sinPositivos(List<Product> ranking, Historial historial, int k) {
         List<String> urls = new ArrayList<>(k);
         for (Product p : ranking) {
             if (urls.size() == k) break;
@@ -234,11 +263,6 @@ public final class OfflineEvaluator {
             var modelo = FeedbackModels.buildPorUrl(votos(historial), Set.of());
             return topSinPositivos(servicio, catalogo, modelo, perfil, historial, k);
         }
-
-        private static Instant ultimoEvento(Historial historial) {
-            return historial.eventos().stream().map(RecomendacionEventoRegistrado::ocurridoEn)
-                    .max(Comparator.naturalOrder()).orElse(Instant.EPOCH);
-        }
     }
 
     public static final class RankerTexto implements Ranker {
@@ -260,5 +284,39 @@ public final class OfflineEvaluator {
             for (String url : historial.positivos()) pesos.merge(url, PESO_POSITIVO, Double::sum);
             return indice.topK(indice.perfil(pesos), k, historial.positivos());
         }
+    }
+
+    public static final class RankerMultifuente implements Ranker {
+        private final FeedReranker reranker;
+        private final List<Product> catalogo;
+        private final ImageEmbeddingIndex embeddings;
+
+        public RankerMultifuente(RecommendationService servicio, List<Product> catalogo,
+                                 ImageEmbeddingIndex embeddings) {
+            this.reranker = new FeedReranker(servicio);
+            this.catalogo = catalogo;
+            this.embeddings = embeddings;
+        }
+
+        @Override
+        public String nombre() {
+            return "multifuente";
+        }
+
+        @Override
+        public List<String> rankear(Historial historial, int k) {
+            Instant ahora = historial.corte() != null ? historial.corte() : ultimoEvento(historial);
+            var perfil = TasteProfile.construir(historial.eventos(), catalogo, ahora, embeddings);
+            var modelo = FeedbackModels.buildPorUrl(votos(historial), Set.of());
+            var solicitud = new FeedReranker.Solicitud(catalogo, catalogo, modelo, perfil, historial.usuarioId(),
+                    ahora, true, true);
+            List<Product> ranking = reranker.pagina(solicitud, 0, k + historial.positivos().size()).productos();
+            return sinPositivos(ranking, historial, k);
+        }
+    }
+
+    private static Instant ultimoEvento(Historial historial) {
+        return historial.eventos().stream().map(RecomendacionEventoRegistrado::ocurridoEn)
+                .max(Comparator.naturalOrder()).orElse(Instant.EPOCH);
     }
 }
