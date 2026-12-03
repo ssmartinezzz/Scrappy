@@ -139,7 +139,7 @@ def test_backfill_persists_additive_columns_only_never_genero_or_categoria(monke
             u: np.array([1.0, 0.0], dtype="float32") for u in urls
         },
     )
-    monkeypatch.setattr(ml_embeddings, "classify", lambda embedding: _FAKE_ATTRS)
+    monkeypatch.setattr(ml_embeddings, "classify", lambda embedding, categoria=None: _FAKE_ATTRS)
     monkeypatch.setattr(ml_embeddings, "dominant_color", lambda _image: "azul")
     monkeypatch.setattr(ml_embeddings, "_download_image", lambda _url: "fake-pil-image")
 
@@ -190,7 +190,7 @@ def test_backfill_force_preserves_color_when_image_download_fails_but_embedding_
         "_download_image",
         lambda _url: (_ for _ in ()).throw(IOError("simulated: transient network failure")),
     )
-    monkeypatch.setattr(ml_embeddings, "classify", lambda embedding: _FAKE_ATTRS)
+    monkeypatch.setattr(ml_embeddings, "classify", lambda embedding, categoria=None: _FAKE_ATTRS)
 
     ml_embeddings.backfill(force=True, use_gpu=True)
 
@@ -224,7 +224,7 @@ def test_backfill_dedups_shared_imagen_url_across_products(monkeypatch):
 
     monkeypatch.setattr(ml_embeddings, "_download_image", _tracking_download)
     monkeypatch.setattr(ml_embeddings, "embed_images", _fake_embed_images)
-    monkeypatch.setattr(ml_embeddings, "classify", lambda embedding: _FAKE_ATTRS)
+    monkeypatch.setattr(ml_embeddings, "classify", lambda embedding, categoria=None: _FAKE_ATTRS)
     monkeypatch.setattr(ml_embeddings, "dominant_color", lambda _image: "azul")
 
     ml_embeddings.backfill(force=False, use_gpu=True)
@@ -321,7 +321,7 @@ def test_backfill_batches_embed_images_calls_and_downloads_each_image_once(monke
 
     monkeypatch.setattr(ml_embeddings, "embed_images", _fake_embed_images)
     monkeypatch.setattr(ml_embeddings, "_download_image", _fake_download)
-    monkeypatch.setattr(ml_embeddings, "classify", lambda embedding: _DEGRADED_ATTRS)
+    monkeypatch.setattr(ml_embeddings, "classify", lambda embedding, categoria=None: _DEGRADED_ATTRS)
     monkeypatch.setattr(ml_embeddings, "dominant_color", lambda _image: "azul")
 
     ml_embeddings.backfill(force=False, use_gpu=True)
@@ -338,3 +338,59 @@ def test_emit_progress_degrades_silently_on_broken_pipe(monkeypatch):
     monkeypatch.setattr("builtins.print", _boom_print)
 
     ml_embeddings._emit_progress(50, "should not raise")
+
+
+
+def test_backfill_passes_text_categoria_to_classify(monkeypatch, fake_conn):
+    fake_conn._productos["http://x/p1"]["categoria"] = "Remera"
+    fake_conn._productos["http://x/p2"]["categoria"] = None
+    _use_fake_conn(monkeypatch, fake_conn)
+    monkeypatch.setattr(
+        ml_embeddings,
+        "embed_images",
+        lambda urls, model_version=None, preloaded_images=None: {
+            u: np.array([1.0, 0.0], dtype="float32") for u in urls
+        },
+    )
+    seen = []
+
+    def spy(embedding, categoria=None):
+        seen.append(categoria)
+        return _FAKE_ATTRS
+
+    monkeypatch.setattr(ml_embeddings, "classify", spy)
+    monkeypatch.setattr(ml_embeddings, "dominant_color", lambda _image: "azul")
+    monkeypatch.setattr(ml_embeddings, "_download_image", lambda _url: "fake-pil-image")
+
+    ml_embeddings.backfill(force=True, use_gpu=True)
+
+    assert sorted(seen) == ["", "Remera"]
+
+
+def test_backfill_abstention_does_not_erase_existing_values(monkeypatch, fake_conn):
+    fake_conn._productos["http://x/p1"].update(fit="oversize", estampado="liso", escote="en v")
+    _use_fake_conn(monkeypatch, fake_conn)
+    monkeypatch.setattr(
+        ml_embeddings,
+        "embed_images",
+        lambda urls, model_version=None, preloaded_images=None: {
+            u: np.array([1.0, 0.0], dtype="float32") for u in urls
+        },
+    )
+    abstaining = dict(_FAKE_ATTRS, fit="", estampado="", escote="")
+    monkeypatch.setattr(ml_embeddings, "classify", lambda embedding, categoria=None: abstaining)
+    monkeypatch.setattr(ml_embeddings, "dominant_color", lambda _image: "azul")
+    monkeypatch.setattr(ml_embeddings, "_download_image", lambda _url: "fake-pil-image")
+
+    ml_embeddings.backfill(force=True, use_gpu=True)
+
+    assert _row(fake_conn, "http://x/p1") == ("oversize", "liso", "en v", "azul")
+    assert _row(fake_conn, "http://x/p2") == ("", "", "", "azul")
+
+
+def test_persist_visual_attrs_sql_keeps_existing_value_on_empty():
+    import inspect
+
+    source = inspect.getsource(ml_embeddings._persist_visual_attrs)
+    for column in ("fit", "estampado", "escote"):
+        assert f"COALESCE(NULLIF(%s, ''), {column})" in source

@@ -407,6 +407,18 @@ backend no falla: saltea el entrenamiento con un WARN y deja `/api/ml/estado` en
 `skipped` con el motivo. Para reprovisionar: borrar `_tools/ml-venv` y re-correr
 el instalador.
 
+**El modelo de imagen vive en otro venv, `_tools/vision-venv`, y es a mano.**
+`_tools/ml-venv` no tiene torch a propósito: si lo tuviera, el stage 1b se
+prendería en cada `/api/ml/aplicar` (hasta 400 descargas de imágenes por
+scoring). Sin torch, el stage 1b se apaga en silencio ("Model unavailable").
+Para el backfill visual:
+`uv venv --python _tools/ml-venv/bin/python _tools/vision-venv`, después
+`scraper/ml-requirements.txt`, `torch torchvision` desde
+`https://download.pytorch.org/whl/cu124` y `open_clip_torch==2.24.0
+huggingface_hub==0.24.6 transformers==4.44.2` (los pines del `Dockerfile`).
+La primera carga baja 812 MB a `_models/marqo`; `ml_embeddings.py smoke` dice
+`device=cuda` si la GPU quedó en uso.
+
 **El Postgres de dev corre con `trust` — sin password — así que el bind importa
 más que de costumbre.** `scripts/dev-db.sh` mapea `127.0.0.1:5432` a propósito
 (`PG_BIND`): con el `-p 5432:5432` que tenía antes, Docker publicaba en

@@ -33,7 +33,7 @@ def _install_fake_ml_embeddings(monkeypatch):
             results[url] = None if preloaded is None else np.ones(4, dtype="float32")
         return results
 
-    def classify(embedding, db_path="scraper.db"):
+    def classify(embedding, db_path="scraper.db", categoria=None):
         fake.calls["classify"].append(embedding is not None)
         if embedding is None:
             return {
@@ -208,7 +208,7 @@ def test_stage1b_blank_gender_only_trigger_never_overwrites_confident_specific_c
 ):
     fake_ml_embeddings = _install_fake_ml_embeddings(monkeypatch)
 
-    def _classify_different_category(embedding, db_path="scraper.db"):
+    def _classify_different_category(embedding, db_path="scraper.db", categoria=None):
         fake_ml_embeddings.calls["classify"].append(embedding is not None)
         if embedding is None:
             return {

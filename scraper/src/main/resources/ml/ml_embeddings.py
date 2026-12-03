@@ -137,6 +137,22 @@ def _download_image(url):
     return Image.open(BytesIO(data)).convert("RGB")
 
 
+def _encode_batch(model, preprocess, images):
+    import torch
+
+    tensor = torch.stack([preprocess(image) for image in images])
+    device = next(model.parameters()).device
+
+    with _CUDA_LOCK:
+        tensor = tensor.to(device)
+        with torch.no_grad():
+            features = model.encode_image(tensor)
+            features = features / features.norm(dim=-1, keepdim=True)
+        features = features.cpu().numpy().astype("float32")
+
+    return [features[i] for i in range(len(images))]
+
+
 def _compute_embedding(model, preprocess, image):
     import torch
 
@@ -290,19 +306,34 @@ PROMPTS = {
 
 THRESHOLDS = {
     "categoria": {"min_prob": 0.22, "min_margin": 0.02},
-    "fit": {"min_prob": 0.20, "min_margin": 0.02},
-    "estampado": {"min_prob": 0.20, "min_margin": 0.02},
-    "escote": {"min_prob": 0.20, "min_margin": 0.02},
+    "fit": {"min_prob": None},
+    "estampado": {"min_prob": 0.80},
+    "escote": {"min_prob": 0.80},
     "genero": {"min_prob": 0.20, "min_margin": 0.02},
 }
 
+_CALIBRATED_SIGNALS = ("fit", "estampado", "escote")
+_DEFAULT_LOGIT_SCALE = 91.86
+
+_ESCOTE_CATEGORIAS = frozenset({
+    "Remera", "Buzo", "Musculosa", "Camisa", "Camisaco", "Chomba", "Sweater", "Top",
+    "Top Deportivo", "Vestido", "Campera", "Puffer", "Casaca", "Chaleco", "Piloto",
+    "Enterito", "Conjunto",
+})
+_ESTAMPADO_CATEGORIAS = _ESCOTE_CATEGORIAS | frozenset({
+    "Pantalón", "Short", "Calza", "Bermuda", "Malla", "Jean", "Jogging", "Baggy",
+    "Pollera", "Calzoncillos", "Bombacha", "Saco", "Traje", "Traje Deportivo",
+})
+_APPLICABLE_CATEGORIAS = {"estampado": _ESTAMPADO_CATEGORIAS, "escote": _ESCOTE_CATEGORIAS}
+
 _prompt_embeddings = None
+_logit_scale = None
 _prompt_embeddings_attempted = False
 _prompt_embeddings_lock = threading.Lock()
 
 
 def _get_prompt_embeddings():
-    global _prompt_embeddings, _prompt_embeddings_attempted
+    global _prompt_embeddings, _logit_scale, _prompt_embeddings_attempted
     if _prompt_embeddings_attempted:
         return _prompt_embeddings
     with _prompt_embeddings_lock:
@@ -321,6 +352,7 @@ def _get_prompt_embeddings():
             tokenizer = open_clip.get_tokenizer(MODEL_ID)
             device = next(model.parameters()).device
             computed = {}
+            scale = float(model.logit_scale.exp())
             for signal, entries in PROMPTS.items():
                 texts = [english for english, _label in entries]
                 tokens = tokenizer(texts)
@@ -334,6 +366,7 @@ def _get_prompt_embeddings():
                     (label, features[i]) for i, (_english, label) in enumerate(entries)
                 ]
             _prompt_embeddings = computed
+            _logit_scale = scale
         except Exception as e:
             print(f"[ml_embeddings] Prompt embeddings unavailable: {e}", file=sys.stderr)
             _prompt_embeddings = None
@@ -350,7 +383,22 @@ def _cosine_top_and_margin(embedding, candidates):
     return best_label, best_score, best_score - second_score
 
 
-def classify(embedding):
+def _softmax_top(embedding, candidates, scale):
+    import numpy as np
+
+    logits = np.array([float(np.dot(embedding, vec)) * scale for _label, vec in candidates])
+    probs = np.exp(logits - logits.max())
+    probs = probs / probs.sum()
+    best = int(probs.argmax())
+    return candidates[best][0], float(probs[best])
+
+
+def _signal_applies(signal, categoria):
+    allowed = _APPLICABLE_CATEGORIAS.get(signal)
+    return categoria is None or allowed is None or categoria in allowed
+
+
+def classify(embedding, categoria=None):
     empty = {
         "categoria": "",
         "fit": "",
@@ -369,12 +417,19 @@ def classify(embedding):
 
     result = dict(empty)
     try:
-        for signal in ("categoria", "fit", "estampado", "escote"):
-            label, score, margin = _cosine_top_and_margin(embedding, prompt_embeddings[signal])
-            th = THRESHOLDS[signal]
-            if signal == "categoria":
-                result["catMLConf"] = score
-            if score >= th["min_prob"] and margin >= th["min_margin"]:
+        label, score, margin = _cosine_top_and_margin(embedding, prompt_embeddings["categoria"])
+        th = THRESHOLDS["categoria"]
+        result["catMLConf"] = score
+        if score >= th["min_prob"] and margin >= th["min_margin"]:
+            result["categoria"] = label
+
+        scale = _logit_scale or _DEFAULT_LOGIT_SCALE
+        for signal in _CALIBRATED_SIGNALS:
+            min_prob = THRESHOLDS[signal]["min_prob"]
+            if min_prob is None or not _signal_applies(signal, categoria):
+                continue
+            label, prob = _softmax_top(embedding, prompt_embeddings[signal], scale)
+            if prob >= min_prob:
                 result[signal] = label
 
         label, score, margin = _cosine_top_and_margin(embedding, prompt_embeddings["genero"])
@@ -428,27 +483,32 @@ def dominant_color(image):
 
 
 
-def _pending_urls(conn, force, model_version):
+def _pending_urls(conn, force, model_version, rubro=None, limit=None):
+    sql = "SELECT url, imagen_url, categoria FROM productos WHERE activo AND imagen_url IS NOT NULL AND imagen_url != ''"
+    params = []
+    if rubro:
+        sql += " AND rubro = %s"
+        params.append(rubro)
+    sql += " ORDER BY md5(url), url"
     cur = conn.cursor()
     try:
-        cur.execute(
-            "SELECT url, imagen_url FROM productos "
-            "WHERE activo AND imagen_url IS NOT NULL AND imagen_url != ''"
-        )
+        cur.execute(sql, tuple(params))
         rows = cur.fetchall()
     finally:
         cur.close()
     if force:
-        return rows
+        return rows[:limit] if limit else rows
     pending = []
-    for url, imagen_url in rows:
+    for url, imagen_url, categoria in rows:
         try:
             cached = get_cached(conn, imagen_url, model_version)
         except Exception as e:
             print(f"[ml_embeddings] backfill: cache lookup failed for {imagen_url}: {e}", file=sys.stderr)
             cached = None
         if cached is None:
-            pending.append((url, imagen_url))
+            pending.append((url, imagen_url, categoria))
+            if limit and len(pending) >= limit:
+                break
     return pending
 
 
@@ -456,7 +516,9 @@ def _persist_visual_attrs(conn, url, attrs, color):
     cur = conn.cursor()
     try:
         cur.execute(
-            "UPDATE productos SET fit = %s, estampado = %s, escote = %s, "
+            "UPDATE productos SET fit = COALESCE(NULLIF(%s, ''), fit), "
+            "estampado = COALESCE(NULLIF(%s, ''), estampado), "
+            "escote = COALESCE(NULLIF(%s, ''), escote), "
             "color_dominante = COALESCE(%s, color_dominante) WHERE url = %s",
             (attrs.get("fit", ""), attrs.get("estampado", ""), attrs.get("escote", ""), color, url),
         )
@@ -473,97 +535,176 @@ def _emit_progress(pct, msg):
         pass
 
 
-_BACKFILL_CHUNK_SIZE = 20
+_BACKFILL_CHUNK_SIZE = 64
+_BACKFILL_WORKERS = 8
 
 
-def backfill(force=False, use_gpu=True):
-    if not use_gpu:
-        os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+def _download_chunk(imagen_urls, workers):
+    from concurrent.futures import ThreadPoolExecutor
 
+    def fetch(imagen_url):
+        try:
+            return _download_image(imagen_url)
+        except Exception as e:
+            print(f"[ml_embeddings] backfill: image download failed for {imagen_url}: {e}", file=sys.stderr)
+            return None
+
+    with ThreadPoolExecutor(max_workers=max(1, min(workers, len(imagen_urls)))) as ex:
+        downloaded = list(ex.map(fetch, imagen_urls))
+    return dict(zip(imagen_urls, downloaded))
+
+
+def _warm_embedding_cache(conn, images, model_version):
+    todo = []
+    for imagen_url, image in images.items():
+        if image is None:
+            continue
+        try:
+            cached = get_cached(conn, imagen_url, model_version)
+        except Exception:
+            return
+        if cached is None:
+            todo.append((imagen_url, image))
+    if not todo:
+        return
+    model, preprocess = _load_model()
+    if model is None:
+        return
+    try:
+        embeddings = _encode_batch(model, preprocess, [image for _u, image in todo])
+        for (imagen_url, _image), embedding in zip(todo, embeddings):
+            insert_cache(conn, imagen_url, embedding, embedding.shape[0], model_version)
+    except Exception as e:
+        print(f"[ml_embeddings] backfill: batched inference failed, falling back per image: {e}", file=sys.stderr)
+
+
+def _close_quietly(conn):
+    try:
+        conn.close()
+    except Exception:
+        pass
+
+
+def _open_pending(force, rubro, limit):
     try:
         conn = _get_connection()
     except Exception as e:
         print(f"[ml_embeddings] backfill: DB connect failed: {e}", file=sys.stderr)
         _emit_progress(0, "error: no se pudo conectar a la base de datos")
-        return
+        return None, []
 
     try:
-        pending = _pending_urls(conn, force, MODEL_VERSION)
+        pending = _pending_urls(conn, force, MODEL_VERSION, rubro=rubro, limit=limit)
     except Exception as e:
         print(f"[ml_embeddings] backfill: query failed: {e}", file=sys.stderr)
         _emit_progress(0, "error: no se pudieron leer productos")
-        try:
-            conn.close()
-        except Exception:
-            pass
+        _close_quietly(conn)
+        return None, []
+    return conn, pending
+
+
+def _color_of(image, imagen_url):
+    if image is None:
+        return None
+    try:
+        return dominant_color(image)
+    except Exception as e:
+        print(f"[ml_embeddings] backfill: color extraction failed for {imagen_url}: {e}", file=sys.stderr)
+        return None
+
+
+def _backfill_product(conn, url, imagen_url, categoria, embeddings, images):
+    try:
+        attrs = classify(embeddings.get(imagen_url), categoria=categoria or "")
+        if attrs.get("genero", "") == "":
+            print(
+                f"[ml_embeddings] backfill: no visual signal for {url}, leaving existing attrs untouched",
+                file=sys.stderr,
+            )
+            return
+        _persist_visual_attrs(conn, url, attrs, _color_of(images.get(imagen_url), imagen_url))
+    except Exception as e:
+        print(f"[ml_embeddings] backfill: failed processing {url}: {e}", file=sys.stderr)
+
+
+def _commit_chunk(conn):
+    try:
+        conn.commit()
+    except Exception as e:
+        print(f"[ml_embeddings] backfill: commit failed for chunk: {e}", file=sys.stderr)
+
+
+def backfill(force=False, use_gpu=True, rubro=None, limit=None, workers=_BACKFILL_WORKERS, batch=None):
+    import time
+
+    batch = batch or _BACKFILL_CHUNK_SIZE
+    if not use_gpu:
+        os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+
+    conn, pending = _open_pending(force, rubro, limit)
+    if conn is None:
         return
 
     total = len(pending)
     if total == 0:
         _emit_progress(100, "sin productos pendientes")
-        try:
-            conn.close()
-        except Exception:
-            pass
+        _close_quietly(conn)
         return
 
     _emit_progress(0, f"iniciando backfill de {total} productos")
     processed = 0
-    for chunk_start in range(0, total, _BACKFILL_CHUNK_SIZE):
-        chunk = pending[chunk_start:chunk_start + _BACKFILL_CHUNK_SIZE]
+    download_failures = 0
+    images_done = 0
+    started = time.monotonic()
+    for chunk_start in range(0, total, batch):
+        chunk = pending[chunk_start:chunk_start + batch]
+        chunk_imagen_urls = list(dict.fromkeys(imagen_url for _url, imagen_url, _categoria in chunk))
 
-        chunk_imagen_urls = list(dict.fromkeys(imagen_url for _url, imagen_url in chunk))
+        images = _download_chunk(chunk_imagen_urls, workers)
+        download_failures += sum(1 for image in images.values() if image is None)
+        images_done += len(images)
 
-        images = {}
-        for imagen_url in chunk_imagen_urls:
-            try:
-                images[imagen_url] = _download_image(imagen_url)
-            except Exception as e:
-                print(f"[ml_embeddings] backfill: image download failed for {imagen_url}: {e}", file=sys.stderr)
-                images[imagen_url] = None
+        _warm_embedding_cache(conn, images, MODEL_VERSION)
+        embeddings = embed_images(chunk_imagen_urls, model_version=MODEL_VERSION, preloaded_images=images)
 
-        embeddings = embed_images(
-            chunk_imagen_urls,
-            model_version=MODEL_VERSION,
-            preloaded_images=images,
-        )
-
-        for url, imagen_url in chunk:
-            try:
-                embedding = embeddings.get(imagen_url)
-                attrs = classify(embedding)
-
-                if attrs.get("genero", "") == "":
-                    print(
-                        f"[ml_embeddings] backfill: no visual signal for {url}, leaving existing attrs untouched",
-                        file=sys.stderr,
-                    )
-                else:
-                    color = None
-                    image = images.get(imagen_url)
-                    if image is not None:
-                        try:
-                            color = dominant_color(image)
-                        except Exception as e:
-                            print(f"[ml_embeddings] backfill: color extraction failed for {imagen_url}: {e}", file=sys.stderr)
-
-                    _persist_visual_attrs(conn, url, attrs, color)
-            except Exception as e:
-                print(f"[ml_embeddings] backfill: failed processing {url}: {e}", file=sys.stderr)
-
+        for url, imagen_url, categoria in chunk:
+            _backfill_product(conn, url, imagen_url, categoria, embeddings, images)
             processed += 1
-            _emit_progress(int(processed * 100 / total), f"{processed}/{total} — {url}")
+            rate = images_done / max(time.monotonic() - started, 1e-9)
+            _emit_progress(
+                int(processed * 100 / total),
+                f"{processed}/{total} — {url} — {rate:.1f} img/s, {download_failures} fallos de descarga",
+            )
 
-        try:
-            conn.commit()
-        except Exception as e:
-            print(f"[ml_embeddings] backfill: commit failed for chunk: {e}", file=sys.stderr)
+        _commit_chunk(conn)
+
+    _close_quietly(conn)
+    _emit_progress(100, "backfill completo")
+
+
+def _positive_int(value):
+    import argparse
 
     try:
-        conn.close()
-    except Exception:
-        pass
-    _emit_progress(100, "backfill completo")
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not an integer: {value}")
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"must be a positive integer: {value}")
+    return number
+
+
+def _parse_backfill_args(argv):
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="ml_embeddings.py backfill")
+    parser.add_argument("--force", action="store_true")
+    parser.add_argument("--no-gpu", action="store_true")
+    parser.add_argument("--rubro")
+    parser.add_argument("--limit", type=_positive_int)
+    parser.add_argument("--workers", type=_positive_int, default=_BACKFILL_WORKERS)
+    parser.add_argument("--batch", type=_positive_int, default=_BACKFILL_CHUNK_SIZE)
+    return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
@@ -576,12 +717,19 @@ if __name__ == "__main__":
         sys.exit(1)
 
     if len(sys.argv) >= 2 and sys.argv[1] == "backfill":
-        flags = sys.argv[2:]
+        args = _parse_backfill_args(sys.argv[2:])
         backfill(
-            force="--force" in flags,
-            use_gpu="--no-gpu" not in flags,
+            force=args.force,
+            use_gpu=not args.no_gpu,
+            rubro=args.rubro,
+            limit=args.limit,
+            workers=args.workers,
+            batch=args.batch,
         )
         sys.exit(0)
 
-    print("Usage: python ml_embeddings.py smoke|backfill [--force] [--no-gpu]", file=sys.stderr)
+    print(
+        "Usage: python ml_embeddings.py smoke|backfill [--force] [--no-gpu] [--rubro R] [--limit N] [--workers N] [--batch N]",
+        file=sys.stderr,
+    )
     sys.exit(2)

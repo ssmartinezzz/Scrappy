@@ -730,7 +730,7 @@ def main():
                 url = candidate_urls_by_idx[i]
                 try:
                     embedding = embeddings.get(url)
-                    attrs = ml_embeddings.classify(embedding)
+                    attrs = ml_embeddings.classify(embedding, categoria=(productos[i].get('categoria') or '').strip())
                     color = ''
                     image = images.get(url)
                     if image is not None:
