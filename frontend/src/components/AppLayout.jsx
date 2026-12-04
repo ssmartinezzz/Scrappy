@@ -726,7 +726,12 @@ export default function AppLayout() {
       {S.detailProd && (
         <Suspense fallback={null}>
           <DetailPanel product={S.detailProd} catStats={S.catStats}
-                       onClose={() => dispatch({ type:'CLOSE_DETAIL' })}/>
+                       onClose={() => dispatch({ type:'CLOSE_DETAIL' })}
+                       isFavorito={S.favoritos.some(f => f.url === S.detailProd.url)}
+                       isInComparar={S.comparar.some(c => c.url === S.detailProd.url)}
+                       compararLleno={S.comparar.length >= 4}
+                       onToggleFavorito={handleToggleFavorito}
+                       onToggleComparar={handleToggleComparar}/>
         </Suspense>
       )}
       {S.comparar.length > 0 && (

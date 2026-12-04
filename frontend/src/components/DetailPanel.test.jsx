@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
@@ -170,5 +171,70 @@ describe('DetailPanel — promos y medios de pago', () => {
     await waitFor(() => expect(fetchProductoDetalle).toHaveBeenCalled());
     expect(screen.queryByText('Promos y medios de pago')).not.toBeInTheDocument();
     expect(screen.getByText('SSD 1TB')).toBeInTheDocument();
+  });
+});
+
+describe('DetailPanel — acciones de favorito y comparador', () => {
+  beforeEach(() => {
+    fetchHistorial.mockResolvedValue(null);
+  });
+
+  const product = { url: 'https://tienda.test/p/1', nombre: 'SSD 1TB', sitio: 'Tienda', precio: 100000, categoria: 'SSD' };
+
+  function renderActions(extra = {}) {
+    const props = { onToggleFavorito: vi.fn(), onToggleComparar: vi.fn(), ...extra };
+    render(
+      <MemoryRouter>
+        <DetailPanel product={product} catStats={{}} onClose={vi.fn()} {...props} />
+      </MemoryRouter>
+    );
+    return props;
+  }
+
+  it('Agregar a favoritos llama al toggle con el producto original', async () => {
+    const props = renderActions();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar a favoritos' }));
+
+    expect(props.onToggleFavorito).toHaveBeenCalledWith(product);
+  });
+
+  it('con isFavorito el botón dice Quitar de favoritos y está presionado', () => {
+    renderActions({ isFavorito: true });
+
+    expect(screen.getByRole('button', { name: 'Quitar de favoritos' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('Comparar llama al toggle con el producto original', async () => {
+    const props = renderActions();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Comparar' }));
+
+    expect(props.onToggleComparar).toHaveBeenCalledWith(product);
+  });
+
+  it('con el comparador lleno y el producto afuera, Comparar está deshabilitado', async () => {
+    const props = renderActions({ compararLleno: true });
+    const boton = screen.getByRole('button', { name: 'Comparar' });
+
+    expect(boton).toBeDisabled();
+    await userEvent.click(boton);
+    expect(props.onToggleComparar).not.toHaveBeenCalled();
+  });
+
+  it('con el comparador lleno pero el producto adentro, se puede quitar', async () => {
+    const props = renderActions({ compararLleno: true, isInComparar: true });
+    const boton = screen.getByRole('button', { name: 'Quitar del comparador' });
+
+    expect(boton).toBeEnabled();
+    await userEvent.click(boton);
+    expect(props.onToggleComparar).toHaveBeenCalledWith(product);
+  });
+
+  it('sin handlers no hay botones de acción', () => {
+    renderPanel(product, {});
+
+    expect(screen.queryByRole('button', { name: /favoritos/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Comparar' })).not.toBeInTheDocument();
   });
 });
