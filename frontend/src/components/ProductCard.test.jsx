@@ -131,6 +131,24 @@ describe('ProductCard — badge de stock (stock-por-tienda)', () => {
   });
 });
 
+describe('ProductCard — badge de stock como overlay', () => {
+  it('el badge sin stock vive sobre la imagen, no en el footer de badges', () => {
+    renderCard({ stock: 'sin_stock', vistoEnStockAt: null });
+
+    const badge = screen.getByText('Sin stock');
+    expect(badge).toHaveClass('badge-sin-stock');
+    expect(badge.closest('.card-img-wrap')).not.toBeNull();
+    expect(badge.closest('.card-stock-overlay')).not.toBeNull();
+    expect(document.querySelector('.card-badges-footer .badge-sin-stock')).toBeNull();
+  });
+
+  it('en stock no renderiza overlay', () => {
+    renderCard({ stock: 'en_stock' });
+
+    expect(document.querySelector('.card-stock-overlay')).toBeNull();
+  });
+});
+
 describe('ProductCard — teclado', () => {
   function renderWith(onOpenDetail) {
     return render(
