@@ -11,6 +11,8 @@ import ar.scraper.model.atributos.AtributosGpu;
 import ar.scraper.model.atributos.AtributosMiniPc;
 import ar.scraper.model.atributos.AtributosMotherboard;
 import ar.scraper.model.atributos.AtributosRam;
+import ar.scraper.model.atributos.AtributosSuplemento;
+import ar.scraper.model.atributos.suplemento.FamiliaDeTamanio;
 import ar.scraper.model.atributos.tecnologia.Certificacion;
 import ar.scraper.model.atributos.tecnologia.ClaseDisipador;
 import ar.scraper.model.atributos.tecnologia.Gama;
@@ -31,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 
 import static ar.scraper.db.ColumnaDeAtributo.booleana;
+import static ar.scraper.db.ColumnaDeAtributo.decimal;
 import static ar.scraper.db.ColumnaDeAtributo.entero;
 import static ar.scraper.db.ColumnaDeAtributo.lookup;
 import static ar.scraper.db.ColumnaDeAtributo.texto;
@@ -121,7 +124,16 @@ final class AtributosSql {
                     entero("nivel", AtributosMiniPc::nivel),
                     entero("capacidad_gb", AtributosMiniPc::capacidadGb)),
                     (rs, i) -> new AtributosMiniPc(gama(rs), leerTexto(rs, "marca_chip"), leerEntero(rs, "nivel"),
-                            leerEntero(rs, "capacidad_gb"))));
+                            leerEntero(rs, "capacidad_gb"))),
+            new FamiliaDeAtributosSql<>(AtributosSuplemento.CATEGORIAS,
+                    "producto_attr_suplemento", AtributosSuplemento.class, List.of(
+                    lookup("subtipo_id", "suplemento_subtipo", "subtipo", AtributosSuplemento::subtipo),
+                    texto("tamanio_familia", a -> nombreDe(a.tamanioFamilia(), FamiliaDeTamanio.DESCONOCIDA)),
+                    decimal("tamanio_valor", AtributosSuplemento::tamanioValor)),
+                    (rs, i) -> new AtributosSuplemento(leerTexto(rs, "subtipo"),
+                            enumDe(FamiliaDeTamanio.class, leerTexto(rs, "tamanio_familia"),
+                                    FamiliaDeTamanio.DESCONOCIDA),
+                            rs.getDouble("tamanio_valor"))));
 
     private static final Map<Class<?>, FamiliaDeAtributosSql<? extends Atributos>> POR_TIPO = porTipo();
 

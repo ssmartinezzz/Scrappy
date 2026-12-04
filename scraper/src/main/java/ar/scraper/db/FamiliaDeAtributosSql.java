@@ -6,12 +6,13 @@ import org.springframework.jdbc.core.RowMapper;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
 final class FamiliaDeAtributosSql<A extends Atributos> {
 
-    private final String categoria;
+    private final List<String> categorias;
     private final String tabla;
     private final Class<A> tipo;
     private final List<ColumnaDeAtributo<A>> columnas;
@@ -19,15 +20,24 @@ final class FamiliaDeAtributosSql<A extends Atributos> {
 
     FamiliaDeAtributosSql(String categoria, String tabla, Class<A> tipo, List<ColumnaDeAtributo<A>> columnas,
                           RowMapper<A> lector) {
-        this.categoria = categoria;
+        this(List.of(categoria), tabla, tipo, columnas, lector);
+    }
+
+    FamiliaDeAtributosSql(Collection<String> categorias, String tabla, Class<A> tipo,
+                          List<ColumnaDeAtributo<A>> columnas, RowMapper<A> lector) {
+        this.categorias = categorias.stream().sorted().toList();
         this.tabla = tabla;
         this.tipo = tipo;
         this.columnas = List.copyOf(columnas);
         this.lector = lector;
     }
 
-    String categoria() {
-        return categoria;
+    List<String> categorias() {
+        return categorias;
+    }
+
+    private String categoriasEnSql() {
+        return categorias.stream().map(c -> "'" + c + "'").collect(Collectors.joining(", "));
     }
 
     String tabla() {
@@ -65,13 +75,14 @@ final class FamiliaDeAtributosSql<A extends Atributos> {
     }
 
     String sqlSinFila() {
-        return "SELECT p.url, p.sitio, p.nombre, p.categoria FROM productos p WHERE p.activo AND p.categoria = '"
-                + categoria + "' AND NOT EXISTS (SELECT 1 FROM " + tabla + " a WHERE a.url = p.url)";
+        return "SELECT p.url, p.sitio, p.nombre, p.categoria, p.rubro FROM productos p WHERE p.activo "
+                + "AND p.categoria IN (" + categoriasEnSql() + ") "
+                + "AND NOT EXISTS (SELECT 1 FROM " + tabla + " a WHERE a.url = p.url)";
     }
 
     String sqlLimpiarOtrasCategorias() {
-        return "DELETE FROM " + tabla + " a USING productos p WHERE p.url = a.url AND p.categoria IS DISTINCT FROM '"
-                + categoria + "'";
+        return "DELETE FROM " + tabla + " a USING productos p WHERE p.url = a.url "
+                + "AND (p.categoria IS NULL OR p.categoria NOT IN (" + categoriasEnSql() + "))";
     }
 
     void enlazar(PreparedStatement ps, String url, Atributos atributos) throws SQLException {
