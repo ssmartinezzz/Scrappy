@@ -32,8 +32,7 @@ class V157V158JugueteSchemaTest extends PostgresTestBase {
     @Test
     @DisplayName("every toy brand is a marca row from V157; the general ones are seeded at boot by MarcaSeeder")
     void todaMarcaDeJuguetesTieneFila() throws Exception {
-        List<String> marcas = BrandExtractor.MARCAS;
-        assertThat(nombres("marca")).containsAll(marcas.subList(marcas.indexOf("Funko"), marcas.size()));
+        assertThat(nombres("marca")).containsAll(BrandExtractor.MARCAS_DE_JUGUETES);
     }
 
     @Test

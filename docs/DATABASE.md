@@ -7280,7 +7280,9 @@ La tabla de atributos se quita antes que el lookup que referencia; lo perdido se
 
 **El orden de la lista manda.** Las marcas de juguete van al final: un nombre que ya matcheaba una marca anterior conserva esa marca (`Zapatilla Nike x Lego` sigue siendo `Nike`). Quedan fuera `Tomy` (también es el nombre de una muñeca), `Monopoly` (un título, no una marca) y las de menos de 15 filas. `Fisher Price` y `Play Doh` van sin guion porque la extracción compara el texto literal y los nombres lo escriben así.
 
-**Estimación** (SQL sobre filas activas de las seis categorías de juguete, 10.436): con marca 122 antes, 2.569 después (1,2 % a 24,6 %). Además matchean unas 190 filas de otras categorías (LEGO 81, Barbie 41, Hot Wheels 31, Tiny Love 14, Rasti 8…): ropa y mochilas licenciadas. El cambio llega a la base con el próximo scrape o `renormalizar`.
+**Sólo en juguetes.** Las 26 marcas se buscan únicamente cuando el rubro es `juguetes` o la categoría es de `CategoryGroups.esCategoriaJuguetes`: `NormalizerService` ya conoce ambos al llamar a `BrandExtractor.extraer(nombre, sitio, categoria, rubro)`. Sin esa condición una remera, una mochila o una zapatilla de licencia "Barbie", "LEGO" o "Hot Wheels" quedaba con esa marca aunque no la fabrique (195 filas activas). La sobrecarga de dos argumentos sólo conoce las marcas generales.
+
+**Estimación** (SQL sobre filas activas de las seis categorías de juguete, 10.436): con marca 122 antes, 2.569 después (1,2 % a 24,6 %). Filas activas que matchean una marca de juguete fuera de juguetes: 195 sin la condición, 0 con ella. El cambio llega a la base con el próximo scrape o `renormalizar`; `MarcaSeeder` también siembra `marca` al arrancar, pero la migración cubre a los tests y a un arranque sin ese runner.
 
 ### Rollback
 
