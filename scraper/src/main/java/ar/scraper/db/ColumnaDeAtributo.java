@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 
 final class ColumnaDeAtributo<A extends Atributos> {
@@ -70,6 +71,14 @@ final class ColumnaDeAtributo<A extends Atributos> {
             int v = valor.applyAsInt(a);
             if (v == 0) ps.setNull(i, Types.INTEGER);
             else ps.setInt(i, v);
+        });
+    }
+
+    static <A extends Atributos> ColumnaDeAtributo<A> decimal(String columna, ToDoubleFunction<A> valor) {
+        return new ColumnaDeAtributo<>(columna, "?", "a." + columna, null, (ps, i, a) -> {
+            double v = valor.applyAsDouble(a);
+            if (v <= 0.0) ps.setNull(i, Types.DOUBLE);
+            else ps.setDouble(i, v);
         });
     }
 
