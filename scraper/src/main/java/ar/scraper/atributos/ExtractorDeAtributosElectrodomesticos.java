@@ -29,7 +29,7 @@ public final class ExtractorDeAtributosElectrodomesticos implements ExtractorDeA
         if (AtributosTelevisor.CATEGORIA.equals(categoria)) {
             return AtributosTelevisor.SUB_TELEVISOR.equals(p.subCategoria())
                     ? EspecificacionesDeElectrodomestico.televisor(p.nombre())
-                    : new AtributosTelevisor(0.0, 0);
+                    : new AtributosTelevisor(0.0);
         }
         if (AtributosHeladera.CATEGORIA.equals(categoria)) return EspecificacionesDeElectrodomestico.heladera(p.nombre());
         if (AtributosLavarropas.CATEGORIA.equals(categoria)) return EspecificacionesDeElectrodomestico.lavarropas(p.nombre());

@@ -96,6 +96,11 @@ producto_attr_calzado       -- Modelo canónico de cada zapatilla, url PK (V156)
 modelo_calzado              -- Lookup sembrado: los 186 modelos canónicos de ModeloDeCalzado (V156)
 producto_attr_juguete       -- Franquicia de cada juguete, url PK (V158)
 franquicia_juguete          -- Lookup sembrado: las 39 franquicias que sabe nombrar FranquiciaDeJuguete (V158)
+producto_attr_celular       -- Almacenamiento, RAM y pantalla de cada Celular, url PK (V159)
+producto_attr_televisor     -- Pulgadas y watts de cada TV y Audio, url PK (V159)
+producto_attr_heladera      -- Litros de cada Heladera, url PK (V159)
+producto_attr_lavarropas    -- Carga en kg de cada Lavarropas, url PK (V159)
+producto_attr_electro       -- Watts y litros de Pequeño Electrodoméstico, Calefactor, Aspiradora y Cocina y Horno, url PK (V159)
 marca_chip / chipset_tier / tipo_cooler
                              -- Lookups sembrados más para preferencia_armador y los atributos de tecnología (V36)
 tamanio_gabinete            -- Lookup sembrado: MINI/MID/FULL, tamaño de torre (V37)
@@ -252,6 +257,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V156` | Atributos de calzado: `producto_attr_calzado(url PK, modelo_id)` y el lookup `modelo_calzado` (186 modelos canónicos); se llena desde `ExtractorDeAtributosCalzado`, no se copia nada |
 | `V157` | Marcas de juguetes: 26 filas nuevas en `marca` (Funko, LEGO, Hot Wheels, Barbie, Ditoys…), una por cada entrada que `BrandExtractor.MARCAS` suma; sin la fila, `fk_productos_marca` rechaza el producto y el scrape lee "0 nuevos" |
 | `V158` | Atributos de juguete: `producto_attr_juguete(url PK, franquicia_id)` y el lookup `franquicia_juguete`; se llenan desde `ExtractorDeAtributosJuguete`, no se copia nada |
+| `V159` | Atributos de celular, televisor, heladera, lavarropas y electro: cinco tablas `producto_attr_*` con las medidas que traen los nombres (GB, RAM, pulgadas, mAh, watts, litros, kg); se llenan desde `ExtractorDeAtributosCelular` y `ExtractorDeAtributosElectrodomesticos`, no se copia nada |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7321,4 +7327,41 @@ DELETE FROM flyway_schema_history WHERE version = '158';
 -- <<< rollback:V158
 ```
 
-La tabla de atributos se quita antes que el lookup que referencia; lo perdido se recalcula con la reposición. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V157`.
+La tabla de atributos se quita antes que el lookup que referencia; lo perdido se recalcula con la reposición. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V159` y antes que el de `V157`.
+
+## `V159` — atributos de celular, televisor, heladera, lavarropas y electro
+
+Los nombres de estas categorías traen la medida que decide la compra (`256GB 12GB RAM`, `55"`, `397L`, `7kg`, `2200W`) y ninguna columna la guardaba. `V159` crea cinco tablas, una por familia, que se llenan desde `ExtractorDeAtributosCelular` y `ExtractorDeAtributosElectrodomesticos` (`ar.scraper.atributos`, sobre `ar.scraper.medidas`).
+
+| Tabla | Categorías | Columnas (todas `NULL`ables) |
+|---|---|---|
+| `producto_attr_celular` | `Celular` | `almacenamiento_gb`, `ram_gb`, `pulgadas` `numeric(5,2)` |
+| `producto_attr_televisor` | `TV y Audio` | `pulgadas` `numeric(5,2)` |
+| `producto_attr_heladera` | `Heladera` | `litros` |
+| `producto_attr_lavarropas` | `Lavarropas` | `carga_kg` `numeric(5,2)` |
+| `producto_attr_electro` | `Pequeño Electrodoméstico`, `Calefactor`, `Aspiradora`, `Cocina y Horno` | `watts`, `litros` `numeric(7,3)` |
+
+Todas llevan `url` PK que referencia a `productos(url) ON DELETE CASCADE` y `actualizado_at`. Un `CHECK` por columna sólo exige `> 0`: los rangos de cordura viven en el extractor, en un solo lugar.
+
+**La fila existe para toda la categoría, la medida sólo para lo que la tiene.** El registro de extractores y la reposición se indexan por `categoria`, no por subcategoría. `Celular` incluye fundas, cargadores y cables, y `TV y Audio` parlantes y soportes: el extractor les devuelve el record vacío, que se guarda como una fila de `NULL`. Así un cargador nunca tiene almacenamiento ni un parlante pulgadas de televisor, y la reposición no vuelve a levantarlo en cada arranque. Sólo `sub_categoria = 'Smartphone'` (celular) y `'Televisor'` (TV y Audio) leen el nombre. Por eso `productosSinAtributos` ahora trae también `sub_categoria`.
+
+**Abstención.** Cada medida tiene un rango y fuera de él es `NULL`: almacenamiento 32 a 2048 GB (sólo valores que un teléfono trae: 32, 64, 128, 256, 512, 1000, 1024, 2048), RAM 1 a 24 GB, pantalla de teléfono 4 a 8", televisor 15 a 100", heladera 30 a 1500 L, lavarropas 2 a 30 kg, electro 5 a 6000 W y 0,1 a 300 L. Un `Celular` con un solo `8GB` sin la palabra RAM no le inventa ninguna de las dos.
+
+**Formas que lee.** `4/128gb`, `12/512` y `4gb+64gb` (RAM primero); `512gb/12gb` y `256GB 12GB RAM` (por valor: lo habitual de almacenamiento es storage, lo chico es RAM); `75”`, `43"NOBLEX` (unidad pegada a la marca) y, en televisores, un tamaño suelto (`Smart Tv 32 Phd6910/77`) sólo si es un tamaño que existe; `13+8Kg` de un lavasecarropas toma el lavado (13); los `ml` y `oz` se pasan a litros. `kcal/h` no se convierte a watts.
+
+**Cobertura medida con los extractores sobre las filas activas:** Smartphone (1.017): almacenamiento 857 (84 %), RAM 731 (72 %), pulgadas 314 (31 %); el resto de las filas son accesorios sin ninguna medida. Televisor (575): pulgadas 575 (100 %). Heladera (794): litros 692 (87 %). Lavarropas (767): kg 588 (77 %). Electro: Aspiradora (566) 35 % W y 26 % L, Calefactor (876) 26 % W, Cocina y Horno (1.029) 8 % W y 30 % L, Pequeño Electrodoméstico (4.118) 20 % W y 19 % L.
+
+### Rollback
+
+```sql
+-- >>> rollback:V159
+DROP TABLE producto_attr_electro;
+DROP TABLE producto_attr_lavarropas;
+DROP TABLE producto_attr_heladera;
+DROP TABLE producto_attr_televisor;
+DROP TABLE producto_attr_celular;
+DELETE FROM flyway_schema_history WHERE version = '159';
+-- <<< rollback:V159
+```
+
+Ninguna tabla tiene dependientes; lo perdido se recalcula con la reposición. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V158`.

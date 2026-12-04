@@ -16,7 +16,7 @@ public final class ExtractorDeAtributosCelular implements ExtractorDeAtributos {
 
     @Override
     public Atributos extraer(Product p) {
-        if (!AtributosCelular.SUB_SMARTPHONE.equals(p.subCategoria())) return new AtributosCelular(0, 0, 0.0, 0);
+        if (!AtributosCelular.SUB_SMARTPHONE.equals(p.subCategoria())) return new AtributosCelular(0, 0, 0.0);
         return EspecificacionesDeCelular.de(p.nombre());
     }
 }

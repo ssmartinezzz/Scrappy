@@ -12,8 +12,6 @@ final class EspecificacionesDeCelular {
     static final double RAM_MAXIMA_GB = 24;
     static final double PULGADAS_MINIMAS = 4;
     static final double PULGADAS_MAXIMAS = 8;
-    static final double BATERIA_MINIMA_MAH = 1000;
-    static final double BATERIA_MAXIMA_MAH = 10000;
 
     private static final Set<Integer> RAM_HABITUAL = Set.of(1, 2, 3, 4, 6, 8, 10, 12, 16, 18, 24);
     private static final Set<Integer> ALMACENAMIENTO_HABITUAL = Set.of(32, 64, 128, 256, 512, 1000, 1024, 2048);
@@ -30,8 +28,7 @@ final class EspecificacionesDeCelular {
         MedidasDeNombre medidas = MedidasDeNombre.de(nombre);
         int[] memoria = memoria(medidas);
         return new AtributosCelular(memoria[0], memoria[1],
-                MedidasDeNombre.redondear(medidas.primero("pulg", PULGADAS_MINIMAS, PULGADAS_MAXIMAS), 2),
-                (int) Math.round(medidas.primero("mah", BATERIA_MINIMA_MAH, BATERIA_MAXIMA_MAH)));
+                MedidasDeNombre.redondear(medidas.primero("pulg", PULGADAS_MINIMAS, PULGADAS_MAXIMAS), 2));
     }
 
     private static int[] memoria(MedidasDeNombre medidas) {

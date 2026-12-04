@@ -3,6 +3,7 @@ package ar.scraper.db;
 import ar.scraper.catalog.AtributosPort;
 import ar.scraper.model.PersistenciaException;
 import ar.scraper.model.Product;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -61,6 +62,7 @@ class AtributosRepository implements AtributosPort {
                             .url(rs.getString("url"))
                             .categoria(rs.getString("categoria"))
                             .rubro(rs.getString("rubro"))
+                            .subCategoria(StringUtils.defaultString(rs.getString("sub_categoria")))
                             .build());
                 });
         return faltantes;
