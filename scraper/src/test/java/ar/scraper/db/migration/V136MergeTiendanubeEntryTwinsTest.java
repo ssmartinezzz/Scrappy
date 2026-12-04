@@ -39,6 +39,10 @@ class V136MergeTiendanubeEntryTwinsTest extends PostgresTestBase {
     void sembrarBase() throws Exception {
         sql("CREATE TABLE IF NOT EXISTS producto_tech_specs ("
                 + "url text PRIMARY KEY REFERENCES productos(url) ON DELETE CASCADE, watts integer)");
+        sql("ALTER TABLE productos ADD COLUMN IF NOT EXISTS fit text DEFAULT '', "
+                + "ADD COLUMN IF NOT EXISTS estampado text DEFAULT '', "
+                + "ADD COLUMN IF NOT EXISTS escote text DEFAULT '', "
+                + "ADD COLUMN IF NOT EXISTS color_dominante text DEFAULT ''");
         sql("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                 + "VALUES ('Tienda', 'tienda', 'tiendanube', false, NULL, 'historico') ON CONFLICT DO NOTHING",
             "INSERT INTO usuario (id, username, password_hash) VALUES ('" + USUARIO_UNO + "', 'usuarioUno', 'x'), ('"
@@ -46,8 +50,10 @@ class V136MergeTiendanubeEntryTwinsTest extends PostgresTestBase {
     }
 
     @AfterEach
-    void soltarLaTablaQueV152YaNoTiene() throws Exception {
+    void soltarLoQueV152YV153YaNoTienen() throws Exception {
         sql("DROP TABLE IF EXISTS producto_tech_specs");
+        sql("ALTER TABLE productos DROP COLUMN IF EXISTS fit, DROP COLUMN IF EXISTS estampado, "
+                + "DROP COLUMN IF EXISTS escote, DROP COLUMN IF EXISTS color_dominante");
     }
 
     private void sql(String... sentencias) throws Exception {

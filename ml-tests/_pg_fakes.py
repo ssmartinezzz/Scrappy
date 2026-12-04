@@ -18,7 +18,7 @@ class FakeCursor:
             ("SELECT embedding, dim, model_version FROM image_embeddings", self._select_embedding),
             ("INSERT INTO image_embeddings", self._insert_embedding),
             ("SELECT url, imagen_url, categoria FROM productos", self._select_productos),
-            ("UPDATE productos SET fit", self._update_visual_attrs),
+            ("INSERT INTO producto_visual", self._update_visual_attrs),
         ):
             if normalized.startswith(prefix):
                 handler(normalized, params)
