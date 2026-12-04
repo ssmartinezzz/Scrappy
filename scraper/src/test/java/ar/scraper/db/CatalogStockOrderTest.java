@@ -115,6 +115,55 @@ class CatalogStockOrderTest extends PostgresTestBase {
     }
 
     @Test
+    @DisplayName("an offset page that straddles the tier boundary takes rows from both tiers")
+    void paginaQueCruzaElLimite() {
+        var pagina = repo.buscar(CatalogFilter.todo(), "precio_asc", 2, 3);
+
+        assertThat(pagina.productos()).extracting(Product::url).containsExactly(EN_CARO, SIN_BARATO, SIN_CARO);
+        assertThat(pagina.total()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("an offset page fully inside the sold-out tier skips tier 0 by its count")
+    void paginaDentroDelTier1() {
+        assertThat(repo.buscar(CatalogFilter.todo(), "precio_asc", 5, 1).productos())
+                .extracting(Product::url).containsExactly(SIN_BARATO);
+        assertThat(repo.buscar(CatalogFilter.todo(), "precio_asc", 6, 1).productos())
+                .extracting(Product::url).containsExactly(SIN_CARO);
+        assertThat(repo.buscar(CatalogFilter.todo(), "precio_desc", 3, 2).productos())
+                .extracting(Product::url).containsExactly(SIN_CARO, SIN_BARATO);
+    }
+
+    @Test
+    @DisplayName("every offset page of every size concatenates to the full ordered list")
+    void paginasOffsetReconstruyenLaLista() {
+        for (String orden : List.of("precio_asc", "precio_desc", "ml_score")) {
+            List<String> completa = urls(CatalogFilter.todo(), orden);
+            for (int size = 1; size <= 4; size++) {
+                List<String> vistos = new ArrayList<>();
+                for (int page = 1; page <= 6; page++) {
+                    repo.buscar(CatalogFilter.todo(), orden, page, size).productos()
+                            .forEach(x -> vistos.add(x.url()));
+                }
+                assertThat(vistos).as(orden + " size " + size).isEqualTo(completa);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("precio_desc keyset pages of 3 cross the boundary and carry rank 1 afterwards")
+    void cursorDescCruzaElLimite() {
+        CatalogKeysetPage primera = repo.buscarPorCursor(CatalogFilter.todo(), "precio_desc", null, 3, Optional.empty());
+        assertThat(primera.productos()).extracting(Product::url).containsExactly(EN_CARO, DESC, EN);
+        assertThat(primera.siguiente().rank()).isZero();
+
+        CatalogKeysetPage segunda = repo.buscarPorCursor(CatalogFilter.todo(), "precio_desc", primera.siguiente(), 3,
+                Optional.empty());
+        assertThat(segunda.productos()).extracting(Product::url).containsExactly(VIEJO, SIN_CARO, SIN_BARATO);
+        assertThat(segunda.siguiente()).isNull();
+    }
+
+    @Test
     @DisplayName("the cursor of the last in-stock row carries rank 0, the first sold-out row rank 1")
     void cursorLlevaElRank() {
         CatalogKeysetPage enStock = repo.buscarPorCursor(CatalogFilter.todo(), "precio_asc", null, 4, Optional.empty());
