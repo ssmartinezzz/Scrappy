@@ -94,6 +94,8 @@ producto_attr_perfume / _desodorante
 concentracion_perfume       -- Lookup sembrado: Extracto, Eau de Parfum, Eau de Toilette, Colonia, Body Splash (V155)
 producto_attr_calzado       -- Modelo canónico de cada zapatilla, url PK (V156)
 modelo_calzado              -- Lookup sembrado: los 186 modelos canónicos de ModeloDeCalzado (V156)
+producto_attr_juguete       -- Franquicia de cada juguete, url PK (V158)
+franquicia_juguete          -- Lookup sembrado: las 39 franquicias que sabe nombrar FranquiciaDeJuguete (V158)
 marca_chip / chipset_tier / tipo_cooler
                              -- Lookups sembrados más para preferencia_armador y los atributos de tecnología (V36)
 tamanio_gabinete            -- Lookup sembrado: MINI/MID/FULL, tamaño de torre (V37)
@@ -248,6 +250,8 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V154` | Atributos de suplemento: `producto_attr_suplemento(url PK, subtipo_id, tamanio_familia, tamanio_valor)` y el lookup `suplemento_subtipo` con los 33 subtipos de `TaxonomiaDeSuplementos`; la tabla se llena desde el extractor (reposición al arrancar y renormalizar), no se copia nada |
 | `V155` | Atributos de perfume y desodorante: `producto_attr_perfume(url PK, volumen_ml, concentracion_id)`, `producto_attr_desodorante(url PK, volumen_ml)` y el lookup `concentracion_perfume`; se llenan desde `ExtractorDeAtributosBelleza`, no se copia nada |
 | `V156` | Atributos de calzado: `producto_attr_calzado(url PK, modelo_id)` y el lookup `modelo_calzado` (186 modelos canónicos); se llena desde `ExtractorDeAtributosCalzado`, no se copia nada |
+| `V157` | Marcas de juguetes: 26 filas nuevas en `marca` (Funko, LEGO, Hot Wheels, Barbie, Ditoys…), una por cada entrada que `BrandExtractor.MARCAS` suma; sin la fila, `fk_productos_marca` rechaza el producto y el scrape lee "0 nuevos" |
+| `V158` | Atributos de juguete: `producto_attr_juguete(url PK, franquicia_id)` y el lookup `franquicia_juguete`; se llenan desde `ExtractorDeAtributosJuguete`, no se copia nada |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7266,4 +7270,53 @@ DELETE FROM flyway_schema_history WHERE version = '156';
 -- <<< rollback:V156
 ```
 
-La tabla de atributos se quita antes que el lookup que referencia; lo perdido se recalcula con la reposición. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V155`.
+La tabla de atributos se quita antes que el lookup que referencia; lo perdido se recalcula con la reposición. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V158` y antes que el de `V155`.
+
+## `V157` — marcas de juguetes
+
+7.058 de las 7.165 filas activas de `Juguete` y `LEGO` no tenían marca: `BrandExtractor.MARCAS` no conocía ninguna marca de juguetes. `V157` siembra las 26 que se suman a la lista, elegidas de nombres reales (palabra completa, sobre `Juguete`, `LEGO`, `Peluche`, `Figura Coleccionable`, `Juego de Mesa` y `TCG` activos): Funko 1.024, LEGO 222, Hot Wheels 166, Barbie 148, Ditoys 119, Dolce Bambino 74, Ruibal 74, Squishmallows 72, Sanei 72, Pinypon 57, Banpresto 50, Hasbro 47, Zuru 42, LOL Surprise 41, Duravit 41, Rasti 40, Nerf 39, Play Doh 19, Bandai 29, Cry Babies 24, Fisher Price 22, Good Smile 23, Tiny Love 22, Top Toys 20, Matchbox 18, Mattel 15.
+
+**Dos copias del vocabulario.** `BrandExtractor.MARCAS` y la tabla `marca` repiten la lista: una marca que está en la primera y no en la segunda hace que el upsert rechace el producto. `V157V158JugueteSchemaTest` falla si alguna entrada de `MARCAS` no tiene fila.
+
+**El orden de la lista manda.** Las marcas de juguete van al final: un nombre que ya matcheaba una marca anterior conserva esa marca (`Zapatilla Nike x Lego` sigue siendo `Nike`). Quedan fuera `Tomy` (también es el nombre de una muñeca), `Monopoly` (un título, no una marca) y las de menos de 15 filas. `Fisher Price` y `Play Doh` van sin guion porque la extracción compara el texto literal y los nombres lo escriben así.
+
+**Estimación** (SQL sobre filas activas de las seis categorías de juguete, 10.436): con marca 122 antes, 2.569 después (1,2 % a 24,6 %). Además matchean unas 190 filas de otras categorías (LEGO 81, Barbie 41, Hot Wheels 31, Tiny Love 14, Rasti 8…): ropa y mochilas licenciadas. El cambio llega a la base con el próximo scrape o `renormalizar`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V157
+UPDATE productos SET marca = NULL WHERE marca IN ('Funko', 'LEGO', 'Hot Wheels', 'Barbie', 'Ditoys', 'Dolce Bambino', 'Ruibal', 'Squishmallows', 'Sanei', 'Pinypon', 'Hasbro', 'Banpresto', 'Zuru', 'LOL Surprise', 'Duravit', 'Rasti', 'Nerf', 'Play Doh', 'Bandai', 'Cry Babies', 'Fisher Price', 'Good Smile', 'Tiny Love', 'Top Toys', 'Matchbox', 'Mattel');
+DELETE FROM marca WHERE nombre IN ('Funko', 'LEGO', 'Hot Wheels', 'Barbie', 'Ditoys', 'Dolce Bambino', 'Ruibal', 'Squishmallows', 'Sanei', 'Pinypon', 'Hasbro', 'Banpresto', 'Zuru', 'LOL Surprise', 'Duravit', 'Rasti', 'Nerf', 'Play Doh', 'Bandai', 'Cry Babies', 'Fisher Price', 'Good Smile', 'Tiny Love', 'Top Toys', 'Matchbox', 'Mattel');
+DELETE FROM flyway_schema_history WHERE version = '157';
+-- <<< rollback:V157
+```
+
+Las filas de `productos` que ya llevaban una de estas marcas se limpian antes de borrar la fila de `marca` que referencian (`fk_productos_marca`). Después de aplicarlo hay que volver a la versión anterior de `BrandExtractor`, o el próximo scrape vuelve a rechazar esos productos.
+
+## `V158` — atributos de juguete
+
+`Juguete`, `LEGO`, `Peluche`, `Figura Coleccionable`, `Juego de Mesa` y `TCG` (10.436 filas activas) nombran muchas veces la licencia ("Funko Pop Star Wars", "Peluche Stitch"), pero sólo el TCG la usaba para clasificar y ninguna la guardaba. `V158` persiste la **franquicia** desde `ExtractorDeAtributosJuguete` (`AtributosJuguete(franquicia)`). La edad mínima no se guarda: 8 de 6.973 nombres la traen.
+
+| Tabla | Columnas |
+|---|---|
+| `franquicia_juguete` | `id` (`smallint`, identidad), `nombre` `UNIQUE`: las 39 franquicias, sin `CHECK` (la lista vive en `FranquiciaDeJuguete`) |
+| `producto_attr_juguete` | `url` PK que referencia a `productos(url) ON DELETE CASCADE`, `franquicia_id` (FK, `NULL`able), `actualizado_at` |
+
+**Una sola fuente.** Las franquicias de TCG salen de `GarmentTaxonomy.KW_TCG_FRANQUICIA` (cada keyword de esa lista tiene un nombre canónico en `FranquiciaDeJuguete`; una keyword sin nombre rompe el arranque) y las licencias nuevas (Marvel, DC Comics, Star Wars, Disney, Super Mario, Sanrio, Paw Patrol, Harry Potter…) viven sólo ahí. No se agregaron a `KW_TCG_FRANQUICIA` porque esa lista también decide qué es un TCG: sumar Marvel la haría reclasificar productos.
+
+**Granularidad: la licencia, no el personaje.** Un personaje mapea a su licencia sólo si el nombre lo dice y la licencia tiene un único dueño (Spiderman y Avengers son `Marvel`, Batman es `DC Comics`, Stitch, Mickey y Frozen son `Disney`). `Elsa` sola o `Woody` solo no se adivinan. Gana la primera franquicia de la lista que matchea: primero las de TCG, después las licencias.
+
+**Cobertura estimada** (réplica en Python de las keywords sobre las 10.436 filas activas, no medida con el extractor): franquicia en 3.310 (32 %). Disney 585, Pokémon 473, Marvel 447, Super Mario 263, Sanrio 137, DC Comics 131, Star Wars 130.
+
+### Rollback
+
+```sql
+-- >>> rollback:V158
+DROP TABLE producto_attr_juguete;
+DROP TABLE franquicia_juguete;
+DELETE FROM flyway_schema_history WHERE version = '158';
+-- <<< rollback:V158
+```
+
+La tabla de atributos se quita antes que el lookup que referencia; lo perdido se recalcula con la reposición. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V157`.
