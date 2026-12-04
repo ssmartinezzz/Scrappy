@@ -75,14 +75,14 @@ class DatabaseServiceClasificacionBloqueadaTest extends PostgresTestBase {
         String urlBloqueado = "https://site.com/bloqueado";
         String urlLibre = "https://site.com/libre";
         db.upsertProductos(List.of(producto(urlBloqueado), producto(urlLibre)));
-        lockProduct(urlBloqueado, "local", "Buzo", "urbano", "Adidas", "mujer", "indumentaria");
+        lockProduct(urlBloqueado, "local", "Buzo", "hoodie", "Adidas", "mujer", "indumentaria");
 
         Map<String, ClasificacionBloqueada> bloqueos = db.cargarClasificacionBloqueada();
 
         assertThat(bloqueos).containsOnlyKeys(urlBloqueado);
         ClasificacionBloqueada c = bloqueos.get(urlBloqueado);
         assertThat(c.categoria()).isEqualTo("Buzo");
-        assertThat(c.subCategoria()).isEqualTo("urbano");
+        assertThat(c.subCategoria()).isEqualTo("hoodie");
         assertThat(c.marca()).isEqualTo("Adidas");
         assertThat(c.genero()).isEqualTo("mujer");
         assertThat(c.rubro()).isEqualTo("indumentaria");

@@ -188,6 +188,24 @@ class StoredProcedureDriftTest {
                     Pattern.compile("ON CONFLICT \\(url, fecha\\) DO UPDATE SET precio = EXCLUDED\\.precio;"),
                     "ON CONFLICT (url, fecha) DO NOTHING;"));
 
+    private static final List<Substitution> SP_UPSERT_RUN_R_SUB_VOCABULARY = List.of(
+            new Substitution(
+                    "declarations of the resolved sub and the out-of-vocabulary accumulator",
+                    Pattern.compile(Pattern.quote("v_sub TEXT; v_subs_ajenas TEXT[] := '{}'; ")),
+                    ""),
+            new Substitution(
+                    "lookup of the sub in the vocabulary and the accumulation of the unknown ones",
+                    Pattern.compile("SELECT s\\.nombre INTO v_sub .*?END IF; "),
+                    ""),
+            new Substitution(
+                    "INSERT VALUES: the resolved sub instead of the raw one",
+                    Pattern.compile(Pattern.quote("v_sub, nullif(r->>'deporte','')")),
+                    "COALESCE(r->>'subCategoria', ''), nullif(r->>'deporte','')"),
+            new Substitution(
+                    "warning after the loop for the subs stored as NULL",
+                    Pattern.compile("IF cardinality\\(v_subs_ajenas\\) > 0 THEN RAISE WARNING .*?END IF; "),
+                    ""));
+
     private static final List<Substitution> SP_UPSERT_RUN_R_DEPORTE = List.of(
             new Substitution(
                     "INSERT column list: deporte",
@@ -234,10 +252,11 @@ class StoredProcedureDriftTest {
             new Hop(SP_SOFT_DELETE_AUSENTES_START, V1, V5, SP_SOFT_DELETE_AUSENTES_V5_CASTS),
 
             new Hop(SP_UPSERT_RUN_START, V22, R_UPSERT,
-                    concat(concat(concat(concat(concat(List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE),
+                    concat(concat(concat(concat(concat(concat(List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE),
                                     SP_UPSERT_RUN_R_REACTIVATION_IS_NOT_NEW),
                             SP_UPSERT_RUN_R_PRICE_DROP_OUTBOX),
                             SP_UPSERT_RUN_R_SAME_DAY_LAST_PRICE),
+                    SP_UPSERT_RUN_R_SUB_VOCABULARY),
                     SP_UPSERT_RUN_R_DEPORTE),
                     SP_UPSERT_RUN_R_STOCK)),
             new Hop(SP_SOFT_DELETE_AUSENTES_START, V5, R_SOFT_DELETE,

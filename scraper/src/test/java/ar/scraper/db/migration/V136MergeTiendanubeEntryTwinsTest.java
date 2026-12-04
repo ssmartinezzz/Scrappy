@@ -51,6 +51,8 @@ class V136MergeTiendanubeEntryTwinsTest extends PostgresTestBase {
     private static final List<String> CATEGORIAS = List.of("Remera", "Buzo", "Campera");
     private static final List<String> GENEROS = List.of("hombre", "mujer", "unisex");
 
+    private static final List<String> SUBS = List.of("hoodie", "deportivo", "invierno");
+
     private static int clase(String suffix) {
         if (suffix.endsWith("entry_category_id=1")) return 0;
         if (suffix.endsWith("entry_category_id=2")) return 1;
@@ -62,7 +64,7 @@ class V136MergeTiendanubeEntryTwinsTest extends PostgresTestBase {
         sql("INSERT INTO productos (url, sitio, nombre, precio, activo, touched_at, created_at, categoria, genero, "
                 + "sub_categoria, rubro) VALUES ('" + url + "', 'Tienda', '" + slug + "', 100, " + activo + ", '"
                 + touched + "', '" + touched + "', '" + CATEGORIAS.get(clase(suffix)) + "', '" + GENEROS.get(clase(suffix))
-                + "', 'Sub-" + clase(suffix) + "', 'indumentaria')");
+                + "', '" + SUBS.get(clase(suffix)) + "', 'indumentaria')");
         if (!extra.isEmpty()) sql("UPDATE productos SET " + extra + " WHERE url = '" + url + "'");
     }
 
@@ -172,8 +174,8 @@ class V136MergeTiendanubeEntryTwinsTest extends PostgresTestBase {
 
         assertThat(uno("SELECT bloqueado_por FROM productos")).isEqualTo("usuario");
         assertThat(uno("SELECT bloqueado_at::date FROM productos")).isEqualTo("2026-04-01");
-        assertThat(uno("SELECT categoria || '/' || genero || '/' || sub_categoria FROM productos"))
-                .isEqualTo("Campera/unisex/Sub-2");
+        assertThat(uno("SELECT categoria || '/' || genero || '/' || coalesce(sub_categoria, '') FROM productos"))
+                .isEqualTo("Campera/unisex/" + SUBS.get(2));
     }
 
     @Test

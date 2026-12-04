@@ -69,14 +69,14 @@ class V118SillaSubcategoriaTest extends PostgresTestBase {
                         + "WHERE url LIKE 'https://v118.test/%' AND url <> 'https://v118.test/locked'")) {
                     while (rs.next()) {
                         String sub = subs.resolver(rs.getString("nombre"), "Silla");
-                        assertThat(rs.getString("sub_categoria")).as(rs.getString("nombre")).isEqualTo(sub);
+                        assertThat(java.util.Objects.toString(rs.getString("sub_categoria"), "")).as(rs.getString("nombre")).isEqualTo(sub);
                         assertThat(rs.getString("rubro")).as("%s / %s", rs.getString("sitio_key"), rs.getString("nombre"))
                                 .isEqualTo(forced(rubros, rs.getString("sitio_key"), sub));
                         comparadas++;
                     }
                 }
                 assertThat(comparadas).isEqualTo(NOMBRES.size() * 3);
-                try (ResultSet rs = st.executeQuery("SELECT sub_categoria, rubro FROM productos WHERE url = 'https://v118.test/locked'")) {
+                try (ResultSet rs = st.executeQuery("SELECT coalesce(sub_categoria, ''), rubro FROM productos WHERE url = 'https://v118.test/locked'")) {
                     rs.next();
                     assertThat(rs.getString(1)).isEmpty();
                     assertThat(rs.getString(2)).isEqualTo("oficina");
@@ -103,7 +103,7 @@ class V118SillaSubcategoriaTest extends PostgresTestBase {
                         + "('https://v118.test/a', 'V118libre', 'Silla de comedor', 1000, 'Silla', 'hogar', 'comedor'),"
                         + "('https://v118.test/b', 'V118tec', 'Silla Gamer', 1000, 'Silla', 'tecnologia', 'gamer')");
                 st.execute(DocumentedRollback.sqlFor("V118"));
-                try (ResultSet rs = st.executeQuery("SELECT url, sub_categoria, rubro FROM productos WHERE url LIKE 'https://v118.test/%' ORDER BY url")) {
+                try (ResultSet rs = st.executeQuery("SELECT url, coalesce(sub_categoria, ''), rubro FROM productos WHERE url LIKE 'https://v118.test/%' ORDER BY url")) {
                     assertThat(rs.next()).isTrue();
                     assertThat(rs.getString(2)).isEmpty();
                     assertThat(rs.getString(3)).isEqualTo("oficina");

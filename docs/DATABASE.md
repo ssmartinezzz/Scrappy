@@ -76,6 +76,8 @@ gama                        -- Lookup sembrado: ECONOMICA/MEDIA/ALTA (V35)
 preferencia_armador         -- Última gama/presupuesto/conGpu pedida por usuario (V35)
 notificacion_precio         -- Outbox de avisos de baja de precio entre 5% y 90%: una fila por (usuario, url, precio nuevo) (V49)
 recomendacion_evento        -- Señales implícitas de /recomendados por usuario (impresión, detalle, ver, favorito, like, dislike) (V150)
+sub_categoria               -- Vocabulario cerrado de subcategorías, clave natural `nombre`; FK de productos y sitio_categoria (V151)
+sub_categoria_chip          -- Chips curados de /picks por categoría: etiqueta y orden de cada sub (V151)
 socket / ddr / form_factor / tipo_memoria / certificacion / tipo_almacenamiento
                              -- Lookups sembrados para producto_tech_specs (V35)
 producto_tech_specs         -- Specs normalizadas por producto tech, url PK (V35)
@@ -227,6 +229,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V148` | Fugas y subs de `tecnologia` y `oficina`, lote 3: saca de `Teclado` los teclados musicales (`Otros`), de `Fuente` lo que no es de PC (LED y CCTV a `Iluminación`, PoE a `Networking`, cargadores USB / PD a `Celular` (sub `Cargador`), moldes a `Bazar`...) y de `Notebook` los periféricos que sólo nombran la notebook; suma subs: `Teclado` (`Combo teclado + mouse`), `Mouse` (`ergonómico`), `Cooler` (`Cooler de aire`, `Ventilador`, y `líquida` ahora también para `watercooler`), `Mini PC` (`Barebone`, `Intel`, `AMD Ryzen`) y `Escritorio` (`Gamer`); con las mismas reglas que el Java |
 | `V149` | Subs de `Gabinete` por tipo (`Con fuente`, `Panorámico`, `Mini / Micro`, `Full Tower`, `Airflow / Mesh`; el resto queda vacío) y los 6 ventiladores "para gabinete" de `Gabinete` a `Cooler` (sub `gabinete`); con las mismas reglas que el Java |
 | `V150` | `recomendacion_evento`: una fila por señal implícita de `/recomendados` (`impresion`, `detalle`, `ver`, `favorito`, `like`, `dislike`) de un usuario, con `dwell_ms` y `posicion` opcionales; sólo captura, no cambia el ranking |
+| `V151` | `sub_categoria` pasa a vocabulario cerrado: tablas `sub_categoria` y `sub_categoria_chip`, FK desde `productos.sub_categoria` y `sitio_categoria.sub_categoria`, el centinela `''` de `productos` pasa a `NULL` y `sp_upsert_run` guarda `NULL` ante una sub fuera del vocabulario en vez de perder el lote |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -5997,7 +6000,7 @@ Las dos categorías sin subcategoría más grandes (3.225 y 1.854 filas activas,
 - `Pequeño Electrodoméstico` (13): `Accesorio y Repuesto`, `Afeitadora y Cortadora`, `Batidora y Mixer`, `Cafetera`, `Depiladora`, `Freidora`, `Licuadora y Exprimidor`, `Pava Eléctrica`, `Plancha de Ropa`, `Planchita y Rizador`, `Procesadora`, `Secador de Pelo`, `Tostadora y Sandwichera`. "Plancha" es de ropa solo con una señal de ropa (vapor, seca, vertical) y de pelo con una de cabello (pelo, cabello, GA.MA, titanium...); `Plancha de asar` queda vacía.
 - `TV y Audio` (10): `Barra de Sonido`, `Consola y Mixer`, `Equipo de Música`, `Handy`, `Parlante` (también bafle, torre de sonido, sistema portátil, monitores de estudio), `Proyector`, `Radio`, `Soporte` (también trípode y brazo), `Televisor` (`Smart ...`, `TV ...`, `65"...`) y `Tocadiscos`.
 - Un combo, un kit o un set se lee por el primer producto que nombra: "Combo Licuadora + Batidora" es `Licuadora y Exprimidor`, "Combo Batidora + Licuadora" es `Batidora y Mixer`.
-- No hay FK ni tabla de subcategorías (`sub_categoria` es texto libre), así que la migración no inserta nada aparte.
+- En ese momento no había FK ni tabla de subcategorías, así que la migración no insertó nada aparte. Desde `V151` sí las hay: una sub nueva exige su fila en `sub_categoria`.
 
 El vocabulario es **un solo literal** de una línea (filas `cat|sub|líderes|alguna|veto` separadas por `;`, palabras por `,`; sin salto de línea: Sonar), el mismo texto que `ElectroSubcategoryResolver.VOCABULARIO`; las reglas se prueban en orden y gana la primera. La migración lleva `SET CONSTRAINTS ALL IMMEDIATE`, no toca las filas con `bloqueado_por`, cubre activas e inactivas y solo escribe las filas cuya sub cambia (idempotente). Antes de normalizar, el nombre pierde acentos, pasa a minúsculas y cambia `/ : , ; + ( ) [ ]` por espacios, así que `Parlante/Bluetooth` lidera con `parlante`. `V128ElectroTvAudioAgreementTest` corre la migración y el resolver sobre los mismos 601 nombres reales y exige 0 diferencias.
 
@@ -6936,4 +6939,47 @@ DELETE FROM flyway_schema_history WHERE version = '150';
 -- <<< rollback:V150
 ```
 
-Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V149`, y no depende de él ni nada depende de la tabla.
+Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V151` y antes que el de `V149`, y no depende de él ni nada depende de la tabla.
+
+---
+
+## `V151` — `sub_categoria` como vocabulario cerrado
+
+`productos.sub_categoria` era texto libre con el centinela `''` y sin FK; `categoria_rubro` listaba pares válidos pero nada los referenciaba. `V151` hace con la sub lo que `V13` hizo con `categoria`.
+
+| Tabla | Qué guarda |
+|---|---|
+| `sub_categoria` | El vocabulario: `nombre TEXT PRIMARY KEY` (`CHECK` no vacío). Respeta la mayúscula exacta (`lego`, `smartwatch`, `Juego de Sábanas`) |
+| `sub_categoria_chip` | Los chips de `/picks` de cada categoría: `(categoria, sub_categoria)` PK, `etiqueta`, `orden`, `UNIQUE (categoria, orden)`. Sólo las subs que merecen chip tienen fila; reemplaza las listas a mano de `frontend/src/lib/subcategorias.js` |
+
+**Por qué clave natural y por qué no por categoría.** Un id sustituto obligaría a un `JOIN` en cada lectura del catálogo por nada, como en `V13`. Y la FK no es `(categoria, sub)`: `SubcategoryResolver` le da los deportes del tier 2 (`fútbol`, `tenis`...) a cualquier categoría fuera de sus listas de exclusión, y 40 migraciones congeladas mueven `categoria` sin tocar la sub (igual que `actualizarCategoria` de `ProductRepository`), así que una FK compuesta rechazaría escrituras que hoy son válidas. Lo que sí depende de la categoría —qué subs son chip, con qué etiqueta y en qué orden— está en `sub_categoria_chip`, que ahí sí lleva `categoria`. 3FN: `etiqueta` y `orden` dependen de la clave completa `(categoria, sub_categoria)`.
+
+**Qué referencia a qué.** `fk_productos_sub_categoria` y `fk_sitio_categoria_sub_categoria` apuntan a `sub_categoria(nombre)` con `ON UPDATE CASCADE` (renombrar una sub es un `UPDATE` de una fila). `categoria_rubro.sub_categoria` **no** referencia el vocabulario: su `''` es parte de la clave (la categoría entera) y pasarlo a `NULL` rompería la PK. Las subs que nombra están en el vocabulario y `V151SubCategoriaLookupTest` lo verifica.
+
+**`''` pasa a `NULL`.** La migración reescribe las filas con sub vacía, quita el `DEFAULT ''` de la columna y crea `trg_productos_sub_categoria_vacia`: un `BEFORE INSERT OR UPDATE OF sub_categoria` que convierte un `''` posterior (un backfill congelado, un `UPDATE` a mano) en `NULL`. Las lecturas siguen viendo `""`: `ProductRowMapper` mapea `NULL` a `""` y `Product.subCategoria()` es siempre `String`. Los filtros SQL ya usaban `coalesce(sub_categoria, '')` o `btrim(...)` más `isBlank`.
+
+**Sembrado.** Un solo literal con `;` partido en SQL (sin salto de línea ni literal repetido, por Sonar S1192 y CPD) con las 329 subs que los resolvers pueden emitir (`SubcategoryResolver.subsPosibles`) más las que tenían las tablas vivas; un `INSERT ... SELECT` agrega lo que la base ya guarde en `productos`, `sitio_categoria` y `categoria_rubro`, así que la FK no puede fallar sobre filas existentes y una base vacía (tests, Docker) recibe todo el vocabulario sin depender de filas. Los chips son un segundo literal `categoria|sub|etiqueta|orden`. El `UPDATE` encola el trigger diferido de `V40`, por eso el `SET CONSTRAINTS ALL IMMEDIATE` antes de los `ALTER TABLE` (como `V112`). Ninguna de las dos tablas va en `PostgresTestBase.truncateAll`: son vocabulario sembrado por la migración, como `categoria`, `rubro` o `indice`.
+
+**Una sub nueva son dos cambios**, igual que una categoría: el resolver la produce y una migración inserta su fila en `sub_categoria` (y en `sub_categoria_chip` si va chip). `V151SubCategoriaLookupTest.resolversVocabularyIsSeeded` recorre cada categoría y `subsPosibles` y falla en el test, no en producción.
+
+**Qué hace el upsert con una sub desconocida.** `sp_upsert_run` busca la sub en `sub_categoria`; si no está, guarda `NULL` y emite un `WARNING` con las parejas `categoria/sub` (hasta 500 caracteres), en vez de dejar que la FK tire el lote entero. Una categoría desconocida sigue tirando el lote (FK `fk_productos_categoria`, el síntoma `"0 nuevos"`); la sub no, porque perder una sub es perder una faceta y perder el lote es perder el catálogo de una corrida. `actualizarNormalizaciones` (renormalizar, por lote) hace lo mismo con una subconsulta; `aplicarReclasificacionAuditada` (un producto, por decisión humana o del agente) deja la FK fallar y hace rollback: no se descarta en silencio lo que alguien eligió.
+
+### Rollback
+
+```sql
+-- >>> rollback:V151
+SET CONSTRAINTS ALL IMMEDIATE;
+DROP TABLE sub_categoria_chip;
+DROP TRIGGER trg_productos_sub_categoria_vacia ON productos;
+DROP FUNCTION productos_sub_categoria_vacia_a_null();
+ALTER TABLE sitio_categoria DROP CONSTRAINT fk_sitio_categoria_sub_categoria;
+ALTER TABLE productos DROP CONSTRAINT fk_productos_sub_categoria;
+UPDATE productos SET sub_categoria = '' WHERE sub_categoria IS NULL;
+SET CONSTRAINTS ALL IMMEDIATE;
+ALTER TABLE productos ALTER COLUMN sub_categoria SET DEFAULT '';
+DROP TABLE sub_categoria;
+DELETE FROM flyway_schema_history WHERE version = '151';
+-- <<< rollback:V151
+```
+
+Devuelve el `''` y su `DEFAULT` a `productos` y quita las dos tablas, el trigger y las dos FK. El trigger se quita **antes** del `UPDATE`: si no, volvería a convertir el `''` en `NULL`. El primer `SET CONSTRAINTS` es para que el `ALTER TABLE` no choque con el trigger diferido de `V40` si la transacción ya escribió `productos`. No recupera las subs que `sp_upsert_run` guardó como `NULL` por estar fuera del vocabulario: ya no existen en ninguna parte. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V150`. Las pruebas de rollback de migraciones viejas (`V24`, `V45`, `V112`...) no lo corren: ejercitan los suyos sobre una base con `V151` aplicada, que no los afecta.

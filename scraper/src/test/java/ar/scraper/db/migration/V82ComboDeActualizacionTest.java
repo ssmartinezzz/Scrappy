@@ -68,7 +68,7 @@ class V82ComboDeActualizacionTest extends PostgresTestBase {
             sembrar(st);
             aplicar(st);
 
-            st.execute(DocumentedRollback.sqlFor("V145"));
+            st.execute(DocumentedRollback.sqlWithNewer("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
             st.execute(DocumentedRollback.sqlFor("V143"));
 

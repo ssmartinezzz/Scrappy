@@ -28,7 +28,7 @@ class V28RollbackRoundTripTest extends PostgresTestBase {
                 assertThat(checkDomain(st)).contains("morashop");
                 assertThat(sitioKeys(st)).contains("morashop");
 
-                st.execute(DocumentedRollback.sqlFor("V145"));
+                st.execute(DocumentedRollback.sqlWithNewer("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));
                 st.execute(DocumentedRollback.sqlFor("V142"));

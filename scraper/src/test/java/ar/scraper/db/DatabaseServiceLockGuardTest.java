@@ -158,7 +158,7 @@ class DatabaseServiceLockGuardTest extends PostgresTestBase {
         lockProduct(url, "local");
 
         boolean applied = db.aplicarReclasificacionAuditada(
-                url, "Buzo", "Adidas", "mujer", List.of("S"), "urbano", previo, "local");
+                url, "Buzo", "Adidas", "mujer", List.of("S"), "hoodie", previo, "local");
 
         assertThat(applied).isTrue();
         Optional<Product> reloaded = db.obtenerProducto(url);

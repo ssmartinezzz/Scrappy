@@ -32,6 +32,12 @@ final class LeadingNounRules {
         return claves.containsKey(categoria);
     }
 
+    java.util.Set<String> subs(String categoria) {
+        String clave = claves.get(categoria);
+        return reglas.stream().filter(r -> r.cat().equals(clave) && !r.sub().isEmpty()).map(Regla::sub)
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     String resolver(String categoria, String nombre) {
         String clave = claves.get(categoria);
         String n = " " + BLANCOS.matcher(PUNTUACION.matcher(AccentStripper.strip(nombre.toLowerCase())).replaceAll(" ")).replaceAll(" ").trim() + " ";

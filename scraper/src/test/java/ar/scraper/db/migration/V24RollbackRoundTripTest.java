@@ -32,7 +32,7 @@ class V24RollbackRoundTripTest extends PostgresTestBase {
                         "kevingston", "magento", "sfcc", "odoo");
                 assertThat(sitioKeys(st)).contains("rockethard", "venex");
 
-                st.execute(DocumentedRollback.sqlFor("V145"));
+                st.execute(DocumentedRollback.sqlWithNewer("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));
                 st.execute(DocumentedRollback.sqlFor("V142"));

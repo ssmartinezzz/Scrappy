@@ -270,7 +270,7 @@ class V142MousepadYMatAgreementTest extends PostgresTestBase {
     }
 
     private static String fila(Statement st, String sufijo) throws SQLException {
-        return text(st, "SELECT categoria || '/' || sub_categoria || '/' || rubro || '/' || activo FROM productos WHERE url = '" + URL + sufijo + "'");
+        return text(st, "SELECT categoria || '/' || coalesce(sub_categoria, '') || '/' || rubro || '/' || activo FROM productos WHERE url = '" + URL + sufijo + "'");
     }
 
     private static RubroResolver rubroEnTiendaDeTecnologia() {
@@ -283,6 +283,7 @@ class V142MousepadYMatAgreementTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlWithNewer("V151"));
                 st.executeUpdate("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) VALUES ('v142', 'v142', 'vtex', false, NULL, 'config')");
                 st.executeUpdate("INSERT INTO categoria (nombre, indice) VALUES ('Mousepad', NULL), ('Mat Escritorio', NULL) ON CONFLICT (nombre) DO NOTHING");
                 st.executeUpdate("INSERT INTO categoria_rubro (categoria, sub_categoria, rubro) VALUES ('Mousepad', '', 'tecnologia'), ('Mat Escritorio', '', 'oficina') "

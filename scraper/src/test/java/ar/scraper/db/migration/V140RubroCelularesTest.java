@@ -106,7 +106,7 @@ class V140RubroCelularesTest extends PostgresTestBase {
             assertThat(fila(st, "inactiva")).isEqualTo(CELULARES + "/false");
             assertThat(fila(st, "libre")).isEqualTo(CELULARES + "/true");
             assertThat(fila(st, "tablet")).isEqualTo(TECNOLOGIA + "/true");
-            assertThat(text(st, "SELECT rubro || '/' || sub_categoria FROM productos WHERE url = '" + URL + "bloqueada'"))
+            assertThat(text(st, "SELECT rubro || '/' || coalesce(sub_categoria, '') FROM productos WHERE url = '" + URL + "bloqueada'"))
                     .as("locked by hand: neither its rubro nor its sub").isEqualTo(TECNOLOGIA + "/" + CARGADOR);
             assertThat(text(st, "SELECT sub_categoria FROM productos WHERE url = '" + URL + "banco-forzada'"))
                     .as("a forced store's power bank still gets the sub").isEqualTo(BATERIA_EXTERNA);
@@ -208,8 +208,8 @@ class V140RubroCelularesTest extends PostgresTestBase {
             st.execute(migracion());
             st.execute(migracion());
 
-            assertThat(text(st, "SELECT rubro || '/' || sub_categoria FROM productos WHERE url = '" + URL + "uno'")).isEqualTo(CELULARES + "/" + BATERIA_EXTERNA);
-            assertThat(text(st, "SELECT rubro || '/' || sub_categoria FROM productos WHERE url = '" + URL + "dos'")).isEqualTo(CELULARES + "/Smartphone");
+            assertThat(text(st, "SELECT rubro || '/' || coalesce(sub_categoria, '') FROM productos WHERE url = '" + URL + "uno'")).isEqualTo(CELULARES + "/" + BATERIA_EXTERNA);
+            assertThat(text(st, "SELECT rubro || '/' || coalesce(sub_categoria, '') FROM productos WHERE url = '" + URL + "dos'")).isEqualTo(CELULARES + "/Smartphone");
             assertThat(scalar(st, "SELECT count(*) FROM rubro WHERE clave = 'celulares'")).isEqualTo(1);
         });
     }
@@ -255,6 +255,7 @@ class V140RubroCelularesTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlWithNewer("V151"));
                 List<String> filas = FORZADOS.entrySet().stream()
                         .map(e -> FILA_SITIO.formatted(e.getKey(), e.getKey(), e.getValue() == null ? "NULL" : "'" + e.getValue() + "'"))
                         .toList();

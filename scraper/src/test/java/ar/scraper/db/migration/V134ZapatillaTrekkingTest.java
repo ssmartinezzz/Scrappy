@@ -84,7 +84,7 @@ class V134ZapatillaTrekkingTest extends PostgresTestBase {
                 fila(st, "ajena", NOMBRE, "Otros", true);
                 fila(st, "running", NOMBRE, "Zapatilla Running", true);
                 fila(st, "sub", "Zapatillas Topper Basquet", "Zapatilla", true);
-                st.executeUpdate("UPDATE productos SET sub_categoria = 'queda' WHERE url = '" + url("sub") + "'");
+                st.executeUpdate("UPDATE productos SET sub_categoria = 'gamer' WHERE url = '" + url("sub") + "'");
                 fila(st, "vacia", "Zapatillas Topper Basquet", "Zapatilla", true);
                 fila(st, "ropa", "Remera Basquet Chicago", "Remera", true);
 
@@ -94,7 +94,7 @@ class V134ZapatillaTrekkingTest extends PostgresTestBase {
                 assertThat(estado(st, url("inactiva"))[0]).isEqualTo(TREKKING);
                 assertThat(estado(st, url("ajena"))[0]).isEqualTo("Otros");
                 assertThat(estado(st, url("running"))[0]).isEqualTo(TREKKING);
-                assertThat(estado(st, url("sub"))[1]).isEqualTo("queda");
+                assertThat(estado(st, url("sub"))[1]).isEqualTo("gamer");
                 assertThat(estado(st, url("vacia"))[1]).isEqualTo("básquet");
                 assertThat(estado(st, url("ropa"))[1]).as("the sub backfill is limited to the shoe categories").isEmpty();
 
@@ -124,7 +124,7 @@ class V134ZapatillaTrekkingTest extends PostgresTestBase {
                 assertThat(estado(st, url("movida"))[0]).isEqualTo(TREKKING);
                 assertThat(estado(st, url("basquet"))[1]).isEqualTo("básquet");
 
-                st.execute(DocumentedRollback.sqlFor("V145"));
+                st.execute(DocumentedRollback.sqlWithNewer("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));
 
