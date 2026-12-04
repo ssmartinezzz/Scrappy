@@ -16,6 +16,7 @@ final class FamiliaDeAtributosSql<A extends Atributos> {
     private final String tabla;
     private final Class<A> tipo;
     private final List<ColumnaDeAtributo<A>> columnas;
+    private final List<ColumnaDeAtributo<A>> escritas;
     private final RowMapper<A> lector;
 
     FamiliaDeAtributosSql(String categoria, String tabla, Class<A> tipo, List<ColumnaDeAtributo<A>> columnas,
@@ -29,6 +30,7 @@ final class FamiliaDeAtributosSql<A extends Atributos> {
         this.tabla = tabla;
         this.tipo = tipo;
         this.columnas = List.copyOf(columnas);
+        this.escritas = this.columnas.stream().filter(c -> !c.soloLectura()).toList();
         this.lector = lector;
     }
 
@@ -53,9 +55,9 @@ final class FamiliaDeAtributosSql<A extends Atributos> {
     }
 
     String sqlUpsert() {
-        String nombres = columnas.stream().map(ColumnaDeAtributo::columna).collect(Collectors.joining(", "));
-        String marcadores = columnas.stream().map(ColumnaDeAtributo::marcador).collect(Collectors.joining(", "));
-        String asignaciones = columnas.stream().map(c -> c.columna() + " = EXCLUDED." + c.columna())
+        String nombres = escritas.stream().map(ColumnaDeAtributo::columna).collect(Collectors.joining(", "));
+        String marcadores = escritas.stream().map(ColumnaDeAtributo::marcador).collect(Collectors.joining(", "));
+        String asignaciones = escritas.stream().map(c -> c.columna() + " = EXCLUDED." + c.columna())
                 .collect(Collectors.joining(",\n    "));
         return "INSERT INTO " + tabla + " (url, " + nombres + ", actualizado_at)\n"
                 + "SELECT p.url, " + marcadores + ", now() FROM productos p WHERE p.url = ?\n"
@@ -88,7 +90,7 @@ final class FamiliaDeAtributosSql<A extends Atributos> {
     void enlazar(PreparedStatement ps, String url, Atributos atributos) throws SQLException {
         A tipado = tipo.cast(atributos);
         int i = 1;
-        for (ColumnaDeAtributo<A> c : columnas) c.enlazar(ps, i++, tipado);
+        for (ColumnaDeAtributo<A> c : escritas) c.enlazar(ps, i++, tipado);
         ps.setString(i, url);
     }
 }
