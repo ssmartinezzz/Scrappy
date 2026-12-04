@@ -35,4 +35,22 @@ class DimensionesTest {
         String texto = "remera lisa";
         assertThat(Dimensiones.extraer(texto, d -> { })).isSameAs(texto);
     }
+
+    @Test
+    void encontrarDevuelveLosNumerosCrudosConSuUnidadSinOrdenarlos() {
+        List<Dimensiones.Medida> hallado = new ArrayList<>();
+        Dimensiones.encontrar("colchon 190 x80 x18 cm y 0.80x0.18 y 160 x 200", hallado::add);
+        assertThat(hallado).containsExactly(
+                new Dimensiones.Medida(List.of(190.0, 80.0, 18.0), "cm"),
+                new Dimensiones.Medida(List.of(0.8, 0.18), null),
+                new Dimensiones.Medida(List.of(160.0, 200.0), null));
+    }
+
+    @Test
+    void encontrarNoTocaElTextoNiLaSalidaDeExtraer() {
+        List<Dimensiones.Medida> hallado = new ArrayList<>();
+        Dimensiones.encontrar("juego 4x4 plus", hallado::add);
+        assertThat(hallado).containsExactly(new Dimensiones.Medida(List.of(4.0, 4.0), null));
+        assertThat(leer("juego 4x4 plus")).isEmpty();
+    }
 }
