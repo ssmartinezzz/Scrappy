@@ -17,8 +17,9 @@ servido por `GET /api/pcs/builder` (`AUTHENTICATED`). Molde de
 `excluir` con fallback por slot. Desde la fase 6 el builder es un orquestador
 sobre objetos: cada `SlotDeArmado` lleva su categoría, sus
 `ReglaCompatibilidad` y su `CriterioDeSeleccion`; `ContextoDeArmado` acumula lo
-ya elegido. `TechSpecs` se calcula **al armar** desde el snapshot — la tabla
-`producto_tech_specs` existe (ver abajo) pero el armador no la lee (D3d).
+ya elegido. Desde `V152` el armador **no re-parsea el nombre**: lee los
+`Atributos*` que cada producto trae de las tablas `producto_attr_<familia>`
+(ver abajo), y `TechSpecs` se deriva de ellos.
 Lo que hay que saber:
 
 | | |
@@ -59,9 +60,9 @@ error. `GpuSpecsReader` ramifica por serie antes de mirar el tier.
 **una fila por usuario** (D9), servida por `GET`/`PUT /api/pcs/preferencia` —
 GET da 204 hasta que el usuario guarda una, y **el armador nunca la aplica
 solo**: `/pcs` la precarga en los chips y manda `gama=` explícito.
-`producto_tech_specs` guarda el `TechSpecs` entero normalizado con su propio
-write path (`TechSpecsIndexer` desde `ScraperService`, no `sp_upsert_run` —
-D11); es la base del filtro por specs de `/catalogo`, que **no** es de esta
+Los atributos tipados se guardan con su propio write path (`AtributosPort.guardar`
+desde el cierre de cada corrida, no `sp_upsert_run` — D11), una tabla por
+familia desde `V152` (`producto_tech_specs` ya no existe); es la base del filtro por specs de `/catalogo`, que **no** es de esta
 fase (D3c). **La abstención ahí es NULL, nunca una fila de lookup** (D10):
 `DESCONOCIDA`/`NINGUNA` son centinelas del dominio Java y un centinela no es
 un valor de FK — exactamente lo que rompió `marca=''` en `V21`.
@@ -72,11 +73,10 @@ Desde fase 7, `V36` suma tres lookups más (`marca_chip`, `chipset_tier`,
 excepción `NOT NULL DEFAULT false`, D2 de `pc-builder-deep-taxonomy`) y en
 `producto_tech_specs` (`marca_chip_id`, `chipset_tier_id`, `tipo_cooler_id`,
 `generacion`, `modulos`, `wifi`). **`socketsSoportados` (el veto cooler↔mother
-de D6, fase 7) NO se persiste**: `producto_tech_specs` sigue guardando un
-`socket_id` singular vía FK, y un cooler real puede listar varios sockets —
-forzar esa lista en una columna FK escalar la truncaría. Queda diferido, no
-descartado; la compatibilidad se sigue calculando al armar, desde el
-snapshot en memoria, igual que el resto de `TechSpecs` (D3d).
+de D6, fase 7) no se persistía en `V36`**: la tabla guardaba un `socket_id`
+singular. `V152` lo resuelve con la tabla hija `producto_attr_cooler_socket`
+y persiste también `nivel`, `modelo`, `rendimiento*`, `latencia_cl`,
+`anio_chipset`, `clase_disipador` y `heatpipes`.
 
 **Fase 3** es la página `/pcs` (`PcsPanel`, molde de `SuplementosPanel`): sin
 picker de tipos porque los slots son fijos del lado del servidor; chips de
@@ -113,7 +113,7 @@ top top?".
 | ⚠️ **`generacion` no es una magnitud, son dos** (D2) | En Intel es la generación Core real (`i7 14700F` → 14); en AMD y Nvidia es el **dígito de los miles del modelo** (`Ryzen 9 9950X3D` → 9, `RTX 5080` → 5). Comparadas crudas, `14 > 9 > 5` hacía que **Intel le ganara a AMD en CPU y AMD a Nvidia en GPU, siempre**, por aritmética y no por potencia: sin presupuesto el armado era `i7 14700F` + `RX 9070` teniendo un `Ryzen 9 9950X3D` y una `RTX 5080` en el catálogo. `EjesTecnicos.anioCpu`/`anioGpu` la normalizan a año de lanzamiento, ramificando por marca. La tabla es **por slot, no global**: `AMD`+`9` es Ryzen 9000 (2024) en CPU y RX 9000 (2025) en GPU. Sin marca legible, o fuera de tabla, abstiene y va última — un número sin escala no puede rankear contra uno que sí la tiene. Misma clase de bug que las RX 9000 de la fase 7 |
 | **`nivel`: el escalón DENTRO de la gama** (D1) | `Gama.ALTA` mete en la misma bolsa a `i7`, `i9`, `Ryzen 9` y `Ultra 9`, y a `RTX 5090`, `RTX 5080` y `RX 9070`. `nivel` (CPU `9\|7\|5\|3` de la familia · GPU `90\|80\|70\|60\|50` del modelo, ramificando por serie igual que `gama()`) es la única magnitud de potencia **comparable entre marcas**: un `i9` y un `Ryzen 9` son pares. Cobertura medida (dev DB, 7054 filas, 2026-09-22): CPU **374/427 (88%)**, GPU **346/388 (89%)**. Athlon/Celeron/Pentium abstienen: tienen gama BAJA pero no juegan en la escala |
 | ⚠️ **El orden de los dos ejes DIFIERE entre CPU y GPU, y es medido** | CPU va `nivel → año`: el dígito de familia es un escalón estable y de vida larga, así que un `i9` de 2023 vale más que un `Ryzen 7` de 2024. GPU va `año → nivel`: el escalón de modelo no sobrevive a cinco años de proceso — una `RX 6900 XT` (x90 de 2020) no es comparable con una `RTX 5080` (x80 de 2025), y con el nivel primero le ganaba. `gama` corre antes que los dos, así que una x50 nueva nunca le gana a una x90 vieja: están en gamas distintas |
-| **`nivel` no se persiste** (D7) | `producto_tech_specs` no crece y no hay migración en esta fase. Mismo precedente que `socketsSoportados`: el armador calcula `TechSpecs` al armar desde el snapshot (D3d) |
+| **`nivel` no se persistía en esta fase** (D7) | En ese momento no hubo migración; `V152` lo persiste en `producto_attr_cpu`/`_gpu`/`_minipc` |
 | **`ReglaCertificacion` NO cambió** (D6) | Sigue dejando pasar `NINGUNA` (política normal de abstención). Con el reparto por cuotas la fuente sin certificar deja de ganar por presupuesto agotado, que era la causa real; invertir la regla vaciaría el slot en vez de arreglarlo |
 | **DDR2 entró al vocabulario de `RamSpecsReader`** | Una sola fila activa, pero sin leerla el reader abstiene, `ReglaDdr` no puede vetarla, y una `Kimota DDR2 2GB` de 2007 ganaba el slot `ram` de un armado con mother DDR5 por ser lo más barato del pool |
 
@@ -205,7 +205,7 @@ pedido del usuario (2026-10-13). Hasta acá la escalera no distinguía sufijos:
 | **Fuente híbrida** | CPU: mediana de [Blender Open Data](https://opendata.blender.org/) (sin licencia restrictiva, API JSON), generada por `scripts/benchmarks/blender_cpu.py`. GPU: índice 1440p raster curado a mano de la jerarquía de Tom's Hardware (RTX 4090 = 1000). Blender GPU no sirve para gaming: es cómputo y favorece a Nvidia (RX 9070 XT 3279 vs RTX 5070 6173, al revés que en juegos). PassMark (ToS) y Geekbench (403) descartados |
 | **Las tablas son datos versionados, no estado del catálogo** | `scraper/src/main/resources/pcs/benchmarks/cpu.csv` y `gpu.csv` (`clave,puntaje,muestras`) + `fuentes.properties` (URL, versión, fecha, licencia, método). Sin migración, sin port, sin bean: `TablaDeRendimiento` + `TablaDeRendimientoCsv`, cargadas una vez. Recurso ausente → tabla vacía → todo se abstiene y decide la escalera de antes. Línea malformada → falla al cargar con `archivo:línea`, y un test carga los archivos reales |
 | **La clave canónica incluye el sufijo** | `ryzen-9-9950x3d`, `core-i5-14400f`, `core-ultra-7-265k`, `rtx-5070-ti`, `rx-9070-xt`. Java (`ClaveDeModelo`, desde el nombre del producto) y Python (desde el device de Blender) la calculan por separado y los ata el fixture `scraper/src/test/resources/pcs/benchmarks/claves.csv`, que leen las dos suites: si una se desvía, rompe un test. Mobile y pro abstienen (`6600m`, `RTX A1000`, `RTX PRO`) |
-| **Abstención última dentro de la gama** (D13) | `TechSpecs.modelo` (`""`) y `rendimiento` (`0`), no persistidos (precedente `nivel`). Un modelo sin puntaje pierde contra cualquiera con puntaje de su gama — aunque sea más rápido de verdad |
+| **Abstención última dentro de la gama** (D13) | `TechSpecs.modelo` (`""`) y `rendimiento` (`0`); desde `V152` se persisten como `NULL` en `producto_attr_cpu`/`_gpu`. Un modelo sin puntaje pierde contra cualquiera con puntaje de su gama — aunque sea más rápido de verdad |
 | **La gama sigue primero** | Es el tier pedido y un filtro duro; el rendimiento ordena **dentro** de ella |
 | **La plataforma sigue a la CPU** | La mother se rankea primero por la mejor CPU que su socket puede pagar. Con presupuesto, el techo por socket es la cuota de cpu **más lo que deja la mother más barata elegible de ese socket** (el arrastre real), y la mother descarta placas que, sumadas a esa CPU objetivo, pasan mother + cpu: un chipset mejor no puede comerse la plata de la CPU. Sin presupuesto, gana la mejor CPU del catálogo |
 | **`modo=gastar` (Gastar todo): el sobrante sube la mother** | `ModoPresupuesto` (`ahorrar` default, `gastar`; dueño `ModoPresupuestoWire`; param de request; la elección se recuerda en `preferencia_armador.gastar_todo` (`V48`, `gastarTodo` en el PUT/GET de `/api/pcs/preferencia`) y el agente la recibe como `modo` en `propose_pc`). Ahorrar es el armado de siempre, con la regla de arriba intacta. Gastar todo corre un paso después del armado: con `presupuesto > 0`, el sobrante `presupuesto - total` va **sólo a la mother** (no se redistribuye). Candidatas: mismo socket que la actual, `precio <= actual + sobrante`, pasan las reglas del slot mother y, con ella como mother, **todos los demás picks siguen pasando las reglas de su slot** (DDR, SODIMM, form factor del gabinete, socket del cooler…). Se rankea con el criterio de la mother pero el empate técnico se rompe hacia la más cara. Las placas `OUTLET` se descartan (soft, como los combos: sólo si queda alguna que no lo sea) únicamente en este modo; la CPU no cambia y el total nunca pasa del presupuesto |
@@ -247,7 +247,7 @@ muestra el rendimiento del armado — pedido del usuario (2026-10-13).
 | **Índice gaming de CPU** | `cpu_gaming.csv`: puntaje 1080p gaming de la jerarquía de Tom's Hardware, **Ryzen 7 9850X3D = 1000**, sólo el índice derivado. La tabla vigente tiene 30 CPUs (35% del catálogo), así que `scripts/benchmarks/gaming_cpu.py` encadena tres tablas viejas (un snapshot de archive.org de 2025-06 y las dos de la página legado) por la **mediana del cociente sobre los chips que comparten** con lo ya armado; la primera que mide un chip gana. `~` no es un dato, y Tom's titula "Ryzen 7" al `7900X3D` |
 | **Reglas para lo que nadie midió** | F/KF = el mismo chip; XT = el X de igual cantidad de núcleos (`5900XT` ← `5950X`); Cezanne sin iGPU = su G (`5700` ← `5700G`, `5500` ← `5600G`); GE/T y PRO ← su G (limitados por TDP: sobreestiman, a sabiendas); `9950X3D2` ← `9950X3D`; Ryzen no-X = X × mediana no-X/X medida; Intel no-K = K × `8700/8700K` (un solo par); Phoenix (`8700G/F`, `8600G`, `8500G`, `8400F`) = su Zen 4 de escritorio × el costo de caché de APU medido en Zen 3. Se abstienen `7700X3D` (no existe), `4500`, `4100`, `3500X`, i3 12ª–14ª, Ultra 5 235 y `10400T`. Todo está en `cpu_gaming.*` de `fuentes.properties` |
 | **Cobertura** | 452/489 = **92%** de las filas activas de CPU con clave. Orden resultante: `9850X3D` 1000 > `9800X3D` 970 > `7800X3D` 856 > `9700X` 774 > `14700K` 764 > `9900X` 739 > `7700X` 706 |
-| **Dos puntajes, el eje lo elige el `uso`** | `TechSpecs.rendimientoGaming` junto a `rendimiento` (no persistido). `EjesTecnicos.cpu(Uso)`: `CPU_GAMING` en gaming, `CPU` (Blender) en homelab. Lo usan el slot cpu, la CPU objetivo por socket y la mother (que sigue a la mejor CPU de su socket), así que **la plataforma cambia con el uso** |
+| **Dos puntajes, el eje lo elige el `uso`** | `TechSpecs.rendimientoGaming` junto a `rendimiento` (persistido desde `V152` en `producto_attr_cpu`). `EjesTecnicos.cpu(Uso)`: `CPU_GAMING` en gaming, `CPU` (Blender) en homelab. Lo usan el slot cpu, la CPU objetivo por socket y la mother (que sigue a la mejor CPU de su socket), así que **la plataforma cambia con el uso** |
 | **Efecto (24 configs × uso)** | Homelab: picks **idénticos** a master. Gaming: la CPU pasa a X3D (sin presupuesto `9850X3D` en vez de `9950X3D2`; ALTA con presupuesto `9800X3D`/`7800X3D`/`7600X3D` en vez de `9950X`, Ultra 7 270K Plus o `9700X`) y la mother va a AM5 |
 | **Piso de RAM** | Ver `ramMinimaGb` en la tabla de la fase 9. Chips de la UI: 8/16/32/64 GB, los tamaños de kit del catálogo activo (133/197/105/8 filas) |
 | **Gráfico de rendimiento** | Bajo los picks, CPU y GPU: el pick contra la mejor de su gama y la mejor del catálogo, cada uno en su escala (`referencias`, descrito en la primera tabla de este doc). Un pick sin benchmark dice "sin benchmark" en vez de dibujar un cero. Barras `role="meter"`, no Recharts: tres barras no necesitan ejes y así se testean en jsdom |

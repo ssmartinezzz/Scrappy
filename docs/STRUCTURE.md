@@ -106,7 +106,7 @@ Scrappy/
         │   │                                  @Repository package-private en db/)
         │   ├── pcs/                        ← área: TechSpecs + specs/ (un lector por categoría, fase 1/6),
         │   │                                  PcBuilder + SlotDeArmado + reglas/ + EjesTecnicos (fases 2/6),
-        │   │                                  Gama, GamaWire, PreferenciaArmadorPort, TechSpecsPort,
+        │   │                                  Gama, GamaWire, PreferenciaArmadorPort (TechSpecs vive en model/atributos/tecnologia),
         │   │                                  SavedPcsPort (lo sirve PcsController en web/)
         │   ├── promos/                     ← promos de pago: MediosDePago (alias → medio canónico),
         │   │                                  PromoTextParser, ProductPromoExtractor (uno por plataforma),

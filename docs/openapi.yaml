@@ -1128,7 +1128,7 @@ paths:
         "200":
           description: >-
             `data`: `{ totalRevisados, categoriaCambiada, marcaCambiada, rubroCambiado, escriturasIntentadas,
-            escriturasAplicadas, escriturasFallidas, escriturasOmitidasPorBloqueo }`
+            escriturasAplicadas, escriturasFallidas, escriturasOmitidasPorBloqueo, atributosEscritos }`
           content:
             application/json:
               schema:

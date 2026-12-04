@@ -79,10 +79,13 @@ recomendacion_evento        -- Señales implícitas de /recomendados por usuario
 sub_categoria               -- Vocabulario cerrado de subcategorías, clave natural `nombre`; FK de productos y sitio_categoria (V151)
 sub_categoria_chip          -- Chips curados de /picks por categoría: etiqueta y orden de cada sub (V151)
 socket / ddr / form_factor / tipo_memoria / certificacion / tipo_almacenamiento
-                             -- Lookups sembrados para producto_tech_specs (V35)
-producto_tech_specs         -- Specs normalizadas por producto tech, url PK (V35)
+                             -- Lookups sembrados de los atributos de tecnología (V35; V152 suma AM3/LGA1151/LGA1200/LGA2011-3 a socket y DDR2 a ddr)
+producto_attr_cpu / _motherboard / _ram / _gpu / _fuente / _gabinete / _cooler / _almacenamiento / _minipc
+                             -- Atributos de tecnología tipados, una tabla por familia, url PK (V152; reemplazan a producto_tech_specs)
+producto_attr_cooler_socket -- Sockets que soporta cada cooler, (url, socket_id) PK (V152)
+clase_disipador             -- Lookup sembrado: DOBLE_TORRE/TORRE (V152)
 marca_chip / chipset_tier / tipo_cooler
-                             -- Lookups sembrados más para preferencia_armador/producto_tech_specs (V36)
+                             -- Lookups sembrados más para preferencia_armador y los atributos de tecnología (V36)
 tamanio_gabinete            -- Lookup sembrado: MINI/MID/FULL, tamaño de torre (V37)
 uso                         -- Lookup sembrado: GAMING/HOMELAB (V39)
 medio_pago                  -- Banco/billetera/tarjeta/pasarela/medio de pago, nombre canónico UNIQUE, sembrado (V101)
@@ -230,6 +233,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V149` | Subs de `Gabinete` por tipo (`Con fuente`, `Panorámico`, `Mini / Micro`, `Full Tower`, `Airflow / Mesh`; el resto queda vacío) y los 6 ventiladores "para gabinete" de `Gabinete` a `Cooler` (sub `gabinete`); con las mismas reglas que el Java |
 | `V150` | `recomendacion_evento`: una fila por señal implícita de `/recomendados` (`impresion`, `detalle`, `ver`, `favorito`, `like`, `dislike`) de un usuario, con `dwell_ms` y `posicion` opcionales; sólo captura, no cambia el ranking |
 | `V151` | `sub_categoria` pasa a vocabulario cerrado: tablas `sub_categoria` y `sub_categoria_chip`, FK desde `productos.sub_categoria` y `sitio_categoria.sub_categoria`, el centinela `''` de `productos` pasa a `NULL` y `sp_upsert_run` guarda `NULL` ante una sub fuera del vocabulario en vez de perder el lote |
+| `V152` | Atributos de tecnología: `producto_tech_specs` se reemplaza por una tabla por familia (`producto_attr_cpu`, `_motherboard`, `_ram`, `_gpu`, `_fuente`, `_gabinete`, `_cooler` + `_cooler_socket`, `_almacenamiento`, `_minipc`), lookup `clase_disipador`, `socket` suma `AM3`/`LGA1151`/`LGA1200`/`LGA2011-3` y `ddr` suma `DDR2`; la tabla vieja se descarta sin copiar y se repone desde los extractores |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -2632,6 +2636,8 @@ completa (`id`, con `usuario_id` acotado por los dos índices parciales de
 arriba), no de una parte de ella ni de otro atributo no-clave.
 
 ### `producto_tech_specs` y sus seis lookups, T5 de `pc-builder-gama`
+
+> `V152` reemplazó `producto_tech_specs` por una tabla por familia (ver `V152` más abajo); esta sección describe lo que `V35`–`V37` crearon y lo que sus rollbacks esperan encontrar, no lo que hay hoy en la base. Los CHECK de `socket` y `ddr` de abajo también se ampliaron (ocho y cuatro valores).
 
 Misma `V35`, mismo molde que `gama`: seis tablas de lookup (`socket`, `ddr`,
 `form_factor`, `tipo_memoria`, `certificacion`, `tipo_almacenamiento`) —
@@ -6982,4 +6988,120 @@ DELETE FROM flyway_schema_history WHERE version = '151';
 -- <<< rollback:V151
 ```
 
-Devuelve el `''` y su `DEFAULT` a `productos` y quita las dos tablas, el trigger y las dos FK. El trigger se quita **antes** del `UPDATE`: si no, volvería a convertir el `''` en `NULL`. El primer `SET CONSTRAINTS` es para que el `ALTER TABLE` no choque con el trigger diferido de `V40` si la transacción ya escribió `productos`. No recupera las subs que `sp_upsert_run` guardó como `NULL` por estar fuera del vocabulario: ya no existen en ninguna parte. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V150`. Las pruebas de rollback de migraciones viejas (`V24`, `V45`, `V112`...) no lo corren: ejercitan los suyos sobre una base con `V151` aplicada, que no los afecta.
+Devuelve el `''` y su `DEFAULT` a `productos` y quita las dos tablas, el trigger y las dos FK. El trigger se quita **antes** del `UPDATE`: si no, volvería a convertir el `''` en `NULL`. El primer `SET CONSTRAINTS` es para que el `ALTER TABLE` no choque con el trigger diferido de `V40` si la transacción ya escribió `productos`. No recupera las subs que `sp_upsert_run` guardó como `NULL` por estar fuera del vocabulario: ya no existen en ninguna parte. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V152` y antes que el de `V150`. Las pruebas de rollback de migraciones viejas (`V24`, `V45`, `V112`...) lo corren primero, junto con los de `V152` en adelante, mediante `DocumentedRollback.sqlWithNewer`: sobre una base con `V151` aplicada, borrar una `categoria` choca con `sub_categoria_chip`.
+
+---
+
+## `V152` — atributos de tecnología: una tabla por familia
+
+`producto_tech_specs` era una tabla ancha de once lookups y enteros donde cada fila sólo llenaba las columnas de su categoría, y **nadie la leía**: el armador, las capacidades y los rasgos del recomendador volvían a parsear el nombre. `V152` la reemplaza por una tabla por familia, 1:1 con los records `AtributosCpu`, `AtributosMotherboard`, `AtributosRam`, `AtributosGpu`, `AtributosFuente`, `AtributosGabinete`, `AtributosCooler`, `AtributosAlmacenamiento` y `AtributosMiniPc` de `ar.scraper.model.atributos`, y esas tablas **sí se leen**.
+
+| Tabla | Columnas (además de `url`, `actualizado_at`) |
+|---|---|
+| `producto_attr_cpu` | `socket_id`, `gama_id`, `marca_chip_id`, `generacion`, `nivel`, `modelo`, `rendimiento`, `rendimiento_gaming` |
+| `producto_attr_motherboard` | `socket_id`, `ddr_id`, `form_factor_id`, `marca_chip_id`, `chipset_tier_id`, `wifi` (`NOT NULL`), `anio_chipset` |
+| `producto_attr_ram` | `ddr_id`, `capacidad_gb`, `tipo_memoria_id`, `velocidad_mhz`, `modulos`, `latencia_cl` |
+| `producto_attr_gpu` | `marca_chip_id`, `gama_id`, `generacion`, `capacidad_gb`, `nivel`, `modelo`, `rendimiento` |
+| `producto_attr_fuente` | `watts`, `certificacion_id` |
+| `producto_attr_gabinete` | `form_factor_id`, `tamanio_gabinete_id` |
+| `producto_attr_cooler` | `tipo_cooler_id`, `radiador_mm`, `clase_disipador_id`, `heatpipes` |
+| `producto_attr_cooler_socket` | `(url, socket_id)` PK; los sockets que soporta un cooler (hijo de `producto_attr_cooler`, `ON DELETE CASCADE`) |
+| `producto_attr_almacenamiento` | `capacidad_gb`, `tipo_almacenamiento_id` |
+| `producto_attr_minipc` | `gama_id`, `marca_chip_id`, `nivel`, `capacidad_gb` |
+
+Todas con `url` PK que referencia a `productos(url) ON DELETE CASCADE`. **Una fila existe cuando el extractor corrió**, aunque no haya podido leer nada: todas las columnas `NULL` es una fila válida y es lo que distingue "no se leyó" de "todavía no se extrajo" (la reposición busca esto último).
+
+**Abstención.** Los centinelas de Java (`0`, `""`, `DESCONOCIDO`, `NINGUNA`, `DESCONOCIDA`) se guardan como `NULL` y la base los rechaza si llegan como valor: todo entero lleva `CHECK (col IS NULL OR col > 0)` y `modelo` no puede ser vacío. `AtributosSql` hace la traducción en un solo lugar (`ColumnaDeAtributo`): ida y vuelta, el record que sale de la base es el que entró. El único `NOT NULL` es `producto_attr_motherboard.wifi`: sólo una placa afirma `false`, y por eso la fila existe sólo para placas.
+
+**Lo que `producto_tech_specs` no persistía y ahora sí:** `nivel`, `modelo`, `rendimiento`, `rendimiento_gaming`, `latencia_cl`, `anio_chipset`, `clase_disipador` y `heatpipes`, más los sockets de un cooler (`socketsSoportados`, el único campo multivaluado, a una tabla hija por 1FN). Sin ellos el armador, leyendo de la base, habría perdido el puntaje de rendimiento y la regla socket-cooler.
+
+**Lookups.** Reusa los de `V35`/`V36`/`V37` y suma `clase_disipador` (`DOBLE_TORRE`, `TORRE`, mismo molde). Además **amplía `socket`** con `AM3`, `LGA1151` y `LGA1200`: los lectores de motherboard y cooler ya los emitían y la tabla vieja los descartaba en silencio (el `SELECT id FROM socket WHERE nombre = ?` daba `NULL`), pero ahora que el armador lee de acá perder `LGA1200` de una placa cambiaría qué cooler se le compara. El CHECK `chk_socket_nombre_domain` se dropea y se recrea con los siete valores; el de `V35` no se edita.
+
+**3FN.** Cada columna depende de la clave `url` de su familia y de nada más no-clave, con una excepción declarada: `rendimiento` y `rendimiento_gaming` son función de `modelo` a través de una tabla de benchmarks que vive en un CSV del classpath, no en la base; no hay una tabla `modelo → rendimiento` que normalizar, y la fila guarda el puntaje que valía al extraer (se actualiza con `POST /api/ml/renormalizar`). Igual de derivados del nombre son `gama`, `marca_chip` y los demás: la fila es el snapshot del extractor, no un hecho del mundo.
+
+**Migración de datos: ninguna, a propósito.** `producto_tech_specs` se descarta **sin copiar** sus filas. Esas filas no tienen `nivel`, `modelo`, `rendimiento`..., y una fila copiada incompleta contaría como "ya extraída" y la reposición nunca la completaría. Todo se deriva del nombre con los mismos extractores de Java: al arrancar, `ReposicionDeAtributosAlArrancar` (un `ApplicationReadyEvent`, no `@PostConstruct`, que corre antes que Flyway) busca los productos activos de las nueve categorías sin fila y los extrae en lotes de 2000; si no falta ninguno cuesta una consulta. Si escribió algo, recarga el catálogo en memoria. Entre el arranque y el fin de la reposición el armador ve specs vacías de lo que aún no tiene fila.
+
+**Quién escribe y quién lee.** Escribe `AtributosPort.guardar` (`AtributosRepository`, un `INSERT ... SELECT ... FROM productos WHERE url = ?` por familia, en una transacción: una url que no está en `productos` no escribe ni envenena el lote; cada llamada borra además las filas de familias a las que el producto ya no pertenece, comparando contra `productos.categoria`). Lo llaman el cierre de cada corrida (`ScraperService`, con lo que `ResultAggregator` ya extrajo después de aplicar los bloqueos), `POST /api/ml/renormalizar` (que re-extrae, escribe sólo lo que cambió y lo informa como `atributosEscritos`) y la reposición. Un error de SQL se loguea con `ERROR` y los conteos y sube como `PersistenciaException`; no se traga. Leen `ProductRepository` (`cargarProductos`, `cargarProductosPorUrl`, `obtenerProducto`) y `CatalogQueryRepository` (cada página): una consulta por familia con `url = ANY(?)`, como `producto_talle`.
+
+Agregadas a `PostgresTestBase.truncateAll` (y `producto_tech_specs` quitada); `clase_disipador` no: es vocabulario sembrado.
+
+### Rollback
+
+```sql
+-- >>> rollback:V152
+CREATE TABLE producto_tech_specs (
+    url                    text PRIMARY KEY REFERENCES productos(url) ON DELETE CASCADE,
+    socket_id              smallint REFERENCES socket(id),
+    ddr_id                 smallint REFERENCES ddr(id),
+    form_factor_id         smallint REFERENCES form_factor(id),
+    tipo_memoria_id        smallint REFERENCES tipo_memoria(id),
+    certificacion_id       smallint REFERENCES certificacion(id),
+    gama_id                smallint REFERENCES gama(id),
+    tipo_almacenamiento_id smallint REFERENCES tipo_almacenamiento(id),
+    watts                  integer,
+    capacidad_gb           integer,
+    velocidad_mhz          integer,
+    actualizado_at         timestamptz NOT NULL DEFAULT now(),
+    marca_chip_id          smallint REFERENCES marca_chip(id),
+    chipset_tier_id        smallint REFERENCES chipset_tier(id),
+    tipo_cooler_id         smallint REFERENCES tipo_cooler(id),
+    generacion             smallint,
+    modulos                smallint,
+    wifi                   boolean,
+    tamanio_gabinete_id    smallint REFERENCES tamanio_gabinete(id),
+    radiador_mm            integer,
+    CONSTRAINT chk_producto_tech_specs_enteros_positivos CHECK (
+        (watts IS NULL OR watts > 0)
+        AND (capacidad_gb IS NULL OR capacidad_gb > 0)
+        AND (velocidad_mhz IS NULL OR velocidad_mhz > 0)
+        AND (radiador_mm IS NULL OR radiador_mm > 0)
+    )
+);
+INSERT INTO producto_tech_specs (url, socket_id, gama_id, marca_chip_id, generacion)
+    SELECT a.url, s.id, a.gama_id, a.marca_chip_id, a.generacion
+    FROM producto_attr_cpu a LEFT JOIN socket s
+        ON s.id = a.socket_id AND s.nombre IN ('AM4', 'AM5', 'LGA1700', 'LGA1851');
+INSERT INTO producto_tech_specs (url, socket_id, ddr_id, form_factor_id, marca_chip_id, chipset_tier_id, wifi)
+    SELECT a.url, s.id, a.ddr_id, a.form_factor_id, a.marca_chip_id, a.chipset_tier_id, a.wifi
+    FROM producto_attr_motherboard a LEFT JOIN socket s
+        ON s.id = a.socket_id AND s.nombre IN ('AM4', 'AM5', 'LGA1700', 'LGA1851');
+INSERT INTO producto_tech_specs (url, ddr_id, capacidad_gb, tipo_memoria_id, velocidad_mhz, modulos)
+    SELECT a.url, d.id, a.capacidad_gb, a.tipo_memoria_id, a.velocidad_mhz, a.modulos
+    FROM producto_attr_ram a LEFT JOIN ddr d
+        ON d.id = a.ddr_id AND d.nombre IN ('DDR3', 'DDR4', 'DDR5');
+INSERT INTO producto_tech_specs (url, marca_chip_id, gama_id, generacion, capacidad_gb)
+    SELECT url, marca_chip_id, gama_id, generacion, capacidad_gb FROM producto_attr_gpu;
+INSERT INTO producto_tech_specs (url, watts, certificacion_id)
+    SELECT url, watts, certificacion_id FROM producto_attr_fuente;
+INSERT INTO producto_tech_specs (url, form_factor_id, tamanio_gabinete_id)
+    SELECT url, form_factor_id, tamanio_gabinete_id FROM producto_attr_gabinete;
+INSERT INTO producto_tech_specs (url, tipo_cooler_id, radiador_mm)
+    SELECT url, tipo_cooler_id, radiador_mm FROM producto_attr_cooler;
+INSERT INTO producto_tech_specs (url, capacidad_gb, tipo_almacenamiento_id)
+    SELECT url, capacidad_gb, tipo_almacenamiento_id FROM producto_attr_almacenamiento;
+INSERT INTO producto_tech_specs (url, gama_id, marca_chip_id, capacidad_gb)
+    SELECT url, gama_id, marca_chip_id, capacidad_gb FROM producto_attr_minipc;
+DROP TABLE producto_attr_cooler_socket;
+DROP TABLE producto_attr_cooler;
+DROP TABLE producto_attr_cpu;
+DROP TABLE producto_attr_motherboard;
+DROP TABLE producto_attr_ram;
+DROP TABLE producto_attr_gpu;
+DROP TABLE producto_attr_fuente;
+DROP TABLE producto_attr_gabinete;
+DROP TABLE producto_attr_almacenamiento;
+DROP TABLE producto_attr_minipc;
+DROP TABLE clase_disipador;
+DELETE FROM socket WHERE nombre IN ('AM3', 'LGA1151', 'LGA1200', 'LGA2011-3');
+ALTER TABLE socket DROP CONSTRAINT chk_socket_nombre_domain;
+ALTER TABLE socket ADD CONSTRAINT chk_socket_nombre_domain
+    CHECK (nombre IN ('AM4', 'AM5', 'LGA1700', 'LGA1851'));
+DELETE FROM ddr WHERE nombre = 'DDR2';
+ALTER TABLE ddr DROP CONSTRAINT chk_ddr_nombre_domain;
+ALTER TABLE ddr ADD CONSTRAINT chk_ddr_nombre_domain
+    CHECK (nombre IN ('DDR3', 'DDR4', 'DDR5'));
+DELETE FROM flyway_schema_history WHERE version = '152';
+-- <<< rollback:V152
+```
+
+Recrea `producto_tech_specs` con la forma que le dejó `V37` y la llena desde las tablas de familia con las once columnas que ella persistía (`wifi` sólo de las placas); lo que `V152` suma (`nivel`, `modelo`, `rendimiento`, `latencia_cl`, `anio_chipset`, `clase_disipador`, `heatpipes` y los sockets del cooler) se pierde, y un socket fuera de los cuatro de `V35` o un `DDR2` queda como `NULL`, igual que lo guardaba la tabla vieja. El orden importa: la tabla vieja se crea y se llena **antes** de soltar las de familia, `producto_attr_cooler_socket` se suelta antes que `producto_attr_cooler` y `clase_disipador` después de él, y las cuatro filas nuevas de `socket` y la de `ddr` se borran sólo cuando ninguna tabla las referencia, antes de restaurar los CHECK de `V35`. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V151`, y los de `V35`, `V36` y `V37` corren después de él (`V35RollbackRoundTripTest`, `V36RollbackRoundTripTest` y `V37RollbackRoundTripTest` lo ejecutan antes que el suyo para tener la tabla que esos tres bloques esperan).

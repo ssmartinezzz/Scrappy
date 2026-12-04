@@ -574,7 +574,9 @@ devuelve un `sealed interface Atributos` (`ar.scraper.model.atributos`) con un r
   un `ExtractorDeRasgos` por familia.
 - **Cada familia persiste en su propia tabla** (`producto_attr_<familia>`), 1:1 con su record, cuando entra.
 
-Hoy toda familia es `SinAtributos` y el registro está vacío; cada familia entra en su propia fase.
+Tecnología (CPU, motherboard, RAM, GPU, fuente, gabinete, cooler, almacenamiento, mini PC) ya tiene su record (`AtributosTecnologia`, `ExtractorDeAtributosTecnologia`); el resto es `SinAtributos` hasta su fase.
+
+**De dónde salen los atributos de tecnología.** `ResultAggregator` los extrae al cerrar una corrida; `AtributosPort.guardar` los escribe en `producto_attr_<familia>` (`V152`) y `ProductRepository`/`CatalogQueryRepository` los adjuntan al leer, una consulta por familia. Los consumidores (armador de PCs, capacidades, rasgos del recomendador) leen `Product.atributos()` y no re-parsean el nombre. Los productos que existían antes de `V152` no tienen fila: `ReposicionDeAtributosAlArrancar` (un `ApplicationReadyEvent`, porque `@PostConstruct` corre antes que Flyway) los extrae al arrancar y recarga el catálogo en memoria; `POST /api/ml/renormalizar` re-extrae y escribe sólo lo que cambió (`atributosEscritos`).
 
 ---
 
@@ -682,7 +684,8 @@ objetivo, no porque sea "peor" en abstracto. Sin esto, pedir una gama barata
 seguía comprando la mother más cara del catálogo.
 
 **Por qué `socketsSoportados` (el veto cooler↔mother, D6 de fase 7) no se
-persiste.** `producto_tech_specs` guarda `socket_id` **singular** con FK a
+persistía antes de `V152`** (`V152` lo guarda en la tabla hija
+`producto_attr_cooler_socket`; el párrafo describe la decisión de entonces). `producto_tech_specs` guarda `socket_id` **singular** con FK a
 `socket` (D10 de fase 6: abstención = NULL, nunca una fila de lookup) — el
 mismo molde que ya usan `gama`, `ddr`, `tipo_almacenamiento`. Un cooler real
 puede listar varios sockets compatibles (`"AM5 y AM4"`, `"115x y 1200"`), y
