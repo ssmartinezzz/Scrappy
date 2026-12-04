@@ -133,6 +133,7 @@ class FeedRerankerTest {
 
         int exploradas = 0;
         for (int i = 0; i < lista.size(); i++) {
+            if (i % FeedReranker.CADA_RESERVA == FeedReranker.CADA_RESERVA / 2 - 1) continue;
             boolean fueraDelPool = !pool.contains(lista.get(i).url());
             assertThat(fueraDelPool).as("posicion %d", i).isEqualTo(i % FeedReranker.CADA_EXPLORACION == 7);
             if (fueraDelPool) {

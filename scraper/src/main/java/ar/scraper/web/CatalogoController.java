@@ -185,7 +185,9 @@ public class CatalogoController {
         if (CatalogCursor.admite(orden) && !filasSql.isEmpty()
                 && (long) numero * size + filasSql.size() < paginaSql.total()) {
             Product ultimo = filasSql.get(filasSql.size() - 1);
-            siguiente = new CatalogCursor(ultimo.precio(), ultimo.url()).codificar();
+            siguiente = new CatalogCursor(
+                    politicaStock.estado(ultimo) == ar.scraper.catalog.EstadoStock.SIN_STOCK ? 1 : 0,
+                    ultimo.precio(), ultimo.url()).codificar();
         }
         return responder(resumen, cota, filasSql, PageMeta.of(numero, size, paginaSql.total()), siguiente);
     }

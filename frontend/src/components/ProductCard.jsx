@@ -170,6 +170,10 @@ const ProductCard = memo(function ProductCard({
           fallback={<><span>👕</span><span className="text-[.6rem] text-t4">{p.sitio}</span></>}
         />
 
+        {esSinStock(p) && (
+          <div className="card-stock-overlay"><StockBadge product={p} /></div>
+        )}
+
         <div className="absolute bottom-2 right-2 z-[3] flex gap-1.5">
           <button
             className={`card-fav-btn ${isFavorito ? 'added' : ''}`}
@@ -226,7 +230,6 @@ const ProductCard = memo(function ProductCard({
         <div className="card-badges-footer">
           <span className="badge-sitio">{p.sitio}</span>
           {p.descuento && <span className="badge-oferta">OFERTA</span>}
-          <StockBadge product={p} />
           <PromoBadge product={p} />
           <BadgeCluster p={p} ml={ml} badge={badge} catStats={catStats} />
           <MediosPago medios={p.medios} />

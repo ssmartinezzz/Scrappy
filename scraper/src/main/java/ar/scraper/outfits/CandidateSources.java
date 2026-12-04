@@ -26,7 +26,7 @@ public final class CandidateSources {
     static final int MAX_RUBROS_AFINES = 4;
     static final int K_NODO = 20;
     static final int MAX_NODOS_RESERVA = 4;
-    static final int MIN_RUBROS_RESERVA = 2;
+    static final int MIN_RUBROS_RESERVA = 1;
     static final double PESO_PRECIO_RESERVA = 0.05;
     static final double PESO_AFINIDAD_RESERVA = 0.2;
     static final double PESO_PERFIL_CON_TEXTO = 0.5;
@@ -65,16 +65,22 @@ public final class CandidateSources {
     public static final class Texto {
         private final TextSimilarityIndex indice;
         private final double[] puntajes;
+        private final double norma;
 
-        private Texto(TextSimilarityIndex indice, double[] puntajes) {
+        private Texto(TextSimilarityIndex indice, double[] puntajes, double norma) {
             this.indice = indice;
             this.puntajes = puntajes;
+            this.norma = norma;
         }
 
         public static Texto de(TextSimilarityIndex indice, TasteProfile perfil) {
             if (indice == null || indice.tamanio() == 0 || perfil == null || !perfil.hayMasaTextual()) return null;
             TextSimilarityIndex.Perfil vector = indice.perfil(perfil.pesosTexto());
-            return vector.estaVacio() ? null : new Texto(indice, indice.puntuar(vector));
+            return vector.estaVacio() ? null : new Texto(indice, indice.puntuar(vector), vector.norma());
+        }
+
+        public TasteProfile aplicar(TasteProfile perfil) {
+            return perfil.conTexto(indice, puntajes, norma);
         }
 
         double puntajeDe(Product p) {

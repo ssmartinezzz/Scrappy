@@ -162,6 +162,7 @@ function reducer(state, action) {
         url: action.prod.url, sitio: action.prod.sitio, nombre: action.prod.nombre,
         img: action.prod.img, precio: action.prod.precio,
         descontinuado: false,
+        stock: action.prod.stock, vistoEnStockAt: action.prod.vistoEnStockAt,
       }] };
     }
     case 'SET_FAVORITOS':      return { ...state, favoritos: action.payload || [] };
@@ -440,6 +441,7 @@ function UsuariosAdminRoute() {
 }
 
 export {
+  reducer as appLayoutReducer,
   CatalogoRoute as CatalogoPanelRoute, PicksRoute as PicksPanelRoute,
   MarcasRoute as MarcasPanelRoute,
   RecomendadosRoute as RecomendadosPanelRoute,
@@ -726,7 +728,12 @@ export default function AppLayout() {
       {S.detailProd && (
         <Suspense fallback={null}>
           <DetailPanel product={S.detailProd} catStats={S.catStats}
-                       onClose={() => dispatch({ type:'CLOSE_DETAIL' })}/>
+                       onClose={() => dispatch({ type:'CLOSE_DETAIL' })}
+                       isFavorito={S.favoritos.some(f => f.url === S.detailProd.url)}
+                       isInComparar={S.comparar.some(c => c.url === S.detailProd.url)}
+                       compararLleno={S.comparar.length >= 4}
+                       onToggleFavorito={prod => dispatch({ type:'TOGGLE_FAVORITO', prod })}
+                       onToggleComparar={prod => dispatch({ type:'TOGGLE_COMPARAR', prod })}/>
         </Suspense>
       )}
       {S.comparar.length > 0 && (

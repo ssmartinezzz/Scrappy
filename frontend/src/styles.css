@@ -361,13 +361,12 @@ button, a, [role=button], label, summary { -webkit-tap-highlight-color: transpar
 .badge-sitio { display: inline-flex; align-items: center; background: var(--s2);
   color: var(--t3); font: 700 .58rem/1.4 var(--font); padding: 2px 7px; border-radius: 20px;
   letter-spacing: .05em; text-transform: uppercase; border: 1px solid var(--bd2); }
-.badge-oferta { display: inline-flex; align-items: center; background: var(--r);
+.badge-oferta { display: inline-flex; align-items: center; background: var(--g);
   color: var(--on-accent); font: 700 .58rem/1.4 var(--font); padding: 2px 7px; border-radius: 20px; }
-.badge-sin-stock { display: inline-flex; align-items: center; background: var(--s2);
-  color: var(--t3); font: 700 .58rem/1.4 var(--font); padding: 2px 7px; border-radius: 20px;
-  border: 1px solid var(--bd2); }
-/* Sin stock: la card sigue clickeable y legible, sólo se apaga la foto. */
-.card-sin-stock .card-img-wrap { opacity: .55; filter: grayscale(.6); }
+.badge-sin-stock { display: inline-flex; align-items: center; background: var(--sem-negative);
+  color: var(--on-accent); font: 700 .58rem/1.4 var(--font); padding: 2px 7px; border-radius: 20px; }
+.card-stock-overlay { position: absolute; top: 8px; left: 8px; z-index: 3; pointer-events: none; }
+.card-sin-stock .card-img, .card-sin-stock .card-img-placeholder { opacity: .55; filter: grayscale(.6); }
 .badge-ml { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px;
   border-radius: 20px; font: 700 .58rem/1.4 var(--font); white-space: nowrap; margin-bottom: 2px; }
 .badge-all_time_low { background: color-mix(in srgb, var(--sem-warn) 15%, transparent); color: var(--y); border: 1px solid color-mix(in srgb, var(--sem-warn) 30%, transparent); }
@@ -492,6 +491,13 @@ button, a, [role=button], label, summary { -webkit-tap-highlight-color: transpar
 .detail-close { background: none; border: none; color: var(--t3); font-size: 1.1rem;
   cursor: pointer; padding: 4px 8px; border-radius: 6px; flex-shrink: 0; }
 .detail-close:hover { background: var(--s3); color: var(--t1); }
+.detail-action-btn { width: 32px; height: 32px; border-radius: 6px; background: var(--s2);
+  border: 1px solid var(--bd2); color: var(--t2); font-size: 1rem; cursor: pointer; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; }
+.detail-action-btn:hover:not(:disabled) { background: var(--s3); color: var(--t1); }
+.detail-fav-btn.added { background: var(--y); border-color: var(--y); color: var(--on-accent); }
+.detail-compare-btn.added { background: var(--p); border-color: var(--p); color: var(--on-accent); }
+.detail-action-btn:disabled { opacity: .4; cursor: not-allowed; }
 .detail-img { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--s2); }
 .detail-body { padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
 .detail-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

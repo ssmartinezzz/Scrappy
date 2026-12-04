@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { LayoutGrid, List, ShoppingBag } from 'lucide-react';
 import BuySignal from './BuySignal';
+import { esSinStock } from './StockBadge';
 import SavedOutfitCard from './SavedOutfitCard';
 import SavedPcCard from './SavedPcCard';
 import { TiltCarousel } from './ui/tilt-carousel';
@@ -46,13 +47,15 @@ export default function FavoritosPanel({
     prev && prev.coleccion === coleccion && prev.id === id ? null : { coleccion, id });
 
   const slides = useMemo(() => {
-    const productos = items.map(f => ({
+    const ordenados = [...items].sort((a, b) => Number(esSinStock(a)) - Number(esSinStock(b)));
+    const productos = ordenados.map(f => ({
       kind: 'product',
       id: f.url,
       title: f.nombre || f.url,
       cta: 'Ver detalle',
       image: f.img,
       descontinuado: f.descontinuado,
+      sinStock: esSinStock(f),
       onActivate: () => onOpenDetail?.(f),
     }));
     const coleccion = (lista, nombreColeccion, miembrosDe, etiqueta) => lista.map(x => ({

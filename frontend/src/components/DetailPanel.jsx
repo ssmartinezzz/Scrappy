@@ -348,7 +348,11 @@ function PriceContext({ product: p, st }) {
   );
 }
 
-export default function DetailPanel({ product, catStats, onClose }) {
+export default function DetailPanel({
+  product, catStats, onClose,
+  isFavorito = false, isInComparar = false, compararLleno = false,
+  onToggleFavorito, onToggleComparar,
+}) {
   const [hist, setHist] = useState(null);
 
   const [vivo, setVivo] = useState(null);
@@ -422,6 +426,10 @@ export default function DetailPanel({ product, catStats, onClose }) {
     }
   };
 
+  let tituloComparar = 'Comparar';
+  if (isInComparar) tituloComparar = 'Quitar del comparador';
+  else if (compararLleno) tituloComparar = 'El comparador admite hasta 4 productos';
+
   return (
     <Dialog open modal onOpenChange={next => { if (!next) onClose(); }}>
       <DialogPrimitive.Portal>
@@ -437,6 +445,27 @@ export default function DetailPanel({ product, catStats, onClose }) {
       >
         <div className="detail-header">
           <DialogTitle asChild><h3>{p.nombre}</h3></DialogTitle>
+          {onToggleFavorito && (
+            <button
+              type="button"
+              className={`detail-action-btn detail-fav-btn${isFavorito ? ' added' : ''}`}
+              aria-pressed={isFavorito}
+              aria-label={isFavorito ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+              title={isFavorito ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+              onClick={() => onToggleFavorito(product)}
+            >{isFavorito ? '★' : '☆'}</button>
+          )}
+          {onToggleComparar && (
+            <button
+              type="button"
+              className={`detail-action-btn detail-compare-btn${isInComparar ? ' added' : ''}`}
+              aria-pressed={isInComparar}
+              aria-label={isInComparar ? 'Quitar del comparador' : 'Comparar'}
+              title={tituloComparar}
+              disabled={compararLleno && !isInComparar}
+              onClick={() => onToggleComparar(product)}
+            >⚖</button>
+          )}
           <button className="detail-close" onClick={onClose}>✕</button>
         </div>
 

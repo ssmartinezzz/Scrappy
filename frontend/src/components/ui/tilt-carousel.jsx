@@ -39,7 +39,7 @@ function Slide({ slide, index, current, onSlideActivate }) {
     onSlideActivate(index, { viaKeyboard: e.detail === 0 });
   }
 
-  const { kind, title, image, descontinuado, members, cta, expanded, controlsId } = slide;
+  const { kind, title, image, descontinuado, sinStock, members, cta, expanded, controlsId } = slide;
 
   let settleTransform = 'scale(1) rotateX(0deg)';
   if (!isActive) settleTransform = reduceMotion ? 'scale(1)' : 'scale(0.98) rotateX(8deg)';
@@ -99,13 +99,25 @@ function Slide({ slide, index, current, onSlideActivate }) {
               <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.4)' }} aria-hidden="true" />
             )}
 
-            {descontinuado && (
-              <span
-                className="absolute left-3 top-3 rounded-full px-2 py-0.5 text-xs font-bold text-white"
-                style={{ background: 'rgba(192,57,43,0.9)' }}
-              >
-                Descontinuado
-              </span>
+            {(descontinuado || sinStock) && (
+              <div className="absolute left-3 top-3 flex flex-col items-start gap-1">
+                {sinStock && (
+                  <span
+                    className="rounded-full px-2 py-0.5 text-xs font-bold"
+                    style={{ background: 'var(--sem-negative)', color: 'var(--on-accent)' }}
+                  >
+                    Sin stock
+                  </span>
+                )}
+                {descontinuado && (
+                  <span
+                    className="rounded-full px-2 py-0.5 text-xs font-bold text-white"
+                    style={{ background: 'rgba(192,57,43,0.9)' }}
+                  >
+                    Descontinuado
+                  </span>
+                )}
+              </div>
             )}
           </motion.div>
 

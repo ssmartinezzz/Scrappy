@@ -19,7 +19,7 @@ const SearchHero = forwardRef(function SearchHero({
   function handleInput(e) {
     setVal(e.target.value);
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => onBusq(e.target.value), 380);
+    timerRef.current = setTimeout(() => onBusq(e.target.value), 250);
   }
 
   return (

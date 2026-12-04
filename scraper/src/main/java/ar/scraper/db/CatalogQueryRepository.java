@@ -7,10 +7,14 @@ import ar.scraper.catalog.CatalogKeysetPage;
 import ar.scraper.catalog.CatalogPage;
 import ar.scraper.catalog.CatalogQueryPort;
 import ar.scraper.catalog.CatalogResumen;
+import ar.scraper.catalog.EstadoStock;
+import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.catalog.Facets;
 import ar.scraper.model.Product;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -36,10 +40,38 @@ class CatalogQueryRepository implements CatalogQueryPort {
 
     private final JdbcTemplate jdbc;
     private final SiteRegistry siteRegistry;
+    private final PoliticaStock politicaStock;
+
+    private static final String SIN_STOCK = "(p.en_stock = false AND p.stock_chequeado_at >= ?)";
 
     CatalogQueryRepository(DataSource dataSource, SiteRegistry siteRegistry) {
+        this(dataSource, siteRegistry, PoliticaStock.porDefecto());
+    }
+
+    @Autowired
+    CatalogQueryRepository(DataSource dataSource, SiteRegistry siteRegistry, ObjectProvider<PoliticaStock> politica) {
+        this(dataSource, siteRegistry, politica.getIfAvailable(PoliticaStock::porDefecto));
+    }
+
+    CatalogQueryRepository(DataSource dataSource, SiteRegistry siteRegistry, PoliticaStock politicaStock) {
         this.jdbc = new JdbcTemplate(dataSource);
         this.siteRegistry = siteRegistry;
+        this.politicaStock = politicaStock;
+    }
+
+    private int rankDe(Product p) {
+        return politicaStock.estado(p) == EstadoStock.SIN_STOCK ? 1 : 0;
+    }
+
+    private Object corteParam() {
+        return politicaStock.corte().atOffset(ZoneOffset.UTC);
+    }
+
+    private Where tier(Where base, boolean sinStock) {
+        List<Object> params = new ArrayList<>(base.params());
+        params.add(corteParam());
+        String condicion = sinStock ? SIN_STOCK : "NOT COALESCE(" + SIN_STOCK + ", false)";
+        return new Where(base.sql() + " AND " + condicion, params);
     }
 
     @Override
@@ -55,7 +87,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
             int paginaClamped = Math.max(page, 1);
             int offset = (int) Math.min((long) (paginaClamped - 1) * size, Math.max(total, 0));
 
-            List<Product> productos = leerPagina(where, orden, size, offset);
+            List<Product> productos = leerPagina(where, orden, size, offset, total, filtro.excluirSinStockDesde() == null, usaTrigrama(filtro));
             return new CatalogPage(productos, total);
         } catch (Exception e) {
             LOG.error("[DB] Error consultando el catálogo: {}", e.getMessage(), e);
@@ -71,22 +103,39 @@ class CatalogQueryRepository implements CatalogQueryPort {
         }
         boolean desc = "precio_desc".equals(orden);
         Where base = construirWhere(filtro, cotaDe(desde));
-        List<Object> params = new ArrayList<>(base.params());
-        String sql = base.sql();
-        if (cursor != null) {
-            sql += " AND (p.precio, p.url) " + (desc ? "<" : ">") + " (?, ?)";
-            params.add(cursor.precio());
-            params.add(cursor.url());
-        }
-        Where where = new Where(sql, params);
+        boolean sinTier1 = filtro.excluirSinStockDesde() != null;
+        boolean cercar = usaTrigrama(filtro);
+        String cmp = desc ? "<" : ">";
+        String dir = desc ? "DESC" : "ASC";
+        String orderBy = "ORDER BY p.precio " + dir + ", p.url " + dir;
         int limite = Math.max(1, size);
         try {
-            List<Product> filas = leerUrlsYProductos(where,
-                    "ORDER BY p.precio " + (desc ? "DESC" : "ASC") + ", p.url " + (desc ? "DESC" : "ASC"), limite + 1, 0);
+            List<Product> filas = new ArrayList<>();
+            boolean enTier1 = cursor != null && cursor.rank() >= 1;
+            if (!enTier1) {
+                Where t0 = tier(base, false);
+                if (cursor != null) {
+                    List<Object> params = new ArrayList<>(t0.params());
+                    params.add(cursor.precio());
+                    params.add(cursor.url());
+                    t0 = new Where(t0.sql() + " AND (p.precio, p.url) " + cmp + " (?, ?)", params);
+                }
+                filas.addAll(leerUrlsYProductos(t0, orderBy, limite + 1, 0, cercar));
+            }
+            if (!sinTier1 && filas.size() <= limite) {
+                Where t1 = tier(base, true);
+                if (enTier1) {
+                    List<Object> params = new ArrayList<>(t1.params());
+                    params.add(cursor.precio());
+                    params.add(cursor.url());
+                    t1 = new Where(t1.sql() + " AND (p.precio, p.url) " + cmp + " (?, ?)", params);
+                }
+                filas.addAll(leerUrlsYProductos(t1, orderBy, limite + 1 - filas.size(), 0, cercar));
+            }
             if (filas.size() <= limite) return new CatalogKeysetPage(filas, null);
             List<Product> pagina = List.copyOf(filas.subList(0, limite));
             Product ultimo = pagina.get(limite - 1);
-            return new CatalogKeysetPage(pagina, new CatalogCursor(ultimo.precio(), ultimo.url()));
+            return new CatalogKeysetPage(pagina, new CatalogCursor(rankDe(ultimo), ultimo.precio(), ultimo.url()));
         } catch (Exception e) {
             LOG.error("[DB] Error consultando el catálogo por cursor: {}", e.getMessage(), e);
             return new CatalogKeysetPage(List.of(), null);
@@ -439,14 +488,27 @@ class CatalogQueryRepository implements CatalogQueryPort {
         return jdbc.query(sql, ps -> bind(ps, where.params()), rs -> rs.next() ? rs.getInt(1) : 0);
     }
 
-    private List<Product> leerPagina(Where where, String orden, int size, int offset) {
-        return leerUrlsYProductos(where, orderBy(orden), size, offset);
+    private List<Product> leerPagina(Where where, String orden, int size, int offset, int total, boolean conTier1, boolean cercar) {
+        String orderBy = orderBy(orden);
+        List<Product> filas = new ArrayList<>(leerUrlsYProductos(tier(where, false), orderBy, size, offset, cercar));
+        if (!conTier1 || filas.size() >= size) return filas;
+        int cuenta1 = contar(tier(where, true));
+        if (cuenta1 == 0) return filas;
+        int cuenta0 = Math.max(0, total - cuenta1);
+        filas.addAll(leerUrlsYProductos(tier(where, true), orderBy, size - filas.size(), Math.max(0, offset - cuenta0), cercar));
+        return filas;
     }
 
-    private List<Product> leerUrlsYProductos(Where where, String orderBy, int size, int offset) {
+    private static boolean usaTrigrama(CatalogFilter filtro) {
+        return noVacio(filtro.q()) && filtro.q().strip().length() >= 3;
+    }
+
+    private List<Product> leerUrlsYProductos(Where where, String orderBy, int size, int offset, boolean cercar) {
         List<String> urls = new ArrayList<>();
-        String sqlUrls = "SELECT p.url FROM productos p WHERE " + where.sql()
-                + "\n" + orderBy + "\nLIMIT ? OFFSET ?";
+        String desde = cercar
+                ? "(SELECT p.* FROM productos p WHERE " + where.sql() + " OFFSET 0) p"
+                : "productos p WHERE " + where.sql();
+        String sqlUrls = "SELECT p.url FROM " + desde + "\n" + orderBy + "\nLIMIT ? OFFSET ?";
         jdbc.query(sqlUrls, ps -> {
             int i = bind(ps, where.params());
             ps.setInt(i++, size);
