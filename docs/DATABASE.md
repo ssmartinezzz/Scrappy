@@ -89,6 +89,9 @@ fit / estampado / escote / color
                              -- Lookups sembrados de los atributos visuales, id smallint + nombre UNIQUE (V153)
 producto_attr_suplemento    -- Subtipo, familia y valor del tamaño de cada suplemento, url PK (V154)
 suplemento_subtipo          -- Lookup sembrado: los 33 subtipos de suplemento, id smallint + nombre UNIQUE (V154)
+producto_attr_perfume / _desodorante
+                             -- Volumen en ml (y concentración del perfume), url PK (V155)
+concentracion_perfume       -- Lookup sembrado: Extracto, Eau de Parfum, Eau de Toilette, Colonia, Body Splash (V155)
 marca_chip / chipset_tier / tipo_cooler
                              -- Lookups sembrados más para preferencia_armador y los atributos de tecnología (V36)
 tamanio_gabinete            -- Lookup sembrado: MINI/MID/FULL, tamaño de torre (V37)
@@ -241,6 +244,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V152` | Atributos de tecnología: `producto_tech_specs` se reemplaza por una tabla por familia (`producto_attr_cpu`, `_motherboard`, `_ram`, `_gpu`, `_fuente`, `_gabinete`, `_cooler` + `_cooler_socket`, `_almacenamiento`, `_minipc`), lookup `clase_disipador`, `socket` suma `AM3`/`LGA1151`/`LGA1200`/`LGA2011-3` y `ddr` suma `DDR2`; la tabla vieja se descarta sin copiar y se repone desde los extractores |
 | `V153` | Atributos visuales: `fit`, `estampado`, `escote` y `color_dominante` salen de `productos` a `producto_visual(url PK, fit_id, estampado_id, escote_id, color_id)` con un lookup sembrado por atributo; el `''` pasa a `NULL` y `sp_upsert_run` escribe la tabla nueva sin pisar un valor conocido con uno vacío |
 | `V154` | Atributos de suplemento: `producto_attr_suplemento(url PK, subtipo_id, tamanio_familia, tamanio_valor)` y el lookup `suplemento_subtipo` con los 33 subtipos de `TaxonomiaDeSuplementos`; la tabla se llena desde el extractor (reposición al arrancar y renormalizar), no se copia nada |
+| `V155` | Atributos de perfume y desodorante: `producto_attr_perfume(url PK, volumen_ml, concentracion_id)`, `producto_attr_desodorante(url PK, volumen_ml)` y el lookup `concentracion_perfume`; se llenan desde `ExtractorDeAtributosBelleza`, no se copia nada |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7201,4 +7205,35 @@ DELETE FROM flyway_schema_history WHERE version = '154';
 -- <<< rollback:V154
 ```
 
-La tabla de atributos se quita antes que el lookup que referencia, y no se pierde nada que no se pueda recalcular: la reposición la vuelve a llenar desde los nombres. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V153`. Después de aplicarlo hay que volver a la versión anterior de `SupplementCombo`, que leía el nombre.
+La tabla de atributos se quita antes que el lookup que referencia, y no se pierde nada que no se pueda recalcular: la reposición la vuelve a llenar desde los nombres. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V155` y antes que el de `V153`. Después de aplicarlo hay que volver a la versión anterior de `SupplementCombo`, que leía el nombre.
+
+## `V155` — atributos de perfume y desodorante
+
+`Perfume` (1.961 filas activas) y `Desodorante` (253) nombran casi siempre el volumen ("100 ml") y, el perfume, la concentración ("EDP", "Eau de Toilette", "Extrait"), pero nada de eso se guardaba. `V155` lo persiste desde `ExtractorDeAtributosBelleza`, un record por categoría: `AtributosPerfume` y `AtributosDesodorante`.
+
+| Tabla | Columnas |
+|---|---|
+| `concentracion_perfume` | `id` (`smallint`, identidad), `nombre` `UNIQUE` con `chk_concentracion_perfume_nombre_domain`: `Extracto`, `Eau de Parfum`, `Eau de Toilette`, `Colonia`, `Body Splash` |
+| `producto_attr_perfume` | `url` PK que referencia a `productos(url) ON DELETE CASCADE`, `volumen_ml` (`NULL`able, `> 0`), `concentracion_id` (FK, `NULL`able), `actualizado_at` |
+| `producto_attr_desodorante` | `url` PK igual, `volumen_ml` (`NULL`able, `> 0`), `actualizado_at` |
+
+**Dos tablas, no una con `concentracion` nullable.** La concentración no existe para un desodorante (1 de 253 nombres la menciona); una columna que una categoría entera deja siempre `NULL` es un atributo de la otra familia.
+
+**Sinónimos.** `ConcentracionDePerfume` decide por precedencia y palabra completa: `Body Splash` (`splash`, `body mist`, `mist`, `bruma`), `Eau de Parfum` (`edp`, `eau de parfum`), `Eau de Toilette` (`edt`, `eau de toilette`), `Colonia` (`edc`, `eau de cologne`, `agua de colonia`, `cologne`, `colonia`) y por último `Extracto` (`extrait`, `extracto`, `parfum` suelto). `Eau de Parfum` va antes que `Extracto` a propósito: contiene la palabra `parfum`.
+
+**Volumen.** `VolumenEnMl` usa la tabla de unidades de `ar.scraper.medidas` (`ml`, `cc`, `l`, `oz` fluida) y toma la **primera** medida de volumen del nombre ("Combo Perfume 100ml + Desodorante 150ml" es 100); más de 5000 ml se considera ruido. Sin medida o sin concentración: `NULL`; una fila con todo `NULL` significa "el extractor corrió".
+
+**Dos copias del vocabulario.** El `CHECK`, la semilla y el enum `Concentracion` repiten la lista: `V155BellezaSchemaTest` falla si divergen.
+
+### Rollback
+
+```sql
+-- >>> rollback:V155
+DROP TABLE producto_attr_perfume;
+DROP TABLE producto_attr_desodorante;
+DROP TABLE concentracion_perfume;
+DELETE FROM flyway_schema_history WHERE version = '155';
+-- <<< rollback:V155
+```
+
+Las tablas de atributos se quitan antes que el lookup que referencia `producto_attr_perfume`; lo perdido se recalcula con la reposición. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V154`.
