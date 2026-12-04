@@ -2,6 +2,8 @@ package ar.scraper.config;
 
 import ar.scraper.atributos.ExtractorDeAtributosBelleza;
 import ar.scraper.atributos.ExtractorDeAtributosCalzado;
+import ar.scraper.atributos.ExtractorDeAtributosCelular;
+import ar.scraper.atributos.ExtractorDeAtributosElectrodomesticos;
 import ar.scraper.atributos.ExtractorDeAtributosJuguete;
 import ar.scraper.atributos.ExtractorDeAtributosSuplemento;
 import ar.scraper.catalog.AtributosPort;
@@ -41,6 +43,16 @@ class AtributosConfig {
     @Bean
     ExtractorDeAtributosJuguete extractorDeAtributosJuguete() {
         return new ExtractorDeAtributosJuguete();
+    }
+
+    @Bean
+    ExtractorDeAtributosCelular extractorDeAtributosCelular() {
+        return new ExtractorDeAtributosCelular();
+    }
+
+    @Bean
+    ExtractorDeAtributosElectrodomesticos extractorDeAtributosElectrodomesticos() {
+        return new ExtractorDeAtributosElectrodomesticos();
     }
 
     @Bean
