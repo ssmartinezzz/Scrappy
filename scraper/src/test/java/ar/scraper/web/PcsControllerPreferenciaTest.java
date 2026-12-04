@@ -2,11 +2,11 @@ package ar.scraper.web;
 
 
 import ar.scraper.db.DatabaseService;
-import ar.scraper.pcs.Gama;
+import ar.scraper.model.atributos.tecnologia.Gama;
 import ar.scraper.pcs.PreferenciaArmador;
 import ar.scraper.pcs.PreferenciaArmadorPort;
 import ar.scraper.pcs.PreferenciasDeArmado;
-import ar.scraper.pcs.TipoAlmacenamiento;
+import ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento;
 import ar.scraper.api.ApiException;
 import ar.scraper.web.support.SujetoDePrueba;
 import ar.scraper.web.support.Wire;

@@ -1,7 +1,7 @@
 package ar.scraper.pcs.specs;
 
-import ar.scraper.pcs.TamanioGabinete;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 
 public final class GabineteSpecsReader implements LectorDeSpecs {

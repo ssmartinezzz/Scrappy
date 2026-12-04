@@ -8,6 +8,9 @@ import java.util.Set;
 import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
 
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ContextoDeArmado {

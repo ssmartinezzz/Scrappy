@@ -1,8 +1,8 @@
 package ar.scraper.pcs.reglas;
 
 import ar.scraper.pcs.ContextoDeArmado;
-import ar.scraper.pcs.Gama;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 public class ReglaGama implements ReglaCompatibilidad {
 

@@ -2,6 +2,7 @@ package ar.scraper.pcs;
 
 import ar.scraper.aggregator.text.AccentStripper;
 import org.apache.commons.lang3.StringUtils;
+import ar.scraper.model.atributos.tecnologia.Gama;
 
 public final class GamaWire {
 

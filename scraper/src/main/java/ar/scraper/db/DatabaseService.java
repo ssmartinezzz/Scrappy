@@ -22,7 +22,7 @@ import ar.scraper.catalog.PreciosExternosPort;
 import ar.scraper.feedback.FeedbackPort;
 import ar.scraper.feedback.OutfitItemRow;
 import ar.scraper.outfits.SavedOutfitsPort;
-import ar.scraper.pcs.Gama;
+import ar.scraper.model.atributos.tecnologia.Gama;
 import ar.scraper.pcs.PcPick;
 import ar.scraper.pcs.PreferenciaArmadorPort;
 import ar.scraper.pcs.SavedPcsPort;

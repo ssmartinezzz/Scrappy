@@ -1,7 +1,7 @@
 package ar.scraper.pcs.reglas;
 
 import ar.scraper.pcs.ContextoDeArmado;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 public class ReglaSocketCooler implements ReglaCompatibilidad {
 

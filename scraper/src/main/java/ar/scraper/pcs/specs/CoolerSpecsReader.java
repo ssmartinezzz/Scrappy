@@ -1,8 +1,8 @@
 package ar.scraper.pcs.specs;
 
-import ar.scraper.pcs.ClaseDisipador;
-import ar.scraper.pcs.TechSpecs;
-import ar.scraper.pcs.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.ClaseDisipador;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
 
 import java.util.ArrayList;
 import java.util.List;

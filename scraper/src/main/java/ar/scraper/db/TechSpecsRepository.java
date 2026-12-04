@@ -1,12 +1,12 @@
 package ar.scraper.db;
 
-import ar.scraper.pcs.Certificacion;
-import ar.scraper.pcs.Gama;
-import ar.scraper.pcs.TamanioGabinete;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 import ar.scraper.pcs.TechSpecsPort;
-import ar.scraper.pcs.TipoAlmacenamiento;
-import ar.scraper.pcs.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;

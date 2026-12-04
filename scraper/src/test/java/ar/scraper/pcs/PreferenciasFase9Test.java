@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
+import ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento;
 
 @DisplayName("PreferenciasDeArmado + PreferenciasWire — las cuatro preferencias de la fase 9")
 class PreferenciasFase9Test {

@@ -1,4 +1,4 @@
-package ar.scraper.pcs;
+package ar.scraper.model.atributos.tecnologia;
 
 import java.util.List;
 import lombok.Builder;

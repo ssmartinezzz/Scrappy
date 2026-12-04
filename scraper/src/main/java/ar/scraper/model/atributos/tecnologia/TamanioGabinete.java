@@ -1,4 +1,4 @@
-package ar.scraper.pcs;
+package ar.scraper.model.atributos.tecnologia;
 
 public enum TamanioGabinete {
     MINI, MID, FULL, DESCONOCIDO;

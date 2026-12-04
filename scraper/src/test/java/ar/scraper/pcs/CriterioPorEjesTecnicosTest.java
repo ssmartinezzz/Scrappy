@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
 
 @DisplayName("CriterioPorEjesTecnicos — ejes técnicos, luego precio asc, luego url asc")
 class CriterioPorEjesTecnicosTest {

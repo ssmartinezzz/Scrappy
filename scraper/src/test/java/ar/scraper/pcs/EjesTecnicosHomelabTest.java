@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento;
 
 @DisplayName("EjesTecnicos — homelab axes (RAM_HOMELAB, ALMACENAMIENTO_DATOS, MINI_PC)")
 class EjesTecnicosHomelabTest {

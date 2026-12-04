@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
 
 @DisplayName("Certificacion — alcanza(minimo) compares the real 80 PLUS scale, NINGUNA included")
 class CertificacionTest {

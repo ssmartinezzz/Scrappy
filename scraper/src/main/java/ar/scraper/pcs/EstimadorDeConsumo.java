@@ -1,5 +1,8 @@
 package ar.scraper.pcs;
 
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
+
 public final class EstimadorDeConsumo {
 
     private EstimadorDeConsumo() {

@@ -3,6 +3,7 @@ package ar.scraper.pcs;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import ar.scraper.model.atributos.tecnologia.Gama;
 
 public interface SavedPcsPort {
 

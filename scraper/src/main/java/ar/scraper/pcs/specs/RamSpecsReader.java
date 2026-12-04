@@ -1,6 +1,6 @@
 package ar.scraper.pcs.specs;
 
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 import java.util.Set;
 import java.util.regex.Matcher;
