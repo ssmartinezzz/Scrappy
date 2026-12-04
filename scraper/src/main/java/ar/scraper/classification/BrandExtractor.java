@@ -22,7 +22,11 @@ public class BrandExtractor {
         "Labs Nutrition","Body Advance","Grosz Nutrition","Optimum Nutrition",
         "Universal Nutrition","ETH Nutrition","BSN","Nutrex","Leguilab",
         "Innovanaturals","Mervick","Granger","Crudda","Gentech","PGN","Orihens",
-        "Natulabs","AMPK","Pont","Natuliv","Entrenuts","Cellucor","Diabla","Muecas"
+        "Natulabs","AMPK","Pont","Natuliv","Entrenuts","Cellucor","Diabla","Muecas",
+        "Funko","LEGO","Hot Wheels","Barbie","Ditoys","Dolce Bambino","Ruibal","Squishmallows",
+        "Sanei","Pinypon","Hasbro","Banpresto","Zuru","LOL Surprise","Duravit","Rasti","Nerf",
+        "Play Doh","Bandai","Cry Babies","Fisher Price","Good Smile","Tiny Love","Top Toys",
+        "Matchbox","Mattel"
     );
 
     private static final List<Pattern> MARCA_PATTERNS = MARCAS.stream()

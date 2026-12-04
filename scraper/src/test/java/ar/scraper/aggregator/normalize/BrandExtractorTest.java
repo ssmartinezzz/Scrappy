@@ -132,4 +132,24 @@ class BrandExtractorTest {
         assertThat(extractor.extraer("Whey Protein Gold Standard 900g", "Morashop")).isEqualTo("");
         assertThat(extractor.extraer("Musculosa All Star Tank", "Morashop")).isEqualTo("");
     }
+
+    @Test
+    void extraerMarcaDeJugueteDelNombre() {
+        assertThat(extractor.extraer("Funko Pop! Marvel Iron Man 285", "Hadriatica")).isEqualTo("Funko");
+        assertThat(extractor.extraer("Auto Hot Wheels Mario Kart 1:64", "Oncity")).isEqualTo("Hot Wheels");
+        assertThat(extractor.extraer("Juego De Mesa Ruibal Los opuestos", "Oncity")).isEqualTo("Ruibal");
+        assertThat(extractor.extraer("Masa Fisher Price Juego", "Oncity")).isEqualTo("Fisher Price");
+    }
+
+    @Test
+    void extraerMarcaDeJugueteRespetaElLimiteDePalabra() {
+        assertThat(extractor.extraer("Nerfertiti Poster", "Oncity")).isEqualTo("");
+        assertThat(extractor.extraer("Legolas Figura", "Oncity")).isEqualTo("");
+        assertThat(extractor.extraer("Muñeca Barbiel", "Oncity")).isEqualTo("");
+    }
+
+    @Test
+    void extraerMarcaDeJugueteNoPisaUnaMarcaQueYaGanaba() {
+        assertThat(extractor.extraer("Zapatilla Nike x Lego", "Sitio")).isEqualTo("Nike");
+    }
 }
