@@ -16,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("AtributosRepository — footwear: use and model as lookup FKs, abstention as NULL")
+@DisplayName("AtributosRepository — footwear: model as lookup FK, use derived from the categoria, abstention as NULL")
 class AtributosRepositoryCalzadoTest extends PostgresTestBase {
 
     private AtributosRepository repository;
@@ -43,24 +43,34 @@ class AtributosRepositoryCalzadoTest extends PostgresTestBase {
     }
 
     @Test
-    @DisplayName("a running shoe round-trips its use and model through the lookups")
+    @DisplayName("a running shoe round-trips its model through the lookup and gets its use from the categoria")
     void conUsoYModelo() {
         String url = producto("run", "Zapatilla Running", true);
-        AtributosCalzado original = new AtributosCalzado(UsoDeCalzado.RUNNING, "ultraboost");
+        AtributosCalzado original = new AtributosCalzado(UsoDeCalzado.RUNNING, "Ultraboost");
         assertThat(guardarYLeer(url, original)).isEqualTo(original);
-        assertThat(jdbc.queryForObject("SELECT u.nombre || '/' || m.nombre FROM producto_attr_calzado a "
-                + "JOIN uso_calzado u ON u.id = a.uso_id JOIN modelo_calzado m ON m.id = a.modelo_id "
-                + "WHERE a.url = ?", String.class, url)).isEqualTo("Running/ultraboost");
+        assertThat(jdbc.queryForObject("SELECT m.nombre FROM producto_attr_calzado a "
+                + "JOIN modelo_calzado m ON m.id = a.modelo_id WHERE a.url = ?", String.class, url))
+                .isEqualTo("Ultraboost");
     }
 
     @Test
-    @DisplayName("an unknown use and model are stored as NULL")
+    @DisplayName("an unknown model is stored as NULL")
     void abstencion() {
         String url = producto("plana", "Zapatilla", true);
         AtributosCalzado vacio = new AtributosCalzado(UsoDeCalzado.DESCONOCIDO, "");
         assertThat(guardarYLeer(url, vacio)).isEqualTo(vacio);
-        assertThat(jdbc.queryForObject("SELECT uso_id IS NULL AND modelo_id IS NULL "
+        assertThat(jdbc.queryForObject("SELECT modelo_id IS NULL "
                 + "FROM producto_attr_calzado WHERE url = ?", Boolean.class, url)).isTrue();
+    }
+
+    @Test
+    @DisplayName("the use follows the categoria on load: a reclassified product changes use without being rewritten")
+    void usoSigueALaCategoria() {
+        String url = producto("recat", "Zapatilla Urbana", true);
+        guardarYLeer(url, new AtributosCalzado(UsoDeCalzado.URBANA, "Suede"));
+        jdbc.update("UPDATE productos SET categoria = 'Zapatilla Skate' WHERE url = ?", url);
+        assertThat(AtributosSql.cargar(jdbc, List.of(url)).get(url))
+                .isEqualTo(new AtributosCalzado(UsoDeCalzado.SKATE, "Suede"));
     }
 
     @Test
@@ -75,7 +85,7 @@ class AtributosRepositoryCalzadoTest extends PostgresTestBase {
     @DisplayName("leaving the footwear categorias drops the footwear row")
     void cambioDeCategoria() {
         String url = producto("migra", "Sneaker", true);
-        guardarYLeer(url, new AtributosCalzado(UsoDeCalzado.SNEAKER, "yeezy"));
+        guardarYLeer(url, new AtributosCalzado(UsoDeCalzado.SNEAKER, "Yeezy"));
         jdbc.update("UPDATE productos SET categoria = 'Remera' WHERE url = ?", url);
         String otra = producto("otra", "Sneaker", true);
         guardarYLeer(otra, new AtributosCalzado(UsoDeCalzado.SNEAKER, ""));

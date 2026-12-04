@@ -39,6 +39,7 @@ import java.util.Map;
 
 import static ar.scraper.db.ColumnaDeAtributo.booleana;
 import static ar.scraper.db.ColumnaDeAtributo.decimal;
+import static ar.scraper.db.ColumnaDeAtributo.deProducto;
 import static ar.scraper.db.ColumnaDeAtributo.entero;
 import static ar.scraper.db.ColumnaDeAtributo.lookup;
 import static ar.scraper.db.ColumnaDeAtributo.texto;
@@ -150,9 +151,9 @@ final class AtributosSql {
                     (rs, i) -> new AtributosDesodorante(leerEntero(rs, "volumen_ml"))),
             new FamiliaDeAtributosSql<>(AtributosCalzado.CATEGORIAS, "producto_attr_calzado", AtributosCalzado.class,
                     List.of(
-                    lookup("uso_id", "uso_calzado", "uso", a -> a.uso().etiqueta()),
-                    lookup("modelo_id", "modelo_calzado", "modelo", AtributosCalzado::modelo)),
-                    (rs, i) -> new AtributosCalzado(UsoDeCalzado.deEtiqueta(leerTexto(rs, "uso")),
+                    lookup("modelo_id", "modelo_calzado", "modelo", AtributosCalzado::modelo),
+                    deProducto("categoria")),
+                    (rs, i) -> new AtributosCalzado(UsoDeCalzado.deCategoria(leerTexto(rs, "categoria")),
                             leerTexto(rs, "modelo"))));
 
     private static final Map<Class<?>, FamiliaDeAtributosSql<? extends Atributos>> POR_TIPO = porTipo();
