@@ -23,9 +23,28 @@ class CatalogCursorTest {
     }
 
     @Test
-    void encodesAsBase64UrlOfPrecioPipeUrl() {
-        assertThat(new CatalogCursor(1234.5, "https://x.test/a").codificar())
-                .isEqualTo(enc("1234.5|https://x.test/a"));
+    void encodesAsBase64UrlOfRankPipePrecioPipeUrl() {
+        assertThat(new CatalogCursor(1, 1234.5, "https://x.test/a").codificar())
+                .isEqualTo(enc("1|1234.5|https://x.test/a"));
+    }
+
+    @Test
+    void twoPartConstructorIsRankZero() {
+        assertThat(new CatalogCursor(5d, "u")).isEqualTo(new CatalogCursor(0, 5d, "u"));
+    }
+
+    @Test
+    void roundTripsTheRank() {
+        CatalogCursor c = new CatalogCursor(1, 99.0, "https://x.test/a|b|c");
+        assertThat(CatalogCursor.decodificar(c.codificar())).isEqualTo(c);
+    }
+
+    @Test
+    void aLegacyTwoPartCursorDecodesAsRankZero() {
+        assertThat(CatalogCursor.decodificar(enc("1234.5|https://x.test/a")))
+                .isEqualTo(new CatalogCursor(0, 1234.5, "https://x.test/a"));
+        assertThat(CatalogCursor.decodificar(enc("99.0|https://x.test/a|b")))
+                .isEqualTo(new CatalogCursor(0, 99.0, "https://x.test/a|b"));
     }
 
     @Test

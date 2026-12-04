@@ -7,10 +7,14 @@ import ar.scraper.catalog.CatalogKeysetPage;
 import ar.scraper.catalog.CatalogPage;
 import ar.scraper.catalog.CatalogQueryPort;
 import ar.scraper.catalog.CatalogResumen;
+import ar.scraper.catalog.EstadoStock;
+import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.catalog.Facets;
 import ar.scraper.model.Product;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -36,10 +40,32 @@ class CatalogQueryRepository implements CatalogQueryPort {
 
     private final JdbcTemplate jdbc;
     private final SiteRegistry siteRegistry;
+    private final PoliticaStock politicaStock;
+
+    private static final String RANK_STOCK =
+            "CASE WHEN p.en_stock = false AND p.stock_chequeado_at >= ? THEN 1 ELSE 0 END";
 
     CatalogQueryRepository(DataSource dataSource, SiteRegistry siteRegistry) {
+        this(dataSource, siteRegistry, PoliticaStock.porDefecto());
+    }
+
+    @Autowired
+    CatalogQueryRepository(DataSource dataSource, SiteRegistry siteRegistry, ObjectProvider<PoliticaStock> politica) {
+        this(dataSource, siteRegistry, politica.getIfAvailable(PoliticaStock::porDefecto));
+    }
+
+    CatalogQueryRepository(DataSource dataSource, SiteRegistry siteRegistry, PoliticaStock politicaStock) {
         this.jdbc = new JdbcTemplate(dataSource);
         this.siteRegistry = siteRegistry;
+        this.politicaStock = politicaStock;
+    }
+
+    private int rankDe(Product p) {
+        return politicaStock.estado(p) == EstadoStock.SIN_STOCK ? 1 : 0;
+    }
+
+    private Object corteParam() {
+        return politicaStock.corte().atOffset(ZoneOffset.UTC);
     }
 
     @Override
@@ -74,7 +100,12 @@ class CatalogQueryRepository implements CatalogQueryPort {
         List<Object> params = new ArrayList<>(base.params());
         String sql = base.sql();
         if (cursor != null) {
-            sql += " AND (p.precio, p.url) " + (desc ? "<" : ">") + " (?, ?)";
+            String cmp = desc ? "<" : ">";
+            sql += " AND ((" + RANK_STOCK + " > ?) OR (" + RANK_STOCK + " = ? AND (p.precio, p.url) " + cmp + " (?, ?)))";
+            params.add(corteParam());
+            params.add(cursor.rank());
+            params.add(corteParam());
+            params.add(cursor.rank());
             params.add(cursor.precio());
             params.add(cursor.url());
         }
@@ -82,11 +113,12 @@ class CatalogQueryRepository implements CatalogQueryPort {
         int limite = Math.max(1, size);
         try {
             List<Product> filas = leerUrlsYProductos(where,
-                    "ORDER BY p.precio " + (desc ? "DESC" : "ASC") + ", p.url " + (desc ? "DESC" : "ASC"), limite + 1, 0);
+                    "ORDER BY " + RANK_STOCK + ", p.precio " + (desc ? "DESC" : "ASC") + ", p.url " + (desc ? "DESC" : "ASC"),
+                    limite + 1, 0);
             if (filas.size() <= limite) return new CatalogKeysetPage(filas, null);
             List<Product> pagina = List.copyOf(filas.subList(0, limite));
             Product ultimo = pagina.get(limite - 1);
-            return new CatalogKeysetPage(pagina, new CatalogCursor(ultimo.precio(), ultimo.url()));
+            return new CatalogKeysetPage(pagina, new CatalogCursor(rankDe(ultimo), ultimo.precio(), ultimo.url()));
         } catch (Exception e) {
             LOG.error("[DB] Error consultando el catálogo por cursor: {}", e.getMessage(), e);
             return new CatalogKeysetPage(List.of(), null);
@@ -440,7 +472,9 @@ class CatalogQueryRepository implements CatalogQueryPort {
     }
 
     private List<Product> leerPagina(Where where, String orden, int size, int offset) {
-        return leerUrlsYProductos(where, orderBy(orden), size, offset);
+        String ordenSql = orderBy(orden);
+        return leerUrlsYProductos(where, "ORDER BY " + RANK_STOCK + ", " + ordenSql.substring("ORDER BY ".length()),
+                size, offset);
     }
 
     private List<Product> leerUrlsYProductos(Where where, String orderBy, int size, int offset) {
@@ -449,6 +483,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
                 + "\n" + orderBy + "\nLIMIT ? OFFSET ?";
         jdbc.query(sqlUrls, ps -> {
             int i = bind(ps, where.params());
+            ps.setObject(i++, corteParam());
             ps.setInt(i++, size);
             ps.setInt(i, offset);
         }, rs -> {

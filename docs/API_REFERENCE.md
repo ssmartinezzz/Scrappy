@@ -722,6 +722,10 @@ comprables y un grupo que queda con menos sitios que `minSitios` desaparece. Los
 los `sin_stock` y aceptan `incluirSinStock=true`. `/mejores` y `/mejores/picks` los excluyen siempre, sin
 parámetro: un `sin_stock` fresco no es pick ni suma al `count` de su categoría; `desconocido` se queda.
 
+**Sin stock al final.** Con cualquier `orden`, `/data` (la grilla y el buscador) pone primero los productos con stock
+o `desconocido` y al final los `sin_stock` vigentes (`en_stock = false` con `stock_chequeado_at` dentro de la vigencia de
+`STOCK_VIGENCIA_DIAS`); el `orden` pedido ordena dentro de cada grupo. Los `sin_stock` siguen en la respuesta y en `total`.
+
 `orden` acepta además `mercado_asc` (el más barato contra su mercado primero: `ml_score`
 ascendente, donde 0 es el más barato). `composite`/`ml_score` ordenan el mismo score DESC, o sea
 el menos barato primero; no son lo mismo que `mercado_asc`.
@@ -738,9 +742,9 @@ en dos consultas (por sitio y por URL), sin consulta por fila. Detalle del model
 
 **Modo cursor (`cursor`).** `page` + `size` pagina con `LIMIT/OFFSET`: bien para el catálogo, pero cada página profunda
 vuelve a recorrer todo lo anterior. Con el parámetro `cursor` (vacío = desde el principio) el endpoint pagina por
-claves: `WHERE <filtros> AND (precio, url) > (?, ?) ORDER BY precio, url LIMIT size` (`<` y `DESC` para `precio_desc`), sin
+claves: `WHERE <filtros> AND (rank > ? OR (rank = ? AND (precio, url) > (?, ?))) ORDER BY rank, precio, url LIMIT size` (`<` y `DESC` en precio y url para `precio_desc`; `rank` es 0 para los que tienen stock o `desconocido` y 1 para los `sin_stock`, siempre ascendente), sin
 `OFFSET` ni `COUNT`, así que la página N cuesta lo mismo que la 1 y `page.total` vale `-1`. La respuesta trae
-`data.nextCursor` (opaco: base64url de `precio|url`), ausente en la última página. Sólo `precio_asc` y `precio_desc` tienen
+`data.nextCursor` (opaco: base64url de `rank|precio|url`; uno viejo de `precio|url` se lee como `rank` 0), ausente en la última página. Sólo `precio_asc` y `precio_desc` tienen
 clave; cualquier otro `orden`, o un cursor que `nextCursor` no produjo, es 400 `solicitud_invalida`. En modo página la
 respuesta ya trae `nextCursor` para esos dos órdenes, de modo que el cliente pasa a cursores sin una llamada extra
 (`MarcasPanel` lo usa para listar TODOS los productos de una marca). Una sola marca se filtra con igualdad simple y el
