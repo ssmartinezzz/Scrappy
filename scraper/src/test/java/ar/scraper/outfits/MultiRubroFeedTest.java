@@ -155,8 +155,8 @@ class MultiRubroFeedTest {
     }
 
     @Test
-    @DisplayName("the reservation is not present for a single-rubro profile and the feed equals the unreserved ranking")
-    void singleRubroUnchanged() {
+    @DisplayName("a single liked rubro reserves slots for its liked node")
+    void singleRubroReservesItsLikedNode() {
         List<Product> productos = catalogo();
         var perfil = TasteProfile.construir(likes(productos, "https://ropa/", 8), productos, AHORA);
         assertThat(perfil.rubrosAfines(4)).extracting(TasteProfile.RubroAfin::rubro)
@@ -165,7 +165,9 @@ class MultiRubroFeedTest {
                 USUARIO, AHORA, true, true);
         var pool = new CandidateSources(servicio).generar(productos, OutfitService.FeedbackModel.empty(), perfil,
                 true, null, null, null);
-        assertThat(pool.reservas()).isEmpty();
+        assertThat(pool.reservas()).hasSize(1);
+        assertThat(pool.reservas().get(0).rubro()).isEqualTo("indumentaria");
+        assertThat(pool.reservas().get(0).productos().get(0).categoria()).isEqualTo("C0");
         assertThat(reranker.pagina(s, 0, 48).productos()).hasSize(48);
     }
 
@@ -211,7 +213,7 @@ class MultiRubroFeedTest {
                 .containsExactly("indumentaria");
         var pool = new CandidateSources(servicio).generar(productos, OutfitService.FeedbackModel.empty(), perfil,
                 true, null, null, null);
-        assertThat(pool.reservas()).isEmpty();
+        assertThat(pool.reservas()).extracting(CandidateSources.Reserva::rubro).containsExactly("indumentaria");
     }
 
     @Test

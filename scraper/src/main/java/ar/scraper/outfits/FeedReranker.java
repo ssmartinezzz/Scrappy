@@ -67,11 +67,13 @@ public final class FeedReranker {
     }
 
     public Ranking rankear(Solicitud s, Adicionales extra, int limite) {
-        TasteProfile perfil = s.perfil() == null ? TasteProfile.sinDatos() : s.perfil();
+        TasteProfile base = s.perfil() == null ? TasteProfile.sinDatos() : s.perfil();
+        CandidateSources.Texto texto = CandidateSources.Texto.de(extra.texto(), base);
+        TasteProfile perfil = texto == null ? base : texto.aplicar(base);
         int capacidad = limite + limite / CADA_EXPLORACION + LOOKAHEAD + 1;
         var muestra = new ExplorationSample(semilla(s), capacidad + CandidateSources.MAX_POOL);
         CandidateSources.Pool pool = fuentes.generar(s.productos(), s.modelo(), perfil, s.empateAgrupado(), muestra,
-                CandidateSources.Texto.de(extra.texto(), perfil), extra.base());
+                texto, extra.base());
         Set<String> clavesPool = new HashSet<>();
         for (Product p : pool.productos()) clavesPool.add(CandidateSources.clave(p));
 

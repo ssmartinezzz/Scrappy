@@ -17,10 +17,9 @@ import java.util.Set;
 public final class TextSimilarityIndex {
 
     private static final int LARGO_MINIMO_TOKEN = 2;
-    private static final String PREFIJO_MARCA = "m:";
-    private static final String PREFIJO_CATEGORIA = "c:";
-    private static final String PREFIJO_SUBCATEGORIA = "s:";
-    private static final Set<String> CENTINELAS = Set.of("desconocida", "ninguna");
+
+    private static final List<ExtractorDeRasgos> EXTRACTORES_POR_DEFECTO =
+            List.of(new RasgosBase(), new RasgosCapacidad());
 
     private static final TextSimilarityIndex SIN_DATOS = new TextSimilarityIndex(List.of());
 
@@ -35,6 +34,10 @@ public final class TextSimilarityIndex {
     private final float[] postingPesos;
 
     public TextSimilarityIndex(List<Product> productos) {
+        this(productos, EXTRACTORES_POR_DEFECTO);
+    }
+
+    public TextSimilarityIndex(List<Product> productos, List<ExtractorDeRasgos> extractores) {
         int n = productos.size();
         urls = new String[n];
         ordinalPorUrl = new HashMap<>(Math.max(16, n * 2));
@@ -46,7 +49,7 @@ public final class TextSimilarityIndex {
             Product p = productos.get(i);
             urls[i] = StringUtils.defaultString(p.url());
             ordinalPorUrl.putIfAbsent(urls[i], i);
-            int[] doc = idsOrdenados(tokens(p), vocabulario);
+            int[] doc = idsOrdenados(tokens(p, extractores), vocabulario);
             int j = 0;
             while (j < doc.length) {
                 int k = j;
@@ -101,6 +104,11 @@ public final class TextSimilarityIndex {
     public double puntaje(double[] puntajes, String url) {
         Integer ordinal = url == null ? null : ordinalPorUrl.get(url);
         return ordinal == null ? 0.0 : puntajes[ordinal];
+    }
+
+    public int ordinal(String url) {
+        Integer ordinal = url == null ? null : ordinalPorUrl.get(url);
+        return ordinal == null ? -1 : ordinal;
     }
 
     public int tamanio() {
@@ -172,7 +180,7 @@ public final class TextSimilarityIndex {
         return c != 0 ? c : Integer.compare(b, a);
     }
 
-    private static List<String> tokens(Product p) {
+    private static List<String> tokens(Product p, List<ExtractorDeRasgos> extractores) {
         List<String> tokens = new ArrayList<>();
         String nombre = normalizar(p.nombre());
         int inicio = -1;
@@ -184,19 +192,11 @@ public final class TextSimilarityIndex {
                 inicio = -1;
             }
         }
-        agregarCampo(tokens, PREFIJO_MARCA, p.marca());
-        agregarCampo(tokens, PREFIJO_CATEGORIA, p.categoria());
-        agregarCampo(tokens, PREFIJO_SUBCATEGORIA, p.subCategoria());
+        for (ExtractorDeRasgos extractor : extractores) extractor.agregar(p, tokens::add);
         return tokens;
     }
 
-    private static void agregarCampo(List<String> tokens, String prefijo, String valor) {
-        String normalizado = normalizar(valor).trim();
-        if (normalizado.isEmpty() || CENTINELAS.contains(normalizado)) return;
-        tokens.add(prefijo + normalizado);
-    }
-
-    private static String normalizar(String s) {
+    static String normalizar(String s) {
         return StringUtils.isBlank(s) ? "" : AccentStripper.strip(s.toLowerCase(Locale.ROOT));
     }
 
@@ -220,6 +220,12 @@ public final class TextSimilarityIndex {
 
         public boolean estaVacio() {
             return terminos.length == 0;
+        }
+
+        public double norma() {
+            double suma = 0.0;
+            for (double w : pesos) suma += w * w;
+            return Math.sqrt(suma);
         }
     }
 
