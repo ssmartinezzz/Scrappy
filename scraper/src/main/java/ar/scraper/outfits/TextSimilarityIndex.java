@@ -19,7 +19,7 @@ public final class TextSimilarityIndex {
     private static final int LARGO_MINIMO_TOKEN = 2;
 
     private static final List<ExtractorDeRasgos> EXTRACTORES_POR_DEFECTO =
-            List.of(new RasgosBase(), new RasgosCapacidad());
+            List.of(new RasgosBase(), new RasgosCapacidad(), new RasgosDeAtributos());
 
     private static final TextSimilarityIndex SIN_DATOS = new TextSimilarityIndex(List.of());
 
