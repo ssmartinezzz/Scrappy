@@ -10,7 +10,7 @@ import ar.scraper.config.ScraperConfig;
 import ar.scraper.ml.MlOutputPort;
 import ar.scraper.model.Product;
 import ar.scraper.model.ScrapeResult;
-import ar.scraper.pcs.TechSpecsIndexer;
+import ar.scraper.catalog.IndexadorDeAtributos;
 import ar.scraper.scrape.ScrapeRunPort;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -87,7 +87,7 @@ class ScraperServiceCierreTest {
 
     private ScraperService servicio() {
         return new ScraperService(config, aggregator, scrapeRun, mock(SitiosPort.class),
-                mock(MlOutputPort.class), mock(SiteRegistry.class), productos, mock(TechSpecsIndexer.class),
+                mock(MlOutputPort.class), mock(SiteRegistry.class), productos, mock(IndexadorDeAtributos.class),
                 e -> { }, ar.scraper.scrape.StatusEvents.NONE) {
             @Override
             ScrapeResult scrapearConNavegador(ScraperConfig.SiteConfig site) {

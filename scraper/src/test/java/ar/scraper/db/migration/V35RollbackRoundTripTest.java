@@ -27,11 +27,18 @@ class V35RollbackRoundTripTest extends PostgresTestBase {
             + "lookups, and the saved_pcs column, leaving the rest of the schema standing")
     void rollbackDropsOnlyItsOwnObjects() throws Exception {
         sembrarUnaPreferencia();
-        sembrarUnasSpecs();
+        String url = sembrarUnProducto();
 
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlFor("V152"));
+                st.execute("""
+                        INSERT INTO producto_tech_specs (url, socket_id, gama_id)
+                        SELECT '%s', s.id, g.id
+                        FROM socket s, gama g
+                        WHERE s.nombre = 'AM5' AND g.nombre = 'ALTA'
+                        """.formatted(url));
                 st.execute(DocumentedRollback.sqlFor("V35"));
 
                 for (String tabla : TABLAS_DE_V35) {
@@ -88,7 +95,7 @@ class V35RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    private void sembrarUnasSpecs() throws Exception {
+    private String sembrarUnProducto() throws Exception {
         String url = "https://v35-rollback.test/cpu-1";
         try (Connection c = dataSource().getConnection()) {
             try (Statement seed = c.createStatement()) {
@@ -102,15 +109,8 @@ class V35RollbackRoundTripTest extends PostgresTestBase {
                 ps.setString(1, url);
                 ps.executeUpdate();
             }
-            try (Statement st = c.createStatement()) {
-                st.execute("""
-                        INSERT INTO producto_tech_specs (url, socket_id, gama_id)
-                        SELECT '%s', s.id, g.id
-                        FROM socket s, gama g
-                        WHERE s.nombre = 'AM5' AND g.nombre = 'ALTA'
-                        """.formatted(url));
-            }
         }
+        return url;
     }
 
     private static boolean existeTabla(Statement st, String tabla) throws Exception {

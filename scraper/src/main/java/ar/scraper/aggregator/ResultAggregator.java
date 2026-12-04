@@ -2,6 +2,7 @@ package ar.scraper.aggregator;
 
 import ar.scraper.catalog.ClasificacionBloqueada;
 import ar.scraper.catalog.Facets;
+import ar.scraper.catalog.IndexadorDeAtributos;
 import ar.scraper.catalog.Normalizacion;
 import ar.scraper.catalog.ProductPort;
 import ar.scraper.catalog.RegistroDeExtractoresDeAtributos;
@@ -13,6 +14,7 @@ import ar.scraper.ml.MlEnricher;
 import ar.scraper.ml.PythonRunner;
 import ar.scraper.ml.SenalEnricher;
 import ar.scraper.model.Product;
+import ar.scraper.model.atributos.Atributos;
 import ar.scraper.model.ScrapeResult;
 import ar.scraper.model.promo.PromoFinanciacion;
 import ar.scraper.model.promo.PromosDeCorrida;
@@ -41,6 +43,7 @@ public class ResultAggregator {
     private final CategoriaStatsPort   categoriaStats;
     private final ProductPort          productos;
     private final RegistroDeExtractoresDeAtributos extractoresDeAtributos;
+    private final IndexadorDeAtributos indexadorDeAtributos;
 
     public ResultAggregator(NormalizerService normalizer, PythonRunner pythonRunner, MlEnricher mlEnricher,
                             SenalEnricher senalEnricher, FinanciacionEnricher financiacionEnricher,
@@ -49,11 +52,20 @@ public class ResultAggregator {
                 categoriaStats, productos, RegistroDeExtractoresDeAtributos.porDefecto());
     }
 
-    @Autowired
     public ResultAggregator(NormalizerService normalizer, PythonRunner pythonRunner, MlEnricher mlEnricher,
                             SenalEnricher senalEnricher, FinanciacionEnricher financiacionEnricher,
                             MlOutputPort mlOutput, CategoriaStatsPort categoriaStats, ProductPort productos,
                             RegistroDeExtractoresDeAtributos extractoresDeAtributos) {
+        this(normalizer, pythonRunner, mlEnricher, senalEnricher, financiacionEnricher, mlOutput,
+                categoriaStats, productos, extractoresDeAtributos, IndexadorDeAtributos.inerte());
+    }
+
+    @Autowired
+    public ResultAggregator(NormalizerService normalizer, PythonRunner pythonRunner, MlEnricher mlEnricher,
+                            SenalEnricher senalEnricher, FinanciacionEnricher financiacionEnricher,
+                            MlOutputPort mlOutput, CategoriaStatsPort categoriaStats, ProductPort productos,
+                            RegistroDeExtractoresDeAtributos extractoresDeAtributos,
+                            IndexadorDeAtributos indexadorDeAtributos) {
         this.normalizer = normalizer;
         this.pythonRunner = pythonRunner;
         this.mlEnricher = mlEnricher;
@@ -63,6 +75,7 @@ public class ResultAggregator {
         this.categoriaStats = categoriaStats;
         this.productos = productos;
         this.extractoresDeAtributos = extractoresDeAtributos;
+        this.indexadorDeAtributos = indexadorDeAtributos;
     }
 
     private volatile JsonNode lastMlOutput     = null;
@@ -399,6 +412,7 @@ public class ResultAggregator {
             else escriturasFallidas++;
         }
         int escriturasAplicadas = actualizadas.size();
+        int atributosEscritos = reindexarAtributos(actuales, renormalizados, bloqueos);
 
         LOG.info("[RENORM] Catálogo re-normalizado: {} revisados, {} con categoría cambiada, {} con marca cambiada, "
                 + "{} con rubro cambiado — {}/{} escrituras aplicadas, {} sin fila, {} omitidas por bloqueo",
@@ -414,7 +428,24 @@ public class ResultAggregator {
         resultado.put("escriturasAplicadas", escriturasAplicadas);
         resultado.put("escriturasFallidas", escriturasFallidas);
         resultado.put("escriturasOmitidasPorBloqueo", escriturasOmitidasPorBloqueo);
+        resultado.put("atributosEscritos", atributosEscritos);
         return resultado;
+    }
+
+    private int reindexarAtributos(List<Product> actuales, List<Product> renormalizados,
+                                   Map<String, ClasificacionBloqueada> bloqueos) {
+        try {
+            Map<String, Atributos> previos = new HashMap<>();
+            for (Product p : actuales) if (p.url() != null) previos.put(p.url(), p.atributos());
+            List<Product> cambiados = conAtributos(aplicarBloqueos(renormalizados, bloqueos)).stream()
+                    .filter(p -> p.url() != null && !p.atributos().equals(previos.get(p.url())))
+                    .toList();
+            return indexadorDeAtributos.indexar(cambiados);
+        } catch (Exception e) {
+            LOG.error("[RENORM] La re-normalizacion se escribio pero no se pudieron recalcular los atributos: {}",
+                    e.getMessage(), e);
+            return 0;
+        }
     }
 
     public AggregatedResult fromDB(List<Product> productos) {

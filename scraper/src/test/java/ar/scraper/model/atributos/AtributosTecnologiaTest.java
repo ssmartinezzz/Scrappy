@@ -47,6 +47,18 @@ class AtributosTecnologiaTest {
     }
 
     @Test
+    @DisplayName("a cooler record sorts and de-duplicates its sockets so equal coolers are equal")
+    void coolerNormalizaLosSockets() {
+        AtributosCooler a = new AtributosCooler(TipoCooler.AIRE, 0, ClaseDisipador.TORRE, 4,
+                List.of("LGA1700", "AM4", "AM4"));
+        AtributosCooler b = new AtributosCooler(TipoCooler.AIRE, 0, ClaseDisipador.TORRE, 4,
+                List.of("AM4", "LGA1700"));
+
+        assertThat(a.socketsSoportados()).containsExactly("AM4", "LGA1700");
+        assertThat(a).isEqualTo(b);
+    }
+
+    @Test
     @DisplayName("a cooler record copies its socket list defensively and treats null as empty")
     void coolerCopiaLaLista() {
         List<String> origen = new ArrayList<>(List.of("AM4"));

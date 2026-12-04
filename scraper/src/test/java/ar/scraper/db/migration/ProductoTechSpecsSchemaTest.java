@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("V35 migration — producto_tech_specs and its six lookups, schema constraints")
+@DisplayName("V35 lookups and the V152 per-family attribute tables — schema constraints")
 class ProductoTechSpecsSchemaTest extends PostgresTestBase {
 
     private static final String CHECK_VIOLATION = "23514";
@@ -28,12 +28,13 @@ class ProductoTechSpecsSchemaTest extends PostgresTestBase {
 
     private static Stream<Lookup> lookups() {
         return Stream.of(
-                new Lookup("socket", Set.of("AM4", "AM5", "LGA1700", "LGA1851")),
-                new Lookup("ddr", Set.of("DDR3", "DDR4", "DDR5")),
+                new Lookup("socket", Set.of("AM3", "AM4", "AM5", "LGA1151", "LGA1200", "LGA1700", "LGA1851", "LGA2011-3")),
+                new Lookup("ddr", Set.of("DDR2", "DDR3", "DDR4", "DDR5")),
                 new Lookup("form_factor", Set.of("ITX", "MATX", "ATX", "EATX")),
                 new Lookup("tipo_memoria", Set.of("DIMM", "SODIMM")),
                 new Lookup("certificacion", Set.of("WHITE", "BRONZE", "SILVER", "GOLD", "PLATINUM", "TITANIUM")),
-                new Lookup("tipo_almacenamiento", Set.of("NVME", "SSD", "HDD")));
+                new Lookup("tipo_almacenamiento", Set.of("NVME", "SSD", "HDD")),
+                new Lookup("clase_disipador", Set.of("DOBLE_TORRE", "TORRE")));
     }
 
     @ParameterizedTest(name = "{0} CHECK rejects a name outside the closed vocabulary")
@@ -56,7 +57,7 @@ class ProductoTechSpecsSchemaTest extends PostgresTestBase {
     void wattsZeroIsRejected() throws Exception {
         String url = insertarProducto("watts-cero");
         assertThatThrownBy(() -> ejecutar("""
-                INSERT INTO producto_tech_specs (url, watts) VALUES ('%s', 0)
+                INSERT INTO producto_attr_fuente (url, watts) VALUES ('%s', 0)
                 """.formatted(url)))
                 .isInstanceOf(SQLException.class)
                 .extracting(e -> ((SQLException) e).getSQLState())
@@ -68,7 +69,7 @@ class ProductoTechSpecsSchemaTest extends PostgresTestBase {
     void capacidadGbZeroIsRejected() throws Exception {
         String url = insertarProducto("gb-cero");
         assertThatThrownBy(() -> ejecutar("""
-                INSERT INTO producto_tech_specs (url, capacidad_gb) VALUES ('%s', 0)
+                INSERT INTO producto_attr_almacenamiento (url, capacidad_gb) VALUES ('%s', 0)
                 """.formatted(url)))
                 .isInstanceOf(SQLException.class)
                 .extracting(e -> ((SQLException) e).getSQLState())
@@ -80,7 +81,7 @@ class ProductoTechSpecsSchemaTest extends PostgresTestBase {
     void velocidadMhzZeroIsRejected() throws Exception {
         String url = insertarProducto("mhz-cero");
         assertThatThrownBy(() -> ejecutar("""
-                INSERT INTO producto_tech_specs (url, velocidad_mhz) VALUES ('%s', 0)
+                INSERT INTO producto_attr_ram (url, velocidad_mhz) VALUES ('%s', 0)
                 """.formatted(url)))
                 .isInstanceOf(SQLException.class)
                 .extracting(e -> ((SQLException) e).getSQLState())
@@ -91,7 +92,7 @@ class ProductoTechSpecsSchemaTest extends PostgresTestBase {
     @DisplayName("a row for a url that isn't in productos is rejected")
     void rowForUnknownUrlIsRejected() {
         assertThatThrownBy(() -> ejecutar("""
-                INSERT INTO producto_tech_specs (url) VALUES ('https://tech-specs-schema.test/no-existe')
+                INSERT INTO producto_attr_cpu (url) VALUES ('https://tech-specs-schema.test/no-existe')
                 """))
                 .isInstanceOf(SQLException.class)
                 .extracting(e -> ((SQLException) e).getSQLState())
@@ -99,10 +100,10 @@ class ProductoTechSpecsSchemaTest extends PostgresTestBase {
     }
 
     @Test
-    @DisplayName("deleting the product cascades its producto_tech_specs row")
+    @DisplayName("deleting the product cascades its producto_attr_cpu row")
     void deletingTheProductCascadesItsSpecs() throws Exception {
         String url = insertarProducto("cascade");
-        ejecutar("INSERT INTO producto_tech_specs (url) VALUES ('%s')".formatted(url));
+        ejecutar("INSERT INTO producto_attr_cpu (url) VALUES ('%s')".formatted(url));
 
         try (Connection c = dataSource().getConnection();
              Statement st = c.createStatement()) {
@@ -155,7 +156,7 @@ class ProductoTechSpecsSchemaTest extends PostgresTestBase {
 
     private static boolean existeSpec(Statement st, String url) throws Exception {
         try (ResultSet rs = st.executeQuery(
-                "SELECT count(*) FROM producto_tech_specs WHERE url = '" + url + "'")) {
+                "SELECT count(*) FROM producto_attr_cpu WHERE url = '" + url + "'")) {
             rs.next();
             return rs.getInt(1) > 0;
         }
