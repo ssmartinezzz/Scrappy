@@ -1,5 +1,6 @@
 package ar.scraper.config;
 
+import ar.scraper.atributos.ExtractorDeAtributosBelleza;
 import ar.scraper.atributos.ExtractorDeAtributosSuplemento;
 import ar.scraper.catalog.AtributosPort;
 import ar.scraper.catalog.ExtractorDeAtributos;
@@ -23,6 +24,11 @@ class AtributosConfig {
     @Bean
     ExtractorDeAtributosSuplemento extractorDeAtributosSuplemento() {
         return new ExtractorDeAtributosSuplemento();
+    }
+
+    @Bean
+    ExtractorDeAtributosBelleza extractorDeAtributosBelleza() {
+        return new ExtractorDeAtributosBelleza();
     }
 
     @Bean
