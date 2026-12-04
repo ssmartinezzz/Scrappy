@@ -92,6 +92,40 @@ describe('FavoritosPanel — carrusel: una PC es un slide de colección, igual q
   });
 });
 
+describe('FavoritosPanel — stock en el carrusel', () => {
+  it('los slides sin stock van al final, conservando el orden relativo', () => {
+    const favoritos = [
+      { ...favorito('https://a', 'Agotado A'), stock: 'sin_stock' },
+      favorito('https://b', 'Disponible B'),
+      { ...favorito('https://c', 'Agotado C'), stock: 'sin_stock' },
+      { ...favorito('https://d', 'Disponible D'), stock: 'en_stock' },
+    ];
+    render(<FavoritosPanel favoritos={favoritos} />);
+
+    const orden = ['Agotado A', 'Disponible B', 'Agotado C', 'Disponible D']
+      .map(n => screen.getByLabelText(n))
+      .sort((x, y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+      .map(el => el.getAttribute('aria-label'));
+    expect(orden).toEqual(['Disponible B', 'Disponible D', 'Agotado A', 'Agotado C']);
+  });
+
+  it('el slide sin stock muestra la etiqueta, el que tiene stock no', () => {
+    render(<FavoritosPanel favoritos={[
+      { ...favorito('https://a', 'Agotado A'), stock: 'sin_stock' },
+      favorito('https://b', 'Disponible B'),
+    ]} />);
+
+    expect(screen.getAllByText('Sin stock')).toHaveLength(1);
+  });
+
+  it('descontinuado y sin stock conviven en el mismo slide', () => {
+    render(<FavoritosPanel favoritos={[{ ...favorito('https://a', 'Ambos'), stock: 'sin_stock', descontinuado: true }]} />);
+
+    expect(screen.getByText('Sin stock')).toBeInTheDocument();
+    expect(screen.getByText('Descontinuado')).toBeInTheDocument();
+  });
+});
+
 describe('FavoritosPanel — lista', () => {
   it('renderiza una SavedOutfitCard por outfit y una SavedPcCard por PC', async () => {
     const user = userEvent.setup();
