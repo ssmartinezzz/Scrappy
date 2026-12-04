@@ -1,5 +1,6 @@
 package ar.scraper.outfits;
 
+import ar.scraper.atributos.SuplementosConAtributos;
 import ar.scraper.model.Product;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -21,7 +22,7 @@ class SupplementComboExcluirTest {
     private final SupplementCombo combo = new SupplementCombo(new RecommendationService());
 
     private Product whey(String marca, String nombre, double precio) {
-        return Product.builder()
+        return SuplementosConAtributos.de(Product.builder()
                 .sitio("entreno")
                 .nombre(nombre)
                 .precio(precio)
@@ -35,7 +36,7 @@ class SupplementComboExcluirTest {
                 .marca(marca)
                 .rubro("suplementos")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     private final Product a = whey("ENA",  "Whey Protein ENA 1kg",      50000);
@@ -87,7 +88,7 @@ class SupplementComboExcluirTest {
     @Test
     @DisplayName("exclusions on one subtype do not disturb another")
     void laExclusionDeUnSubtipoNoAfectaAOtro() {
-        Product creatina = Product.builder()
+        Product creatina = SuplementosConAtributos.de(Product.builder()
                 .sitio("entreno")
                 .nombre("Creatina Monohidrato ENA 300g")
                 .precio(30000)
@@ -101,7 +102,7 @@ class SupplementComboExcluirTest {
                 .marca("ENA")
                 .rubro("suplementos")
                 .gymrat(false)
-                .build();
+                .build());
 
         List<Product> mixto = List.of(a, b, c, creatina);
         List<OutfitService.SupplementPick> picks = combo.armarComboSuplementos(

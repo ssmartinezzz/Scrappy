@@ -1,5 +1,6 @@
-package ar.scraper.outfits;
+package ar.scraper.atributos;
 
+import ar.scraper.model.atributos.suplemento.FamiliaDeTamanio;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Story;
@@ -18,7 +19,7 @@ class SupplementSizeParserTest {
     void parsesKilos() {
         var t = SupplementSizeParser.parse("Whey Protein 1kg Vainilla");
 
-        assertThat(t.familia()).isEqualTo(SupplementSizeParser.Familia.MASA);
+        assertThat(t.familia()).isEqualTo(FamiliaDeTamanio.MASA);
         assertThat(t.magnitud()).isEqualTo(1000.0);
     }
 
@@ -36,7 +37,7 @@ class SupplementSizeParserTest {
     void parsesPounds() {
         var t = SupplementSizeParser.parse("Whey Protein 2 lb");
 
-        assertThat(t.familia()).isEqualTo(SupplementSizeParser.Familia.MASA);
+        assertThat(t.familia()).isEqualTo(FamiliaDeTamanio.MASA);
         assertThat(t.magnitud()).isCloseTo(907.18, org.assertj.core.data.Offset.offset(0.01));
     }
 
@@ -65,7 +66,7 @@ class SupplementSizeParserTest {
     void countWinsOverMassBecauseMassIsThePerCapsuleDose() {
         var t = SupplementSizeParser.parse("Vitamina C 1000mg x 60 cápsulas");
 
-        assertThat(t.familia()).isEqualTo(SupplementSizeParser.Familia.CONTEO);
+        assertThat(t.familia()).isEqualTo(FamiliaDeTamanio.CONTEO);
         assertThat(t.magnitud()).isEqualTo(60.0);
     }
 
@@ -80,7 +81,7 @@ class SupplementSizeParserTest {
     void milligramDoseDoesNotHideARealPackageSize() {
         var t = SupplementSizeParser.parse("Magnesio 500mg - envase 250 g");
 
-        assertThat(t.familia()).isEqualTo(SupplementSizeParser.Familia.MASA);
+        assertThat(t.familia()).isEqualTo(FamiliaDeTamanio.MASA);
         assertThat(t.magnitud()).isEqualTo(250.0);
     }
 
@@ -88,7 +89,7 @@ class SupplementSizeParserTest {
     void parsesVolume() {
         var t = SupplementSizeParser.parse("Aderezo Fit 500 ml");
 
-        assertThat(t.familia()).isEqualTo(SupplementSizeParser.Familia.VOLUMEN);
+        assertThat(t.familia()).isEqualTo(FamiliaDeTamanio.VOLUMEN);
         assertThat(t.magnitud()).isEqualTo(500.0);
     }
 
@@ -96,7 +97,7 @@ class SupplementSizeParserTest {
     void reportsUnknownWhenTheNameCarriesNoSize() {
         var t = SupplementSizeParser.parse("Mayonesa Fit");
 
-        assertThat(t.familia()).isEqualTo(SupplementSizeParser.Familia.DESCONOCIDA);
+        assertThat(t.familia()).isEqualTo(FamiliaDeTamanio.DESCONOCIDA);
         assertThat(t.conocido()).isFalse();
     }
 

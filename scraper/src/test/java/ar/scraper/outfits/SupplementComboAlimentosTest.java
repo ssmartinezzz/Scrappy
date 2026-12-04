@@ -1,5 +1,6 @@
 package ar.scraper.outfits;
 
+import ar.scraper.atributos.SuplementosConAtributos;
 import ar.scraper.model.Product;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -22,7 +23,7 @@ class SupplementComboAlimentosTest {
     private final SupplementCombo combo = new SupplementCombo(new RecommendationService());
 
     private Product p(String categoria, String nombre) {
-        return Product.builder()
+        return SuplementosConAtributos.de(Product.builder()
                 .sitio("entreno")
                 .nombre(nombre)
                 .precio(10000)
@@ -36,7 +37,7 @@ class SupplementComboAlimentosTest {
                 .marca("Marca")
                 .rubro("suplementos")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     private String subtipoDe(Product producto) {

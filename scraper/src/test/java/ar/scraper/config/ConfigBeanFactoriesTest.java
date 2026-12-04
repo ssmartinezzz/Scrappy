@@ -90,7 +90,8 @@ class ConfigBeanFactoriesTest {
         AtributosConfig atributos = new AtributosConfig();
         AtributosPort port = mock(AtributosPort.class);
         var registro = atributos.registroDeExtractoresDeAtributos(
-                java.util.List.of(atributos.extractorDeAtributosTecnologia()));
+                java.util.List.of(atributos.extractorDeAtributosTecnologia(),
+                        atributos.extractorDeAtributosSuplemento()));
         assertThat(registro).isNotNull();
         assertThat(atributos.indexadorDeAtributos(port)).isNotNull();
         assertThat(atributos.reposicionDeAtributos(port, registro)).isNotNull();
