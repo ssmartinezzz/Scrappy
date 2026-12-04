@@ -20,6 +20,8 @@ import ar.scraper.security.ActorResolver;
 import ar.scraper.security.Sujeto;
 
 import java.util.Map;
+import java.util.UUID;
+import ar.scraper.outfits.FeedCache;
 
 @RestController
 @RequestMapping("/api")
@@ -29,14 +31,21 @@ public class FavoritosController {
     private final ProductPort productos;
     private final ActorResolver actorResolver;
     private final PoliticaStock politicaStock;
+    private final FeedCache feedCache;
 
     public FavoritosController(FavoritosPort favoritos, ProductPort productos, ActorResolver actorResolver) {
         this(favoritos, productos, actorResolver, PoliticaStock.porDefecto());
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public FavoritosController(FavoritosPort favoritos, ProductPort productos, ActorResolver actorResolver,
                                PoliticaStock politicaStock) {
+        this(favoritos, productos, actorResolver, politicaStock, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public FavoritosController(FavoritosPort favoritos, ProductPort productos, ActorResolver actorResolver,
+                               PoliticaStock politicaStock, FeedCache feedCache) {
+        this.feedCache = feedCache;
         this.favoritos = favoritos;
         this.productos = productos;
         this.actorResolver = actorResolver;
@@ -70,13 +79,21 @@ public class FavoritosController {
         if (url.isBlank() || sitio.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "solicitud_invalida", "url y sitio obligatorios");
         }
-        favoritos.guardarFavorito(Sujeto.de(actorResolver), url, sitio, nombre);
+        UUID sujeto = Sujeto.de(actorResolver);
+        favoritos.guardarFavorito(sujeto, url, sitio, nombre);
+        invalidarFeed(sujeto);
         return ResponseEntity.ok(ApiResponse.ok(OpResult.ok()));
     }
 
     @DeleteMapping("/favoritos")
     public ResponseEntity<ApiResponse<OpResult>> deleteFavorito(@RequestParam String url) {
-        favoritos.eliminarFavorito(Sujeto.de(actorResolver), url);
+        UUID sujeto = Sujeto.de(actorResolver);
+        favoritos.eliminarFavorito(sujeto, url);
+        invalidarFeed(sujeto);
         return ResponseEntity.ok(ApiResponse.ok(OpResult.ok()));
+    }
+
+    private void invalidarFeed(UUID sujeto) {
+        if (feedCache != null) feedCache.invalidar(sujeto);
     }
 }

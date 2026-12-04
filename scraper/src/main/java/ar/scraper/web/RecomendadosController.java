@@ -5,6 +5,7 @@ import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.model.Product;
 import ar.scraper.json.ProductJson;
+import ar.scraper.favoritos.FavoritosPort;
 import ar.scraper.security.Sujeto;
 import ar.scraper.catalog.CatalogoActualizado;
 import ar.scraper.outfits.BaseTendenciaProvider;
@@ -14,6 +15,7 @@ import ar.scraper.outfits.FeedCache;
 import ar.scraper.outfits.FeedReranker;
 import ar.scraper.outfits.FeedbackModels;
 import ar.scraper.outfits.ImageEmbeddingIndexProvider;
+import ar.scraper.outfits.OutfitService;
 import ar.scraper.outfits.RecommendationService;
 import ar.scraper.outfits.TasteProfile;
 import ar.scraper.outfits.TextSimilarityIndex;
@@ -77,6 +79,7 @@ public class RecomendadosController {
     private final FeedCache cache;
     private final BaseTendenciaProvider precalculo;
     private final CatalogoLru<ClaveBase, CandidateSources.BaseTendencia> bases;
+    private final FavoritosPort favoritos;
 
     public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                                   RecommendationService recommendationService,
@@ -97,7 +100,6 @@ public class RecomendadosController {
         this(service, feedback, recommendationService, actorResolver, politicaStock, Clock.systemUTC(), indices);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                                   RecommendationService recommendationService,
                                   ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock,
@@ -105,6 +107,17 @@ public class RecomendadosController {
                                   FeedCache feedCache) {
         this(service, feedback, recommendationService, actorResolver, politicaStock,
                 new Dependencias(Clock.systemUTC(), indices, textos, feedCache));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
+                                  RecommendationService recommendationService,
+                                  ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock,
+                                  ImageEmbeddingIndexProvider indices, TextSimilarityIndexProvider textos,
+                                  FeedCache feedCache,
+                                  org.springframework.beans.factory.ObjectProvider<FavoritosPort> favoritos) {
+        this(service, feedback, recommendationService, actorResolver, politicaStock,
+                new Dependencias(Clock.systemUTC(), indices, textos, feedCache), favoritos.getIfAvailable());
     }
 
     public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
@@ -127,6 +140,14 @@ public class RecomendadosController {
                                   RecommendationService recommendationService,
                                   ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock,
                                   Dependencias dependencias) {
+        this(service, feedback, recommendationService, actorResolver, politicaStock, dependencias, null);
+    }
+
+    public RecomendadosController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
+                                  RecommendationService recommendationService,
+                                  ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock,
+                                  Dependencias dependencias, FavoritosPort favoritos) {
+        this.favoritos = favoritos;
         this.service = service;
         this.feedback = feedback;
         this.recommendationService = recommendationService;
@@ -218,9 +239,10 @@ public class RecomendadosController {
         String genero = peticion.genero();
         var feedbackRows = feedback.obtenerOutfitFeedback(sujeto);
         var dismissCats  = feedback.obtenerCategoriaDismiss(sujeto);
-        var modelo = FeedbackModels.buildPorUrl(feedbackRows, dismissCats);
+        List<TasteProfile.Favorito> favoritosActuales = favoritosDe(sujeto);
+        var modelo = conFavoritosExcluidos(FeedbackModels.buildPorUrl(feedbackRows, dismissCats), favoritosActuales);
         var perfil = TasteProfile.construir(feedback.obtenerRecomendacionEventos(sujeto, EVENTOS_PERFIL),
-                r.productos(), peticion.ahora(), indices.actual());
+                favoritosActuales, r.productos(), peticion.ahora(), indices.actual());
 
         List<Product> candidatos = r.productos();
         if (StringUtils.isNotBlank(categoria)) {
@@ -244,6 +266,34 @@ public class RecomendadosController {
                 profundidad);
         if (cache.habilitada()) cache.guardar(clave, r, entrada, marca);
         return entrada;
+    }
+
+    private List<TasteProfile.Favorito> favoritosDe(UUID sujeto) {
+        if (favoritos == null) return List.of();
+        List<TasteProfile.Favorito> lista = new ArrayList<>();
+        for (Map<String, String> f : favoritos.listarFavoritos(sujeto)) {
+            String url = f.get("url");
+            if (StringUtils.isBlank(url)) continue;
+            lista.add(new TasteProfile.Favorito(url, instanteDe(f.get("added_at"))));
+        }
+        return lista;
+    }
+
+    private static Instant instanteDe(String texto) {
+        if (StringUtils.isBlank(texto)) return null;
+        try {
+            return Instant.parse(texto.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    private static OutfitService.FeedbackModel conFavoritosExcluidos(OutfitService.FeedbackModel modelo,
+                                                                    List<TasteProfile.Favorito> favoritos) {
+        if (favoritos.isEmpty()) return modelo;
+        Set<String> exclude = new java.util.HashSet<>(modelo.exclude());
+        for (TasteProfile.Favorito f : favoritos) exclude.add(f.url());
+        return new OutfitService.FeedbackModel(exclude, modelo.boostLikeCount(), modelo.excludeCategoria());
     }
 
     private CandidateSources.BaseTendencia baseDe(AggregatedResult r, FeedCache.Clave clave,

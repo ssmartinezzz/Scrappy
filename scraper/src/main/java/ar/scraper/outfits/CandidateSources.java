@@ -23,6 +23,12 @@ public final class CandidateSources {
     static final double PESO_TENDENCIA = 0.15;
     static final int K_TEXTO = 200;
     static final int K_BASE = 1000;
+    static final int MAX_RUBROS_AFINES = 4;
+    static final int K_NODO = 20;
+    static final int MAX_NODOS_RESERVA = 4;
+    static final int MIN_RUBROS_RESERVA = 2;
+    static final double PESO_PRECIO_RESERVA = 0.05;
+    static final double PESO_AFINIDAD_RESERVA = 0.2;
     static final double PESO_PERFIL_CON_TEXTO = 0.5;
     static final double PESO_VISUAL_CON_TEXTO = 0.2;
     static final double PESO_TEXTO = 0.15;
@@ -37,9 +43,16 @@ public final class CandidateSources {
         this.servicio = servicio;
     }
 
+    public record Reserva(String rubro, double masa, List<Product> productos) {}
+
     public record Candidato(Product producto, double puntaje) {}
 
-    public record Pool(List<Candidato> candidatos, int total, List<Product> exploracion) {
+    public record Pool(List<Candidato> candidatos, int total, List<Product> exploracion,
+                       List<Reserva> reservas) {
+        public Pool(List<Candidato> candidatos, int total, List<Product> exploracion) {
+            this(candidatos, total, exploracion, List.of());
+        }
+
         public List<Product> productos() {
             List<Product> lista = new ArrayList<>(candidatos.size());
             for (Candidato c : candidatos) lista.add(c.producto());
@@ -152,13 +165,24 @@ public final class CandidateSources {
                 deLaBase == null ? K_TENDENCIA : 0);
         RecommendationService.Seleccion delPerfil = servicio.seleccion(desempate, hayPerfil ? K_PERFIL : 0);
         RecommendationService.Seleccion delTexto = servicio.seleccion(desempate, hayTexto ? K_TEXTO : 0);
+        Map<String, SeleccionesDeRubro> porRubro = seleccionesPorRubro(desempate, gusto);
         PriorityQueue<Vecino> vecinos = new PriorityQueue<>(K_VISUAL + 1, MEJOR_VECINO.reversed());
         int total = 0;
         for (Product p : productos) {
             if (!RecommendationService.admitido(p, modelo)) continue;
             double coseno = hayVisual ? gusto.similitudVisual(p) : Double.NaN;
             if (deLaBase == null) tendencia.ofrecer(p, servicio.baseMlScore(p), total);
-            if (hayPerfil) delPerfil.ofrecer(p, servicio.puntajePerfil(p, gusto, coseno), total);
+            if (hayPerfil) {
+                SeleccionesDeRubro reserva = porRubro.get(p.rubro());
+                if (reserva == null) {
+                    delPerfil.ofrecer(p, servicio.puntajePerfil(p, gusto, coseno), total);
+                } else {
+                    double precio = servicio.baseMlScore(p);
+                    double afinidad = gusto.afinidad(p, coseno);
+                    delPerfil.ofrecer(p, servicio.puntajePerfil(precio, afinidad), total);
+                    reserva.para(p, gusto).ofrecer(p, puntajeReserva(p, gusto, precio, afinidad), total);
+                }
+            }
             if (hayTexto) ofrecerTexto(delTexto, texto, p, total);
             if (!Double.isNaN(coseno)) ofrecerVecino(vecinos, p, coseno);
             if (muestra != null && !gusto.tocado(p)) muestra.ofrecer(p);
@@ -183,7 +207,72 @@ public final class CandidateSources {
             for (Candidato c : ordenados) clavesPool.add(clave(c.producto()));
             exploracion = muestra.sin(clavesPool, muestra.capacidad() - MAX_POOL);
         }
-        return new Pool(ordenados, total, exploracion);
+        List<Reserva> reservas = new ArrayList<>(porRubro.size());
+        for (TasteProfile.RubroAfin afin : rubrosReservados(gusto)) {
+            reservas.add(new Reserva(afin.rubro(), afin.masa(), porRubro.get(afin.rubro()).intercalar()));
+        }
+        return new Pool(ordenados, total, exploracion, reservas);
+    }
+
+    private static double puntajeReserva(Product p, TasteProfile gusto, double base, double afinidad) {
+        return gusto.masaDirecta(p) + PESO_AFINIDAD_RESERVA * (afinidad + PESO_PRECIO_RESERVA * base / 100.0);
+    }
+
+    private static final class SeleccionesDeRubro {
+        private final Map<String, RecommendationService.Seleccion> nodos = new LinkedHashMap<>();
+        private final Set<String> categorias = new HashSet<>();
+        private final RecommendationService.Seleccion resto;
+
+        SeleccionesDeRubro(RecommendationService.Seleccion resto) {
+            this.resto = resto;
+        }
+
+        RecommendationService.Seleccion para(Product p, TasteProfile gusto) {
+            if (!categorias.contains(p.categoria())) return resto;
+            String clave = gusto.nodoDirecto(p);
+            RecommendationService.Seleccion nodo = clave == null ? null : nodos.get(clave);
+            return nodo != null ? nodo : resto;
+        }
+
+        List<Product> intercalar() {
+            List<List<Product>> listas = new ArrayList<>(nodos.size());
+            for (RecommendationService.Seleccion s : nodos.values()) listas.add(s.ordenados());
+            List<Product> salida = new ArrayList<>();
+            int ronda = 0;
+            boolean quedan = true;
+            while (quedan) {
+                quedan = false;
+                for (List<Product> lista : listas) {
+                    if (ronda < lista.size()) {
+                        salida.add(lista.get(ronda));
+                        quedan = true;
+                    }
+                }
+                ronda++;
+            }
+            salida.addAll(resto.ordenados());
+            return salida;
+        }
+    }
+
+    private Map<String, SeleccionesDeRubro> seleccionesPorRubro(RecommendationService.Desempate desempate,
+                                                                TasteProfile gusto) {
+        Map<String, SeleccionesDeRubro> porRubro = new LinkedHashMap<>();
+        if (gusto.vacio()) return porRubro;
+        for (TasteProfile.RubroAfin afin : rubrosReservados(gusto)) {
+            SeleccionesDeRubro rubro = new SeleccionesDeRubro(servicio.seleccion(desempate, K_NODO));
+            for (TasteProfile.NodoMasa nodo : gusto.nodosDirectos(afin.rubro(), MAX_NODOS_RESERVA)) {
+                rubro.nodos.put(nodo.clave(), servicio.seleccion(desempate, K_NODO));
+                rubro.categorias.add(nodo.categoria());
+            }
+            porRubro.put(afin.rubro(), rubro);
+        }
+        return porRubro;
+    }
+
+    private static List<TasteProfile.RubroAfin> rubrosReservados(TasteProfile gusto) {
+        List<TasteProfile.RubroAfin> rubros = gusto.rubrosAfines(MAX_RUBROS_AFINES);
+        return rubros.size() < MIN_RUBROS_RESERVA ? List.of() : rubros;
     }
 
     private static void ofrecerTexto(RecommendationService.Seleccion seleccion, Texto texto, Product p,

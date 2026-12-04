@@ -12,4 +12,10 @@ public final class EligibilityPolicy {
         if ("infantil".equalsIgnoreCase(StringUtils.trimToEmpty(p.genero()))) return false;
         return StringUtils.isBlank(p.deporte());
     }
+
+    public static boolean elegibleEnFeed(Product p) {
+        if (p == null) return false;
+        return elegible(p)
+            || ("juguetes".equalsIgnoreCase(p.rubro()) && StringUtils.isBlank(p.deporte()));
+    }
 }
