@@ -4,6 +4,7 @@ import ar.scraper.catalog.AtributosPort.AtributosDeProducto;
 import ar.scraper.model.atributos.Atributos;
 import ar.scraper.model.atributos.AtributosAlmacenamiento;
 import ar.scraper.model.atributos.AtributosCooler;
+import ar.scraper.model.atributos.AtributosCalzado;
 import ar.scraper.model.atributos.AtributosCpu;
 import ar.scraper.model.atributos.AtributosFuente;
 import ar.scraper.model.atributos.AtributosGabinete;
@@ -15,6 +16,7 @@ import ar.scraper.model.atributos.AtributosMotherboard;
 import ar.scraper.model.atributos.AtributosRam;
 import ar.scraper.model.atributos.AtributosSuplemento;
 import ar.scraper.model.atributos.belleza.Concentracion;
+import ar.scraper.model.atributos.calzado.UsoDeCalzado;
 import ar.scraper.model.atributos.suplemento.FamiliaDeTamanio;
 import ar.scraper.model.atributos.tecnologia.Certificacion;
 import ar.scraper.model.atributos.tecnologia.ClaseDisipador;
@@ -145,7 +147,13 @@ final class AtributosSql {
                             Concentracion.deEtiqueta(leerTexto(rs, "concentracion")))),
             new FamiliaDeAtributosSql<>("Desodorante", "producto_attr_desodorante", AtributosDesodorante.class,
                     List.of(entero("volumen_ml", AtributosDesodorante::volumenMl)),
-                    (rs, i) -> new AtributosDesodorante(leerEntero(rs, "volumen_ml"))));
+                    (rs, i) -> new AtributosDesodorante(leerEntero(rs, "volumen_ml"))),
+            new FamiliaDeAtributosSql<>(AtributosCalzado.CATEGORIAS, "producto_attr_calzado", AtributosCalzado.class,
+                    List.of(
+                    lookup("uso_id", "uso_calzado", "uso", a -> a.uso().etiqueta()),
+                    lookup("modelo_id", "modelo_calzado", "modelo", AtributosCalzado::modelo)),
+                    (rs, i) -> new AtributosCalzado(UsoDeCalzado.deEtiqueta(leerTexto(rs, "uso")),
+                            leerTexto(rs, "modelo"))));
 
     private static final Map<Class<?>, FamiliaDeAtributosSql<? extends Atributos>> POR_TIPO = porTipo();
 
