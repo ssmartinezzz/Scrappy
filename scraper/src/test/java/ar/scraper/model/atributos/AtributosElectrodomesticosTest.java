@@ -11,8 +11,8 @@ class AtributosElectrodomesticosTest {
     @Test
     @DisplayName("a negative measure collapses to the abstention value in every record")
     void normaliza() {
-        assertThat(new AtributosCelular(-1, -2, -3.0, -4)).isEqualTo(new AtributosCelular(0, 0, 0.0, 0));
-        assertThat(new AtributosTelevisor(-1.0, -2)).isEqualTo(new AtributosTelevisor(0.0, 0));
+        assertThat(new AtributosCelular(-1, -2, -3.0)).isEqualTo(new AtributosCelular(0, 0, 0.0));
+        assertThat(new AtributosTelevisor(-1.0)).isEqualTo(new AtributosTelevisor(0.0));
         assertThat(new AtributosHeladera(-5).litros()).isZero();
         assertThat(new AtributosLavarropas(-5.0).cargaKg()).isZero();
         assertThat(new AtributosElectro(-1, -1.0)).isEqualTo(new AtributosElectro(0, 0.0));

@@ -13,8 +13,6 @@ final class EspecificacionesDeElectrodomestico {
 
     static final double TELEVISOR_PULGADAS_MINIMAS = 15;
     static final double TELEVISOR_PULGADAS_MAXIMAS = 100;
-    static final double TELEVISOR_WATTS_MINIMOS = 5;
-    static final double TELEVISOR_WATTS_MAXIMOS = 1500;
     static final double HELADERA_LITROS_MINIMOS = 30;
     static final double HELADERA_LITROS_MAXIMOS = 1500;
     static final double LAVARROPAS_KG_MINIMOS = 2;
@@ -42,8 +40,7 @@ final class EspecificacionesDeElectrodomestico {
         if (pulgadas == 0.0) {
             pulgadas = pulgadasSinUnidad(medidas.texto());
         }
-        return new AtributosTelevisor(MedidasDeNombre.redondear(pulgadas, 2),
-                (int) Math.round(medidas.primero("pot", TELEVISOR_WATTS_MINIMOS, TELEVISOR_WATTS_MAXIMOS)));
+        return new AtributosTelevisor(MedidasDeNombre.redondear(pulgadas, 2));
     }
 
     private static double pulgadasSinUnidad(String texto) {

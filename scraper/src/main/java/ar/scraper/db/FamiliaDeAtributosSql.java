@@ -77,7 +77,7 @@ final class FamiliaDeAtributosSql<A extends Atributos> {
     }
 
     String sqlSinFila() {
-        return "SELECT p.url, p.sitio, p.nombre, p.categoria, p.rubro FROM productos p WHERE p.activo "
+        return "SELECT p.url, p.sitio, p.nombre, p.categoria, p.rubro, p.sub_categoria FROM productos p WHERE p.activo "
                 + "AND p.categoria IN (" + categoriasEnSql() + ") "
                 + "AND NOT EXISTS (SELECT 1 FROM " + tabla + " a WHERE a.url = p.url)";
     }

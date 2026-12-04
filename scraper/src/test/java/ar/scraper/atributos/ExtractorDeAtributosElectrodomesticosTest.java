@@ -33,38 +33,37 @@ class ExtractorDeAtributosElectrodomesticosTest {
     @DisplayName("a television reads its size in inches, with the unit glued to the brand or standing alone")
     void televisor() {
         assertThat(extraer("TV y Audio", "Televisor", "Smart TV Samsung QLED 4k UHD 75” QN75Q7FAAG"))
-                .isEqualTo(new AtributosTelevisor(75.0, 0));
+                .isEqualTo(new AtributosTelevisor(75.0));
         assertThat(extraer("TV y Audio", "Televisor", "Smart Tv 55\" Samsung 4k Crystal Uhd"))
-                .isEqualTo(new AtributosTelevisor(55.0, 0));
+                .isEqualTo(new AtributosTelevisor(55.0));
         assertThat(extraer("TV y Audio", "Televisor", "TV.LED 43\"NOBLEX DV43X7180 FHD SMART"))
-                .isEqualTo(new AtributosTelevisor(43.0, 0));
+                .isEqualTo(new AtributosTelevisor(43.0));
         assertThat(extraer("TV y Audio", "Televisor", "Smart TV Philips 32 Phd6910/77 LED HD Titan"))
-                .isEqualTo(new AtributosTelevisor(32.0, 0));
+                .isEqualTo(new AtributosTelevisor(32.0));
         assertThat(extraer("TV y Audio", "Televisor", "Smart Tv Hisense 50 Pulgadas Led 4k 60 Hz"))
-                .isEqualTo(new AtributosTelevisor(50.0, 0));
+                .isEqualTo(new AtributosTelevisor(50.0));
     }
 
     @Test
     @DisplayName("a bare number is a television size only when it is a size a television comes in")
     void televisorSinUnidad() {
-        assertThat(extraer("TV y Audio", "Televisor", "Smart Tv Led 4k 123 Modelo X")).isEqualTo(new AtributosTelevisor(0.0, 0));
-        assertThat(extraer("TV y Audio", "Televisor", "Smart Tv Led 100 Hz Modelo X")).isEqualTo(new AtributosTelevisor(0.0, 0));
+        assertThat(extraer("TV y Audio", "Televisor", "Smart Tv Led 4k 123 Modelo X")).isEqualTo(new AtributosTelevisor(0.0));
+        assertThat(extraer("TV y Audio", "Televisor", "Smart Tv Led 100 Hz Modelo X")).isEqualTo(new AtributosTelevisor(0.0));
     }
 
     @Test
-    @DisplayName("an out-of-range size or power abstains")
+    @DisplayName("an out-of-range size abstains and a power in the name is not read")
     void televisorFueraDeRango() {
-        assertThat(extraer("TV y Audio", "Televisor", "Smart Tv 150\" Gigante")).isEqualTo(new AtributosTelevisor(0.0, 0));
-        assertThat(extraer("TV y Audio", "Televisor", "Smart Tv 32\" 3000W")).isEqualTo(new AtributosTelevisor(32.0, 0));
-        assertThat(extraer("TV y Audio", "Televisor", "Smart Tv 32\" 90W")).isEqualTo(new AtributosTelevisor(32.0, 90));
+        assertThat(extraer("TV y Audio", "Televisor", "Smart Tv 150\" Gigante")).isEqualTo(new AtributosTelevisor(0.0));
+        assertThat(extraer("TV y Audio", "Televisor", "Smart Tv 32\" 90W")).isEqualTo(new AtributosTelevisor(32.0));
     }
 
     @Test
     @DisplayName("a speaker or a mount in TV y Audio carries no television fact")
     void noEsTelevisor() {
-        assertThat(extraer("TV y Audio", "Parlante", "Parlante Bluetooth 500W 12\"")).isEqualTo(new AtributosTelevisor(0.0, 0));
-        assertThat(extraer("TV y Audio", "Soporte", "Soporte TV 32 a 55 pulgadas")).isEqualTo(new AtributosTelevisor(0.0, 0));
-        assertThat(extraer("TV y Audio", "", "Smart Tv 43\"")).isEqualTo(new AtributosTelevisor(0.0, 0));
+        assertThat(extraer("TV y Audio", "Parlante", "Parlante Bluetooth 500W 12\"")).isEqualTo(new AtributosTelevisor(0.0));
+        assertThat(extraer("TV y Audio", "Soporte", "Soporte TV 32 a 55 pulgadas")).isEqualTo(new AtributosTelevisor(0.0));
+        assertThat(extraer("TV y Audio", "", "Smart Tv 43\"")).isEqualTo(new AtributosTelevisor(0.0));
     }
 
     @Test
