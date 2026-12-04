@@ -101,6 +101,9 @@ producto_attr_televisor     -- Pulgadas y watts de cada TV y Audio, url PK (V159
 producto_attr_heladera      -- Litros de cada Heladera, url PK (V159)
 producto_attr_lavarropas    -- Carga en kg de cada Lavarropas, url PK (V159)
 producto_attr_electro       -- Watts y litros de Pequeño Electrodoméstico, Calefactor, Aspiradora y Cocina y Horno, url PK (V159)
+producto_attr_colchon       -- Ancho, largo y alto en cm de cada Colchón, url PK (V160)
+producto_attr_pintura       -- Litros de cada Pintura, url PK (V160)
+producto_attr_iluminacion   -- Watts de cada Iluminación, url PK (V160)
 marca_chip / chipset_tier / tipo_cooler
                              -- Lookups sembrados más para preferencia_armador y los atributos de tecnología (V36)
 tamanio_gabinete            -- Lookup sembrado: MINI/MID/FULL, tamaño de torre (V37)
@@ -258,6 +261,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V157` | Marcas de juguetes: 26 filas nuevas en `marca` (Funko, LEGO, Hot Wheels, Barbie, Ditoys…), una por cada entrada que `BrandExtractor.MARCAS` suma; sin la fila, `fk_productos_marca` rechaza el producto y el scrape lee "0 nuevos" |
 | `V158` | Atributos de juguete: `producto_attr_juguete(url PK, franquicia_id)` y el lookup `franquicia_juguete`; se llenan desde `ExtractorDeAtributosJuguete`, no se copia nada |
 | `V159` | Atributos de celular, televisor, heladera, lavarropas y electro: cinco tablas `producto_attr_*` con las medidas que traen los nombres (GB, RAM, pulgadas, mAh, watts, litros, kg); se llenan desde `ExtractorDeAtributosCelular` y `ExtractorDeAtributosElectrodomesticos`, no se copia nada |
+| `V160` | Atributos de colchón, pintura e iluminación: `producto_attr_colchon(url PK, ancho_cm, largo_cm, alto_cm)`, `producto_attr_pintura(url PK, litros)` y `producto_attr_iluminacion(url PK, watts)`; se llenan desde `ExtractorDeAtributosHogar`, no se copia nada |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7364,4 +7368,37 @@ DELETE FROM flyway_schema_history WHERE version = '159';
 -- <<< rollback:V159
 ```
 
-Ninguna tabla tiene dependientes; lo perdido se recalcula con la reposición. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V158`.
+Ninguna tabla tiene dependientes; lo perdido se recalcula con la reposición. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V160` y antes que el de `V158`.
+
+## `V160` — atributos de colchón, pintura e iluminación
+
+`Colchón` (1.527 filas activas), `Pintura` (3.840) e `Iluminación` (2.278) nombran la medida que las distingue. `V160` crea una tabla por familia, llenada desde `ExtractorDeAtributosHogar` (`ar.scraper.atributos`).
+
+| Tabla | Columnas (todas `NULL`ables) |
+|---|---|
+| `producto_attr_colchon` | `ancho_cm`, `largo_cm`, `alto_cm` |
+| `producto_attr_pintura` | `litros` `numeric(7,3)` |
+| `producto_attr_iluminacion` | `watts` `numeric(7,2)` |
+
+Todas llevan `url` PK que referencia a `productos(url) ON DELETE CASCADE`, `actualizado_at` y un `CHECK > 0` por columna; los rangos viven en el extractor.
+
+**Colchón: la clase es la `sub_categoria`, las medidas son los números.** `1 Plaza`, `2 Plazas`, `Queen` y `King` ya están en `sub_categoria` y el extractor no las lee del nombre ni las repite: la tabla guarda sólo lo medido. Las medidas salen de `Dimensiones.encontrar`, que devuelve los números crudos de `AxB` o `AxBxC` con su unidad (la hoja `ar.scraper.medidas` no ganó otro parser: `Dimensiones.extraer` sigue igual, la nueva entrada comparte su patrón). Se pasan a cm (`m` por 100, `mm` entre 10; sin unidad, un número menor a 10 es metros: `0.80X0.20X1.90`) y se **ordenan**: con tres números el menor es el alto y los otros dos son ancho y largo, en cualquier orden de aparición; con dos, el menor es el ancho y el mayor el largo. Un par en metros cuyo lado chico es un espesor (`0.80X0.18`, `1.00X0.24`, de Inducol) es ancho y alto, sin largo. Rangos: ancho 30 a 260 cm, largo 60 a 260, alto 3 a 80; una terna con alto fuera de rango no es un colchón y se ignora, y se prueba la siguiente medida del nombre.
+
+**Pintura: sólo volumen.** `ml`, `cc`, `cm3` (se normaliza a `cc` antes de parsear: `Cantidades` no acepta una unidad con dígito y agregarla a la tabla compartida cambiaría el agrupador) y litros, de 0,01 a 250 L. Una pintura en `kg` o `g` queda con `litros` `NULL`: no se convierte con una densidad inventada.
+
+**Iluminación: watts con decimales** (un velador de `2.5 W` no se redondea a 3), de 0,1 a 2.000 W. Un código de modelo que termina en `W` (`AR11W`) no es una potencia: `Cantidades` exige que el número no venga pegado a una letra.
+
+**Cobertura medida con los extractores sobre las filas activas:** Colchón ancho 1.435 (94 %), largo 1.423 (93 %), alto 188 (12 %); Pintura litros 3.571 (93 %, el resto viene en kg o g); Iluminación watts 957 (42 %).
+
+### Rollback
+
+```sql
+-- >>> rollback:V160
+DROP TABLE producto_attr_iluminacion;
+DROP TABLE producto_attr_pintura;
+DROP TABLE producto_attr_colchon;
+DELETE FROM flyway_schema_history WHERE version = '160';
+-- <<< rollback:V160
+```
+
+Ninguna tabla tiene dependientes; lo perdido se recalcula con la reposición. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V159`.

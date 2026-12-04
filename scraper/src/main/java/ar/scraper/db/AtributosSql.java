@@ -4,6 +4,9 @@ import ar.scraper.catalog.AtributosPort.AtributosDeProducto;
 import ar.scraper.model.atributos.Atributos;
 import ar.scraper.model.atributos.AtributosAlmacenamiento;
 import ar.scraper.model.atributos.AtributosCelular;
+import ar.scraper.model.atributos.AtributosColchon;
+import ar.scraper.model.atributos.AtributosIluminacion;
+import ar.scraper.model.atributos.AtributosPintura;
 import ar.scraper.model.atributos.AtributosCooler;
 import ar.scraper.model.atributos.AtributosElectro;
 import ar.scraper.model.atributos.AtributosHeladera;
@@ -185,7 +188,20 @@ final class AtributosSql {
                     List.of(
                     entero("watts", AtributosElectro::watts),
                     decimal("litros", AtributosElectro::litros)),
-                    (rs, i) -> new AtributosElectro(leerEntero(rs, "watts"), rs.getDouble("litros"))));
+                    (rs, i) -> new AtributosElectro(leerEntero(rs, "watts"), rs.getDouble("litros"))),
+            new FamiliaDeAtributosSql<>(AtributosColchon.CATEGORIA, "producto_attr_colchon", AtributosColchon.class,
+                    List.of(
+                    entero("ancho_cm", AtributosColchon::anchoCm),
+                    entero("largo_cm", AtributosColchon::largoCm),
+                    entero("alto_cm", AtributosColchon::altoCm)),
+                    (rs, i) -> new AtributosColchon(leerEntero(rs, "ancho_cm"), leerEntero(rs, "largo_cm"),
+                            leerEntero(rs, "alto_cm"))),
+            new FamiliaDeAtributosSql<>(AtributosPintura.CATEGORIA, "producto_attr_pintura", AtributosPintura.class,
+                    List.of(decimal("litros", AtributosPintura::litros)),
+                    (rs, i) -> new AtributosPintura(rs.getDouble("litros"))),
+            new FamiliaDeAtributosSql<>(AtributosIluminacion.CATEGORIA, "producto_attr_iluminacion",
+                    AtributosIluminacion.class, List.of(decimal("watts", AtributosIluminacion::watts)),
+                    (rs, i) -> new AtributosIluminacion(rs.getDouble("watts"))));
 
     private static final Map<Class<?>, FamiliaDeAtributosSql<? extends Atributos>> POR_TIPO = porTipo();
 
