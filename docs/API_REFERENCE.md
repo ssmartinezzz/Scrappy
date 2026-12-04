@@ -1097,6 +1097,8 @@ escritura: `escriturasIntentadas` = filas con algún campo cambiado y sin bloque
 actualizaron ni están bloqueadas (la fila desapareció), `escriturasOmitidasPorBloqueo` = filas
 bloqueadas. Una segunda llamada seguida da `escriturasIntentadas` = 0.
 
+`atributosEscritos` = filas de `producto_attr_<familia>` que se re-extrajeron y cambiaron (sólo se escribe lo que cambió). Si es distinto de 0 el catálogo en memoria también se recarga.
+
 ---
 
 ## DELETE /db/productos
