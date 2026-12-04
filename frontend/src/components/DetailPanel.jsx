@@ -426,6 +426,10 @@ export default function DetailPanel({
     }
   };
 
+  let tituloComparar = 'Comparar';
+  if (isInComparar) tituloComparar = 'Quitar del comparador';
+  else if (compararLleno) tituloComparar = 'El comparador admite hasta 4 productos';
+
   return (
     <Dialog open modal onOpenChange={next => { if (!next) onClose(); }}>
       <DialogPrimitive.Portal>
@@ -457,7 +461,7 @@ export default function DetailPanel({
               className={`detail-action-btn detail-compare-btn${isInComparar ? ' added' : ''}`}
               aria-pressed={isInComparar}
               aria-label={isInComparar ? 'Quitar del comparador' : 'Comparar'}
-              title={isInComparar ? 'Quitar del comparador' : (compararLleno ? 'El comparador admite hasta 4 productos' : 'Comparar')}
+              title={tituloComparar}
               disabled={compararLleno && !isInComparar}
               onClick={() => onToggleComparar(product)}
             >⚖</button>

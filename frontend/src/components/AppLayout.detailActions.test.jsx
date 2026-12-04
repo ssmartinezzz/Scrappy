@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -58,14 +58,14 @@ describe('AppLayout — detail panel opened outside the catalog route', () => {
   it('renders the favorite and compare actions and toggles both through the layout state', async () => {
     renderLayout();
 
-    await act(async () => { fireEvent.click(await screen.findByText('abrir-detalle')); });
+    fireEvent.click(await screen.findByText('abrir-detalle'));
 
     const fav = await screen.findByRole('button', { name: 'Agregar a favoritos' }, { timeout: 5000 });
-    await act(async () => { fireEvent.click(fav); });
+    fireEvent.click(fav);
     expect(await screen.findByRole('button', { name: 'Quitar de favoritos' })).toBeInTheDocument();
 
     const comparar = screen.getByRole('button', { name: 'Comparar' });
-    await act(async () => { fireEvent.click(comparar); });
+    fireEvent.click(comparar);
     expect(await screen.findByRole('button', { name: 'Quitar del comparador' })).toBeInTheDocument();
   });
 });
