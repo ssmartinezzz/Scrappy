@@ -1771,7 +1771,9 @@ Helpers: `esPack()`, `esTech()`, `esGymrat()`, `esMarcaPremium()`.
 `MlScore` incluye scoreP/badges/ofertaReal/tendencia/pctilCategoria/zScore/segment;
 `MlScore.EMPTY` es `scoreP=50` sin badges.
 `VisualAttrs` (fit/estampado/escote/colorDominante) es fill-only por campo, y
-`EMPTY` significa "el clasificador se abstuvo", no "malo".
+`EMPTY` significa "el clasificador se abstuvo", no "malo". Se persiste en
+`producto_visual` (V153), una fila sólo si algo se conoce, y se carga por lote de URLs
+como `producto_talle`; `NULL` sale como `""`.
 
 ---
 
