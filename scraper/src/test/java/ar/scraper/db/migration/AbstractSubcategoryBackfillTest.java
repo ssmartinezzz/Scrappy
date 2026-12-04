@@ -106,7 +106,7 @@ abstract class AbstractSubcategoryBackfillTest extends PostgresTestBase {
                 st.execute(migracion());
                 assertThat(almacenado(st, url("escrita"))).isEqualTo(m.sub());
 
-                st.execute(DocumentedRollback.sqlFor(version()));
+                st.execute(DocumentedRollback.sqlWithNewer(version()));
 
                 assertThat(almacenado(st, url("escrita"))).isEmpty();
                 assertThat(almacenado(st, url("ajena"))).isEqualTo("gamer");

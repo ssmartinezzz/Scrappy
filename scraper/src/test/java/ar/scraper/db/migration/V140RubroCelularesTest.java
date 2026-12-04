@@ -255,6 +255,7 @@ class V140RubroCelularesTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlWithNewer("V151"));
                 List<String> filas = FORZADOS.entrySet().stream()
                         .map(e -> FILA_SITIO.formatted(e.getKey(), e.getKey(), e.getValue() == null ? "NULL" : "'" + e.getValue() + "'"))
                         .toList();

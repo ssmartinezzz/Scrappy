@@ -73,7 +73,7 @@ class V92BijouterieYAromatizantesTest extends PostgresTestBase {
                 st.execute("SET CONSTRAINTS ALL IMMEDIATE");
                 st.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                         + "VALUES ('V92 Test', 'v92test', 'shopify', false, NULL, 'config') ON CONFLICT DO NOTHING");
-                st.execute(DocumentedRollback.sqlFor("V145"));
+                st.execute(DocumentedRollback.sqlWithNewer("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));
                 st.execute(DocumentedRollback.sqlFor("V142"));

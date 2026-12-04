@@ -233,6 +233,7 @@ class V143RelojAgreementTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlWithNewer("V151"));
                 st.executeUpdate("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) VALUES ('v143', 'v143', 'vtex', false, NULL, 'config')");
                 cuerpo.correr(st);
             } finally {

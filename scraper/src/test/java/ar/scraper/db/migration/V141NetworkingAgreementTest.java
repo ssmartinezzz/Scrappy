@@ -274,6 +274,7 @@ class V141NetworkingAgreementTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlWithNewer("V151"));
                 st.executeUpdate("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, origen) VALUES ('v141', 'v141', 'vtex', false, 'config')");
                 st.executeUpdate("INSERT INTO categoria (nombre, indice) VALUES ('Red', NULL) ON CONFLICT (nombre) DO NOTHING");
                 st.executeUpdate("INSERT INTO categoria_rubro (categoria, sub_categoria, rubro) VALUES ('Red', '', 'tecnologia') ON CONFLICT (categoria, sub_categoria) DO NOTHING");

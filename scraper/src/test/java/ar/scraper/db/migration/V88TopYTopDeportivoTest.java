@@ -25,7 +25,7 @@ class V88TopYTopDeportivoTest extends PostgresTestBase {
         enTransaccion(st -> {
             assertThat(unaColumna(st, "SELECT count(*) FROM categoria WHERE nombre IN ('Top', 'Top Deportivo')"))
                     .isEqualTo("2");
-            st.execute(DocumentedRollback.sqlFor("V145"));
+            st.execute(DocumentedRollback.sqlWithNewer("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
             st.execute(DocumentedRollback.sqlFor("V143"));
             st.execute(DocumentedRollback.sqlFor("V142"));
@@ -165,7 +165,7 @@ class V88TopYTopDeportivoTest extends PostgresTestBase {
             aplicar(st);
             assertThat(categoria(st, "top-vestir")).isEqualTo("Top");
 
-            st.execute(DocumentedRollback.sqlFor("V145"));
+            st.execute(DocumentedRollback.sqlWithNewer("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
             st.execute(DocumentedRollback.sqlFor("V143"));
 

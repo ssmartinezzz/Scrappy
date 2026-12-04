@@ -98,7 +98,7 @@ class V127CategoriaAccesorioAppleTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
-                st.execute(DocumentedRollback.sqlFor("V145"));
+                st.execute(DocumentedRollback.sqlWithNewer("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));
                 st.execute(DocumentedRollback.sqlFor("V142"));
@@ -114,7 +114,7 @@ class V127CategoriaAccesorioAppleTest extends PostgresTestBase {
                 st.execute(DocumentedRollback.sqlFor("V127"));
 
                 assertThat(cuantos(st, "SELECT count(*) FROM categoria WHERE nombre = 'Accesorio Apple'")).isZero();
-                assertThat(cuantos(st, "SELECT count(*) FROM productos WHERE url = 'https://x.test/aa' AND categoria = 'Otros' AND sub_categoria IS NULL"))
+                assertThat(cuantos(st, "SELECT count(*) FROM productos WHERE url = 'https://x.test/aa' AND categoria = 'Otros' AND sub_categoria = ''"))
                         .isEqualTo(1);
                 assertThat(cuantos(st, "SELECT count(*) FROM sitio_categoria WHERE origen_id = 999127 AND categoria IS NULL"))
                         .isEqualTo(1);

@@ -24,7 +24,7 @@ class V84BombachaTest extends PostgresTestBase {
     void seedsTheCategoriaRow() throws Exception {
         enTransaccion(st -> {
             assertThat(unaColumna(st, "SELECT count(*) FROM categoria WHERE nombre = 'Bombacha'")).isEqualTo("1");
-            st.execute(DocumentedRollback.sqlFor("V145"));
+            st.execute(DocumentedRollback.sqlWithNewer("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
             st.execute(DocumentedRollback.sqlFor("V143"));
             st.execute(DocumentedRollback.sqlFor("V142"));
@@ -131,7 +131,7 @@ class V84BombachaTest extends PostgresTestBase {
             aplicar(st);
             assertThat(categoria(st, "tanga-calz")).isEqualTo("Bombacha");
 
-            st.execute(DocumentedRollback.sqlFor("V145"));
+            st.execute(DocumentedRollback.sqlWithNewer("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
             st.execute(DocumentedRollback.sqlFor("V143"));
 
