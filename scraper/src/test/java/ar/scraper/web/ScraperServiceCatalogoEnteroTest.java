@@ -57,7 +57,7 @@ class ScraperServiceCatalogoEnteroTest extends PostgresTestBase {
 
         ScraperService parcial = new ScraperService(Mockito.mock(ScraperConfig.class), aggregator,
                 db.scrapeRun(), db.sitios(), db.mlOutput(), db.siteRegistry(), productos,
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
 
         AggregatedResult resultado = parcial.catalogoEntero(delBatch);
 
@@ -83,7 +83,7 @@ class ScraperServiceCatalogoEnteroTest extends PostgresTestBase {
 
         ScraperService parcial = new ScraperService(Mockito.mock(ScraperConfig.class), aggregator,
                 db.scrapeRun(), db.sitios(), db.mlOutput(), db.siteRegistry(), productos,
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
 
         assertThat(parcial.catalogoEntero(delBatch)).isSameAs(delBatch);
     }

@@ -19,7 +19,7 @@ import ar.scraper.config.ScraperConfig;
 import ar.scraper.health.SiteYieldGuard;
 import ar.scraper.model.Product;
 import ar.scraper.model.ScrapeResult;
-import ar.scraper.pcs.TechSpecsIndexer;
+import ar.scraper.catalog.IndexadorDeAtributos;
 import ar.scraper.scrapers.BaseScraper;
 import ar.scraper.scrapers.BrowserCrashedException;
 import ar.scraper.scrapers.ScraperFactory;
@@ -91,7 +91,7 @@ public class ScraperService implements CatalogSnapshotPort {
     private final MlOutputPort mlOutput;
     private final SiteRegistry siteRegistry;
     private final ProductPort productos;
-    private final TechSpecsIndexer techSpecsIndexer;
+    private final IndexadorDeAtributos indexadorDeAtributos;
 
     public record RunState(long runId, java.util.UUID scrapeUuid, java.time.Instant startedAt) {}
 
@@ -108,24 +108,24 @@ public class ScraperService implements CatalogSnapshotPort {
     public ScraperService(ScraperConfig config, ResultAggregator aggregator,
                           ScrapeRunPort scrapeRun, SitiosPort sitios, MlOutputPort mlOutput,
                           SiteRegistry siteRegistry, ProductPort productos,
-                          TechSpecsIndexer techSpecsIndexer) {
+                          IndexadorDeAtributos indexadorDeAtributos) {
         this(config, aggregator, scrapeRun, sitios, mlOutput, siteRegistry, productos,
-             techSpecsIndexer, evento -> { });
+             indexadorDeAtributos, evento -> { });
     }
 
     public ScraperService(ScraperConfig config, ResultAggregator aggregator,
                           ScrapeRunPort scrapeRun, SitiosPort sitios, MlOutputPort mlOutput,
                           SiteRegistry siteRegistry, ProductPort productos,
-                          TechSpecsIndexer techSpecsIndexer, ApplicationEventPublisher eventos) {
+                          IndexadorDeAtributos indexadorDeAtributos, ApplicationEventPublisher eventos) {
         this(config, aggregator, scrapeRun, sitios, mlOutput, siteRegistry, productos,
-             techSpecsIndexer, eventos, StatusEvents.NONE);
+             indexadorDeAtributos, eventos, StatusEvents.NONE);
     }
 
     @Autowired
     public ScraperService(ScraperConfig config, ResultAggregator aggregator,
                           ScrapeRunPort scrapeRun, SitiosPort sitios, MlOutputPort mlOutput,
                           SiteRegistry siteRegistry, ProductPort productos,
-                          TechSpecsIndexer techSpecsIndexer, ApplicationEventPublisher eventos,
+                          IndexadorDeAtributos indexadorDeAtributos, ApplicationEventPublisher eventos,
                           StatusEvents bus) {
         this.eventos      = eventos;
         this.bus          = bus;
@@ -136,7 +136,7 @@ public class ScraperService implements CatalogSnapshotPort {
         this.mlOutput     = mlOutput;
         this.siteRegistry = siteRegistry;
         this.productos    = productos;
-        this.techSpecsIndexer = techSpecsIndexer;
+        this.indexadorDeAtributos = indexadorDeAtributos;
     }
 
     @PostConstruct
@@ -378,13 +378,25 @@ public class ScraperService implements CatalogSnapshotPort {
             }
             Map<String, Integer> resultado = salida.get();
             if (recargaPendiente || resultado == null || lastResult == null
-                    || resultado.getOrDefault("escriturasAplicadas", 1) != 0) {
+                    || resultado.getOrDefault("escriturasAplicadas", 1) != 0
+                    || resultado.getOrDefault("atributosEscritos", 0) != 0) {
                 recargarCatalogoTrasRenormalizar();
             }
             return resultado;
         } finally {
             renormalizando = false;
             cancelado.set(false);
+            transition(previo, mensajePrevio);
+        }
+    }
+
+    public void recargarCatalogo() {
+        ScraperStatus previo = tomarElTurnoDesde();
+        if (previo == null) return;
+        String mensajePrevio = statusMsg.get();
+        try {
+            recargarCatalogoTrasRenormalizar();
+        } finally {
             transition(previo, mensajePrevio);
         }
     }
@@ -543,9 +555,9 @@ public class ScraperService implements CatalogSnapshotPort {
         publicarCambio();
 
         try {
-            techSpecsIndexer.indexar(lastResult.productos());
+            indexadorDeAtributos.indexar(lastResult.productos());
         } catch (Exception e) {
-            LOG.warn("[TECH-SPECS] No se pudieron indexar las specs de producto: {}", e.getMessage());
+            LOG.error("[ATRIBUTOS] No se pudieron guardar los atributos de los productos: {}", e.getMessage());
         }
 
         List<SiteYieldGuard.Alerta> alertas = alertasDe(rendimientos, corrida);

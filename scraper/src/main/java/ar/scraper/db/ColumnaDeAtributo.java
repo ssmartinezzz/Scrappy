@@ -1,0 +1,88 @@
+package ar.scraper.db;
+
+import ar.scraper.model.atributos.Atributos;
+import org.apache.commons.lang3.StringUtils;
+
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
+
+final class ColumnaDeAtributo<A extends Atributos> {
+
+    @FunctionalInterface
+    interface Enlace<A> {
+        void enlazar(PreparedStatement ps, int indice, A atributos) throws SQLException;
+    }
+
+    private final String columna;
+    private final String marcador;
+    private final String lectura;
+    private final String join;
+    private final Enlace<A> enlace;
+
+    private ColumnaDeAtributo(String columna, String marcador, String lectura, String join, Enlace<A> enlace) {
+        this.columna = columna;
+        this.marcador = marcador;
+        this.lectura = lectura;
+        this.join = join;
+        this.enlace = enlace;
+    }
+
+    String columna() {
+        return columna;
+    }
+
+    String marcador() {
+        return marcador;
+    }
+
+    String lectura() {
+        return lectura;
+    }
+
+    String join() {
+        return join;
+    }
+
+    void enlazar(PreparedStatement ps, int indice, A atributos) throws SQLException {
+        enlace.enlazar(ps, indice, atributos);
+    }
+
+    static <A extends Atributos> ColumnaDeAtributo<A> lookup(String columna, String tabla, String alias,
+                                                              Function<A, String> nombre) {
+        String uniones = "l_" + alias;
+        return new ColumnaDeAtributo<>(columna,
+                "(SELECT id FROM " + tabla + " WHERE nombre = ?)",
+                uniones + ".nombre AS " + alias,
+                "LEFT JOIN " + tabla + " " + uniones + " ON " + uniones + ".id = a." + columna,
+                (ps, i, a) -> {
+                    String valor = nombre.apply(a);
+                    if (StringUtils.isBlank(valor)) ps.setNull(i, Types.VARCHAR);
+                    else ps.setString(i, valor);
+                });
+    }
+
+    static <A extends Atributos> ColumnaDeAtributo<A> entero(String columna, ToIntFunction<A> valor) {
+        return new ColumnaDeAtributo<>(columna, "?", "a." + columna, null, (ps, i, a) -> {
+            int v = valor.applyAsInt(a);
+            if (v == 0) ps.setNull(i, Types.INTEGER);
+            else ps.setInt(i, v);
+        });
+    }
+
+    static <A extends Atributos> ColumnaDeAtributo<A> texto(String columna, Function<A, String> valor) {
+        return new ColumnaDeAtributo<>(columna, "?", "a." + columna, null, (ps, i, a) -> {
+            String v = valor.apply(a);
+            if (StringUtils.isBlank(v)) ps.setNull(i, Types.VARCHAR);
+            else ps.setString(i, v);
+        });
+    }
+
+    static <A extends Atributos> ColumnaDeAtributo<A> booleana(String columna, Predicate<A> valor) {
+        return new ColumnaDeAtributo<>(columna, "?", "a." + columna, null,
+                (ps, i, a) -> ps.setBoolean(i, valor.test(a)));
+    }
+}

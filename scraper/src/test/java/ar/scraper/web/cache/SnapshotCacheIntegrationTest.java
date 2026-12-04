@@ -39,7 +39,7 @@ class SnapshotCacheIntegrationTest {
                 Mockito.mock(ar.scraper.ml.MlOutputPort.class),
                 Mockito.mock(ar.scraper.classification.SiteRegistry.class),
                 Mockito.mock(ar.scraper.catalog.ProductPort.class),
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class),
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class),
                 evento -> ctx.publishEvent(evento));
         ctx = new AnnotationConfigApplicationContext();
         ctx.registerBean(CatalogSnapshotPort.class, () -> service);

@@ -13,7 +13,9 @@ public record AtributosCooler(
         List<String> socketsSoportados) implements AtributosTecnologia {
 
     public AtributosCooler {
-        socketsSoportados = socketsSoportados == null ? List.of() : List.copyOf(socketsSoportados);
+        socketsSoportados = socketsSoportados == null
+                ? List.of()
+                : socketsSoportados.stream().distinct().sorted().toList();
     }
 
     @Override

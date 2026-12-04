@@ -20,11 +20,16 @@ class V37RollbackRoundTripTest extends PostgresTestBase {
     @DisplayName("Rolling back drops tamanio_gabinete and the fase-9 columns, leaving V35/V36 standing")
     void rollbackDropsOnlyItsOwnObjects() throws Exception {
         sembrarUnaPreferencia();
-        sembrarUnasSpecs();
+        String url = sembrarUnProducto();
 
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlFor("V152"));
+                st.execute("""
+                        INSERT INTO producto_tech_specs (url, tamanio_gabinete_id, radiador_mm)
+                        SELECT '%s', t.id, 360 FROM tamanio_gabinete t WHERE t.nombre = 'FULL'
+                        """.formatted(url));
                 st.execute(DocumentedRollback.sqlFor("V37"));
 
                 assertThat(existeTabla(st, "tamanio_gabinete")).isFalse();
@@ -84,7 +89,7 @@ class V37RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    private void sembrarUnasSpecs() throws Exception {
+    private String sembrarUnProducto() throws Exception {
         String url = "https://v37-rollback.test/gabinete-1";
         try (Connection c = dataSource().getConnection()) {
             try (Statement seed = c.createStatement()) {
@@ -98,13 +103,8 @@ class V37RollbackRoundTripTest extends PostgresTestBase {
                 ps.setString(1, url);
                 ps.executeUpdate();
             }
-            try (Statement st = c.createStatement()) {
-                st.execute("""
-                        INSERT INTO producto_tech_specs (url, tamanio_gabinete_id, radiador_mm)
-                        SELECT '%s', t.id, 360 FROM tamanio_gabinete t WHERE t.nombre = 'FULL'
-                        """.formatted(url));
-            }
         }
+        return url;
     }
 
     private static boolean existeTabla(Statement st, String tabla) throws Exception {

@@ -3,6 +3,7 @@ package ar.scraper.db;
 import ar.scraper.classification.SiteClassification;
 import ar.scraper.classification.SiteRegistry;
 import ar.scraper.model.Product;
+import ar.scraper.model.atributos.Atributos;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -22,7 +23,7 @@ final class ProductRowMapper {
     }
 
     static Product map(ResultSet rs, List<String> talles, List<String> badges,
-                        SiteRegistry siteRegistry) throws SQLException {
+                        SiteRegistry siteRegistry, Atributos atributos) throws SQLException {
         Product.MlScore ml = new Product.MlScore(
                 rs.getInt("ml_score"),
                 badges,
@@ -83,6 +84,7 @@ final class ProductRowMapper {
                 .enStock(enStock)
                 .vistoEnStockAt(visto != null ? visto.toInstant() : null)
                 .stockChequeadoAt(chequeado != null ? chequeado.toInstant() : null)
+                .atributos(atributos)
                 .build();
     }
 }

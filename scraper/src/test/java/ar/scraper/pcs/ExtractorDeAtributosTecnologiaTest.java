@@ -84,12 +84,12 @@ class ExtractorDeAtributosTecnologiaTest {
     }
 
     @Test
-    @DisplayName("the cooler keeps every supported socket in the record")
+    @DisplayName("the cooler keeps every supported socket in the record, in canonical (sorted) order")
     void coolerConservaLosSockets() {
         AtributosCooler cooler = (AtributosCooler) EXTRACTOR.extraer(
                 producto("Cooler Hyper 212 AM4 AM5 LGA1700 LGA1200", "Cooler"));
 
-        assertThat(cooler.socketsSoportados()).containsExactly("AM4", "AM5", "LGA1700", "LGA1200");
+        assertThat(cooler.socketsSoportados()).containsExactly("AM4", "AM5", "LGA1200", "LGA1700");
     }
 
     @Test
