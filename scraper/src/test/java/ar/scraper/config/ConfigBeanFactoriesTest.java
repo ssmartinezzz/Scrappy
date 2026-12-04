@@ -93,7 +93,8 @@ class ConfigBeanFactoriesTest {
                 java.util.List.of(atributos.extractorDeAtributosTecnologia(),
                         atributos.extractorDeAtributosSuplemento(),
                         atributos.extractorDeAtributosBelleza(),
-                        atributos.extractorDeAtributosCalzado()));
+                        atributos.extractorDeAtributosCalzado(),
+                        atributos.extractorDeAtributosJuguete()));
         assertThat(registro).isNotNull();
         assertThat(atributos.indexadorDeAtributos(port)).isNotNull();
         assertThat(atributos.reposicionDeAtributos(port, registro)).isNotNull();
