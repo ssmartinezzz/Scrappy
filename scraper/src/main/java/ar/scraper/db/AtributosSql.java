@@ -8,10 +8,13 @@ import ar.scraper.model.atributos.AtributosCpu;
 import ar.scraper.model.atributos.AtributosFuente;
 import ar.scraper.model.atributos.AtributosGabinete;
 import ar.scraper.model.atributos.AtributosGpu;
+import ar.scraper.model.atributos.AtributosDesodorante;
 import ar.scraper.model.atributos.AtributosMiniPc;
+import ar.scraper.model.atributos.AtributosPerfume;
 import ar.scraper.model.atributos.AtributosMotherboard;
 import ar.scraper.model.atributos.AtributosRam;
 import ar.scraper.model.atributos.AtributosSuplemento;
+import ar.scraper.model.atributos.belleza.Concentracion;
 import ar.scraper.model.atributos.suplemento.FamiliaDeTamanio;
 import ar.scraper.model.atributos.tecnologia.Certificacion;
 import ar.scraper.model.atributos.tecnologia.ClaseDisipador;
@@ -133,7 +136,16 @@ final class AtributosSql {
                     (rs, i) -> new AtributosSuplemento(leerTexto(rs, "subtipo"),
                             enumDe(FamiliaDeTamanio.class, leerTexto(rs, "tamanio_familia"),
                                     FamiliaDeTamanio.DESCONOCIDA),
-                            rs.getDouble("tamanio_valor"))));
+                            rs.getDouble("tamanio_valor"))),
+            new FamiliaDeAtributosSql<>("Perfume", "producto_attr_perfume", AtributosPerfume.class, List.of(
+                    entero("volumen_ml", AtributosPerfume::volumenMl),
+                    lookup("concentracion_id", "concentracion_perfume", "concentracion",
+                            a -> a.concentracion().etiqueta())),
+                    (rs, i) -> new AtributosPerfume(leerEntero(rs, "volumen_ml"),
+                            Concentracion.deEtiqueta(leerTexto(rs, "concentracion")))),
+            new FamiliaDeAtributosSql<>("Desodorante", "producto_attr_desodorante", AtributosDesodorante.class,
+                    List.of(entero("volumen_ml", AtributosDesodorante::volumenMl)),
+                    (rs, i) -> new AtributosDesodorante(leerEntero(rs, "volumen_ml"))));
 
     private static final Map<Class<?>, FamiliaDeAtributosSql<? extends Atributos>> POR_TIPO = porTipo();
 
