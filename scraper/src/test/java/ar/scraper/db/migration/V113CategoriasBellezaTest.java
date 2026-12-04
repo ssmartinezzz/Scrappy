@@ -47,7 +47,7 @@ class V113CategoriasBellezaTest extends PostgresTestBase {
                 assertThat(cuantos(st, "SELECT count(*) FROM categoria WHERE nombre IN ('Maquillaje', 'Cuidado de la Piel', 'Cuidado del Cabello')"))
                         .isZero();
                 assertThat(cuantos(st, "SELECT count(*) FROM productos WHERE url = 'https://x.test/labial' "
-                        + "AND categoria = 'Otros' AND sub_categoria = '' AND rubro = 'hogar'")).isEqualTo(1);
+                        + "AND categoria = 'Otros' AND sub_categoria IS NULL AND rubro = 'hogar'")).isEqualTo(1);
                 assertThat(cuantos(st, "SELECT count(*) FROM productos WHERE url = 'https://x.test/perfume' "
                         + "AND categoria = 'Perfume' AND rubro = 'belleza'")).isEqualTo(1);
                 assertThat(cuantos(st, "SELECT count(*) FROM sitio_categoria WHERE origen_id = 999002 AND categoria IS NULL"))

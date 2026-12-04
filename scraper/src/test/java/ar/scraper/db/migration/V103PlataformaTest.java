@@ -186,7 +186,7 @@ class V103PlataformaTest extends PostgresTestBase {
     }
 
     private static String valor(Statement st, String columna, String url) throws Exception {
-        try (ResultSet rs = st.executeQuery("SELECT " + columna + " FROM productos WHERE url = '" + url + "'")) {
+        try (ResultSet rs = st.executeQuery("SELECT coalesce(" + columna + ", '') FROM productos WHERE url = '" + url + "'")) {
             assertThat(rs.next()).as("row %s", url).isTrue();
             return rs.getString(1);
         }

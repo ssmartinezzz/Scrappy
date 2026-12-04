@@ -60,6 +60,20 @@ final class HardwareSubcategoryResolver {
 
     private static final Set<String> SOCKETS_DE_COMBO = Set.of("am4", "am5", "lga1700", "lga1851");
 
+    private static final Map<String, Set<String>> SUBS_POR_CATEGORIA = Map.of(
+        "CPU", SOCKETS_CON_SUB,
+        "Motherboard", SOCKETS_CON_SUB,
+        "RAM", Set.of("notebook", "ddr5", "ddr4", "ddr3"),
+        "GPU", Set.of("nvidia", "amd", "intel"),
+        "Auricular", Set.of("in-ear", "inalámbrico", "gamer", "oficina"),
+        "PC", Set.of("gamer", "oficina"),
+        "Combo de Actualización", SOCKETS_DE_COMBO
+    );
+
+    Set<String> subs(String categoria) {
+        return SUBS_POR_CATEGORIA.getOrDefault(categoria, Set.of());
+    }
+
     private static String combo(String[] t, String padded) {
         String sub = socketConSub(SocketDeNombre.cpu(t, padded));
         if (!sub.isEmpty() && !SOCKETS_DE_COMBO.contains(sub)) sub = "";

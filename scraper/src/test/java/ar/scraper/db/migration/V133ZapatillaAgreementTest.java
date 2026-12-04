@@ -70,7 +70,7 @@ class V133ZapatillaAgreementTest extends PostgresTestBase {
                 fila(st, "inactiva", NOMBRE, "Zapatilla", false);
                 fila(st, "ajena", NOMBRE, "Otros", true);
                 fila(st, "sub", NOMBRE, "Zapatilla", true);
-                st.executeUpdate("UPDATE productos SET sub_categoria = 'queda' WHERE url = '" + url("sub") + "'");
+                st.executeUpdate("UPDATE productos SET sub_categoria = 'gamer' WHERE url = '" + url("sub") + "'");
 
                 st.execute(migracion());
 
@@ -80,7 +80,7 @@ class V133ZapatillaAgreementTest extends PostgresTestBase {
                 assertThat(categoria(st, url("sub"))).isEqualTo("Zapatilla Urbana");
                 try (ResultSet rs = st.executeQuery("SELECT sub_categoria FROM productos WHERE url = '" + url("sub") + "'")) {
                     assertThat(rs.next()).isTrue();
-                    assertThat(rs.getString(1)).isEqualTo("queda");
+                    assertThat(rs.getString(1)).isEqualTo("gamer");
                 }
 
                 assertThat(st.executeUpdate(migracion().replace("SET CONSTRAINTS ALL IMMEDIATE;", "")))

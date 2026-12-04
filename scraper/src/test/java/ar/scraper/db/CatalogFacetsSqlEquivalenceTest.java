@@ -90,11 +90,11 @@ class CatalogFacetsSqlEquivalenceTest extends PostgresTestBase {
     private List<Product> dataset() {
         return List.of(
                 producto("https://s.com/1", "Remera", 1500, "Freres", "Remera", "hombre",
-                        List.of("S", "M"), List.of("trending"), "Nike", "Basicas", "regular"),
+                        List.of("S", "M"), List.of("trending"), "Nike", "hoodie", "regular"),
                 producto("https://s.com/2", "Remera 2", 2500, "Freres", "Remera", "hombre",
-                        List.of("XL", "38"), List.of("trending", "below_market"), "Nike", "Basicas", ""),
+                        List.of("XL", "38"), List.of("trending", "below_market"), "Nike", "hoodie", ""),
                 producto("https://s.com/3", "Zapatilla", 45000, "VCP", "Zapatilla", "mujer",
-                        List.of("40"), List.of(), "Puma", "Running", "oversize")
+                        List.of("40"), List.of(), "Puma", "running", "oversize")
         );
     }
 

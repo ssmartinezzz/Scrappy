@@ -498,7 +498,7 @@ class ProductRepository implements ProductPort {
                        + "WHERE bloqueado_por IS NOT NULL", rs -> {
                 result.put(rs.getString("url"), new ClasificacionBloqueada(
                         rs.getString("categoria"),
-                        rs.getString("sub_categoria"),
+                        StringUtils.defaultString(rs.getString("sub_categoria")),
                         rs.getString("marca"),
                         rs.getString("genero"),
                         rs.getString("rubro")));
@@ -582,7 +582,7 @@ class ProductRepository implements ProductPort {
             if (StringUtils.isBlank(marca)) ps.setNull(2, java.sql.Types.VARCHAR);
             else ps.setString(2, marca);
             ps.setString(3, genero != null ? genero : "");
-            ps.setString(4, subCategoria != null ? subCategoria : "");
+            ps.setString(4, StringUtils.trimToNull(subCategoria));
             ps.setString(5, url);
         });
     }
@@ -607,14 +607,15 @@ class ProductRepository implements ProductPort {
         if (validas.isEmpty()) return Set.of();
         return tx.execute(status -> {
             int[][] conteos = jdbc.batchUpdate(
-                    "UPDATE productos SET categoria=?, marca=?, genero=?, sub_categoria=?, "
+                    "UPDATE productos SET categoria=?, marca=?, genero=?, "
+                            + "sub_categoria=(SELECT s.nombre FROM sub_categoria s WHERE s.nombre=?), "
                             + "rubro=COALESCE(NULLIF(?, ''), rubro) WHERE url=? AND bloqueado_por IS NULL",
                     validas, filasPorLote, (ps, f) -> {
                         ps.setString(1, StringUtils.defaultString(f.categoria()));
                         if (StringUtils.isBlank(f.marca())) ps.setNull(2, java.sql.Types.VARCHAR);
                         else ps.setString(2, f.marca());
                         ps.setString(3, StringUtils.defaultString(f.genero()));
-                        ps.setString(4, StringUtils.defaultString(f.subCategoria()));
+                        ps.setString(4, StringUtils.trimToNull(f.subCategoria()));
                         ps.setString(5, StringUtils.defaultString(f.rubro()));
                         ps.setString(6, f.url());
                     });

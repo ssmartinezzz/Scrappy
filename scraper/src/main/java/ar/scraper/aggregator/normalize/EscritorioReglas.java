@@ -26,6 +26,10 @@ final class EscritorioReglas {
         return "Escritorio".equals(categoria);
     }
 
+    static java.util.Set<String> subs() {
+        return java.util.Set.of(MOTORIZADO, GAMER);
+    }
+
     static String sub(String nombre) {
         String t = GamingReglas.tokens(" " + AccentStripper.strip(nombre.toLowerCase()) + " ");
         if (P_CON_MOTOR.matcher(t).find() && !P_SIN_MOTOR.matcher(t).find()) return MOTORIZADO;

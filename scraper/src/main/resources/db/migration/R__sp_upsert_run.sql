@@ -12,6 +12,8 @@ DECLARE
     v_estampado    TEXT;
     v_escote       TEXT;
     v_color        TEXT;
+    v_sub          TEXT;
+    v_subs_ajenas  TEXT[] := '{}';
     c_umbral_baja  CONSTANT DOUBLE PRECISION := 0.95;
     c_piso_baja    CONSTANT DOUBLE PRECISION := 0.10;
     v_baja_urls    TEXT[] := '{}';
@@ -38,6 +40,11 @@ BEGIN
             v_fit := ''; v_estampado := ''; v_escote := ''; v_color := '';
         END IF;
 
+        SELECT s.nombre INTO v_sub FROM sub_categoria s WHERE s.nombre = nullif(btrim(r->>'subCategoria'), '');
+        IF v_sub IS NULL AND nullif(btrim(r->>'subCategoria'), '') IS NOT NULL THEN
+            v_subs_ajenas := array_append(v_subs_ajenas, (r->>'categoria') || '/' || (r->>'subCategoria'));
+        END IF;
+
         INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen)
         SELECT r->>'sitio',
                lower(regexp_replace(r->>'sitio', '[^a-zA-Z0-9]', '', 'g')),
@@ -59,7 +66,7 @@ BEGIN
             COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0),
             COALESCE(r->>'rubro', 'indumentaria'), nullif(r->>'marca',''),
             COALESCE((r->>'gymrat')::boolean, false),
-            COALESCE((r->>'cantidadUnidades')::INTEGER, 1), COALESCE(r->>'subCategoria', ''), nullif(r->>'deporte',''),
+            COALESCE((r->>'cantidadUnidades')::INTEGER, 1), v_sub, nullif(r->>'deporte',''),
             v_fit, v_estampado, v_escote, v_color, true,
             (r->>'now')::timestamptz, (r->>'now')::timestamptz,
             (r->>'enStock')::boolean,
@@ -142,6 +149,11 @@ BEGIN
         IF v_encoladas > 0 THEN
             PERFORM pg_notify('notificaciones', '');
         END IF;
+    END IF;
+
+    IF cardinality(v_subs_ajenas) > 0 THEN
+        RAISE WARNING 'sp_upsert_run: % rows with a sub_categoria outside the vocabulary stored it as NULL (categoria/sub): %',
+            cardinality(v_subs_ajenas), left((SELECT string_agg(DISTINCT x, ', ') FROM unnest(v_subs_ajenas) AS x), 500);
     END IF;
 
     RETURN jsonb_build_object(

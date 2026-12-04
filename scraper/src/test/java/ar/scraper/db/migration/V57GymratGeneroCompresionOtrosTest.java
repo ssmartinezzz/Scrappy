@@ -126,7 +126,7 @@ class V57GymratGeneroCompresionOtrosTest extends PostgresTestBase {
         st.execute("""
                 INSERT INTO productos (url, sitio, nombre, precio, categoria, sub_categoria, genero,
                                        bloqueado_por, bloqueado_at) VALUES
-                    ('tank',             'V57 Test', 'Morley Tank',                          1, 'Otros',  'x',        '',      NULL, NULL),
+                    ('tank',             'V57 Test', 'Morley Tank',                          1, 'Otros',  'gamer',       '',      NULL, NULL),
                     ('stringer',         'V57 Test', 'Back Day Stringer',                    1, 'Otros',  '',         '',      NULL, NULL),
                     ('musculos',         'V57 Test', 'MUSCULOS OVERSIZE SIGNAL CHOCOLATE',   1, 'Otros',  '',         '',      NULL, NULL),
                     ('boxy',             'V57 Test', 'Boxy "Club"',                          1, 'Otros',  '',         '',      NULL, NULL),
@@ -164,7 +164,7 @@ class V57GymratGeneroCompresionOtrosTest extends PostgresTestBase {
 
     private static String fila(Statement st, String url) throws Exception {
         try (ResultSet rs = st.executeQuery(
-                "SELECT categoria, sub_categoria, genero FROM productos WHERE url = '" + url + "'")) {
+                "SELECT categoria, coalesce(sub_categoria, ''), genero FROM productos WHERE url = '" + url + "'")) {
             assertThat(rs.next()).as("row %s", url).isTrue();
             return rs.getString(1) + "|" + rs.getString(2) + "|" + orEmpty(rs.getString(3));
         }

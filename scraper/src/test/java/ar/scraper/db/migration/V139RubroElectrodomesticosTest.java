@@ -238,7 +238,7 @@ class V139RubroElectrodomesticosTest extends PostgresTestBase {
             assertThat(fila(st, "obra")).isEqualTo(HOGAR + "/true");
             assertThat(fila(st, "tv")).isEqualTo(TECNOLOGIA + "/true");
             assertThat(fila(st, "otros")).isEqualTo(TECNOLOGIA + "/true");
-            assertThat(text(st, "SELECT categoria || '|' || sub_categoria || '|' || rubro FROM productos WHERE url = '" + URL + "repuesto'"))
+            assertThat(text(st, "SELECT categoria || '|' || coalesce(sub_categoria, '') || '|' || rubro FROM productos WHERE url = '" + URL + "repuesto'"))
                     .isEqualTo(OTROS + "||" + TECNOLOGIA);
             assertThat(text(st, "SELECT rubro_por_defecto FROM sitio WHERE sitio_key = 'cetrogar'")).isEqualTo(TECNOLOGIA);
             assertThat(scalar(st, "SELECT count(*) FROM sitio_categoria WHERE sitio_key = 'samsung' AND categoria = 'Pequeño Electrodoméstico'")).isZero();

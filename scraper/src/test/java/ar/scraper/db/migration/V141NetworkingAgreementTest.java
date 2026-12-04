@@ -267,7 +267,7 @@ class V141NetworkingAgreementTest extends PostgresTestBase {
     }
 
     private static String par(Statement st, String sufijo) throws SQLException {
-        return text(st, "SELECT categoria || '/' || sub_categoria || '/' || activo FROM productos WHERE url = '" + URL + sufijo + "'");
+        return text(st, "SELECT categoria || '/' || coalesce(sub_categoria, '') || '/' || activo FROM productos WHERE url = '" + URL + sufijo + "'");
     }
 
     private void enTransaccion(Cuerpo cuerpo) throws Exception {

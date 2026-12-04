@@ -69,7 +69,7 @@ class V138RubroTablasTest extends PostgresTestBase {
                     .isEqualTo("tecnologia,celulares");
             assertThat(text(st, "SELECT string_agg(nombre || '=' || indice, ',' ORDER BY nombre) FROM categoria WHERE indice IS NOT NULL"))
                     .isEqualTo("Mousepad y Mat=USD_OFICIAL,TV y Audio=USD_OFICIAL");
-            assertThat(text(st, "SELECT string_agg(categoria || '/' || sub_categoria, ',' ORDER BY categoria) FROM categoria_rubro WHERE pisa_forzado"))
+            assertThat(text(st, "SELECT string_agg(categoria || '/' || coalesce(sub_categoria, ''), ',' ORDER BY categoria) FROM categoria_rubro WHERE pisa_forzado"))
                     .as("V138 left the flag false everywhere; V142 sets it on exactly these two rows").isEqualTo("Escritorio/Motorizado,Mousepad y Mat/");
         });
     }

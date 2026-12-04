@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import org.apache.commons.lang3.StringUtils;
 
 @Component
@@ -280,6 +281,36 @@ public class SubcategoryResolver {
             "Escritorio", "Accesorio Gaming");
     }
 
+    private static boolean sinDeporte(String categoria) {
+        return "Perfume".equals(categoria) || "TCG".equals(categoria) || "LEGO".equals(categoria)
+            || SIN_DEPORTE_BELLEZA.contains(categoria) || TECNOLOGIA_SIN_DEPORTE.contains(categoria);
+    }
+
+    public Set<String> subsPosibles(String categoria) {
+        Set<String> subs = new TreeSet<>();
+        subs.addAll(hardware.subs(categoria));
+        subs.addAll(GamingReglas.subs(categoria));
+        if (NetworkingReglas.handles(categoria)) subs.addAll(NetworkingReglas.subs());
+        if (MousepadReglas.handles(categoria)) subs.addAll(MousepadReglas.subs());
+        subs.addAll(SubsPorNombre.subs(categoria));
+        if (RelojReglas.handles(categoria)) {
+            subs.add(RelojReglas.MALLA);
+            subs.add(RelojReglas.ANALOGICO);
+        }
+        if (EscritorioReglas.handles(categoria)) subs.addAll(EscritorioReglas.subs());
+        for (LeadingNounRules reglas : POR_SUSTANTIVO) subs.addAll(reglas.subs(categoria));
+        if ("Celular".equals(categoria)) {
+            Arrays.stream(SUB_CELULAR).map(fila -> fila[0]).forEach(subs::add);
+            subs.addAll(List.of("Batería Externa", "Smartphone"));
+        }
+        if ("Accesorio Apple".equals(categoria)) {
+            Arrays.stream(SUB_ACCESORIO_APPLE).map(fila -> fila[0]).forEach(subs::add);
+        }
+        SUBCATEG_TIER1.getOrDefault(categoria, List.of()).forEach(entrada -> subs.add(entrada[0]));
+        if (!sinDeporte(categoria)) SUBCATEG_TIER2.forEach(entrada -> subs.add(entrada[0]));
+        return subs;
+    }
+
     public String resolver(String nombre, String categoria) {
         if (StringUtils.isBlank(nombre) || categoria == null) return "";
         String n = " " + normalizarAcentos(nombre) + " ";
@@ -318,9 +349,7 @@ public class SubcategoryResolver {
 
         if ("Juguete".equals(categoria) && n.contains(" funko")) return "";
 
-        if ("Perfume".equals(categoria) || "TCG".equals(categoria) || "LEGO".equals(categoria) || SIN_DEPORTE_BELLEZA.contains(categoria)) return "";
-
-        if (TECNOLOGIA_SIN_DEPORTE.contains(categoria)) return "";
+        if (sinDeporte(categoria)) return "";
 
         String catNorm = normalizarAcentos(categoria);
         for (String[] entry : SUBCATEG_TIER2) {

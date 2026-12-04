@@ -76,13 +76,13 @@ abstract class AbstractSubcategoryBackfillTest extends PostgresTestBase {
                 st.executeUpdate("UPDATE productos SET bloqueado_por = 'qa', bloqueado_at = now() WHERE url = '" + url("bloqueada") + "'");
                 fila(st, "inactiva", m, false);
                 fila(st, "ajena", new Muestra(m.nombre(), categoriaAjena(), ""), true);
-                st.executeUpdate("UPDATE productos SET sub_categoria = 'queda' WHERE url = '" + url("ajena") + "'");
+                st.executeUpdate("UPDATE productos SET sub_categoria = 'gamer' WHERE url = '" + url("ajena") + "'");
 
                 st.execute(migracion());
 
                 assertThat(almacenado(st, url("bloqueada"))).isEmpty();
                 assertThat(almacenado(st, url("inactiva"))).isEqualTo(m.sub());
-                assertThat(almacenado(st, url("ajena"))).isEqualTo("queda");
+                assertThat(almacenado(st, url("ajena"))).isEqualTo("gamer");
 
                 st.execute(migracion());
                 assertThat(almacenado(st, url("inactiva"))).as("idempotent").isEqualTo(m.sub());
@@ -102,14 +102,14 @@ abstract class AbstractSubcategoryBackfillTest extends PostgresTestBase {
                 st.execute(sitio());
                 fila(st, "escrita", m, true);
                 fila(st, "ajena", new Muestra(m.nombre(), categoriaAjena(), ""), true);
-                st.executeUpdate("UPDATE productos SET sub_categoria = 'queda' WHERE url = '" + url("ajena") + "'");
+                st.executeUpdate("UPDATE productos SET sub_categoria = 'gamer' WHERE url = '" + url("ajena") + "'");
                 st.execute(migracion());
                 assertThat(almacenado(st, url("escrita"))).isEqualTo(m.sub());
 
                 st.execute(DocumentedRollback.sqlFor(version()));
 
                 assertThat(almacenado(st, url("escrita"))).isEmpty();
-                assertThat(almacenado(st, url("ajena"))).isEqualTo("queda");
+                assertThat(almacenado(st, url("ajena"))).isEqualTo("gamer");
             } finally {
                 c.rollback();
             }

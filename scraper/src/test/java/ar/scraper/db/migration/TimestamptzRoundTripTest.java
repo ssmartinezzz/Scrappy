@@ -110,7 +110,7 @@ class TimestamptzRoundTripTest extends PostgresTestBase {
         db.upsertProductos(List.of(producto(url)));
 
         boolean ok = db.aplicarReclasificacionAuditada(url, "Buzo", "Nike", "hombre",
-                List.of("M"), "Canguro", db.obtenerProducto(url).orElseThrow(), "santi");
+                List.of("M"), "hoodie", db.obtenerProducto(url).orElseThrow(), "santi");
         assertThat(ok).isTrue();
 
         assertThat(instante("SELECT bloqueado_at FROM productos WHERE url = '" + url + "'"))

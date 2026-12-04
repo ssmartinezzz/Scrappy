@@ -270,7 +270,7 @@ class V142MousepadYMatAgreementTest extends PostgresTestBase {
     }
 
     private static String fila(Statement st, String sufijo) throws SQLException {
-        return text(st, "SELECT categoria || '/' || sub_categoria || '/' || rubro || '/' || activo FROM productos WHERE url = '" + URL + sufijo + "'");
+        return text(st, "SELECT categoria || '/' || coalesce(sub_categoria, '') || '/' || rubro || '/' || activo FROM productos WHERE url = '" + URL + sufijo + "'");
     }
 
     private static RubroResolver rubroEnTiendaDeTecnologia() {
