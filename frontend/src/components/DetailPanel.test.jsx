@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 
 import DetailPanel from '@/components/DetailPanel';
 import { fetchHistorial, fetchProductoDetalle } from '@/api';
@@ -177,6 +177,12 @@ describe('DetailPanel — promos y medios de pago', () => {
 describe('DetailPanel — acciones de favorito y comparador', () => {
   beforeEach(() => {
     fetchHistorial.mockResolvedValue(null);
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('sin red'));
+  });
+
+  afterEach(async () => {
+    await act(async () => { await new Promise(r => setTimeout(r, 0)); });
+    vi.restoreAllMocks();
   });
 
   const product = { url: 'https://tienda.test/p/1', nombre: 'SSD 1TB', sitio: 'Tienda', precio: 100000, categoria: 'SSD' };

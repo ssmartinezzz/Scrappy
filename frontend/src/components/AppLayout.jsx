@@ -162,6 +162,7 @@ function reducer(state, action) {
         url: action.prod.url, sitio: action.prod.sitio, nombre: action.prod.nombre,
         img: action.prod.img, precio: action.prod.precio,
         descontinuado: false,
+        stock: action.prod.stock, vistoEnStockAt: action.prod.vistoEnStockAt,
       }] };
     }
     case 'SET_FAVORITOS':      return { ...state, favoritos: action.payload || [] };
@@ -440,6 +441,7 @@ function UsuariosAdminRoute() {
 }
 
 export {
+  reducer as appLayoutReducer,
   CatalogoRoute as CatalogoPanelRoute, PicksRoute as PicksPanelRoute,
   MarcasRoute as MarcasPanelRoute,
   RecomendadosRoute as RecomendadosPanelRoute,
