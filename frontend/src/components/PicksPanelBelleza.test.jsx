@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderPicks } from '@/test/renderPicks';
 import { fetchMejores, fetchMejoresPicks } from '@/api';
-import { PERFUME_SUBCATEGORIAS } from '@/lib/belleza';
 
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal()),
@@ -20,6 +19,11 @@ const pick = (n, sub) => ({
 const perfume = {
   categoria: 'Perfume', count: 4, rubro: 'belleza', imgCat: '', mediana: 1000,
   picks: [pick(1, 'Eau de Parfum'), pick(2, 'Eau de Toilette'), pick(3, 'Body Splash'), pick(4)],
+  subCategorias: [
+    { valor: 'Eau de Parfum', etiqueta: 'Eau de Parfum', count: 1 },
+    { valor: 'Eau de Toilette', etiqueta: 'Eau de Toilette', count: 1 },
+    { valor: 'Body Splash', etiqueta: 'Body Splash', count: 1 },
+  ],
 };
 const remera = { categoria: 'Remera', count: 9, rubro: 'indumentaria', imgCat: '', mediana: 1000, picks: [pick(9)] };
 
@@ -72,7 +76,7 @@ describe('PicksPanel — belleza', () => {
     await abrirBelleza(user);
     await user.click(screen.getByText('Perfume'));
 
-    for (const sub of PERFUME_SUBCATEGORIAS) {
+    for (const sub of perfume.subCategorias.map(c => c.etiqueta)) {
       expect(await screen.findByRole('button', { name: sub })).toBeInTheDocument();
     }
     expect(screen.getByText('Fragancia 1')).toBeInTheDocument();
