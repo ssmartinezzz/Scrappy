@@ -58,10 +58,10 @@ la fuente de verdad, y el merge asume que lo que no refrescó no cambió en la b
 sube el flag interno `ParadaDeCorrida` —que frena reintentos y sitios nuevos— antes de
 relanzar para que `cerrarPorFallo` cierre la corrida; el flag **no** es `cancelado`,
 que `ScrapeStatusView` publica como cancelación del usuario. (4) El heap lo fija el CLI
-con `SCRAPER_MAX_HEAP` (default `2g`, validado `^\d+[mMgG]$`) y la JVM deja un `.hprof`
+con `SCRAPER_MAX_HEAP` (default `2304m`, validado `^\d+[mMgG]$`) y la JVM deja un `.hprof`
 en `scraper/logs/`: contiene lo que había en memoria, credenciales incluidas; está
-ignorado por git y no se comparte. Docker no fija heap (usa el default de la JVM sobre
-el límite del contenedor). Otras lecturas de catálogo entero —`origenDeCategoriaDelSitioPorUrl`—
+ignorado por git y no se comparte. Docker fija el mismo `-Xmx2304m` en el `ENTRYPOINT`, así que
+el contenedor necesita más memoria que eso. Otras lecturas de catálogo entero —`origenDeCategoriaDelSitioPorUrl`—
 siguen sin cursor: devuelve un `Map` de 2 columnas, no objetos `Product`.
 
 ⚠️ **`agregar` sólo conoce los sitios que le pasaron, así que su lista de

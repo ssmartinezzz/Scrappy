@@ -22,6 +22,8 @@ public final class TextSimilarityIndex {
     private static final String PREFIJO_SUBCATEGORIA = "s:";
     private static final Set<String> CENTINELAS = Set.of("desconocida", "ninguna");
 
+    private static final TextSimilarityIndex SIN_DATOS = new TextSimilarityIndex(List.of());
+
     private final String[] urls;
     private final Map<String, Integer> ordinalPorUrl;
     private final String[] terminos;
@@ -90,6 +92,15 @@ public final class TextSimilarityIndex {
                 postingPesos[pos] = docPesos[e];
             }
         }
+    }
+
+    public static TextSimilarityIndex sinDatos() {
+        return SIN_DATOS;
+    }
+
+    public double puntaje(double[] puntajes, String url) {
+        Integer ordinal = url == null ? null : ordinalPorUrl.get(url);
+        return ordinal == null ? 0.0 : puntajes[ordinal];
     }
 
     public int tamanio() {

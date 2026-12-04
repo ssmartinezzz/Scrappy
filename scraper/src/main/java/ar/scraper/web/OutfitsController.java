@@ -3,6 +3,7 @@ package ar.scraper.web;
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.model.Product;
+import ar.scraper.outfits.FeedCache;
 import ar.scraper.outfits.FeedbackModels;
 import ar.scraper.outfits.OutfitService;
 import ar.scraper.outfits.SupplementCombo;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 
@@ -36,6 +38,7 @@ public class OutfitsController {
     private final OutfitService outfitService;
     private final ar.scraper.security.ActorResolver actorResolver;
     private final PoliticaStock politicaStock;
+    private final FeedCache feedCache;
 
     public OutfitsController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                              ar.scraper.outfits.SavedOutfitsPort outfitsGuardados, OutfitService outfitService,
@@ -43,16 +46,25 @@ public class OutfitsController {
         this(service, feedback, outfitsGuardados, outfitService, actorResolver, PoliticaStock.porDefecto());
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public OutfitsController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
                              ar.scraper.outfits.SavedOutfitsPort outfitsGuardados, OutfitService outfitService,
                              ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock) {
+        this(service, feedback, outfitsGuardados, outfitService, actorResolver, politicaStock,
+                FeedCache.deshabilitada());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public OutfitsController(ScraperService service, ar.scraper.feedback.FeedbackPort feedback,
+                             ar.scraper.outfits.SavedOutfitsPort outfitsGuardados, OutfitService outfitService,
+                             ar.scraper.security.ActorResolver actorResolver, PoliticaStock politicaStock,
+                             FeedCache feedCache) {
         this.service = service;
         this.feedback = feedback;
         this.outfitsGuardados = outfitsGuardados;
         this.outfitService = outfitService;
         this.actorResolver = actorResolver;
         this.politicaStock = politicaStock;
+        this.feedCache = feedCache;
     }
 
     private OutfitService.FeedbackModel feedbackModel(AggregatedResult r, String estilo) {
@@ -210,6 +222,7 @@ public class OutfitsController {
                 }
             }
         }
+        feedCache.invalidar(Sujeto.de(actorResolver));
 
         return ResponseEntity.ok(ApiResponse.ok(OpResult.ok()));
     }
@@ -267,7 +280,9 @@ public class OutfitsController {
 
     @DeleteMapping("/outfits/feedback")
     public ResponseEntity<ApiResponse<OpResult>> resetOutfitFeedback(@RequestParam(required = false, defaultValue = "gym") String estilo) {
-        feedback.limpiarOutfitFeedback(Sujeto.de(actorResolver), StringUtils.isBlank(estilo) ? "gym" : estilo);
+        UUID sujeto = Sujeto.de(actorResolver);
+        feedback.limpiarOutfitFeedback(sujeto, StringUtils.isBlank(estilo) ? "gym" : estilo);
+        feedCache.invalidar(sujeto);
         return ResponseEntity.ok(ApiResponse.ok(OpResult.of(true, "Historial de feedback reseteado")));
     }
 }

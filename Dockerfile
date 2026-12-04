@@ -65,4 +65,4 @@ ENV LOG_DIR=/app/logs
 
 EXPOSE 3000
 
-ENTRYPOINT ["java", "-jar", "/app/fashion-scraper-1.1.0.jar"]
+ENTRYPOINT ["java", "-Xmx2304m", "-jar", "/app/fashion-scraper-1.1.0.jar"]

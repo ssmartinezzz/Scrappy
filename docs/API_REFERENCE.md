@@ -948,7 +948,7 @@ El orden parte del puntaje base de siempre y lo multiplica por `1 + 0,75 × afin
 - **Dislike** (`POST /recomendados/feedback` con `liked: false`): excluye **sólo esa URL**. Su marca+categoría ya no queda vetada: la aversión es la penalidad que el perfil acumula con los dislikes y que decae (vida media de 14 días).
 - **Descartar categoría** (`POST /recomendados/dismiss-categoria`): sigue siendo permanente.
 
-Ese puntaje ya no ordena el catálogo entero: decide el top de la fuente `perfil`. La página sale de un pool de candidatos (perfil, vecinos visuales en indumentaria y tendencia) reordenado con topes por ventana de 24 (4 por categoría, salvo que se pida `categoria`; 3 por marca; 6 por sitio) y con 1 de cada 8 lugares para exploración de categorías que el usuario no tocó. El orden es estable durante el día UTC y mientras no se recargue el catálogo, así que las páginas no repiten URL. `total` sigue siendo la cantidad de productos elegibles. Detalle en [`ML_PIPELINE.md`](./ML_PIPELINE.md#candidatos-diversidad-y-exploración-del-feed-recomendados).
+Ese puntaje ya no ordena el catálogo entero: decide el top de la fuente `perfil`. La página sale de un pool de candidatos (perfil, vecinos visuales en indumentaria y tendencia) reordenado con topes por ventana de 24 (4 por categoría, salvo que se pida `categoria`; 3 por marca; 6 por sitio) y con 1 de cada 8 lugares para exploración de categorías que el usuario no tocó. El orden es estable durante el día UTC y mientras no se recargue el catálogo, así que las páginas no repiten URL. Hay una cuarta fuente de candidatos por similitud de texto con lo que el usuario tocó; se activa cuando su índice termina de construirse en segundo plano (el primer request tras un arranque o una recarga del catálogo no la tiene). El feed ya calculado se guarda por usuario, día UTC, catálogo y filtros hasta 240 posiciones: las páginas siguientes salen de esa copia y devuelven exactamente lo mismo que un cálculo nuevo. `like`, `dislike`, `favorito` y `ver` en `POST /recomendados/eventos`, `POST /recomendados/feedback` y `POST`/`DELETE /recomendados/dismiss-categoria` la descartan, así que el feed reacciona en el siguiente request; `impresion` y `detalle` no. `total` sigue siendo la cantidad de productos elegibles. Detalle en [`ML_PIPELINE.md`](./ML_PIPELINE.md#candidatos-diversidad-y-exploración-del-feed-recomendados).
 - La forma de la respuesta no cambió.
 
 ---
@@ -1034,7 +1034,7 @@ Evalúa offline el feed `/recomendados` sobre los eventos de `recomendacion_even
                          "texto":  { "hitAtK": 0.67, "recallAtK": 0.5,  "mrr": 0.25, "categoriasDistintas": 5.0, "marcasDistintas": 7.5 } } } }
 ```
 
-Cada ranker (`actual`, `texto`, `perfil`, `multifuente`) reporta además `categoriasDistintas` y `marcasDistintas`: el promedio, sobre los usuarios evaluados, de categorías y marcas distintas (no vacías, sin distinguir mayúsculas) dentro de su top-k. `multifuente` es el feed de `/recomendados` (candidatos de perfil, vecinos visuales y tendencia, con topes de diversidad y exploración).
+Cada ranker (`actual`, `texto`, `perfil`, `multifuente`) reporta además `categoriasDistintas` y `marcasDistintas`: el promedio, sobre los usuarios evaluados, de categorías y marcas distintas (no vacías, sin distinguir mayúsculas) dentro de su top-k. `multifuente` es el feed de `/recomendados` (candidatos de perfil, vecinos visuales, texto y tendencia, con topes de diversidad y exploración).
 
 Sin eventos todo sale en cero con `usuariosEvaluados: 0`.
 
