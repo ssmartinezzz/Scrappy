@@ -1,5 +1,5 @@
 package ar.scraper.model.atributos;
 
 public sealed interface Atributos permits SinAtributos, AtributosTecnologia, AtributosSuplemento,
-                                AtributosPerfume, AtributosDesodorante {
+                                AtributosPerfume, AtributosDesodorante, AtributosCalzado {
 }
