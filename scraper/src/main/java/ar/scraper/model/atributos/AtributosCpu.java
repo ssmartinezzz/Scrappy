@@ -9,9 +9,7 @@ public record AtributosCpu(
         int generacion,
         String marcaChip,
         int nivel,
-        String modelo,
-        int rendimiento,
-        int rendimientoGaming) implements AtributosTecnologia {
+        String modelo) implements AtributosTecnologia {
 
     @Override
     public TechSpecs specs() {
@@ -22,8 +20,6 @@ public record AtributosCpu(
                 .marcaChip(marcaChip)
                 .nivel(nivel)
                 .modelo(modelo)
-                .rendimiento(rendimiento)
-                .rendimientoGaming(rendimientoGaming)
                 .build();
     }
 }

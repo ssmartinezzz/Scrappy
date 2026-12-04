@@ -9,8 +9,7 @@ public record AtributosGpu(
         int generacion,
         int capacidadGb,
         int nivel,
-        String modelo,
-        int rendimiento) implements AtributosTecnologia {
+        String modelo) implements AtributosTecnologia {
 
     @Override
     public TechSpecs specs() {
@@ -21,7 +20,6 @@ public record AtributosGpu(
                 .capacidadGb(capacidadGb)
                 .nivel(nivel)
                 .modelo(modelo)
-                .rendimiento(rendimiento)
                 .build();
     }
 }

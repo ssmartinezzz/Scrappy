@@ -53,7 +53,7 @@ final class MemoDeCatalogo {
     TechSpecs specsDe(Product producto) {
         Categoria c = producto.categoria() == null ? null : categorias.get(producto.categoria());
         TechSpecs memorizado = c == null ? null : c.specs.get(producto);
-        return memorizado != null ? memorizado : AtributosTecnologia.specsDe(producto);
+        return memorizado != null ? memorizado : EspecificacionesDeProducto.de(producto);
     }
 
     private Categoria categoria(List<Product> catalogo, String nombre) {
@@ -70,7 +70,7 @@ final class MemoDeCatalogo {
             todos = catalogo.stream().filter(p -> nombre.equals(p.categoria())).collect(Collectors.toList());
             sinCombos = todos.stream().filter(p -> !PcBuilder.esCombo(p.nombre())).collect(Collectors.toList());
             sinExclusion = sinCombos.isEmpty() ? todos : sinCombos;
-            for (Product p : todos) specs.put(p, AtributosTecnologia.specsDe(p));
+            for (Product p : todos) specs.put(p, EspecificacionesDeProducto.de(p));
         }
     }
 }

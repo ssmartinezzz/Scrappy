@@ -32,13 +32,13 @@ public final class ExtractorDeAtributosTecnologia implements ExtractorDeAtributo
         TechSpecs s = TechSpecsParser.parse(p.nombre(), p.categoria());
         return switch (p.categoria()) {
             case "CPU" -> new AtributosCpu(s.socket(), s.gama(), s.generacion(), s.marcaChip(), s.nivel(),
-                    s.modelo(), s.rendimiento(), s.rendimientoGaming());
+                    s.modelo());
             case "Motherboard" -> new AtributosMotherboard(s.socket(), s.ddr(), s.formFactor(), s.marcaChip(),
                     s.tierChipset(), s.wifi(), s.anioChipset());
             case "RAM" -> new AtributosRam(s.ddr(), s.capacidadGb(), s.tipoMemoria(), s.velocidadMhz(),
                     s.modulos(), s.latenciaCl());
             case "GPU" -> new AtributosGpu(s.marcaChip(), s.gama(), s.generacion(), s.capacidadGb(), s.nivel(),
-                    s.modelo(), s.rendimiento());
+                    s.modelo());
             case "Fuente" -> new AtributosFuente(s.watts(), s.certificacion());
             case "Gabinete" -> new AtributosGabinete(s.formFactor(), s.tamanioGabinete());
             case "Cooler" -> new AtributosCooler(s.tipoCooler(), s.radiadorMm(), s.claseDisipador(),

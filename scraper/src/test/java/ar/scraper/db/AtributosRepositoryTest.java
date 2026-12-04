@@ -80,7 +80,7 @@ class AtributosRepositoryTest extends PostgresTestBase {
     @DisplayName("a CPU round-trips every field, including the ones the old table never persisted")
     void cpu() {
         String url = producto("cpu", "CPU");
-        AtributosCpu cpu = new AtributosCpu("AM5", Gama.ALTA, 9, "AMD", 7, "ryzen 7 9700x", 1200, 900);
+        AtributosCpu cpu = new AtributosCpu("AM5", Gama.ALTA, 9, "AMD", 7, "ryzen 7 9700x");
 
         assertThat(guardarYLeer(url, cpu)).isEqualTo(cpu);
     }
@@ -101,7 +101,7 @@ class AtributosRepositoryTest extends PostgresTestBase {
     void restoDeFamilias() {
         List<Atributos> casos = List.of(
                 new AtributosRam("DDR5", 32, "DIMM", 6000, 2, 30),
-                new AtributosGpu("NVIDIA", Gama.MEDIA, 4, 8, 60, "rtx 4060", 1500),
+                new AtributosGpu("NVIDIA", Gama.MEDIA, 4, 8, 60, "rtx 4060"),
                 new AtributosFuente(750, Certificacion.GOLD),
                 new AtributosGabinete("ATX", TamanioGabinete.MID),
                 new AtributosAlmacenamiento(1000, TipoAlmacenamiento.NVME),
@@ -141,13 +141,12 @@ class AtributosRepositoryTest extends PostgresTestBase {
     @DisplayName("every abstention sentinel is stored as NULL and read back as the same sentinel")
     void centinelasSonNull() {
         String url = producto("vacio", "CPU");
-        AtributosCpu vacio = new AtributosCpu("", Gama.DESCONOCIDA, 0, "", 0, "", 0, 0);
+        AtributosCpu vacio = new AtributosCpu("", Gama.DESCONOCIDA, 0, "", 0, "");
 
         assertThat(guardarYLeer(url, vacio)).isEqualTo(vacio);
 
         Map<String, Object> fila = jdbc.queryForMap("SELECT * FROM producto_attr_cpu WHERE url = ?", url);
-        for (String columna : List.of("socket_id", "gama_id", "marca_chip_id", "generacion", "nivel", "modelo",
-                "rendimiento", "rendimiento_gaming")) {
+        for (String columna : List.of("socket_id", "gama_id", "marca_chip_id", "generacion", "nivel", "modelo")) {
             assertThat(fila.get(columna)).as(columna).isNull();
         }
     }
@@ -181,7 +180,7 @@ class AtributosRepositoryTest extends PostgresTestBase {
     @DisplayName("when a product changes categoria, the rows of its previous family are removed")
     void cambioDeCategoriaLimpiaLaFamiliaAnterior() {
         String url = producto("cambia", "CPU");
-        guardarYLeer(url, new AtributosCpu("AM5", Gama.ALTA, 9, "AMD", 7, "", 0, 0));
+        guardarYLeer(url, new AtributosCpu("AM5", Gama.ALTA, 9, "AMD", 7, ""));
         jdbc.update("UPDATE productos SET categoria = 'Cooler' WHERE url = ?", url);
 
         guardarYLeer(url, new AtributosCooler(TipoCooler.AIRE, 0, ClaseDisipador.TORRE, 4, List.of("AM5")));
@@ -195,7 +194,7 @@ class AtributosRepositoryTest extends PostgresTestBase {
     void salirDeLasFamiliasLimpia() {
         String url = producto("sale", "GPU");
         String otro = producto("otro", "Fuente");
-        guardarYLeer(url, new AtributosGpu("AMD", Gama.BAJA, 0, 8, 0, "", 0));
+        guardarYLeer(url, new AtributosGpu("AMD", Gama.BAJA, 0, 8, 0, ""));
         jdbc.update("UPDATE productos SET categoria = 'Monitor' WHERE url = ?", url);
 
         guardarYLeer(otro, new AtributosFuente(500, Certificacion.NINGUNA));
@@ -211,7 +210,7 @@ class AtributosRepositoryTest extends PostgresTestBase {
 
         assertThatThrownBy(() -> repository.guardar(List.of(
                 new AtributosDeProducto(bueno, new AtributosFuente(500, Certificacion.NINGUNA)),
-                new AtributosDeProducto(malo, new AtributosGpu("AMD", Gama.BAJA, 0, 8, -5, "", 0)))))
+                new AtributosDeProducto(malo, new AtributosGpu("AMD", Gama.BAJA, 0, 8, -5, "")))))
                 .isInstanceOf(PersistenciaException.class);
 
         assertThat(filas("producto_attr_fuente", bueno)).isZero();
@@ -252,7 +251,7 @@ class AtributosRepositoryTest extends PostgresTestBase {
         String sinFila = producto("sin-fila", "RAM");
         producto("inactivo", "RAM", false);
         producto("no-cubierto", "Monitor");
-        guardarYLeer(conFila, new AtributosCpu("AM4", Gama.MEDIA, 5, "AMD", 5, "", 0, 0));
+        guardarYLeer(conFila, new AtributosCpu("AM4", Gama.MEDIA, 5, "AMD", 5, ""));
 
         List<Product> faltantes = repository.productosSinAtributos(10);
 
@@ -270,7 +269,7 @@ class AtributosRepositoryTest extends PostgresTestBase {
         String cpu = producto("lote-cpu", "CPU");
         String ram = producto("lote-ram", "RAM");
         String libre = producto("lote-libre", "Monitor");
-        AtributosCpu c = new AtributosCpu("AM5", Gama.ALTA, 9, "AMD", 7, "", 0, 0);
+        AtributosCpu c = new AtributosCpu("AM5", Gama.ALTA, 9, "AMD", 7, "");
         AtributosRam r = new AtributosRam("DDR5", 32, "DIMM", 6000, 2, 0);
         repository.guardar(List.of(new AtributosDeProducto(cpu, c), new AtributosDeProducto(ram, r)));
 

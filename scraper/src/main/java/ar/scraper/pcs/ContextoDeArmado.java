@@ -60,7 +60,7 @@ public final class ContextoDeArmado {
 
     private static Function<Product, TechSpecs> memoPorArmado() {
         Map<Product, TechSpecs> memo = new IdentityHashMap<>();
-        return p -> memo.computeIfAbsent(p, AtributosTecnologia::specsDe);
+        return p -> memo.computeIfAbsent(p, EspecificacionesDeProducto::de);
     }
 
     public ContextoDeArmado conMother(TechSpecs motherSpecs) {

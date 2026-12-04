@@ -130,8 +130,8 @@ class V152RollbackRoundTripTest extends PostgresTestBase {
             st.execute("INSERT INTO productos (url, sitio, nombre, precio, rubro, categoria) VALUES "
                     + "('https://v152-rollback.test/" + p[0] + "', 'Sitio', 'Producto', 1000, 'tecnologia', '" + p[1] + "')");
         }
-        st.execute("INSERT INTO producto_attr_cpu (url, socket_id, gama_id, generacion, nivel, modelo, rendimiento) "
-                + "SELECT 'https://v152-rollback.test/cpu', s.id, g.id, 9, 7, 'ryzen 7 9700x', 1200 "
+        st.execute("INSERT INTO producto_attr_cpu (url, socket_id, gama_id, generacion, nivel, modelo) "
+                + "SELECT 'https://v152-rollback.test/cpu', s.id, g.id, 9, 7, 'ryzen 7 9700x' "
                 + "FROM socket s, gama g WHERE s.nombre = 'AM5' AND g.nombre = 'ALTA'");
         st.execute("INSERT INTO producto_attr_motherboard (url, socket_id, wifi) "
                 + "SELECT 'https://v152-rollback.test/mother', s.id, false FROM socket s WHERE s.nombre = 'LGA1200'");
