@@ -278,7 +278,7 @@ const pickFiltersDe = (rubro, genero) => (rubro === GYMRAT
   : { rubro: rubro || '', gymrat: false, genero: '' });
 
 function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, onNavegar, migas, onBack, onProductClick }) {
-  const subChips = cat ? subChipsDe(rubro, cat.categoria) : undefined;
+  const subChips = cat && rubro !== GYMRAT ? subChipsDe(cat) : undefined;
   const chip = subSlug ? chipPorSlug(subChips, subSlug) : undefined;
   const subHuerfano = Boolean(cat && subSlug && !chip);
   const subValor = chip ? (chip.value ?? chip) : '';
