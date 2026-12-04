@@ -196,7 +196,7 @@ public final class TextSimilarityIndex {
         return tokens;
     }
 
-    static String normalizar(String s) {
+    public static String normalizar(String s) {
         return StringUtils.isBlank(s) ? "" : AccentStripper.strip(s.toLowerCase(Locale.ROOT));
     }
 
