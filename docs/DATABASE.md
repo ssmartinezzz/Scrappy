@@ -52,7 +52,7 @@ La única excepción viva es `ml_output.payload`, y está argumentada abajo en
 ## Esquema
 
 ```
-productos            -- Catálogo canónico (upsert por URL; cols ML, rubro, gymrat, pack, visual attrs)
+productos            -- Catálogo canónico (upsert por URL; cols ML, rubro, gymrat, pack; los atributos visuales viven en `producto_visual` desde V153)
 producto_talle       -- Talles por producto, ordenados (url+posicion PK) (V7)
 producto_badge       -- Badges ML por producto, principal primero (url+posicion PK) (V7)
 cron_job_sitio       -- Sitios de cada cronjob, ordenados (job_id+posicion PK) (V9)
@@ -84,6 +84,9 @@ producto_attr_cpu / _motherboard / _ram / _gpu / _fuente / _gabinete / _cooler /
                              -- Atributos de tecnología tipados, una tabla por familia, url PK (V152; reemplazan a producto_tech_specs)
 producto_attr_cooler_socket -- Sockets que soporta cada cooler, (url, socket_id) PK (V152)
 clase_disipador             -- Lookup sembrado: DOBLE_TORRE/TORRE (V152)
+producto_visual             -- fit/estampado/escote/color de cada producto, url PK; la fila existe sólo si algo se conoce (V153)
+fit / estampado / escote / color
+                             -- Lookups sembrados de los atributos visuales, id smallint + nombre UNIQUE (V153)
 marca_chip / chipset_tier / tipo_cooler
                              -- Lookups sembrados más para preferencia_armador y los atributos de tecnología (V36)
 tamanio_gabinete            -- Lookup sembrado: MINI/MID/FULL, tamaño de torre (V37)
@@ -234,6 +237,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V150` | `recomendacion_evento`: una fila por señal implícita de `/recomendados` (`impresion`, `detalle`, `ver`, `favorito`, `like`, `dislike`) de un usuario, con `dwell_ms` y `posicion` opcionales; sólo captura, no cambia el ranking |
 | `V151` | `sub_categoria` pasa a vocabulario cerrado: tablas `sub_categoria` y `sub_categoria_chip`, FK desde `productos.sub_categoria` y `sitio_categoria.sub_categoria`, el centinela `''` de `productos` pasa a `NULL` y `sp_upsert_run` guarda `NULL` ante una sub fuera del vocabulario en vez de perder el lote |
 | `V152` | Atributos de tecnología: `producto_tech_specs` se reemplaza por una tabla por familia (`producto_attr_cpu`, `_motherboard`, `_ram`, `_gpu`, `_fuente`, `_gabinete`, `_cooler` + `_cooler_socket`, `_almacenamiento`, `_minipc`), lookup `clase_disipador`, `socket` suma `AM3`/`LGA1151`/`LGA1200`/`LGA2011-3` y `ddr` suma `DDR2`; la tabla vieja se descarta sin copiar y se repone desde los extractores |
+| `V153` | Atributos visuales: `fit`, `estampado`, `escote` y `color_dominante` salen de `productos` a `producto_visual(url PK, fit_id, estampado_id, escote_id, color_id)` con un lookup sembrado por atributo; el `''` pasa a `NULL` y `sp_upsert_run` escribe la tabla nueva sin pisar un valor conocido con uno vacío |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7104,4 +7108,67 @@ DELETE FROM flyway_schema_history WHERE version = '152';
 -- <<< rollback:V152
 ```
 
-Recrea `producto_tech_specs` con la forma que le dejó `V37` y la llena desde las tablas de familia con las once columnas que ella persistía (`wifi` sólo de las placas); lo que `V152` suma (`nivel`, `modelo`, `latencia_cl`, `anio_chipset`, `clase_disipador`, `heatpipes` y los sockets del cooler) se pierde, y un socket fuera de los cuatro de `V35` o un `DDR2` queda como `NULL`, igual que lo guardaba la tabla vieja. El orden importa: la tabla vieja se crea y se llena **antes** de soltar las de familia, `producto_attr_cooler_socket` se suelta antes que `producto_attr_cooler` y `clase_disipador` después de él, y las cuatro filas nuevas de `socket` y la de `ddr` se borran sólo cuando ninguna tabla las referencia, antes de restaurar los CHECK de `V35`. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V151`, y los de `V35`, `V36` y `V37` corren después de él (`V35RollbackRoundTripTest`, `V36RollbackRoundTripTest` y `V37RollbackRoundTripTest` lo ejecutan antes que el suyo para tener la tabla que esos tres bloques esperan).
+Recrea `producto_tech_specs` con la forma que le dejó `V37` y la llena desde las tablas de familia con las once columnas que ella persistía (`wifi` sólo de las placas); lo que `V152` suma (`nivel`, `modelo`, `latencia_cl`, `anio_chipset`, `clase_disipador`, `heatpipes` y los sockets del cooler) se pierde, y un socket fuera de los cuatro de `V35` o un `DDR2` queda como `NULL`, igual que lo guardaba la tabla vieja. El orden importa: la tabla vieja se crea y se llena **antes** de soltar las de familia, `producto_attr_cooler_socket` se suelta antes que `producto_attr_cooler` y `clase_disipador` después de él, y las cuatro filas nuevas de `socket` y la de `ddr` se borran sólo cuando ninguna tabla las referencia, antes de restaurar los CHECK de `V35`. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V153` y **antes** que el de `V151`, y los de `V35`, `V36` y `V37` corren después de él (`V35RollbackRoundTripTest`, `V36RollbackRoundTripTest` y `V37RollbackRoundTripTest` lo ejecutan antes que el suyo para tener la tabla que esos tres bloques esperan).
+
+
+---
+
+## `V153` — atributos visuales: `producto_visual` y cuatro lookups
+
+`fit`, `estampado`, `escote` y `color_dominante` eran cuatro columnas de texto de `productos` con el centinela `''` por defecto y sin vocabulario cerrado: lo que escribía `ml_embeddings.py` y lo que leía Java coincidían por costumbre. Son atributos de la prenda, no de una familia de categorías (`estampado` y `escote` aplican sólo a las prendas de ciertas categorías, `color` a todo lo que tiene foto), así que no entran en una tabla `producto_attr_*` de `V152`: viven en una tabla propia.
+
+| Tabla | Columnas |
+|---|---|
+| `fit` | `id` (`smallint`, identidad), `nombre` `UNIQUE`: `oversize`, `entallado`, `regular` |
+| `estampado` | `estampado`, `liso` |
+| `escote` | `cuello redondo`, `en v`, `capucha`, `con cuello` |
+| `color` | los trece colores de `COLOR_PALETTE`: `negro`, `blanco`, `gris`, `rojo`, `rosa`, `naranja`, `amarillo`, `verde`, `azul`, `celeste`, `violeta`, `marron`, `beige` |
+| `producto_visual` | `url` PK que referencia a `productos(url) ON DELETE CASCADE`, y `fit_id`, `estampado_id`, `escote_id`, `color_id`, todas `NULL`ables y con FK a su lookup |
+
+**Una fila existe cuando al menos un atributo se conoce.** `chk_producto_visual_alguno_conocido` rechaza la fila con los cuatro `NULL`: "no se conoce nada" es la ausencia de fila, no una fila vacía. Es lo opuesto a `V152`, donde una fila con todo `NULL` significa "el extractor corrió"; acá no hay extractor que registrar, hay un clasificador de imagen que se abstiene casi siempre (`fit` en el 100%, `escote` en el 70% de las prendas).
+
+**Abstención.** El `''` de `productos` pasa a `NULL` (columna ausente de la fila) y la base no admite el nombre vacío (`CHECK (length(btrim(nombre)) > 0)`). Un nombre que no está en el lookup se guarda como `NULL`, igual que lo hace `sp_upsert_run` con una sub fuera de `sub_categoria` desde `V151`, pero **sin `WARNING`**: el clasificador sólo emite etiquetas de su vocabulario y un valor ajeno no es un dato que haya que rescatar.
+
+**Vocabularios: la fuente es Python, la base es su copia.** Los nombres salen de `PROMPTS["fit"|"estampado"|"escote"]` y de `COLOR_PALETTE` en `ml_embeddings.py`; la migración los siembra y `test_ml_embeddings_visual_vocabulary.py` falla si dejan de coincidir. Java **no** tiene un enum duplicado: `VisualAttrs` sigue siendo cuatro `String` y sus consumidores leen el valor tal cual. Las reglas de gusto de `VisualCoherence` (`NEUTROS`, `RUEDA_CROMATICA`, `FITS_EXTREMOS`) no son el vocabulario sino criterio de armado de outfits, y se quedan donde están. Un valor nuevo del clasificador son dos cambios, igual que una categoría: el label en Python y una migración que lo inserte en el lookup; sin la fila, el valor se guarda como `NULL` y no se ve en ningún filtro.
+
+**Migración de datos.** Siembra los lookups con el vocabulario, suma cualquier valor distinto que la base ya tuviera fuera de él (en la base de desarrollo no había ninguno: `fit` vacío en las 197.190 filas, `estampado` sólo `liso` y `estampado`, `escote` los cuatro y `color_dominante` los trece, sin variantes de mayúsculas ni espacios), copia las filas con algún atributo no vacío a `producto_visual` y suelta las cuatro columnas. No hace falta `SET CONSTRAINTS ALL IMMEDIATE`: no escribe en `productos`.
+
+**Quién escribe y quién lee.**
+- **Escriben** `sp_upsert_run` (sólo con `p_include_visual`: un `INSERT ... SELECT` contra los cuatro lookups, `ON CONFLICT (url) DO UPDATE` con `COALESCE(EXCLUDED.x_id, producto_visual.x_id)`, así que un valor vacío o desconocido nunca pisa uno conocido) y `ml_embeddings.py` (`_persist_visual_attrs`, misma sentencia con los parámetros de siempre). El JSON del upsert (`ProductRepository`) no cambia. `MlEnricher` tampoco: sigue conservando el valor previo cuando el scorer no emite uno.
+- **Leen** `VisualSql.cargar` (una consulta por lote de URLs con los cuatro `LEFT JOIN`, como `producto_talle` y las tablas de familia; sin fila, `VisualAttrs.EMPTY`; `NULL` sale como `""`) desde la carga completa del catálogo, `obtenerProducto` y la página del catálogo; las facetas (`CatalogQueryRepository.FACET_EXPRS`) con cuatro `LEFT JOIN` en el mismo barrido de `GROUPING SETS`; y el filtro por `fit`/`estampado`/`escote`/`colorDominante` con un `EXISTS` por clave primaria. Por qué no un `JOIN` en `COLUMNAS`: tres llamadores comparten esa lista, dos usan `url` sin alias, y la carga completa recorre las filas activas con cinco joins para atributos que la mayoría no tiene.
+
+**Versión del catálogo.** `producto_visual` lleva los mismos disparadores `trg_catalog_version_*` que `productos`, `producto_talle` y `producto_badge`: las facetas de fit/estampado/escote/color salen de esta tabla, y el backfill visual ya no toca `productos`, así que sin ellos el caché de facetas no se enteraría de una corrida del clasificador.
+
+Agregada a `PostgresTestBase.truncateAll`; los lookups no: son vocabulario sembrado.
+
+### Rollback
+
+```sql
+-- >>> rollback:V153
+SET CONSTRAINTS ALL IMMEDIATE;
+ALTER TABLE productos
+    ADD COLUMN fit text DEFAULT '',
+    ADD COLUMN estampado text DEFAULT '',
+    ADD COLUMN escote text DEFAULT '',
+    ADD COLUMN color_dominante text DEFAULT '';
+UPDATE productos p SET
+    fit = coalesce(f.nombre, ''),
+    estampado = coalesce(e.nombre, ''),
+    escote = coalesce(s.nombre, ''),
+    color_dominante = coalesce(c.nombre, '')
+FROM producto_visual v
+LEFT JOIN fit f ON f.id = v.fit_id
+LEFT JOIN estampado e ON e.id = v.estampado_id
+LEFT JOIN escote s ON s.id = v.escote_id
+LEFT JOIN color c ON c.id = v.color_id
+WHERE v.url = p.url;
+DROP TABLE producto_visual;
+DROP TABLE fit;
+DROP TABLE estampado;
+DROP TABLE escote;
+DROP TABLE color;
+DELETE FROM flyway_schema_history WHERE version = '153';
+-- <<< rollback:V153
+```
+
+Devuelve a `productos` las cuatro columnas `text DEFAULT ''` que dejó `V1` y las llena desde `producto_visual`; una fila sin atributos conserva el `''` del `DEFAULT`. Los disparadores de versión del catálogo caen con la tabla. Las columnas se agregan **antes** del `UPDATE`, la tabla se suelta **después** y los lookups al final, cuando nada los referencia; el `SET CONSTRAINTS` inicial es para que el `ALTER TABLE` no choque con los eventos diferidos de `V40` si la transacción ya escribió `productos` o `producto_visual`. **Después de aplicarlo hay que volver a la versión anterior de `R__sp_upsert_run.sql` y de `ml_embeddings.py`**: las versiones nuevas escriben `producto_visual`. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V152`.

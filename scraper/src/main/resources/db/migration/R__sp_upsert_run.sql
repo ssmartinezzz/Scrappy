@@ -8,10 +8,6 @@ DECLARE
     v_nuevos       INTEGER := 0;
     v_actualizados INTEGER := 0;
     v_sin_cambios  INTEGER := 0;
-    v_fit          TEXT;
-    v_estampado    TEXT;
-    v_escote       TEXT;
-    v_color        TEXT;
     v_sub          TEXT;
     v_subs_ajenas  TEXT[] := '{}';
     c_umbral_baja  CONSTANT DOUBLE PRECISION := 0.95;
@@ -31,15 +27,6 @@ BEGIN
         v_prev_existe := FOUND;
         v_new_precio := (r->>'precio')::DOUBLE PRECISION;
 
-        IF p_include_visual THEN
-            v_fit       := COALESCE(r->>'fit', '');
-            v_estampado := COALESCE(r->>'estampado', '');
-            v_escote    := COALESCE(r->>'escote', '');
-            v_color     := COALESCE(r->>'colorDominante', '');
-        ELSE
-            v_fit := ''; v_estampado := ''; v_escote := ''; v_color := '';
-        END IF;
-
         SELECT s.nombre INTO v_sub FROM sub_categoria s WHERE s.nombre = nullif(btrim(r->>'subCategoria'), '');
         IF v_sub IS NULL AND nullif(btrim(r->>'subCategoria'), '') IS NOT NULL THEN
             v_subs_ajenas := array_append(v_subs_ajenas, (r->>'categoria') || '/' || (r->>'subCategoria'));
@@ -56,7 +43,7 @@ BEGIN
             url, sitio, nombre, precio, precio_orig, imagen_url, categoria, genero,
             ml_score, ml_oferta, ml_tendencia, ml_segment, ml_zscore,
             rubro, marca, gymrat, cantidad_unidades, sub_categoria, deporte,
-            fit, estampado, escote, color_dominante, activo, touched_at, created_at,
+            activo, touched_at, created_at,
             en_stock, visto_en_stock_at, stock_chequeado_at
         ) VALUES (
             r->>'url', r->>'sitio', r->>'nombre', v_new_precio, (r->>'precioOrig')::DOUBLE PRECISION, r->>'imagenUrl',
@@ -67,7 +54,7 @@ BEGIN
             COALESCE(r->>'rubro', 'indumentaria'), nullif(r->>'marca',''),
             COALESCE((r->>'gymrat')::boolean, false),
             COALESCE((r->>'cantidadUnidades')::INTEGER, 1), v_sub, nullif(r->>'deporte',''),
-            v_fit, v_estampado, v_escote, v_color, true,
+            true,
             (r->>'now')::timestamptz, (r->>'now')::timestamptz,
             (r->>'enStock')::boolean,
             CASE WHEN (r->>'enStock')::boolean THEN (r->>'now')::timestamptz END,
@@ -92,15 +79,27 @@ BEGIN
             cantidad_unidades = EXCLUDED.cantidad_unidades,
             sub_categoria     = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.sub_categoria ELSE productos.sub_categoria END,
             deporte           = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.deporte ELSE productos.deporte END,
-            fit               = COALESCE(NULLIF(EXCLUDED.fit, ''), productos.fit),
-            estampado         = COALESCE(NULLIF(EXCLUDED.estampado, ''), productos.estampado),
-            escote            = COALESCE(NULLIF(EXCLUDED.escote, ''), productos.escote),
-            color_dominante   = COALESCE(NULLIF(EXCLUDED.color_dominante, ''), productos.color_dominante),
             activo            = true,
             touched_at        = EXCLUDED.touched_at,
             en_stock           = COALESCE(EXCLUDED.en_stock, productos.en_stock),
             visto_en_stock_at  = COALESCE(EXCLUDED.visto_en_stock_at, productos.visto_en_stock_at),
             stock_chequeado_at = COALESCE(EXCLUDED.stock_chequeado_at, productos.stock_chequeado_at);
+
+        IF p_include_visual THEN
+            INSERT INTO producto_visual (url, fit_id, estampado_id, escote_id, color_id)
+            SELECT r->>'url', f.id, e.id, s.id, c.id
+            FROM (SELECT 1) AS fila
+            LEFT JOIN fit f ON f.nombre = nullif(r->>'fit', '')
+            LEFT JOIN estampado e ON e.nombre = nullif(r->>'estampado', '')
+            LEFT JOIN escote s ON s.nombre = nullif(r->>'escote', '')
+            LEFT JOIN color c ON c.nombre = nullif(r->>'colorDominante', '')
+            WHERE f.id IS NOT NULL OR e.id IS NOT NULL OR s.id IS NOT NULL OR c.id IS NOT NULL
+            ON CONFLICT (url) DO UPDATE SET
+                fit_id       = COALESCE(EXCLUDED.fit_id, producto_visual.fit_id),
+                estampado_id = COALESCE(EXCLUDED.estampado_id, producto_visual.estampado_id),
+                escote_id    = COALESCE(EXCLUDED.escote_id, producto_visual.escote_id),
+                color_id     = COALESCE(EXCLUDED.color_id, producto_visual.color_id);
+        END IF;
 
         DELETE FROM producto_talle WHERE url = r->>'url';
         INSERT INTO producto_talle (url, posicion, talle)

@@ -191,7 +191,8 @@ class CatalogQueryRepository implements CatalogQueryPort {
             groupingSets.append("(k").append(i).append(')');
         }
         String sql = select + ", COUNT(*) AS cnt FROM (SELECT "
-                + joinAliased(exprs) + " FROM productos WHERE activo" + cota.sqlAnd("") + ") x"
+                + joinAliased(exprs) + " FROM productos " + JOINS_VISUAL
+                + " WHERE activo" + cota.sqlAnd("") + ") x"
                 + " GROUP BY GROUPING SETS (" + groupingSets + ")";
 
         List<Map<String, Long>> crudo = new ArrayList<>(exprs.length);
@@ -231,15 +232,22 @@ class CatalogQueryRepository implements CatalogQueryPort {
         return sb.toString();
     }
 
+    private static final String JOINS_VISUAL =
+            "LEFT JOIN producto_visual pv ON pv.url = productos.url "
+                    + "LEFT JOIN fit lf ON lf.id = pv.fit_id "
+                    + "LEFT JOIN estampado le ON le.id = pv.estampado_id "
+                    + "LEFT JOIN escote ls ON ls.id = pv.escote_id "
+                    + "LEFT JOIN color lc ON lc.id = pv.color_id";
+
     private static final String[] FACET_EXPRS = {
             "lower(btrim(genero))",
             "upper(left(btrim(categoria),1)) || lower(substr(btrim(categoria),2))",
             "btrim(marca)",
             "btrim(sub_categoria)",
-            "btrim(fit)",
-            "btrim(estampado)",
-            "btrim(escote)",
-            "btrim(color_dominante)",
+            "btrim(lf.nombre)",
+            "btrim(le.nombre)",
+            "btrim(ls.nombre)",
+            "btrim(lc.nombre)",
             "btrim(deporte)",
     };
 
@@ -431,10 +439,10 @@ class CatalogQueryRepository implements CatalogQueryPort {
             cond.add("lower(coalesce(p.sub_categoria,'')) = ANY(?)");
             params.add(new TextArray(enMinusculas(f.subCategorias())));
         }
-        agregarVisual(cond, params, "fit", f.fit());
-        agregarVisual(cond, params, "estampado", f.estampado());
-        agregarVisual(cond, params, "escote", f.escote());
-        agregarVisual(cond, params, "color_dominante", f.colorDominante());
+        agregarVisual(cond, params, "fit_id", "fit", f.fit());
+        agregarVisual(cond, params, "estampado_id", "estampado", f.estampado());
+        agregarVisual(cond, params, "escote_id", "escote", f.escote());
+        agregarVisual(cond, params, "color_id", "color", f.colorDominante());
 
         if (noVacio(f.q())) {
             cond.add(predicadoQ(f.q()));
@@ -451,9 +459,10 @@ class CatalogQueryRepository implements CatalogQueryPort {
         return "(" + nombre + " ILIKE '%' || ? || '%' OR " + marca + " ILIKE '%' || ? || '%')";
     }
 
-    private void agregarVisual(List<String> cond, List<Object> params, String columna, String valor) {
+    private void agregarVisual(List<String> cond, List<Object> params, String columnaId, String lookup, String valor) {
         if (!noVacio(valor)) return;
-        cond.add("lower(coalesce(p." + columna + ",'')) = lower(?)");
+        cond.add("EXISTS (SELECT 1 FROM producto_visual v JOIN " + lookup + " l ON l.id = v." + columnaId
+                + " WHERE v.url = p.url AND lower(l.nombre) = lower(?))");
         params.add(valor);
     }
 
@@ -522,7 +531,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
         Map<String, List<String>> talles = multivalor("producto_talle", "talle", urls);
         Map<String, List<String>> badges = multivalor("producto_badge", "badge", urls);
 
-
+        Map<String, Product.VisualAttrs> visuales = VisualSql.cargar(jdbc, urls);
 
         Map<String, Product> porUrl = new HashMap<>();
         jdbc.query(ProductRowMapper.COLUMNAS + " p WHERE p.url = ANY(?)",
@@ -532,7 +541,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
                     porUrl.put(url, ProductRowMapper.map(rs,
                             talles.getOrDefault(url, List.of()),
                             badges.getOrDefault(url, List.of()), siteRegistry,
-                            SinAtributos.INSTANCIA));
+                            SinAtributos.INSTANCIA, visuales.getOrDefault(url, Product.VisualAttrs.EMPTY)));
                 });
 
         List<Product> pagina = new ArrayList<>(urls.size());

@@ -17,13 +17,14 @@ final class ProductRowMapper {
             "SELECT url,sitio,nombre,precio,precio_orig,imagen_url," +
             "categoria,genero,ml_score,ml_oferta,ml_tendencia," +
             "ml_segment,ml_zscore,rubro,marca,gymrat,cantidad_unidades,sub_categoria,deporte," +
-            "fit,estampado,escote,color_dominante,en_stock,visto_en_stock_at,stock_chequeado_at FROM productos";
+            "en_stock,visto_en_stock_at,stock_chequeado_at FROM productos";
 
     private ProductRowMapper() {
     }
 
     static Product map(ResultSet rs, List<String> talles, List<String> badges,
-                        SiteRegistry siteRegistry, Atributos atributos) throws SQLException {
+                        SiteRegistry siteRegistry, Atributos atributos,
+                        Product.VisualAttrs visual) throws SQLException {
         Product.MlScore ml = new Product.MlScore(
                 rs.getInt("ml_score"),
                 badges,
@@ -43,16 +44,6 @@ final class ProductRowMapper {
         if (cantidadUnidades < 1) cantidadUnidades = 1;
         String subCategoria = rs.getString("sub_categoria");
         String deporte = rs.getString("deporte");
-
-        String fit = rs.getString("fit");
-        String estampado = rs.getString("estampado");
-        String escote = rs.getString("escote");
-        String colorDominante = rs.getString("color_dominante");
-        Product.VisualAttrs visual = new Product.VisualAttrs(
-                fit != null ? fit : "",
-                estampado != null ? estampado : "",
-                escote != null ? escote : "",
-                colorDominante != null ? colorDominante : "");
 
         Double precioOrig = rs.getObject("precio_orig", Double.class);
 

@@ -525,10 +525,18 @@ def _persist_visual_attrs(conn, url, attrs, color):
     cur = conn.cursor()
     try:
         cur.execute(
-            "UPDATE productos SET fit = COALESCE(NULLIF(%s, ''), fit), "
-            "estampado = COALESCE(NULLIF(%s, ''), estampado), "
-            "escote = COALESCE(NULLIF(%s, ''), escote), "
-            "color_dominante = COALESCE(%s, color_dominante) WHERE url = %s",
+            "INSERT INTO producto_visual (url, fit_id, estampado_id, escote_id, color_id) "
+            "SELECT p.url, f.id, e.id, s.id, c.id FROM productos p "
+            "LEFT JOIN fit f ON f.nombre = NULLIF(%s, '') "
+            "LEFT JOIN estampado e ON e.nombre = NULLIF(%s, '') "
+            "LEFT JOIN escote s ON s.nombre = NULLIF(%s, '') "
+            "LEFT JOIN color c ON c.nombre = NULLIF(%s, '') "
+            "WHERE p.url = %s AND (f.id IS NOT NULL OR e.id IS NOT NULL OR s.id IS NOT NULL OR c.id IS NOT NULL) "
+            "ON CONFLICT (url) DO UPDATE SET "
+            "fit_id = COALESCE(EXCLUDED.fit_id, producto_visual.fit_id), "
+            "estampado_id = COALESCE(EXCLUDED.estampado_id, producto_visual.estampado_id), "
+            "escote_id = COALESCE(EXCLUDED.escote_id, producto_visual.escote_id), "
+            "color_id = COALESCE(EXCLUDED.color_id, producto_visual.color_id)",
             (attrs.get("fit", ""), attrs.get("estampado", ""), attrs.get("escote", ""), color, url),
         )
     finally:
