@@ -1,5 +1,9 @@
 package ar.scraper.aggregator.grouping;
 
+import ar.scraper.medidas.Cantidades;
+import ar.scraper.medidas.Dimensiones;
+import ar.scraper.medidas.Numeros;
+
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -7,53 +11,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 final class NameSpecs {
 
-    private record Unit(String dimension, double factor) {}
-
-    private static final Map<String, Unit> UNITS = new HashMap<>();
-    static {
-        put("cap", 1024, "tb");
-        put("cap", 1, "gb");
-        put("capmb", 1, "mb");
-        put("peso", 1000, "kg", "kgs", "kilo", "kilos");
-        put("peso", 1, "gr", "grs", "g", "gramos");
-        put("peso", 453.6, "lb", "lbs");
-        put("vol", 1, "ml", "cc");
-        put("vol", 1000, "l", "lt", "lts", "litro", "litros");
-        put("vol", 29.57, "oz");
-        put("pot", 1, "w", "watts");
-        put("hz", 1, "hz");
-        put("mhz", 1, "mhz");
-        put("mah", 1, "mah");
-        put("dpi", 1, "dpi");
-        put("pulg", 1, "pulgadas", "\"", "''", "\u201d", "pulg");
-        put("ghz", 1, "ghz");
-        put("uds", 1, "caps", "capsulas", "comprimidos", "tabletas", "softgels");
-        put("serv", 1, "servicios", "servings", "porciones");
-    }
-
-    private static void put(String dimension, double factor, String... names) {
-        for (String n : names) UNITS.put(n, new Unit(dimension, factor));
-    }
-
-    private static final String NUM = "(\\d+(?:[.,]\\d+)?)";
+    private static final String NUM = Numeros.NUM;
     private static final Pattern MILES = Pattern.compile("(?<![\\d.,])(\\d{1,3})\\.(\\d{3})(?![\\d.,])");
     private static final Pattern PULGADA_PEGADA = Pattern.compile("(?<![a-z0-9.,])" + NUM + "in(?![a-z0-9])");
     private static final Pattern VELOCIDAD = Pattern.compile(NUM + "\\s?([mg]b)\\s?/\\s?s(?![a-z0-9])");
     private static final Pattern MULTIPLO = Pattern.compile(
             "(?<![a-z0-9])(\\d+)\\s?x" + NUM + "\\s?(gb|tb)(?![a-z0-9])");
     private static final Pattern M2 = Pattern.compile("m\\.2|m2(?![a-z0-9])");
-    private static final Pattern DIMENSION = Pattern.compile(
-            "(?<![a-z0-9.])" + NUM + "\\s?x\\s?" + NUM + "(?:\\s?x\\s?" + NUM + ")?\\s?(mm|cm|m)?(?![a-z0-9]|[.,]\\d)");
-    private static final Pattern UNIDAD = Pattern.compile(NUM + "\\s?("
-            + UNITS.keySet().stream()
-                    .sorted((a, b) -> b.length() - a.length())
-                    .map(Pattern::quote)
-                    .collect(Collectors.joining("|"))
-            + ")(?![a-z0-9])");
     private static final Pattern TALLE = Pattern.compile("talle\\s*(\\d{1,2}(?:[.,]5)?)");
     private static final Pattern TALLA = Pattern.compile(
             "(?<![a-z0-9.])(xxs|xs|s|m|l|xl|xxl|xxxl|2xl|3xl|4xl)(?![a-z0-9.])");
@@ -85,7 +52,6 @@ final class NameSpecs {
     final Set<String> editions = new HashSet<>();
     private boolean ochentaPlus;
 
-    private static final Pattern UNIDAD_RAPIDA = Pattern.compile("(?<![a-wyz0-9.,])" + NUM + "\\s?([a-z]+|''|\"|\u201d)(?![a-z0-9])");
     private static final Set<String> TALLAS = Set.of("xxs", "xs", "s", "m", "l", "xl", "xxl", "xxxl", "2xl", "3xl", "4xl");
     private static final Set<String> TIERS = Set.of("ti", "super", "xt", "xtx");
     private static final Set<String> SUELAS = Set.of("fg", "tf", "ag", "mg", "sg", "ic");
@@ -123,45 +89,15 @@ final class NameSpecs {
             while (m.find()) {
                 hubo = true;
                 double factor = "tb".equals(m.group(3)) ? 1024 : 1;
-                s.addNumber("cap", Integer.parseInt(m.group(1)) * parse(m.group(2)) * factor);
+                s.addNumber("cap", Integer.parseInt(m.group(1)) * Numeros.parsear(m.group(2)) * factor);
             }
             if (hubo) t = m.reset().replaceAll(" ");
         }
         if (t.contains("m2") || t.contains("m.2")) t = reemplazar(M2, t, " ");
 
-        if (hayX) {
-            Matcher m = DIMENSION.matcher(t);
-            boolean hubo = false;
-            while (m.find()) {
-                hubo = true;
-                double mul = switch (m.group(4) == null ? "" : m.group(4)) {
-                    case "mm" -> 1;
-                    case "cm" -> 10;
-                    case "m" -> 1000;
-                    default -> 0;
-                };
-                if (mul == 0) continue;
-                long a = Math.round(parse(m.group(1)) * mul);
-                long b = Math.round(parse(m.group(2)) * mul);
-                s.addText("dim", Math.min(a, b) + "," + Math.max(a, b));
-            }
-            if (hubo) t = m.reset().replaceAll(" ");
-        }
+        if (hayX) t = Dimensiones.extraer(t, d -> s.addText("dim", d.menorMm() + "," + d.mayorMm()));
 
-        if (hayDigito(t)) {
-            Matcher m = UNIDAD_RAPIDA.matcher(t);
-            StringBuilder sb = null;
-            int last = 0;
-            while (m.find()) {
-                Unit u = UNITS.get(m.group(2));
-                if (u == null) continue;
-                s.addNumber(u.dimension(), parse(m.group(1)) * u.factor());
-                if (sb == null) sb = new StringBuilder();
-                sb.append(t, last, m.start()).append(' ');
-                last = m.end();
-            }
-            if (sb != null) t = sb.append(t, last, t.length()).toString();
-        }
+        if (hayDigito(t)) t = Cantidades.extraer(t, s::addNumber);
 
         s.versions.addAll(versiones(t));
         if (t.contains("talle")) {
@@ -351,9 +287,5 @@ final class NameSpecs {
 
     private void addText(String key, String v) {
         text.computeIfAbsent(key, k -> new HashSet<>()).add(v);
-    }
-
-    private static double parse(String s) {
-        return Double.parseDouble(s.replace(',', '.'));
     }
 }
