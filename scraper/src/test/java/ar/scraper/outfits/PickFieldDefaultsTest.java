@@ -1,5 +1,6 @@
 package ar.scraper.outfits;
 
+import ar.scraper.atributos.SuplementosConAtributos;
 import ar.scraper.model.Product;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,11 +14,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PickFieldDefaultsTest {
 
     private Product producto(String categoria, String imagen, String marca) {
-        return Product.builder()
+        return SuplementosConAtributos.de(Product.builder()
                 .sitio("entreno").nombre("Whey Protein ENA 1kg").precio(10_000).precioOriginal(null)
                 .url("https://test/whey").imagenUrl(imagen).categoria(categoria).genero("unisex")
                 .talles(List.of()).ml(Product.MlScore.EMPTY).marca(marca).rubro("suplementos").gymrat(false)
-                .build();
+                .build());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package ar.scraper.outfits;
 
+import ar.scraper.atributos.SuplementosConAtributos;
 import ar.scraper.model.Product;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Epic;
@@ -369,7 +370,7 @@ class OutfitServiceSuplementosBuilderTest {
     }
 
     private Product producto(String nombre, double precio, String categoria) {
-        return Product.builder()
+        return SuplementosConAtributos.de(Product.builder()
                 .sitio("Sitio")
                 .nombre(nombre)
                 .precio(precio)
@@ -381,6 +382,6 @@ class OutfitServiceSuplementosBuilderTest {
                 .talles(List.of())
                 .ml(null)
                 .marca("Marca")
-                .build();
+                .build());
     }
 }

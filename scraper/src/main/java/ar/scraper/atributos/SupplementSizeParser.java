@@ -1,22 +1,21 @@
-package ar.scraper.outfits;
+package ar.scraper.atributos;
 
 import ar.scraper.aggregator.text.AccentStripper;
+import ar.scraper.model.atributos.suplemento.FamiliaDeTamanio;
 
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.commons.lang3.StringUtils;
 
-final class SupplementSizeParser {
+public final class SupplementSizeParser {
 
     private SupplementSizeParser() {}
 
-    enum Familia { MASA, VOLUMEN, CONTEO, DESCONOCIDA }
+    public record Tamano(FamiliaDeTamanio familia, double magnitud) {
+        public static final Tamano DESCONOCIDO = new Tamano(FamiliaDeTamanio.DESCONOCIDA, 0.0);
 
-    record Tamano(Familia familia, double magnitud) {
-        static final Tamano DESCONOCIDO = new Tamano(Familia.DESCONOCIDA, 0.0);
-
-        boolean conocido() { return familia != Familia.DESCONOCIDA; }
+        public boolean conocido() { return familia.conocida(); }
     }
 
     private static final Map<String, Double> FACTOR_MASA = Map.ofEntries(
@@ -53,7 +52,7 @@ final class SupplementSizeParser {
             + "|unidades|unidad|barras|barra"
             + ")\\b");
 
-    static Tamano parse(String nombre) {
+    public static Tamano parse(String nombre) {
         if (StringUtils.isBlank(nombre)) return Tamano.DESCONOCIDO;
 
         String n = AccentStripper.strip(nombre.toLowerCase());
@@ -81,9 +80,9 @@ final class SupplementSizeParser {
             }
         }
 
-        if (conteo  > 0) return new Tamano(Familia.CONTEO,  conteo);
-        if (masa    > 0) return new Tamano(Familia.MASA,    masa);
-        if (volumen > 0) return new Tamano(Familia.VOLUMEN, volumen);
+        if (conteo  > 0) return new Tamano(FamiliaDeTamanio.CONTEO,  conteo);
+        if (masa    > 0) return new Tamano(FamiliaDeTamanio.MASA,    masa);
+        if (volumen > 0) return new Tamano(FamiliaDeTamanio.VOLUMEN, volumen);
         return Tamano.DESCONOCIDO;
     }
 
