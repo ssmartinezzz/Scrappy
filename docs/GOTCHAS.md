@@ -715,6 +715,12 @@ texto de la card; en Monkyforce cada card lleva un JSON de variantes con
 
 ### Taxonomía y clasificación
 
+**Una sub nueva son dos cambios, como una categoría: el resolver y una migración.** Desde `V151`
+`productos.sub_categoria` es FK a `sub_categoria(nombre)`. `sp_upsert_run` no pierde el lote por una sub
+fuera del vocabulario: guarda `NULL` y avisa con un `WARNING` (la sub desaparece de los filtros sin ruido);
+`V151SubCategoriaLookupTest.resolversVocabularyIsSeeded` es lo que la atrapa antes. Un chip nuevo de `/picks`
+es una fila de `sub_categoria_chip`, no una línea de `frontend/src/lib/subcategorias.js`.
+
 **Un array de keywords va como campo público de `GarmentTaxonomy`.** `IndiceDePalabrasClave`
 los registra por reflexión en el autómata de una pasada. Uno declarado en otra clase sigue
 andando, porque `TextoClasificable.contiene` cae al barrido lineal: mismo resultado, sin

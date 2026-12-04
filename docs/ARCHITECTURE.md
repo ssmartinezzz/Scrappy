@@ -541,7 +541,7 @@ ocho para indumentaria que no tenía— **ninguna trae entrada default
 incondicional**. Sólo `Gorro` la tiene, de antes: si nada matchea, devuelve
 `invierno`.
 
-La diferencia importa porque `sub_categoria` alimenta filtros. Un `""` dice "el
+La diferencia importa porque `sub_categoria` alimenta filtros. Una sub vacía (`NULL` en la base desde `V151`) dice "el
 nombre no lo aclara" y un filtro lo puede excluir; un valor adivinado dice algo
 falso con la misma cara que uno leído. Es el mismo criterio con el que
 `VisualAttrs.EMPTY` significa "el clasificador se abstuvo" y no "malo".
