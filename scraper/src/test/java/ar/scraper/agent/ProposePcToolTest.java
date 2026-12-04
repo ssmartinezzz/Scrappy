@@ -4,6 +4,7 @@ import ar.scraper.aggregator.CatalogSnapshotPort;
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.catalog.Facets;
 import ar.scraper.model.Product;
+import ar.scraper.pcs.ProductosConAtributos;
 import ar.scraper.outfits.RecommendationService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,7 +31,7 @@ class ProposePcToolTest {
     private final RecommendationService recommendationService = new RecommendationService();
 
     private Product producto(String nombre, double precio, String categoria, String url) {
-        return Product.builder()
+        return ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre(nombre)
                 .precio(precio)
@@ -44,7 +45,7 @@ class ProposePcToolTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     private AggregatedResult mockResult(List<Product> products) {

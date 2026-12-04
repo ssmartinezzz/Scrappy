@@ -15,7 +15,7 @@ class PcBuilderGamaTest {
     private final PcBuilder builder = new PcBuilder();
 
     private Product producto(String nombre, double precio, String categoria, String url) {
-        return Product.builder()
+        return ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre(nombre)
                 .precio(precio)
@@ -29,7 +29,7 @@ class PcBuilderGamaTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     @Test

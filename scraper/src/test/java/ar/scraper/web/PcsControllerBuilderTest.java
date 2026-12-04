@@ -8,6 +8,7 @@ import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.catalog.Facets;
 import ar.scraper.db.DatabaseService;
 import ar.scraper.model.Product;
+import ar.scraper.pcs.ProductosConAtributos;
 import ar.scraper.outfits.RecommendationService;
 import ar.scraper.web.support.SujetoDePrueba;
 import io.qameta.allure.Epic;
@@ -52,7 +53,7 @@ class PcsControllerBuilderTest {
     }
 
     private Product producto(String nombre, double precio, String categoria, String url) {
-        return Product.builder()
+        return ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre(nombre)
                 .precio(precio)
@@ -66,7 +67,7 @@ class PcsControllerBuilderTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     @Test

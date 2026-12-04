@@ -4,6 +4,7 @@ import ar.scraper.catalog.ClasificacionBloqueada;
 import ar.scraper.catalog.Facets;
 import ar.scraper.catalog.Normalizacion;
 import ar.scraper.catalog.ProductPort;
+import ar.scraper.catalog.RegistroDeExtractoresDeAtributos;
 import ar.scraper.ml.CategoriaStatsPort;
 import ar.scraper.ml.MlOutputLiviano;
 import ar.scraper.ml.MlOutputPort;
@@ -24,10 +25,9 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Component
-@RequiredArgsConstructor
 public class ResultAggregator {
 
     private static final Logger LOG = LoggerFactory.getLogger(ResultAggregator.class);
@@ -40,6 +40,30 @@ public class ResultAggregator {
     private final MlOutputPort         mlOutput;
     private final CategoriaStatsPort   categoriaStats;
     private final ProductPort          productos;
+    private final RegistroDeExtractoresDeAtributos extractoresDeAtributos;
+
+    public ResultAggregator(NormalizerService normalizer, PythonRunner pythonRunner, MlEnricher mlEnricher,
+                            SenalEnricher senalEnricher, FinanciacionEnricher financiacionEnricher,
+                            MlOutputPort mlOutput, CategoriaStatsPort categoriaStats, ProductPort productos) {
+        this(normalizer, pythonRunner, mlEnricher, senalEnricher, financiacionEnricher, mlOutput,
+                categoriaStats, productos, RegistroDeExtractoresDeAtributos.porDefecto());
+    }
+
+    @Autowired
+    public ResultAggregator(NormalizerService normalizer, PythonRunner pythonRunner, MlEnricher mlEnricher,
+                            SenalEnricher senalEnricher, FinanciacionEnricher financiacionEnricher,
+                            MlOutputPort mlOutput, CategoriaStatsPort categoriaStats, ProductPort productos,
+                            RegistroDeExtractoresDeAtributos extractoresDeAtributos) {
+        this.normalizer = normalizer;
+        this.pythonRunner = pythonRunner;
+        this.mlEnricher = mlEnricher;
+        this.senalEnricher = senalEnricher;
+        this.financiacionEnricher = financiacionEnricher;
+        this.mlOutput = mlOutput;
+        this.categoriaStats = categoriaStats;
+        this.productos = productos;
+        this.extractoresDeAtributos = extractoresDeAtributos;
+    }
 
     private volatile JsonNode lastMlOutput     = null;
     private volatile int      lastCatRefinadas = 0;
@@ -203,7 +227,7 @@ public class ResultAggregator {
         JsonNode mlLiviano = MlOutputLiviano.aligerar(mlOut);
         lastMlOutput = mlLiviano;
 
-        List<Product> enriquecidos = aplicarBloqueos(mlEnricher.enriquecer(normalizados, mlOut), bloqueos);
+        List<Product> enriquecidos = conAtributos(aplicarBloqueos(mlEnricher.enriquecer(normalizados, mlOut), bloqueos));
 
         return new MlPipelineResult(enriquecidos, categoriaPorUrl(normalizados), mlLiviano);
     }
@@ -244,6 +268,12 @@ public class ResultAggregator {
             if (StringUtils.isNotBlank(p.url()))
                 categorias.put(p.url(), StringUtils.defaultString(p.categoria()));
         return categorias;
+    }
+
+    public List<Product> conAtributos(List<Product> productos) {
+        List<Product> out = new ArrayList<>(productos.size());
+        for (Product p : productos) out.add(p.toBuilder().atributos(extractoresDeAtributos.extraer(p)).build());
+        return out;
     }
 
     static List<Product> aplicarBloqueos(List<Product> productos, Map<String, ClasificacionBloqueada> bloqueos) {

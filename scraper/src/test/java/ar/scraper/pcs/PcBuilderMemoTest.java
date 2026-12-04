@@ -47,9 +47,9 @@ class PcBuilderMemoTest {
     }
 
     private static Product producto(String nombre, double precio, String categoria, String url) {
-        return Product.builder().sitio("TestSitio").nombre(nombre).precio(precio).precioOriginal(null).url(url)
+        return ProductosConAtributos.de(Product.builder().sitio("TestSitio").nombre(nombre).precio(precio).precioOriginal(null).url(url)
                 .imagenUrl("https://img/test.jpg").categoria(categoria).genero("").talles(List.of())
-                .ml(Product.MlScore.EMPTY).marca("").rubro("tecnologia").gymrat(false).build();
+                .ml(Product.MlScore.EMPTY).marca("").rubro("tecnologia").gymrat(false).build());
     }
 
     private static List<Product> catalogo(long semilla, int cuantos) {

@@ -10,8 +10,8 @@ import ar.scraper.model.atributos.tecnologia.TechSpecs;
 @DisplayName("ContextoDeArmado.specsDe — each product is parsed once per build")
 class TechSpecsMemoTest {
 
-    private static final Product CPU = Product.builder().sitio("s").url("u")
-            .nombre("Micro AMD Ryzen 7 9700X AM5").categoria("CPU").rubro("tecnologia").build();
+    private static final Product CPU = ProductosConAtributos.de(Product.builder().sitio("s").url("u")
+            .nombre("Micro AMD Ryzen 7 9700X AM5").categoria("CPU").rubro("tecnologia").build());
 
     @Test
     @DisplayName("returns what the parser returns")
