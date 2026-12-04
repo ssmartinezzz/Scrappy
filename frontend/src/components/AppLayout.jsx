@@ -732,8 +732,8 @@ export default function AppLayout() {
                        isFavorito={S.favoritos.some(f => f.url === S.detailProd.url)}
                        isInComparar={S.comparar.some(c => c.url === S.detailProd.url)}
                        compararLleno={S.comparar.length >= 4}
-                       onToggleFavorito={handleToggleFavorito}
-                       onToggleComparar={handleToggleComparar}/>
+                       onToggleFavorito={prod => dispatch({ type:'TOGGLE_FAVORITO', prod })}
+                       onToggleComparar={prod => dispatch({ type:'TOGGLE_COMPARAR', prod })}/>
         </Suspense>
       )}
       {S.comparar.length > 0 && (
