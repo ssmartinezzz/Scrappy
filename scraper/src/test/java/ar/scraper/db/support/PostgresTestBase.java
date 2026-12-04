@@ -277,6 +277,7 @@ public abstract class PostgresTestBase {
                     producto_attr_calzado, producto_attr_juguete,
                     producto_attr_celular, producto_attr_televisor, producto_attr_heladera,
                     producto_attr_lavarropas, producto_attr_electro,
+                    producto_attr_colchon, producto_attr_pintura, producto_attr_iluminacion,
                     producto_visual,
                     -- price-drop-email-alerts (V49). It cascades from `usuario` and
                     -- `productos`, but is named: this list is hand-maintained.
