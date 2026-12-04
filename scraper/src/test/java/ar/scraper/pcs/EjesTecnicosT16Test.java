@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.ClaseDisipador;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
 
 @DisplayName("EjesTecnicos.COOLER — clase de disipador y heatpipes (T16)")
 class EjesTecnicosT16Test {

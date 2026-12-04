@@ -5,6 +5,7 @@ import ar.scraper.model.Product;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 public class CriterioPorEjesTecnicos implements CriterioDeSeleccion {
 

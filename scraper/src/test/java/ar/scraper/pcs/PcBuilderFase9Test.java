@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
 
 @DisplayName("PcBuilder — capacidad, tamaño de gabinete, cooler y watts pedidos (fase 9)")
 class PcBuilderFase9Test {

@@ -1,8 +1,8 @@
 package ar.scraper.pcs.specs;
 
 import ar.scraper.pcs.EjesTecnicos;
-import ar.scraper.pcs.TechSpecs;
-import ar.scraper.pcs.TipoAlmacenamiento;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

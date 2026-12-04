@@ -1,8 +1,8 @@
 package ar.scraper.pcs.specs;
 
 import ar.scraper.model.SocketDeNombre;
-import ar.scraper.pcs.Gama;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 import java.util.regex.Matcher;
 

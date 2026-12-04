@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 @DisplayName("ContextoDeArmado.specsDe — each product is parsed once per build")
 class TechSpecsMemoTest {

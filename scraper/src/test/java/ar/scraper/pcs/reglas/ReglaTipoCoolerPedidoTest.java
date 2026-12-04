@@ -1,8 +1,8 @@
 package ar.scraper.pcs.reglas;
 
 import ar.scraper.pcs.ContextoDeArmado;
-import ar.scraper.pcs.TechSpecs;
-import ar.scraper.pcs.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

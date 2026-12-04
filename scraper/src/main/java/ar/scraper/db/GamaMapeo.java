@@ -1,6 +1,6 @@
 package ar.scraper.db;
 
-import ar.scraper.pcs.Gama;
+import ar.scraper.model.atributos.tecnologia.Gama;
 
 final class GamaMapeo {
 

@@ -2,6 +2,11 @@ package ar.scraper.pcs;
 
 import java.util.Comparator;
 import java.util.Map;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.ClaseDisipador;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento;
 
 public final class EjesTecnicos {
 

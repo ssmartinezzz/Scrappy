@@ -1,6 +1,7 @@
 package ar.scraper.pcs;
 
 import java.util.List;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 public interface TechSpecsPort {
 

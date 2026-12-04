@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 public final class TechSpecsParser {
 

@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
 
 @DisplayName("EjesTecnicos — radiador (COOLER) y watts (FUENTE), fase 9")
 class EjesTecnicosFase9Test {

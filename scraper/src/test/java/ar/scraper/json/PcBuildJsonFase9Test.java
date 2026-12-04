@@ -2,9 +2,9 @@ package ar.scraper.json;
 
 import ar.scraper.pcs.PcBuild;
 import ar.scraper.pcs.PcPick;
-import ar.scraper.pcs.TechSpecs;
-import ar.scraper.pcs.TamanioGabinete;
-import ar.scraper.pcs.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
 
 @DisplayName("TechSpecs — tamanioGabinete + radiadorMm (fase 9 T1)")
 class TechSpecsFase9Test {

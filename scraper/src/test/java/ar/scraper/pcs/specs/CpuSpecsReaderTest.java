@@ -1,7 +1,7 @@
 package ar.scraper.pcs.specs;
 
-import ar.scraper.pcs.Gama;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -200,7 +200,7 @@ class CpuSpecsReaderTest {
         assertThat(t.watts()).isZero();
         assertThat(t.capacidadGb()).isZero();
         assertThat(t.tipoMemoria()).isEmpty();
-        assertThat(t.certificacion()).isEqualTo(ar.scraper.pcs.Certificacion.NINGUNA);
+        assertThat(t.certificacion()).isEqualTo(ar.scraper.model.atributos.tecnologia.Certificacion.NINGUNA);
     }
 
     @Test
