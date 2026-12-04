@@ -11,7 +11,7 @@ public final class RasgosDeAtributos implements ExtractorDeRasgos {
     private final Map<Class<? extends Atributos>, ExtractorDeRasgos> porFamilia;
 
     public RasgosDeAtributos() {
-        this(Map.of());
+        this(RasgosTipados.porDefecto());
     }
 
     public RasgosDeAtributos(Map<Class<? extends Atributos>, ExtractorDeRasgos> porFamilia) {
