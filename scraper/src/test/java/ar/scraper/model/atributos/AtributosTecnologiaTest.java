@@ -30,10 +30,10 @@ class AtributosTecnologiaTest {
     @Test
     @DisplayName("a CPU record assembles exactly its family fields and leaves the rest as abstention")
     void cpuArmaSusCampos() {
-        AtributosCpu cpu = new AtributosCpu("AM5", Gama.ALTA, 9, "AMD", 7, "ryzen 7 9700x", 1200, 900);
+        AtributosCpu cpu = new AtributosCpu("AM5", Gama.ALTA, 9, "AMD", 7, "ryzen 7 9700x");
 
         TechSpecs esperado = TechSpecs.builder().socket("AM5").gama(Gama.ALTA).generacion(9).marcaChip("AMD")
-                .nivel(7).modelo("ryzen 7 9700x").rendimiento(1200).rendimientoGaming(900).build();
+                .nivel(7).modelo("ryzen 7 9700x").build();
 
         assertThat(AtributosTecnologia.specsDe(conAtributos(cpu))).isEqualTo(esperado);
     }

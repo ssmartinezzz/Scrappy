@@ -24,14 +24,10 @@ CREATE TABLE producto_attr_cpu (
     generacion         smallint,
     nivel              smallint,
     modelo             text,
-    rendimiento        integer,
-    rendimiento_gaming integer,
     actualizado_at     timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT chk_producto_attr_cpu_positivos CHECK (
         (generacion IS NULL OR generacion > 0)
         AND (nivel IS NULL OR nivel > 0)
-        AND (rendimiento IS NULL OR rendimiento > 0)
-        AND (rendimiento_gaming IS NULL OR rendimiento_gaming > 0)
         AND (modelo IS NULL OR length(btrim(modelo)) > 0)
     )
 );
@@ -74,13 +70,11 @@ CREATE TABLE producto_attr_gpu (
     capacidad_gb   integer,
     nivel          smallint,
     modelo         text,
-    rendimiento    integer,
     actualizado_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT chk_producto_attr_gpu_positivos CHECK (
         (generacion IS NULL OR generacion > 0)
         AND (capacidad_gb IS NULL OR capacidad_gb > 0)
         AND (nivel IS NULL OR nivel > 0)
-        AND (rendimiento IS NULL OR rendimiento > 0)
         AND (modelo IS NULL OR length(btrim(modelo)) > 0)
     )
 );

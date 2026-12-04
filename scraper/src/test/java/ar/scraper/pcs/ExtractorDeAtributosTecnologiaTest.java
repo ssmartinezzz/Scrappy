@@ -48,14 +48,14 @@ class ExtractorDeAtributosTecnologiaTest {
             "Water Cooler Corsair H150i 360mm AM5 LGA1700|Cooler",
             "Disco SSD M.2 NVMe Kingston 1TB|Almacenamiento",
             "Mini PC Intel Core i5 16GB|Mini PC"})
-    @DisplayName("the record's specs() equals what the parser returns for that name")
+    @DisplayName("the record's specs(), with the scores resolved from its model, equals what the parser returns for that name")
     void specsDelRegistroIgualanAlParser(String nombre, String categoria) {
         Product p = producto(nombre, categoria);
 
         Atributos atributos = EXTRACTOR.extraer(p);
 
         assertThat(atributos).isInstanceOf(AtributosTecnologia.class);
-        assertThat(((AtributosTecnologia) atributos).specs())
+        assertThat(EspecificacionesDeProducto.de(p.toBuilder().atributos(atributos).build()))
                 .isEqualTo(TechSpecsParser.parse(nombre, categoria));
     }
 
