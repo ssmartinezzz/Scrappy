@@ -224,8 +224,7 @@ final class MarcasPicksView {
     }
 
     private static boolean elegibleEnPicks(Product p) {
-        return ar.scraper.outfits.EligibilityPolicy.elegible(p)
-            || ("juguetes".equalsIgnoreCase(p.rubro()) && StringUtils.isBlank(p.deporte()));
+        return ar.scraper.outfits.EligibilityPolicy.elegibleEnFeed(p);
     }
 
     record Ranked(int clave, String url, Product producto, int valor) {

@@ -22,6 +22,7 @@ public final class FeedReranker {
     public static final int MAX_MARCA = 3;
     public static final int MAX_SITIO = 6;
     public static final int CADA_EXPLORACION = 8;
+    public static final int CADA_RESERVA = 6;
 
     static final int LOOKAHEAD = 200;
 
@@ -76,7 +77,11 @@ public final class FeedReranker {
 
         List<Product> principal = completarConCola(s, perfil, pool, clavesPool, limite);
         List<Product> exploracion = new ArrayList<>(pool.exploracion());
-        return new Ranking(armar(s, principal, exploracion, limite), pool.total());
+        List<Reserva> reservas = new ArrayList<>(pool.reservas().size());
+        for (CandidateSources.Reserva r : pool.reservas()) {
+            reservas.add(new Reserva(r.rubro(), r.masa(), new ArrayList<>(r.productos())));
+        }
+        return new Ranking(armar(s, principal, exploracion, reservas, limite), pool.total());
     }
 
     private List<Product> completarConCola(Solicitud s, TasteProfile perfil, CandidateSources.Pool pool,
@@ -94,24 +99,51 @@ public final class FeedReranker {
         return principal;
     }
 
-    private static List<Product> armar(Solicitud s, List<Product> principal, List<Product> exploracion, int limite) {
+    private static List<Product> armar(Solicitud s, List<Product> principal, List<Product> exploracion,
+                                       List<Reserva> reservas, int limite) {
         List<Product> salida = new ArrayList<>(limite);
         Set<String> emitidas = new HashSet<>();
         Ventana ventana = new Ventana(s.topeCategoria());
+        Map<String, Integer> porRubro = new HashMap<>();
+        double masaTotal = 0.0;
+        for (Reserva r : reservas) masaTotal += r.masa();
         while (salida.size() < limite) {
             Product elegido = null;
-            if (salida.size() % CADA_EXPLORACION == CADA_EXPLORACION - 1) {
+            boolean deExploracion = salida.size() % CADA_EXPLORACION == CADA_EXPLORACION - 1;
+            if (deExploracion) {
                 elegido = tomar(exploracion, emitidas, ventana, false);
+            } else if (!reservas.isEmpty() && salida.size() % CADA_RESERVA == CADA_RESERVA / 2 - 1) {
+                elegido = deReservas(reservas, masaTotal, porRubro, salida.size(), emitidas, ventana);
             }
             if (elegido == null) elegido = tomar(principal, emitidas, ventana, true);
             if (elegido == null) elegido = tomar(exploracion, emitidas, ventana, true);
             if (elegido == null) break;
             salida.add(elegido);
             emitidas.add(CandidateSources.clave(elegido));
+            porRubro.merge(StringUtils.defaultString(elegido.rubro()), 1, Integer::sum);
             ventana.registrar(elegido);
             if (salida.size() % VENTANA == 0) ventana.reiniciar();
         }
         return salida;
+    }
+
+    private record Reserva(String rubro, double masa, List<Product> fila) {}
+
+    private static Product deReservas(List<Reserva> reservas, double masaTotal, Map<String, Integer> porRubro,
+                                      int emitidos, Set<String> emitidas, Ventana ventana) {
+        double[] deficit = new double[reservas.size()];
+        List<Integer> orden = new ArrayList<>();
+        for (int i = 0; i < reservas.size(); i++) {
+            Reserva r = reservas.get(i);
+            deficit[i] = r.masa() / masaTotal * (emitidos + 1) - porRubro.getOrDefault(r.rubro(), 0);
+            if (deficit[i] > 0.0) orden.add(i);
+        }
+        orden.sort((a, b) -> Double.compare(deficit[b], deficit[a]));
+        for (int i : orden) {
+            Product p = tomar(reservas.get(i).fila(), emitidas, ventana, false);
+            if (p != null) return p;
+        }
+        return null;
     }
 
     private static Product tomar(List<Product> fila, Set<String> emitidas, Ventana ventana,

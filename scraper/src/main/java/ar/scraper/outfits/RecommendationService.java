@@ -96,7 +96,11 @@ public class RecommendationService {
     }
 
     double puntajePerfil(Product p, TasteProfile perfil, double coseno) {
-        return baseMlScore(p) * (1.0 + PERFIL_AMPLITUD * perfil.afinidad(p, coseno));
+        return puntajePerfil(baseMlScore(p), perfil.afinidad(p, coseno));
+    }
+
+    double puntajePerfil(double base, double afinidad) {
+        return base * (1.0 + PERFIL_AMPLITUD * afinidad);
     }
 
     final class Seleccion {
@@ -131,7 +135,7 @@ public class RecommendationService {
 
     private static boolean descartado(Product p, boolean porPerfil, OutfitService.FeedbackModel modelo,
             String clave) {
-        if (!EligibilityPolicy.elegible(p)) return true;
+        if (!EligibilityPolicy.elegibleEnFeed(p)) return true;
         String url = StringUtils.defaultString(p.url());
         if (excluido(porPerfil, modelo.exclude(), url, clave)) return true;
         return p.categoria() != null && modelo.excludeCategoria().contains(p.categoria());

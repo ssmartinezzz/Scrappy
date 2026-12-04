@@ -6,6 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ public final class TasteProfile {
 
     private static final double PESO_LIKE = 3.0;
     private static final double PESO_FAVORITO = 3.0;
+    private static final double PISO_FAVORITO = 0.5;
     private static final double PESO_VER = 2.0;
     private static final double PESO_DETALLE = 1.0;
     private static final double PESO_IMPRESION = 0.5;
@@ -41,7 +43,7 @@ public final class TasteProfile {
     private static final String RUBRO_VISUAL = "indumentaria";
     private static final TasteProfile VACIO =
             new TasteProfile(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), null, ImageEmbeddingIndex.sinDatos(),
-                    Map.of());
+                    Map.of(), Map.of());
 
     private final Map<String, Nodo> raices;
     private final Map<String, Double> marcas;
@@ -51,11 +53,14 @@ public final class TasteProfile {
     private final Centroide centroide;
     private final ImageEmbeddingIndex indice;
     private final Map<String, Double> pesosPorUrl;
+    private final Map<String, Double> masaExplicita;
 
     private TasteProfile(Map<String, Nodo> raices, Map<String, Double> marcas, Map<String, Double> colores,
                          Map<String, Double> estampados, Map<String, Double> escotes, Centroide centroide,
-                         ImageEmbeddingIndex indice, Map<String, Double> pesosPorUrl) {
+                         ImageEmbeddingIndex indice, Map<String, Double> pesosPorUrl,
+                         Map<String, Double> masaExplicita) {
         this.pesosPorUrl = pesosPorUrl;
+        this.masaExplicita = masaExplicita;
         this.centroide = centroide;
         this.indice = indice;
         this.raices = raices;
@@ -93,6 +98,7 @@ public final class TasteProfile {
         private final Map<String, Nodo> estampados = new HashMap<>();
         private final Map<String, Nodo> escotes = new HashMap<>();
         private final Map<String, Double> pesosPorUrl = new HashMap<>();
+        private final Map<String, Double> masaExplicita = new HashMap<>();
         private final ImageEmbeddingIndex indice;
         private final float[] suma;
         private double pesoEmbebido;
@@ -102,7 +108,8 @@ public final class TasteProfile {
             this.suma = indice.habilitado() ? new float[indice.dimension()] : null;
         }
 
-        void agregar(Product p, double peso) {
+        void agregar(Product p, double peso, boolean explicito) {
+            if (explicito && StringUtils.isNotBlank(p.rubro())) masaExplicita.merge(p.rubro(), peso, Double::sum);
             if (p.url() != null) pesosPorUrl.merge(p.url(), peso, Double::sum);
             taxonomia(p, peso);
             sumar(marcas, p.marca(), peso);
@@ -150,7 +157,7 @@ public final class TasteProfile {
         TasteProfile cerrar() {
             for (Nodo n : raices.values()) n.calcular(0.0);
             return new TasteProfile(raices, hojas(marcas), hojas(colores), hojas(estampados), hojas(escotes),
-                    centroide(), indice, pesosPorUrl);
+                    centroide(), indice, pesosPorUrl, masaExplicita);
         }
 
         private static Map<String, Double> hojas(Map<String, Nodo> nodos) {
@@ -167,21 +174,94 @@ public final class TasteProfile {
         return construir(eventos, catalogo, ahora, ImageEmbeddingIndex.sinDatos());
     }
 
+    public record Favorito(String url, Instant agregadoEn) {}
+
     public static TasteProfile construir(List<RecomendacionEventoRegistrado> eventos, List<Product> catalogo,
                                          Instant ahora, ImageEmbeddingIndex indice) {
-        if (eventos == null || eventos.isEmpty() || catalogo == null) return VACIO;
-        Instant ultimo = ultimoEvento(eventos);
-        Map<String, Product> productos = productosTocados(eventos, catalogo);
+        return construir(eventos, List.of(), catalogo, ahora, indice);
+    }
+
+    public static TasteProfile construir(List<RecomendacionEventoRegistrado> eventos, List<Favorito> favoritos,
+                                         List<Product> catalogo, Instant ahora, ImageEmbeddingIndex indice) {
+        List<RecomendacionEventoRegistrado> evs = eventos == null ? List.of() : eventos;
+        List<Favorito> favs = favoritos == null ? List.of() : favoritos;
+        if ((evs.isEmpty() && favs.isEmpty()) || catalogo == null) return VACIO;
+        Instant ultimo = evs.isEmpty() ? Instant.MIN : ultimoEvento(evs);
+        Map<String, Product> productos = productosTocados(evs, favs, catalogo);
         Acumulado acumulado = new Acumulado(indice == null ? ImageEmbeddingIndex.sinDatos() : indice);
         boolean hayEvidencia = false;
-        for (RecomendacionEventoRegistrado e : eventos) {
+        for (RecomendacionEventoRegistrado e : evs) {
             Product p = productos.get(e.url());
             double peso = p == null ? 0.0 : pesoPonderado(e, ultimo, ahora);
             if (peso == 0.0) continue;
-            acumulado.agregar(p, peso);
+            acumulado.agregar(p, peso, !"impresion".equals(e.tipo()));
+            hayEvidencia = true;
+        }
+        for (Favorito f : favs) {
+            Product p = f == null ? null : productos.get(f.url());
+            if (p == null) continue;
+            acumulado.agregar(p, pesoFavorito(f, ahora), true);
             hayEvidencia = true;
         }
         return hayEvidencia ? acumulado.cerrar() : VACIO;
+    }
+
+    private static double pesoFavorito(Favorito f, Instant ahora) {
+        if (f.agregadoEn() == null) return PESO_FAVORITO * PISO_FAVORITO;
+        double edadDias = Math.max(0.0, Duration.between(f.agregadoEn(), ahora).toMillis() / MILLIS_POR_DIA);
+        double decaimiento = Math.pow(0.5, edadDias / VIDA_MEDIA_DIAS);
+        return PESO_FAVORITO * Math.max(PISO_FAVORITO, decaimiento);
+    }
+
+    public record RubroAfin(String rubro, double masa) {}
+
+    public List<RubroAfin> rubrosAfines(int max) {
+        List<RubroAfin> positivos = new ArrayList<>();
+        for (Map.Entry<String, Double> e : masaExplicita.entrySet()) {
+            if (e.getValue() > 0.0) positivos.add(new RubroAfin(e.getKey(), e.getValue()));
+        }
+        positivos.sort((x, y) -> {
+            int c = Double.compare(y.masa(), x.masa());
+            return c != 0 ? c : x.rubro().compareTo(y.rubro());
+        });
+        return positivos.size() <= max ? positivos : new ArrayList<>(positivos.subList(0, max));
+    }
+
+    public record NodoMasa(String clave, String categoria, double masa) {}
+
+    public String nodoDirecto(Product p) {
+        Nodo rubro = raices.get(p.rubro());
+        if (rubro == null) return null;
+        Nodo categoria = rubro.hijos.get(p.categoria());
+        if (categoria == null) return null;
+        return categoria.hijos.containsKey(p.subCategoria())
+                ? p.categoria() + "|" + p.subCategoria() : p.categoria();
+    }
+
+    public List<NodoMasa> nodosDirectos(String rubro, int max) {
+        Nodo raiz = raices.get(rubro);
+        List<NodoMasa> nodos = new ArrayList<>();
+        if (raiz == null) return nodos;
+        for (Map.Entry<String, Nodo> c : raiz.hijos.entrySet()) {
+            if (c.getValue().suma > 0.0) nodos.add(new NodoMasa(c.getKey(), c.getKey(), c.getValue().suma));
+            for (Map.Entry<String, Nodo> s : c.getValue().hijos.entrySet()) {
+                if (s.getValue().suma > 0.0) nodos.add(new NodoMasa(c.getKey() + "|" + s.getKey(), c.getKey(), s.getValue().suma));
+            }
+        }
+        nodos.sort((x, y) -> {
+            int c = Double.compare(y.masa(), x.masa());
+            return c != 0 ? c : x.clave().compareTo(y.clave());
+        });
+        return nodos.size() <= max ? nodos : new ArrayList<>(nodos.subList(0, max));
+    }
+
+    public double masaDirecta(Product p) {
+        Nodo rubro = raices.get(p.rubro());
+        if (rubro == null) return 0.0;
+        Nodo categoria = rubro.hijos.get(p.categoria());
+        if (categoria == null) return 0.0;
+        Nodo sub = categoria.hijos.get(p.subCategoria());
+        return sub == null ? categoria.suma : sub.suma;
     }
 
     public static TasteProfile sinDatos() {
@@ -340,10 +420,13 @@ public final class TasteProfile {
     }
 
     private static Map<String, Product> productosTocados(List<RecomendacionEventoRegistrado> eventos,
-                                                         List<Product> catalogo) {
+                                                         List<Favorito> favoritos, List<Product> catalogo) {
         Set<String> urls = new HashSet<>();
         for (RecomendacionEventoRegistrado e : eventos) {
             if (StringUtils.isNotBlank(e.url())) urls.add(e.url());
+        }
+        for (Favorito f : favoritos) {
+            if (f != null && StringUtils.isNotBlank(f.url())) urls.add(f.url());
         }
         Map<String, Product> encontrados = new HashMap<>();
         for (Product p : catalogo) {
