@@ -14,7 +14,7 @@ import ar.scraper.model.atributos.tecnologia.Certificacion;
 class CriterioPorEjesTecnicosTest {
 
     private Product ram(String nombre, double precio, String url) {
-        return Product.builder()
+        return ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre(nombre)
                 .precio(precio)
@@ -28,7 +28,7 @@ class CriterioPorEjesTecnicosTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     @Test
@@ -71,7 +71,7 @@ class CriterioPorEjesTecnicosTest {
     @DisplayName("with the gabinete axis (empty), only price/url ever decides")
     void gabineteSinEjesSoloDecidePrecio() {
         CriterioDeSeleccion criterio = new CriterioPorEjesTecnicos(EjesTecnicos.GABINETE);
-        Product grande = Product.builder()
+        Product grande = ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre("Gabinete Corsair 4000D ATX")
                 .precio(90_000)
@@ -85,8 +85,8 @@ class CriterioPorEjesTecnicosTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
-        Product chico = Product.builder()
+                .build());
+        Product chico = ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre("Gabinete NR200P ITX")
                 .precio(70_000)
@@ -100,7 +100,7 @@ class CriterioPorEjesTecnicosTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
+                .build());
 
         Product elegido = criterio.elegir(List.of(grande, chico), ContextoDeArmado.inicial(0));
 
@@ -108,7 +108,7 @@ class CriterioPorEjesTecnicosTest {
     }
 
     private Product mother(String nombre, double precio, String url) {
-        return Product.builder()
+        return ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre(nombre)
                 .precio(precio)
@@ -122,7 +122,7 @@ class CriterioPorEjesTecnicosTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     @Test
@@ -171,7 +171,7 @@ class CriterioPorEjesTecnicosTest {
     @DisplayName("T18: sin presupuesto, el gabinete (sin ejes) pasa a elegir el más caro")
     void sinPresupuestoElGabineteEligeElMasCaro() {
         CriterioDeSeleccion criterio = new CriterioPorEjesTecnicos(EjesTecnicos.GABINETE);
-        Product grande = Product.builder()
+        Product grande = ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre("Gabinete Corsair 4000D ATX")
                 .precio(90_000)
@@ -185,8 +185,8 @@ class CriterioPorEjesTecnicosTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
-        Product chico = Product.builder()
+                .build());
+        Product chico = ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre("Gabinete NR200P ITX")
                 .precio(70_000)
@@ -200,7 +200,7 @@ class CriterioPorEjesTecnicosTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
+                .build());
 
         Product elegido = criterio.elegir(List.of(chico, grande),
                 ContextoDeArmado.inicial(0, null, Certificacion.NINGUNA, PreferenciasDeArmado.NINGUNA,

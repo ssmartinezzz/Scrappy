@@ -1,6 +1,7 @@
 package ar.scraper.pcs;
 
 import ar.scraper.model.Product;
+import ar.scraper.model.atributos.AtributosTecnologia;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -59,7 +60,7 @@ public final class ContextoDeArmado {
 
     private static Function<Product, TechSpecs> memoPorArmado() {
         Map<Product, TechSpecs> memo = new IdentityHashMap<>();
-        return p -> memo.computeIfAbsent(p, q -> TechSpecsParser.parse(q.nombre(), q.categoria()));
+        return p -> memo.computeIfAbsent(p, AtributosTecnologia::specsDe);
     }
 
     public ContextoDeArmado conMother(TechSpecs motherSpecs) {

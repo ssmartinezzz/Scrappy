@@ -4,6 +4,7 @@ import ar.scraper.aggregator.CatalogSnapshotPort;
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.catalog.Facets;
 import ar.scraper.model.Product;
+import ar.scraper.pcs.ProductosConAtributos;
 import ar.scraper.outfits.RecommendationService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,11 +26,11 @@ class ProposePcToolModoTest {
     private static final String X870 = "https://t/x870";
 
     private static Product producto(String nombre, double precio, String categoria, String url) {
-        return Product.builder()
+        return ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio").nombre(nombre).precio(precio).url(url)
                 .imagenUrl("https://img/test.jpg").categoria(categoria).genero("")
                 .talles(List.of()).ml(Product.MlScore.EMPTY).marca("").rubro("tecnologia").gymrat(false)
-                .build();
+                .build());
     }
 
     private ProposePcTool tool() {

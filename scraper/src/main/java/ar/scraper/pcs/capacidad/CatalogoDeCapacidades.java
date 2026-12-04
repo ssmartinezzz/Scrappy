@@ -1,7 +1,7 @@
 package ar.scraper.pcs.capacidad;
 
 import ar.scraper.model.Product;
-import ar.scraper.pcs.TechSpecsParser;
+import ar.scraper.model.atributos.AtributosTecnologia;
 
 import java.util.List;
 import java.util.Map;
@@ -26,6 +26,6 @@ public final class CatalogoDeCapacidades {
     }
 
     public int valor(Product p) {
-        return de(p.categoria()).map(n -> n.valor(TechSpecsParser.parse(p.nombre(), p.categoria()))).orElse(0);
+        return de(p.categoria()).map(n -> n.valor(AtributosTecnologia.specsDe(p))).orElse(0);
     }
 }
