@@ -2161,6 +2161,7 @@ paths:
     get:
       tags: [Picks/Marcas]
       summary: Best picks per category.
+      description: "Each category carries `subCategorias`, the chips `/picks` shows for it: `[{ valor, etiqueta, count }]`, where `valor` is the stored `sub_categoria` (the value to send as `subCategoria` to `/api/mejores/picks`), `etiqueta` the label, and `count` the products of this response's context (same `rubro`/`gymrat`/`genero`, in stock) that carry it. They come from the `sub_categoria_chip` table in its curated order; a sub with no product in the context gets no chip, and the field is omitted when the category has none."
       x-access: AUTHENTICATED
       parameters:
         - name: rubro

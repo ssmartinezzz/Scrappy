@@ -3,6 +3,7 @@ package ar.scraper.web.cache;
 import ar.scraper.catalog.EstadoStock;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.catalog.ProductKey;
+import ar.scraper.catalog.SubChipsSource;
 import ar.scraper.pcs.capacidad.NivelCapacidad;
 import ar.scraper.classification.SiteClassification;
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
@@ -173,6 +174,12 @@ final class MarcasPicksView {
 
     static List<MarcasPicksDtos.MejoresCategoria> mejores(AggregatedResult r, String rubro, boolean gymrat,
                                                           String genero, PoliticaStock politica) {
+        return mejores(r, rubro, gymrat, genero, politica, categoria -> List.of());
+    }
+
+    static List<MarcasPicksDtos.MejoresCategoria> mejores(AggregatedResult r, String rubro, boolean gymrat,
+                                                          String genero, PoliticaStock politica,
+                                                          java.util.function.Function<String, List<SubChipsSource.SubChip>> chips) {
         java.util.Map<String, java.util.List<Product>> byCat = elegibles(r, rubro, gymrat, genero, politica)
             .collect(java.util.stream.Collectors.groupingBy(p -> etiquetaDeCategoria(p, gymrat)));
 
@@ -204,10 +211,23 @@ final class MarcasPicksView {
                     addMejorPickDedup(picks, p, "top", "Buena compra", incluidos, politica);
                 }
                 result.add(new MarcasPicksDtos.MejoresCategoria(cat, prods.size(), rubroVal, imgCat,
-                        Math.round(mediana), picks));
+                        Math.round(mediana), picks, chipsDeSubcategoria(prods, chips.apply(cat))));
             });
 
         return result;
+    }
+
+    private static List<MarcasPicksDtos.SubCategoriaChip> chipsDeSubcategoria(List<Product> prods,
+                                                                              List<SubChipsSource.SubChip> curados) {
+        if (curados.isEmpty()) return List.of();
+        Map<String, Long> cuenta = prods.stream()
+            .map(p -> StringUtils.trimToNull(p.subCategoria()))
+            .filter(java.util.Objects::nonNull)
+            .collect(java.util.stream.Collectors.groupingBy(s -> s, java.util.stream.Collectors.counting()));
+        return curados.stream()
+            .filter(c -> cuenta.containsKey(c.valor()))
+            .map(c -> new MarcasPicksDtos.SubCategoriaChip(c.valor(), c.etiqueta(), cuenta.get(c.valor()).intValue()))
+            .toList();
     }
 
     private static java.util.stream.Stream<Product> elegibles(AggregatedResult r, String rubro, boolean gymrat,

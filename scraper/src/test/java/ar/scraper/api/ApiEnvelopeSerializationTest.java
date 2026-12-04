@@ -113,7 +113,8 @@ class ApiEnvelopeSerializationTest {
                 if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) continue;
                 if (field.isAnnotationPresent(com.fasterxml.jackson.annotation.JsonIgnore.class)) continue;
                 var include = field.getAnnotation(com.fasterxml.jackson.annotation.JsonInclude.class);
-                if (include != null && include.value() == com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) {
+                if (include != null && (include.value() == com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL
+                        || include.value() == com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)) {
                     continue;
                 }
                 var renamed = field.getAnnotation(com.fasterxml.jackson.annotation.JsonProperty.class);
