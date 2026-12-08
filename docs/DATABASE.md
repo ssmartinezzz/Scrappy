@@ -268,6 +268,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V164` | Subs de `Alimento para Mascota` por animal (`Perro`, `Gato`; decisión de Santi 2026-12-08): filas de `sub_categoria` y 2 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V165` | Subs de nueve categorías de construcción (`Pintura`, `Impermeabilizante`, `Accesorio de Caño`, `Herraje`, `Herramienta Eléctrica`, `Revestimiento`, `Tornillo`, `Llave de Luz`, `Fijación`): filas de `sub_categoria` y 74 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V166` | Subs de `Artículo de Bebé` (14) y `Figura Coleccionable` (6): filas de `sub_categoria` y 20 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Juguete`, `Peluche` y `Juego de Mesa` no se siembran (< 80 %) |
+| `V167` | Subs de `Aspiradora` (6), `Ventilador` (6) y `Aire Acondicionado` (3), y subs agregadas a las que ya tenían `Cámara` (4) y `Cable` (4): filas de `sub_categoria` y 23 chips (los de las dos categorías que ya tenían chips se agregan después de los suyos); no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Organización`, `Libro`, `Monitor` y `Gabinete` no se siembran (< 80 %) |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7612,4 +7613,33 @@ DELETE FROM flyway_schema_history WHERE version = '166';
 -- <<< rollback:V166
 ```
 
-Vacía las subs que el normalizador escribió en esas dos categorías, borra sus chips y las filas de `sub_categoria` que ya nadie usa. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V165`.
+Vacía las subs que el normalizador escribió en esas dos categorías, borra sus chips y las filas de `sub_categoria` que ya nadie usa. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V167` y antes que el de `V165`.
+
+## `V167` — `sub_categoria` de `Aspiradora`, `Ventilador` y `Aire Acondicionado`, y subs nuevas en `Cámara` y `Cable`
+
+Nueve categorías anchas de electro y tecnología tenían la sub vacía en una parte grande de las filas activas (`Aspiradora` 581 y `Ventilador` 566, 100 % sin sub; `Aire Acondicionado` 423, 100 %; `Monitor` 878 con 41 % sin sub; `Gabinete` 848 con 72 %; `Cámara` 660 con 47 %; `Cable` 583 con 48 %). Las tres primeras reciben un árbol por tipo de producto que decide **el sustantivo líder** (`AireVentiladorAspiradoraSubcategoryResolver`, mismo mecanismo `LeadingNounRules` que `V165` y `V166`). Otras dos ya tenían subs que solo describían una característica (`wifi`, `exterior`, `usb`...): se **agregan** subs de tipo en `SubsDeAmpliacion`, que corre después de la regla vieja de cada categoría, así que una fila que ya tenía sub la conserva. La migración **solo siembra vocabulario** (filas de `sub_categoria`, sin las cuales `productos.sub_categoria` y `sp_upsert_run` guardan `NULL` en silencio, `V151`, y 23 chips); no toca ningún producto. `Organización` (66,2 % en el mejor eje), `Libro` (57,8 %), `Monitor` (62 %) y `Gabinete` (34 %) no se siembran: ninguna llega al 80 % con subs que sean un TIPO de producto (la resolución, el vidrio y el RGB son specs, no tipos) (`docs/KNOWN_ISSUES.md`).
+
+El orden de un chip nuevo es el máximo que ya tenía su categoría más su posición, por la restricción `UNIQUE (categoria, orden)`. Mismo literal de una línea (`categoria|sub|etiqueta`) que `V166` y todos los inserts `ON CONFLICT`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V167
+UPDATE productos p SET sub_categoria = NULL
+  FROM unnest(string_to_array('Aspiradora|Vertical e Inalámbrica|Vertical e Inalámbrica;Aspiradora|Robot|Robot;Aspiradora|Polvo y Agua e Industrial|Polvo y Agua e Industrial;Aspiradora|Trineo y Ciclónica|Trineo y Ciclónica;Aspiradora|De Mano y Portátil|De Mano y Portátil;Aspiradora|Limpia Tapizados|Limpia Tapizados;Ventilador|De Techo|De Techo;Ventilador|De Pie|De Pie;Ventilador|Turbo e Industrial|Turbo e Industrial;Ventilador|De Mesa y Escritorio|De Mesa y Escritorio;Ventilador|De Pared|De Pared;Ventilador|Portátil y USB|Portátil y USB;Aire Acondicionado|Split|Split;Aire Acondicionado|Ventana|Ventana;Aire Acondicionado|Portátil|Portátil;Cámara|Seguridad|Seguridad;Cámara|Acción y 360|Acción y 360;Cámara|Digital y Fotográfica|Digital y Fotográfica;Cámara|Instantánea|Instantánea;Cable|audio|Audio;Cable|Tipo C y Lightning|Tipo C y Lightning;Cable|Cable de Red|Cable de Red;Cable|Interno de PC|Interno de PC', ';')) AS f(fila)
+ WHERE p.categoria = split_part(f.fila, '|', 1) AND p.sub_categoria = split_part(f.fila, '|', 2);
+DELETE FROM sub_categoria_chip k
+ USING unnest(string_to_array('Aspiradora|Vertical e Inalámbrica|Vertical e Inalámbrica;Aspiradora|Robot|Robot;Aspiradora|Polvo y Agua e Industrial|Polvo y Agua e Industrial;Aspiradora|Trineo y Ciclónica|Trineo y Ciclónica;Aspiradora|De Mano y Portátil|De Mano y Portátil;Aspiradora|Limpia Tapizados|Limpia Tapizados;Ventilador|De Techo|De Techo;Ventilador|De Pie|De Pie;Ventilador|Turbo e Industrial|Turbo e Industrial;Ventilador|De Mesa y Escritorio|De Mesa y Escritorio;Ventilador|De Pared|De Pared;Ventilador|Portátil y USB|Portátil y USB;Aire Acondicionado|Split|Split;Aire Acondicionado|Ventana|Ventana;Aire Acondicionado|Portátil|Portátil;Cámara|Seguridad|Seguridad;Cámara|Acción y 360|Acción y 360;Cámara|Digital y Fotográfica|Digital y Fotográfica;Cámara|Instantánea|Instantánea;Cable|audio|Audio;Cable|Tipo C y Lightning|Tipo C y Lightning;Cable|Cable de Red|Cable de Red;Cable|Interno de PC|Interno de PC', ';')) AS f(fila)
+ WHERE k.categoria = split_part(f.fila, '|', 1) AND k.sub_categoria = split_part(f.fila, '|', 2);
+DELETE FROM sub_categoria s
+ WHERE s.nombre IN (SELECT split_part(f.fila, '|', 2) FROM unnest(string_to_array('Aspiradora|Vertical e Inalámbrica|Vertical e Inalámbrica;Aspiradora|Robot|Robot;Aspiradora|Polvo y Agua e Industrial|Polvo y Agua e Industrial;Aspiradora|Trineo y Ciclónica|Trineo y Ciclónica;Aspiradora|De Mano y Portátil|De Mano y Portátil;Aspiradora|Limpia Tapizados|Limpia Tapizados;Ventilador|De Techo|De Techo;Ventilador|De Pie|De Pie;Ventilador|Turbo e Industrial|Turbo e Industrial;Ventilador|De Mesa y Escritorio|De Mesa y Escritorio;Ventilador|De Pared|De Pared;Ventilador|Portátil y USB|Portátil y USB;Aire Acondicionado|Split|Split;Aire Acondicionado|Ventana|Ventana;Aire Acondicionado|Portátil|Portátil;Cámara|Seguridad|Seguridad;Cámara|Acción y 360|Acción y 360;Cámara|Digital y Fotográfica|Digital y Fotográfica;Cámara|Instantánea|Instantánea;Cable|audio|Audio;Cable|Tipo C y Lightning|Tipo C y Lightning;Cable|Cable de Red|Cable de Red;Cable|Interno de PC|Interno de PC', ';')) AS f(fila))
+   AND s.nombre NOT IN ('2k', 'full hd', 'hd', 'Cable de Red')
+   AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sitio_categoria sc WHERE sc.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sub_categoria_chip k WHERE k.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM categoria_rubro r WHERE r.sub_categoria = s.nombre);
+DELETE FROM flyway_schema_history WHERE version = '167';
+-- <<< rollback:V167
+```
+
+Vacía las subs que el normalizador escribió con esas filas, borra sus chips (los que las dos categorías ya tenían quedan) y las filas de `sub_categoria` que ya nadie usa, salvo `2k`, `full hd`, `hd` y `Cable de Red`, que siembra `V151`. Las filas que ya tenían `wifi`, `exterior`, `poder` y el resto de las subs viejas no se tocan. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V166`.

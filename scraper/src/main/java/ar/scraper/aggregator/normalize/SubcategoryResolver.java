@@ -21,7 +21,8 @@ public class SubcategoryResolver {
         HogarSubcategoryResolver.REGLAS, CamaSubcategoryResolver.REGLAS, HerramientaSubcategoryResolver.REGLAS,
         BicicletaSubcategoryResolver.REGLAS, GrandesElectroSubcategoryResolver.REGLAS, MenajeSubcategoryResolver.REGLAS,
         CasaYMascotaSubcategoryResolver.REGLAS, ConstruccionSubcategoryResolver.REGLAS,
-        ArticuloDeBebeSubcategoryResolver.REGLAS, FiguraColeccionableSubcategoryResolver.REGLAS);
+        ArticuloDeBebeSubcategoryResolver.REGLAS, FiguraColeccionableSubcategoryResolver.REGLAS,
+        AireVentiladorAspiradoraSubcategoryResolver.REGLAS);
 
     private static final Map<String, List<String[]>> SUBCATEG_TIER1;
     static {
@@ -140,7 +141,7 @@ public class SubcategoryResolver {
         SUBCATEG_TIER1.put("Monitor", Arrays.<String[]>asList(
             new String[]{"curvo",   "curvo", "curved"},
             new String[]{"gaming",  "gaming", "gamer", "144hz", "165hz", "240hz"},
-            new String[]{"4k",      "4k", "uhd", "qhd"}
+            new String[]{"4k",      "4k", "uhd"}
         ));
         SUBCATEG_TIER1.put("Notebook", Arrays.<String[]>asList(
             new String[]{"gamer",   "gamer", "gaming"},
@@ -284,6 +285,7 @@ public class SubcategoryResolver {
         if (NetworkingReglas.handles(categoria)) subs.addAll(NetworkingReglas.subs());
         if (MousepadReglas.handles(categoria)) subs.addAll(MousepadReglas.subs());
         subs.addAll(SubsPorNombre.subs(categoria));
+        subs.addAll(SubsDeAmpliacion.subs(categoria));
         if (RelojReglas.handles(categoria)) {
             subs.add(RelojReglas.MALLA);
             subs.add(RelojReglas.ANALOGICO);
@@ -340,6 +342,11 @@ public class SubcategoryResolver {
                     }
                 }
             }
+        }
+
+        if (SubsDeAmpliacion.handles(categoria)) {
+            String sub = SubsDeAmpliacion.sub(categoria, nombre);
+            if (!sub.isEmpty()) return sub;
         }
 
         if (RelojReglas.handles(categoria)) return RelojReglas.analogico(nombre);

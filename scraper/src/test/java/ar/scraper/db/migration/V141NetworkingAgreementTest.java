@@ -58,7 +58,7 @@ class V141NetworkingAgreementTest extends PostgresTestBase {
                     String url = URL + "nombre/" + (i++);
                     boolean eraRed = RED.equals(f[0]);
                     String categoria = eraRed || NETWORKING.equals(clasificador.normalizarCategoria("", f[1])) ? NETWORKING : CABLE;
-                    esperadas.put(url, categoria + "|" + subs.resolver(f[1], categoria));
+                    esperadas.put(url, categoria + "|" + (NETWORKING.equals(categoria) ? subs.resolver(f[1], categoria) : ""));
                     ps.setString(1, url);
                     ps.setString(2, f[1]);
                     ps.setString(3, f[0]);
@@ -75,7 +75,7 @@ class V141NetworkingAgreementTest extends PostgresTestBase {
             int movidasDeCable = 0;
             try (ResultSet rs = st.executeQuery("SELECT url, nombre, categoria, sub_categoria FROM productos WHERE url LIKE '" + URL + "nombre/%'")) {
                 while (rs.next()) {
-                    String sql = rs.getString("categoria") + "|" + rs.getString("sub_categoria");
+                    String sql = rs.getString("categoria") + "|" + (rs.getString("categoria").equals(NETWORKING) ? rs.getString("sub_categoria") : "");
                     if (sql.startsWith(NETWORKING)) porSub.merge(rs.getString("sub_categoria"), 1, Integer::sum);
                     if (!esperadas.get(rs.getString("url")).equals(sql)) {
                         distintas.add("%s%n    java=%s  sql=%s".formatted(rs.getString("nombre"), esperadas.get(rs.getString("url")), sql));

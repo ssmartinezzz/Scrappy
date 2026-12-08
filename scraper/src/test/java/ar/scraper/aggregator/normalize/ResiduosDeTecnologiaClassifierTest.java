@@ -103,7 +103,7 @@ class ResiduosDeTecnologiaClassifierTest {
         "MOTEHRBOARD MSI A520M-A PRO DDR4 AM4                                 | Motherboard         | am4",
         "Placa Madre MSI A520M-A PRO AM4 DDR4 Micro ATX                       | Motherboard         | am4",
         "Memoria RAM Kingston Fury 16GB DDR4 3200                             | RAM                 | ddr4",
-        "Griffin USB-C to Lightning Cable 6FT - White                         | Cable               | ",
+        "Griffin USB-C to Lightning Cable 6FT - White                         | Cable               | Tipo C y Lightning",
         "Belkin Portable Charger, Power Bank with Integrated Cable 20000 mAh 30W USB C | Celular   | Batería Externa",
     })
     void strayRowsGoWhereTheyBelong(String nombre, String categoria, String sub) {

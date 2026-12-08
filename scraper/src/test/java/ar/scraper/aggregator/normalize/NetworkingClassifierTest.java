@@ -87,9 +87,9 @@ class NetworkingClassifierTest {
     }
 
     @Test
-    @DisplayName("Cable has no red sub any more: a cable that names a port is Networking or a plain Cable")
+    @DisplayName("Cable has no red sub any more: a cable that names a port is Networking or a Cable with its own type sub")
     void cableNoTieneSubRed() {
-        assertThat(subs.resolver("Cable Auxiliar Jack 3.5 mm", "Cable")).isEmpty();
+        assertThat(subs.resolver("Cable Auxiliar Jack 3.5 mm", "Cable")).isEqualTo("audio");
         assertThat(subs.resolver("Cable HDMI 2.0 4K 3 metros", "Cable")).isEqualTo("video");
         assertThat(subs.resolver("Cable USB 3.0 A-B 1.5 m", "Cable")).isEqualTo("usb");
     }
