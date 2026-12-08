@@ -45,6 +45,22 @@ class EligibilityPolicyTest {
     }
 
     @Test
+    void runningHandballAndEscaladaAreNotVetoed() {
+        assertThat(EligibilityPolicy.elegible(p("Calza Running", "mujer", "running"))).isTrue();
+        assertThat(EligibilityPolicy.elegible(p("Zapatilla Handball", "hombre", "handball"))).isTrue();
+        assertThat(EligibilityPolicy.elegible(p("Arnes", "hombre", "escalada"))).isTrue();
+        assertThat(EligibilityPolicy.elegible(p("Calza Running Kids", "infantil", "running"))).isFalse();
+    }
+
+    @Test
+    void theSportFilterAdmitsAnySportProductExceptInfantil() {
+        assertThat(EligibilityPolicy.elegibleEnFiltroDeDeporte(p("Remera River Plate", "hombre", "futbol"))).isTrue();
+        assertThat(EligibilityPolicy.elegibleEnFiltroDeDeporte(p("Remera Lisa", "hombre", ""))).isFalse();
+        assertThat(EligibilityPolicy.elegibleEnFiltroDeDeporte(p("Remera Kids", "infantil", "futbol"))).isFalse();
+        assertThat(EligibilityPolicy.elegibleEnFiltroDeDeporte(null)).isFalse();
+    }
+
+    @Test
     void nullProductIsNotEligible() {
         assertThat(EligibilityPolicy.elegible(null)).isFalse();
     }

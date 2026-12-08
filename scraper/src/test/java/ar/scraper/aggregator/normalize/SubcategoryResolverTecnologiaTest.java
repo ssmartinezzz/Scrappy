@@ -149,8 +149,8 @@ class SubcategoryResolverTecnologiaTest {
     }
 
     @Test
-    @DisplayName("La guarda de deporte no toca a la indumentaria")
-    void indumentariaSigueConSuDeporte() {
-        assertThat(resolver.resolver("Remera Tenis Club", "Remera")).isEqualTo("tenis");
+    @DisplayName("La indumentaria no recibe el deporte como sub: vive en la columna deporte")
+    void indumentariaNoRecibeElDeporteComoSub() {
+        assertThat(resolver.resolver("Remera Tenis Club", "Remera")).isEmpty();
     }
 }

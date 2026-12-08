@@ -9,6 +9,10 @@ describe('deporteLabel', () => {
     expect(deporteLabel('basquet')).toBe('Básquet');
     expect(deporteLabel('voley')).toBe('Vóley');
     expect(deporteLabel('combate')).toBe('Combate');
+    expect(deporteLabel('tenis')).toBe('Tenis y pádel');
+    expect(deporteLabel('running')).toBe('Running');
+    expect(deporteLabel('handball')).toBe('Handball');
+    expect(deporteLabel('escalada')).toBe('Escalada');
   });
 
   it('falls back to the raw code for an unknown sport', () => {

@@ -142,6 +142,19 @@ class CatalogoPaginasTest {
     }
 
     @Test
+    void askingForDifferentSportsReusesTheSameCachedRanking() {
+        var k = MejoresKey.de(1, "", false, null);
+
+        paginas.picks(k, "Remera", null, "running", null, null, 3);
+        paginas.picks(k, "Remera", null, "futbol", null, null, 3);
+        var sinDeporte = paginas.picks(k, "Remera", null, null, null, null, 3);
+
+        assertThat(cargas.get()).isEqualTo(1);
+        assertThat(entradas(CacheNames.MEJORES_RANKING)).isEqualTo(1);
+        assertThat(sinDeporte.getPicks()).hasSize(3);
+    }
+
+    @Test
     void anotherKeyRanksAgain() {
         paginas.marcasPagina(MarcasKey.de(1, "", "", "count"), null, 5);
         paginas.marcasPagina(MarcasKey.de(1, "", "", "nombre"), null, 5);

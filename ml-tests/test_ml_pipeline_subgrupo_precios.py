@@ -53,6 +53,12 @@ def test_una_etiqueta_de_deporte_no_parte_la_distribucion():
     assert _clave(('alimentos', 'hockey', 1), [('alimentos', 'hockey', 1)] * 12, rubro='indumentaria') == 'alimentos'
 
 
+def test_el_calzado_ya_no_se_parte_por_deporte():
+    filas = [('zapatilla', 'tenis', 50000)] * 30
+    assert _clave(('zapatilla', 'tenis', 1), filas, rubro='indumentaria') == 'zapatilla'
+    assert _clave(('botines', 'futbol', 1), [('botines', 'futbol', 1)] * 12, rubro='indumentaria') == 'botines'
+
+
 def test_donde_el_deporte_define_el_producto_si_parte():
     filas = [('pelota', 'futbol', 12500)] * 12 + [('pelota', 'voley', 54000)] * 12
     assert _clave(('pelota', 'futbol', 1), filas, rubro='indumentaria') == 'pelota|futbol'

@@ -634,7 +634,9 @@ class ProductRepository implements ProductPort {
             int[][] conteos = jdbc.batchUpdate(
                     "UPDATE productos SET categoria=?, marca=?, genero=?, "
                             + "sub_categoria=(SELECT s.nombre FROM sub_categoria s WHERE s.nombre=?), "
-                            + "rubro=COALESCE(NULLIF(?, ''), rubro) WHERE url=? AND bloqueado_por IS NULL",
+                            + "rubro=COALESCE(NULLIF(?, ''), rubro), "
+                            + "deporte=COALESCE(deporte, (SELECT d.codigo FROM deporte d WHERE d.codigo=?)) "
+                            + "WHERE url=? AND bloqueado_por IS NULL",
                     validas, filasPorLote, (ps, f) -> {
                         ps.setString(1, StringUtils.defaultString(f.categoria()));
                         if (StringUtils.isBlank(f.marca())) ps.setNull(2, java.sql.Types.VARCHAR);
@@ -642,7 +644,8 @@ class ProductRepository implements ProductPort {
                         ps.setString(3, StringUtils.defaultString(f.genero()));
                         ps.setString(4, StringUtils.trimToNull(f.subCategoria()));
                         ps.setString(5, StringUtils.defaultString(f.rubro()));
-                        ps.setString(6, f.url());
+                        ps.setString(6, StringUtils.trimToNull(f.deporte()));
+                        ps.setString(7, f.url());
                     });
             Set<String> actualizadas = new LinkedHashSet<>();
             int i = 0;

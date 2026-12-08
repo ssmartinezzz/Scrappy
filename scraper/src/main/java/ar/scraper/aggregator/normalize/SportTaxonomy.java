@@ -15,7 +15,7 @@ public final class SportTaxonomy {
             "boca juniors", "river plate", "racing club", "independiente", "san lorenzo",
             "estudiantes", "velez", "newells", "rosario central", "talleres", "belgrano",
             "huracan", "lanus", "banfield", "gimnasia y esgrima", "argentinos juniors",
-            "seleccion argentina", "afa",
+            "seleccion argentina", "afa", "football",
             "real madrid", "fc barcelona", "barcelona fc", "barca", "manchester united",
             "manchester city", "juventus", "psg", "paris saint germain", "inter miami",
             "milan", "bayern", "liverpool", "chelsea", "arsenal"
@@ -30,7 +30,7 @@ public final class SportTaxonomy {
         KEYWORDS.put("hockey", new String[] { "hockey" });
         KEYWORDS.put("rugby", new String[] { "rugby" });
         KEYWORDS.put("tenis", new String[] {
-            "tenis", "padel", "paddle", "raqueta", "raquetas"
+            "tenis", "tennis", "padel", "paddle", "raqueta", "raquetas"
         });
         KEYWORDS.put("basquet", new String[] {
             "basquet", "basquetbol", "basket", "basketball", "nba"
@@ -45,5 +45,8 @@ public final class SportTaxonomy {
             "kickboxing", "kick boxing", "mma", "muay thai", "judo", "karate", "taekwondo",
             "jiu jitsu", "bjj"
         });
+        KEYWORDS.put("running", new String[] { "running", "runner", "runners" });
+        KEYWORDS.put("handball", new String[] { "handball" });
+        KEYWORDS.put("escalada", new String[] { "escalada", "climbing" });
     }
 }

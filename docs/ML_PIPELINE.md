@@ -383,8 +383,8 @@ quien no tiene sub conserva exactamente su puntaje. Mezclar subs miente: Cooler 
 $222k) y pasta ($16,8k), CPU am5 ($637k) y am4 ($276k). Las etiquetas de deporte de
 `SubcategoryResolver` (tier 2: `running`, `hockey`, `tenis`...) se ponen por coincidencia de nombre
 sobre cualquier categoría, no son un tipo de producto, y **no** parten la distribución, salvo en
-`CATEGORIAS_DONDE_EL_DEPORTE_ES_TIPO` (Pelota, Paleta, Zapatilla, Botas, Botines, Repuesto de
-Bicicleta). Java manda `subCategoria` en `MlEnricher.productosParaMl`. Medido sobre las 82.653
+`CATEGORIAS_DONDE_EL_DEPORTE_ES_TIPO` (Pelota, Paleta, Repuesto de
+Bicicleta; Zapatilla, Botas y Botines salieron con `V168`: ya no llevan deporte en la sub). Java manda `subCategoria` en `MlEnricher.productosParaMl`. Medido sobre las 82.653
 filas activas (2026-11-19): 0 filas sin sub cambian, 9.729 filas con sub sí (tecnología 57 %, el resto
 < 9 % salvo libros 24 % y deporte 16 %). `categoria_stats` sigue siendo por categoría (display).
 Nota: `MlEnricher` no manda `rubro` ni `cantidadUnidades`, así que la rama `tech|` y el precio
@@ -630,17 +630,17 @@ legítimos (`Reposera y Hamaca`, combos de suplementos, `Bolso`).
 **`deporte` es una dimensión, no una categoría.** Una camiseta de Boca sigue siendo
 `Remera` y además lleva `deporte='futbol'` (`V59`). `SportResolver` decide con el
 mapa de `SportTaxonomy` (futbol, snowboard, natacion, hockey, rugby, tenis, basquet, voley,
-ciclismo, golf, combate; el primero que matchea gana). `snowboard` (`V85`: `snowboard`,
+ciclismo, golf, combate, running, handball, escalada; el primero que matchea gana; los tres últimos son de `V168` y van al final a propósito: no le sacan el deporte a una fila que ya lo tenía). En indumentaria y calzado el deporte **no** va en `sub_categoria` (la sub es solo el tipo de prenda): `SubcategoryResolver` ya no lo emite ahí, y `POST /ml/renormalizar` completa `deporte` en las filas que no lo tenían (nunca reemplaza ni borra uno guardado). `Zapatilla Running` es `running` aunque el nombre no lo diga. `snowboard` (`V85`: `snowboard`,
 `snow`, `ski`, `esqui`, `anon`) va **antes** de natacion a propósito: las antiparras de
 nieve de Burton se llaman "Lentes Para Antiparras Anon M5" y `antiparra` es palabra de
 natación. No hay `fijaciones` pelado (ferretería). Dar de alta un deporte son
 **dos** cambios, igual que una categoría: el keyword y la fila en la tabla `deporte`
 (FK). Los clubes van con nombre completo (`river plate`, no `river`: "Kennebec
-River" es Timberland). `EligibilityPolicy` saca de armadores, recomendados y picks
-todo lo que tiene deporte o es `infantil` (en picks y en recomendados, el rubro `juguetes`
+River" es Timberland). `EligibilityPolicy` saca de armadores, recomendados y de los picks por defecto
+todo lo que tiene deporte, salvo `running`, `handball` y `escalada` (ropa de uso general, no merch de un club o de un deporte de nicho: sacarla vaciaba ~3.700 filas de los picks y de los armadores), o es `infantil` (en picks y en recomendados, el rubro `juguetes`
 queda exento del veto `infantil`: un juguete es infantil por definición, y `elegibleEnFeed`
 es la única copia de esa excepción; los armadores siguen con el veto estricto); el catálogo los sigue listando y filtra
-con `?deporte=`. Los sufijos de talle de kids (`jr`, `ps`, `gs`, `td`…) sólo
+con `?deporte=`, y `/mejores/picks?deporte=` también los devuelve cuando se pide su deporte. Los sufijos de talle de kids (`jr`, `ps`, `gs`, `td`…) sólo
 cuentan en ropa (`V60`): fuera de ella "450 GS" son gramos y "PC/PS" es una consola.
 Y todas las señales cortas de género (`nino`, `bebe`, `w`, `men`, `male`, `dama`) son
 palabras enteras: como substring "argiNINA" era `infantil` y "neW Era" o "New

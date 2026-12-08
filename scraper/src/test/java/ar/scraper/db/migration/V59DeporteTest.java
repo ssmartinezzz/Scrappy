@@ -81,6 +81,9 @@ class V59DeporteTest extends PostgresTestBase {
         }
     }
 
+    private static final java.util.Set<String> DESPUES_DE_V59 = java.util.Set.of("running", "handball", "escalada");
+    private static final java.util.Set<String> KEYWORDS_DESPUES_DE_V59 = java.util.Set.of("tennis", "football");
+
     @Test
     @DisplayName("SQL and SportResolver agree on every keyword of every sport")
     void parityWithJava() throws Exception {
@@ -92,7 +95,9 @@ class V59DeporteTest extends PostgresTestBase {
                         + "VALUES ('V59 Test', 'v59test', 'shopify', false, NULL, 'config') ON CONFLICT DO NOTHING");
                 int i = 0;
                 for (Map.Entry<String, String[]> sport : SportTaxonomy.KEYWORDS.entrySet()) {
+                    if (DESPUES_DE_V59.contains(sport.getKey())) continue;
                     for (String kw : sport.getValue()) {
+                        if (KEYWORDS_DESPUES_DE_V59.contains(kw)) continue;
                         st.execute("INSERT INTO productos (url, sitio, nombre, precio, rubro, activo) VALUES "
                                 + "('https://p/" + (i++) + "', 'V59 Test', 'Prenda " + kw + " Edicion', 1000, 'indumentaria', true)");
                     }

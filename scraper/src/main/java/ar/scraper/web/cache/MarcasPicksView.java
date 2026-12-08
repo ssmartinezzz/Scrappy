@@ -180,8 +180,13 @@ final class MarcasPicksView {
     static List<MarcasPicksDtos.MejoresCategoria> mejores(AggregatedResult r, String rubro, boolean gymrat,
                                                           String genero, PoliticaStock politica,
                                                           java.util.function.Function<String, List<SubChipsSource.SubChip>> chips) {
-        java.util.Map<String, java.util.List<Product>> byCat = elegibles(r, rubro, gymrat, genero, politica)
+        java.util.Map<String, java.util.List<Product>> porCategoria = elegibles(r, rubro, gymrat, genero, politica)
             .collect(java.util.stream.Collectors.groupingBy(p -> etiquetaDeCategoria(p, gymrat)));
+        java.util.Map<String, java.util.List<Product>> byCat = new java.util.HashMap<>();
+        porCategoria.forEach((cat, todos) -> {
+            var visibles = todos.stream().filter(MarcasPicksView::elegibleEnPicks).toList();
+            if (!visibles.isEmpty()) byCat.put(cat, visibles);
+        });
 
         List<MarcasPicksDtos.MejoresCategoria> result = new ArrayList<>();
 
@@ -211,7 +216,7 @@ final class MarcasPicksView {
                     addMejorPickDedup(picks, p, "top", "Buena compra", incluidos, politica);
                 }
                 result.add(new MarcasPicksDtos.MejoresCategoria(cat, prods.size(), rubroVal, imgCat,
-                        Math.round(mediana), picks, chipsDeSubcategoria(prods, chips.apply(cat))));
+                        Math.round(mediana), picks, chipsDeSubcategoria(prods, chips.apply(cat)), chipsDeDeporte(porCategoria.get(cat))));
             });
 
         return result;
@@ -230,6 +235,17 @@ final class MarcasPicksView {
             .toList();
     }
 
+    private static List<MarcasPicksDtos.DeporteChip> chipsDeDeporte(List<Product> prods) {
+        return prods.stream()
+            .map(p -> StringUtils.trimToNull(p.deporte()))
+            .filter(java.util.Objects::nonNull)
+            .collect(java.util.stream.Collectors.groupingBy(d -> d, java.util.stream.Collectors.counting()))
+            .entrySet().stream()
+            .sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+            .map(e -> new MarcasPicksDtos.DeporteChip(e.getKey(), e.getValue().intValue()))
+            .toList();
+    }
+
     private static java.util.stream.Stream<Product> elegibles(AggregatedResult r, String rubro, boolean gymrat,
                                                               String genero, PoliticaStock politica) {
         return r.productos().stream()
@@ -238,7 +254,7 @@ final class MarcasPicksView {
             .filter(p -> StringUtils.isBlank(rubro)
                 || rubro.equalsIgnoreCase(p.rubro() != null ? p.rubro() : "indumentaria"))
             .filter(p -> !gymrat || (p.esGymrat() && SiteClassification.esMarcaGymPicks(p.sitio(), p.marca())))
-            .filter(MarcasPicksView::elegibleEnPicks)
+            .filter(p -> elegibleEnPicks(p) || ar.scraper.outfits.EligibilityPolicy.elegibleEnFiltroDeDeporte(p))
             .filter(p -> aplicaAGenero(p, genero))
             .filter(p -> politica.estado(p) != EstadoStock.SIN_STOCK);
     }
@@ -283,6 +299,12 @@ final class MarcasPicksView {
         String s = StringUtils.trimToNull(sub);
         if (s == null) return ranking;
         return ranking.stream().filter(r -> s.equals(StringUtils.trimToNull(r.producto().subCategoria()))).toList();
+    }
+
+    static List<Ranked> filtrarPorDeporte(List<Ranked> ranking, String deporte) {
+        String d = StringUtils.trimToNull(deporte);
+        if (d == null) return ranking.stream().filter(r -> elegibleEnPicks(r.producto())).toList();
+        return ranking.stream().filter(r -> d.equals(StringUtils.trimToNull(r.producto().deporte()))).toList();
     }
 
     static List<Ranked> filtrarPorCapacidad(List<Ranked> ranking, NivelCapacidad nivel, String slug) {

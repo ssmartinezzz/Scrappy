@@ -281,12 +281,13 @@ export async function fetchMejores(rubro = '', { gymrat = false, genero = '' } =
   return softUnwrap(r, []);
 }
 
-export async function fetchMejoresPicks(categoria, { rubro = '', gymrat = false, genero = '', subCategoria = '', capacidad = '', cursor = null, limit = 24 } = {}) {
+export async function fetchMejoresPicks(categoria, { rubro = '', gymrat = false, genero = '', subCategoria = '', deporte = '', capacidad = '', cursor = null, limit = 24 } = {}) {
   const p = new URLSearchParams({ categoria, limit: String(limit) });
   if (rubro) p.set('rubro', rubro);
   if (gymrat) p.set('gymrat', 'true');
   if (genero) p.set('genero', genero);
   if (subCategoria) p.set('subCategoria', subCategoria);
+  if (deporte) p.set('deporte', deporte);
   if (capacidad) p.set('capacidad', capacidad);
   if (cursor) p.set('cursor', cursor);
   const r = await authedFetch(`${BASE}/api/mejores/picks?${p}`);

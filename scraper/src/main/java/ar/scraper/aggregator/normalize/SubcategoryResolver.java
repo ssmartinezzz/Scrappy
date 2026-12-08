@@ -28,8 +28,7 @@ public class SubcategoryResolver {
     static {
         SUBCATEG_TIER1 = new LinkedHashMap<>();
         SUBCATEG_TIER1.put("Gorro", Arrays.<String[]>asList(
-            new String[]{"natación",   "natacion", "swimming", "swim cap", "pileta"},
-            new String[]{"ski",        "ski", "snowboard", "snowboarding", "nieve"},
+            new String[]{"", "natacion", "swimming", "swim cap", "pileta", "ski", "snowboard", "snowboarding", "nieve"},
             new String[]{"invierno"}
         ));
         SUBCATEG_TIER1.put("Malla", Arrays.<String[]>asList(
@@ -38,13 +37,11 @@ public class SubcategoryResolver {
             new String[]{"tankini",    "tankini"}
         ));
         SUBCATEG_TIER1.put("Short", Arrays.<String[]>asList(
-            new String[]{"natación",   "natacion", "bano", "swim"},
             new String[]{"cargo",      "cargo"},
             new String[]{"gym",        "gym", "training", "entrenamiento", "fitness"}
         ));
         SUBCATEG_TIER1.put("Campera", Arrays.<String[]>asList(
             new String[]{"outdoor",      "hiking", "trekking", "montana", "outdoor", "trail"},
-            new String[]{"running",      "running", "runner"},
             new String[]{"polar",        "polar", "fleece"},
             new String[]{"rompevientos", "rompevientos", "cortavientos", "cortaviento", "wind"}
         ));
@@ -55,7 +52,6 @@ public class SubcategoryResolver {
             new String[]{"baño",       "bano", "swim", "natacion"}
         ));
         SUBCATEG_TIER1.put("Calza", Arrays.<String[]>asList(
-            new String[]{"running",    "running", "runner"},
             new String[]{"ciclista",   "ciclista", "cycling", "ciclismo"},
             new String[]{"térmica",    "termica"}
         ));
@@ -273,9 +269,7 @@ public class SubcategoryResolver {
     );
 
     static boolean admiteDeporte(String categoria) {
-        return CategoryGroups.esIndumentariaOCalzado(categoria)
-            || CategoryGroups.esCategoriaDeporte(categoria)
-            || CategoryGroups.esCategoriaOtras(categoria);
+        return CategoryGroups.esCategoriaDeporte(categoria) || "Otros".equals(categoria);
     }
 
     public Set<String> subsPosibles(String categoria) {
@@ -304,7 +298,7 @@ public class SubcategoryResolver {
         if ("Accesorio Apple".equals(categoria)) {
             Arrays.stream(SUB_ACCESORIO_APPLE).map(fila -> fila[0]).forEach(subs::add);
         }
-        SUBCATEG_TIER1.getOrDefault(categoria, List.of()).forEach(entrada -> subs.add(entrada[0]));
+        SUBCATEG_TIER1.getOrDefault(categoria, List.of()).stream().map(entrada -> entrada[0]).filter(StringUtils::isNotEmpty).forEach(subs::add);
         if (admiteDeporte(categoria)) SUBCATEG_TIER2.forEach(entrada -> subs.add(entrada[0]));
         return subs;
     }

@@ -28,12 +28,11 @@ class V134ZapatillaTrekkingTest extends PostgresTestBase {
     private static final String NOMBRE = "Zapatillas Salomon X Ultra 360 Mid Gtx";
     private static final String TREKKING = "Zapatilla Trekking";
     private static final Set<String> ORIGEN = Set.of("Zapatilla", "Zapatilla Running", "Zapatilla Entrenamiento", "Zapatilla Skate", "Zapatilla Urbana");
-    private static final Set<String> SUBS_NUEVAS = Set.of("básquet", "handball", "golf");
 
     private record Fila(String url, String categoria, String nombre) {}
 
     @Test
-    @DisplayName("every fixture name ends in the category and the sub the Java code gives it")
+    @DisplayName("every fixture name ends in the category the Java code gives it; the sport subs V134 wrote are history, the Java resolver no longer emits them")
     void coinciden() throws Exception {
         List<Fila> filas = fixture();
         assertThat(filas).as("fixture rows").hasSizeGreaterThan(500);
@@ -49,21 +48,17 @@ class V134ZapatillaTrekkingTest extends PostgresTestBase {
                 SubcategoryResolver subs = new SubcategoryResolver();
                 List<String> distintos = new ArrayList<>();
                 int movidas = 0;
-                int conSub = 0;
                 for (Fila f : filas) {
                     boolean mueve = ORIGEN.contains(f.categoria()) && TREKKING.equals(categorias.normalizarCategoria(f.categoria(), f.nombre()));
                     String categoriaEsperada = mueve ? TREKKING : f.categoria();
-                    String subJava = subs.resolver(f.nombre(), categoriaEsperada);
-                    String subEsperada = SUBS_NUEVAS.contains(subJava) ? subJava : "";
+                    assertThat(subs.resolver(f.nombre(), categoriaEsperada)).as(f.nombre()).isEmpty();
                     String[] sql = estado(st, f.url());
                     if (mueve) movidas++;
-                    if (!subEsperada.isEmpty()) conSub++;
-                    if (!categoriaEsperada.equals(sql[0]) || !subEsperada.equals(sql[1])) {
-                        distintos.add("%s [%s]%n    java=%s/%s  sql=%s/%s".formatted(f.nombre(), f.categoria(), categoriaEsperada, subEsperada, sql[0], sql[1]));
+                    if (!categoriaEsperada.equals(sql[0])) {
+                        distintos.add("%s [%s]%n    java=%s  sql=%s".formatted(f.nombre(), f.categoria(), categoriaEsperada, sql[0]));
                     }
                 }
                 assertThat(movidas).as("names that move to Zapatilla Trekking (the comparison is not all-unchanged)").isGreaterThan(50);
-                assertThat(conSub).as("names that get a new sport sub").isGreaterThan(30);
                 assertThat(distintos).as("rows where V134 and the Java code disagree (of %d)", filas.size()).isEmpty();
             } finally {
                 c.rollback();

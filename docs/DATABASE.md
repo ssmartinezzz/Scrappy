@@ -269,6 +269,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V165` | Subs de nueve categorías de construcción (`Pintura`, `Impermeabilizante`, `Accesorio de Caño`, `Herraje`, `Herramienta Eléctrica`, `Revestimiento`, `Tornillo`, `Llave de Luz`, `Fijación`): filas de `sub_categoria` y 74 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V166` | Subs de `Artículo de Bebé` (14) y `Figura Coleccionable` (6): filas de `sub_categoria` y 20 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Juguete`, `Peluche` y `Juego de Mesa` no se siembran (< 80 %) |
 | `V167` | Subs de `Aspiradora` (6), `Ventilador` (6) y `Aire Acondicionado` (3), y subs agregadas a las que ya tenían `Cámara` (4) y `Cable` (4): filas de `sub_categoria` y 23 chips (los de las dos categorías que ya tenían chips se agregan después de los suyos); no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Organización`, `Libro`, `Monitor` y `Gabinete` no se siembran (< 80 %) |
+| `V168` | Tres filas de la tabla `deporte` (`running`, `handball`, `escalada`): el deporte sale de `sub_categoria` en indumentaria y calzado y vive solo en `productos.deporte`; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7642,4 +7643,20 @@ DELETE FROM flyway_schema_history WHERE version = '167';
 -- <<< rollback:V167
 ```
 
-Vacía las subs que el normalizador escribió con esas filas, borra sus chips (los que las dos categorías ya tenían quedan) y las filas de `sub_categoria` que ya nadie usa, salvo `2k`, `full hd`, `hd` y `Cable de Red`, que siembra `V151`. Las filas que ya tenían `wifi`, `exterior`, `poder` y el resto de las subs viejas no se tocan. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V166`.
+Vacía las subs que el normalizador escribió con esas filas, borra sus chips (los que las dos categorías ya tenían quedan) y las filas de `sub_categoria` que ya nadie usa, salvo `2k`, `full hd`, `hd` y `Cable de Red`, que siembra `V151`. Las filas que ya tenían `wifi`, `exterior`, `poder` y el resto de las subs viejas no se tocan. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V168` y antes que el de `V166`.
+
+## `V168` — `deporte`: `running`, `handball` y `escalada`
+
+En indumentaria y calzado la `sub_categoria` es solo el TIPO de prenda (manga larga, oversize, compresión, cargo, hoodie, polar...): el deporte (`running`, `fútbol`, `pádel`, `tenis`, `básquet`, `natación`, `hockey`, `golf`, `ciclismo`, `vóley`, `handball`, `escalada`, `snowboarding`) sale de la sub y vive solo en `productos.deporte`, que se filtra en el catálogo y en `/picks`. La columna no conocía tres de esos deportes: sobre la base de dev, 677 filas activas con sub `running`, 67 con `handball` y 1 con `escalada` no tenían ningún valor en `deporte` (el resto de los deportes ya coincidía, `pádel` entra en `tenis`). La migración **solo siembra vocabulario**: las tres filas de la tabla de dominio `deporte`, sin las cuales el upsert rompe la FK y se ve como `"0 nuevos"`. No toca ningún producto: `SportTaxonomy` (Java) tiene las palabras nuevas (`running`/`runner`/`runners`, `handball`, `escalada`/`climbing`, después de todos los deportes que ya existían, así que no le quitan nada a una fila que ya tenía deporte) y las filas toman su `deporte` en el próximo scrape o con `POST /ml/renormalizar`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V168
+UPDATE productos SET deporte = NULL WHERE deporte IN ('running', 'handball', 'escalada');
+DELETE FROM deporte WHERE codigo IN ('running', 'handball', 'escalada');
+DELETE FROM flyway_schema_history WHERE version = '168';
+-- <<< rollback:V168
+```
+
+Vacía el deporte de las filas que lo tomaron con esas palabras y borra las tres filas de dominio (la FK obliga a ese orden). Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V167`.

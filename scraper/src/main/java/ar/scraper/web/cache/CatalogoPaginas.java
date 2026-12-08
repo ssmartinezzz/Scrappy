@@ -53,8 +53,13 @@ public class CatalogoPaginas {
 
     public MarcasPicksDtos.PicksPagina picks(MejoresKey k, String categoria, String subCategoria, String capacidad,
             String cursor, int limite) {
+        return picks(k, categoria, subCategoria, null, capacidad, cursor, limite);
+    }
+
+    public MarcasPicksDtos.PicksPagina picks(MejoresKey k, String categoria, String subCategoria, String deporte,
+            String capacidad, String cursor, int limite) {
         var ranking = derivados.rankingPicks(k).getOrDefault(categoria, List.of());
-        var porSub = MarcasPicksView.filtrarPorSub(ranking, subCategoria);
+        var porSub = MarcasPicksView.filtrarPorDeporte(MarcasPicksView.filtrarPorSub(ranking, subCategoria), deporte);
         var nivel = capacidades.de(categoria);
         var lista = StringUtils.isBlank(capacidad) ? porSub
                 : nivel.map(n -> MarcasPicksView.filtrarPorCapacidad(porSub, n, capacidad)).orElse(List.of());
