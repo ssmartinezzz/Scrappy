@@ -78,7 +78,9 @@ final class CasaYMascotaSubcategoryResolver {
         "mj|Bordeadora y Desmalezadora| bordeadora , bordeadoras , bord , bord. , desmalezadora , desmalezadoras , desmalezador , desbrozadora , motoguadana , guadana , orilladora , maquina , combo , mini , multiherramienta , multifuncion ||;" +
         "mj|Motosierra y Electrosierra| motosierra , motosierras , electrosierra , electrosierras , sierra , chipeadora , ahoyadora , ahoyador , barreno , hachas , hacha ||;" +
         "mj|Soplador y Aspiradora| soplador , sopladora , sopladores , soplaspirador , soploaspirador , sopla , aspiradora , aspiradores , aspirasoplador , barredora ||;" +
-        "mj|Cortacerco y Podadora| cortacerco , cortacercos , cortasetos , tijera , tijeras , podadora , podadoras , cortasetos , podadores , poda || hojalatera";
+        "mj|Cortacerco y Podadora| cortacerco , cortacercos , cortasetos , tijera , tijeras , podadora , podadoras , cortasetos , podadores , poda || hojalatera;" +
+        "am|Gato| | gato , gatos , cat , cats , kitten , kiten , kittens , gatito , gatitos , felino , felinos , katze , whiskas , cat chow , vitalcat , sheba , felix , fancy feast , gati , fit 32 , feline , sterilised , indoor , persian , longhair , hairball | perro , perros , dog , dogs ||;" +
+        "am|Perro| | perro , perros , dog , dogs , canino , cachorro , cachorros , puppy , caniche , pedigree , dog chow , ricocan , dogui , pointer , cocker , labrador , bulldog , golden , yorkshire , shih tzu , pug , razas , raza , mini , medium , maxi , giant , pastor , chihuahua , schnauzer , golocan , dachshund , ovejero , mediano , large , small bread , adult small | gato , gatos , cat , cats , kitten , kiten , gatito , felino , katze ||";
 
     static final LeadingNounRules REGLAS = new LeadingNounRules(VOCABULARIO, Map.of(
         "Toalla", "to",
@@ -89,5 +91,6 @@ final class CasaYMascotaSubcategoryResolver {
         "Parrilla", "pa",
         "Accesorio para Mascota", "ap",
         "Cama para Mascota", "cp",
-        "Máquina de Jardín", "mj"), "");
+        "Máquina de Jardín", "mj",
+        "Alimento para Mascota", "am"), "");
 }

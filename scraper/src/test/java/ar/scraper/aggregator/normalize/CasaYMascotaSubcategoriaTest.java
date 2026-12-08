@@ -290,11 +290,29 @@ class CasaYMascotaSubcategoriaTest {
         assertThat(subs.resolver("Tijera Hojalatera Aviacion 250mm Worksite Corte Izquierdo", "Máquina de Jardín")).isEmpty();
     }
 
+    @ParameterizedTest(name = "Alimento para Mascota: {0} -> {1}")
+    @CsvSource(delimiter = '|', value = {
+            "Alimento Excellent Perro Senior Todos los Tamaños +7 3Kg|Perro",
+            "Royal Canin Caniche Adulto 3Kg|Perro",
+            "Alimento Nutrique Perro Puppy Large 15Kg|Perro",
+            "Snack Golocan Palitos Carne 80gr|Perro",
+            "Alimento Raza Pequeña Fawna Para Perro Cachorro 3kg|Perro",
+            "Alimento Cat Chow Adulto Pescado y Pollo - 15 Kg|Gato",
+            "Alimento Vitalcat Complete Kitten 1.5Kg|Gato",
+            "Old Prince Equilibrium Gatito 3kg|Gato",
+            "Alimento Royal Canin Indoor 1.5Kg|Gato",
+            "Vital Can Lata Gato Balanced Souffle Pollo Cachorro 85 Grs|Gato",
+            "Alimento Húmedo Whiskas Atún 340gr|Gato"})
+    void alimentoPorAnimal(String nombre, String sub) {
+        assertThat(subs.resolver(nombre, "Alimento para Mascota")).contains(sub);
+    }
+
     @Test
-    @DisplayName("Alimento para Mascota stays without a sub until the axis (animal or type) is chosen")
-    void alimentoSinSub() {
-        assertThat(subs.resolver("Royal Canin Caniche Adulto 3Kg", "Alimento para Mascota")).isEmpty();
-        assertThat(subs.subsPosibles("Alimento para Mascota")).isEmpty();
+    @DisplayName("Alimento para Mascota: no animal in the name means no sub, and a name with both animals is not guessed")
+    void alimentoSinAnimal() {
+        assertThat(subs.resolver("Snack para Mascotas 500 Grs Pet's Class", "Alimento para Mascota")).isEmpty();
+        assertThat(subs.resolver("Sieger Wet Extra Recovery 90 Grs. - Perro y Gato -", "Alimento para Mascota")).isEmpty();
+        assertThat(subs.subsPosibles("Alimento para Mascota")).containsExactlyInAnyOrder("Perro", "Gato");
     }
 
     @Test
@@ -310,6 +328,7 @@ class CasaYMascotaSubcategoriaTest {
         assertThat(subs.subsPosibles("Accesorio para Mascota")).hasSize(10).doesNotContain("Cama y Almohadón");
         assertThat(subs.subsPosibles("Cama para Mascota")).containsExactlyInAnyOrder("Cama y Almohadón", "Colchoneta y Manta", "Cucha y Casa", "Moisés y Catre");
         assertThat(subs.subsPosibles("Máquina de Jardín")).hasSize(6);
+        assertThat(subs.subsPosibles("Alimento para Mascota")).hasSize(2);
         assertThat(subs.subsPosibles("Toalla")).doesNotContain("running", "natación");
     }
 }

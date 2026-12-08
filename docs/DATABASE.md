@@ -265,6 +265,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V161` | Seis categorías partidas (`Accesorio de Celular`, `Insumo de Impresión`, `Correa de Reloj`, `Pasta Térmica`, `Repuesto de Electrodoméstico`, `Soporte TV`): filas de `categoria`, `categoria_rubro` y `sub_categoria_chip`; no mueve ningún producto, los mueve `CorteDeCategoria` en el próximo scrape o `renormalizar` |
 | `V162` | Subs de diez categorías de hogar (`Bazar`, `Decoración`, `Termo y Botella`, `Mesa`, `Cortina`, `Caja y Canasto`, `Sillón`, `Cama`, `Grifería`, `Maceta`): filas de `sub_categoria` y 64 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V163` | Subs de nueve categorías de hogar más (`Toalla`, `Artículo de Limpieza`, `Accesorio de Auto`, `Estantería`, `Accesorio de Baño`, `Parrilla`, `Accesorio para Mascota`, `Cama para Mascota`, `Máquina de Jardín`): filas de `sub_categoria` y 71 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
+| `V164` | Subs de `Alimento para Mascota` por animal (`Perro`, `Gato`; decisión de Santi 2026-12-08): filas de `sub_categoria` y 2 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7529,4 +7530,27 @@ DELETE FROM flyway_schema_history WHERE version = '163';
 -- <<< rollback:V163
 ```
 
-Vacía las subs que el normalizador escribió en esas diez categorías (también `Bata` de `Toalla`), borra sus chips y las filas de `sub_categoria` que ya nadie usa (`Bata` se queda: existía antes de `V163`). Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V162`.
+Vacía las subs que el normalizador escribió en esas diez categorías (también `Bata` de `Toalla`), borra sus chips y las filas de `sub_categoria` que ya nadie usa (`Bata` se queda: existía antes de `V163`). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V164` y antes que el de `V162`.
+
+## `V164` — `sub_categoria` de `Alimento para Mascota`, por animal: `Perro` y `Gato`
+
+`V163` dejó `Alimento para Mascota` sin sembrar porque tenía dos ejes que alcanzaban el piso (animal, o seco y húmedo) y la elección era del dueño. Decisión de Santi 2026-12-08: **por animal**. `CasaYMascotaSubcategoryResolver` lo saca de la palabra (perro, gato, kitten, cachorro, puppy) o de una marca o línea que sólo come un animal (Whiskas, Cat Chow, Pedigree, Golocan, Indoor). Un nombre sin animal, o con los dos, queda sin sub: no hay comodín. `Cachorro` y `Gatito` no son subs (un cachorro es un `Perro`, un gatito un `Gato`) y ningún otro animal pesa en los datos. La migración **solo siembra vocabulario**; mismo literal de una línea que `V163`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V164
+UPDATE productos SET sub_categoria = NULL
+ WHERE categoria = 'Alimento para Mascota' AND sub_categoria IN ('Perro', 'Gato');
+DELETE FROM sub_categoria_chip WHERE categoria = 'Alimento para Mascota' AND sub_categoria IN ('Perro', 'Gato');
+DELETE FROM sub_categoria s
+ WHERE s.nombre IN ('Perro', 'Gato')
+   AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sitio_categoria sc WHERE sc.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sub_categoria_chip k WHERE k.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM categoria_rubro r WHERE r.sub_categoria = s.nombre);
+DELETE FROM flyway_schema_history WHERE version = '164';
+-- <<< rollback:V164
+```
+
+Vacía las subs `Perro` y `Gato` de `Alimento para Mascota`, borra sus chips y las filas de `sub_categoria` que ya nadie usa. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V163`.
