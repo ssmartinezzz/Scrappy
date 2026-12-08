@@ -165,6 +165,7 @@ class V94VinchaBandanaTrajeDeportivoTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlWithNewer("V151"));
                 st.execute("SET CONSTRAINTS ALL IMMEDIATE");
                 st.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                         + "VALUES ('V94 Test', 'v94test', 'shopify', false, NULL, 'config') ON CONFLICT DO NOTHING");

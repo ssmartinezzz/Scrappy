@@ -205,6 +205,10 @@ final class GamingReglas {
         return SUBS.containsKey(categoria);
     }
 
+    static Set<String> subs(String categoria) {
+        return SUBS.getOrDefault(categoria, List.<Regla>of()).stream().map(Regla::sub).collect(Collectors.toUnmodifiableSet());
+    }
+
     static String sub(String categoria, String nombre) {
         String t = tokens(" " + AccentStripper.strip(nombre.toLowerCase()) + " ");
         for (Regla r : SUBS.get(categoria)) {

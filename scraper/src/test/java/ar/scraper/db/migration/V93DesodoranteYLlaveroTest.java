@@ -113,7 +113,7 @@ class V93DesodoranteYLlaveroTest extends PostgresTestBase {
                 st.execute("SET CONSTRAINTS ALL IMMEDIATE");
                 st.execute("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                         + "VALUES ('V93 Test', 'v93test', 'shopify', false, NULL, 'config') ON CONFLICT DO NOTHING");
-                st.execute(DocumentedRollback.sqlFor("V145"));
+                st.execute(DocumentedRollback.sqlWithNewer("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));
                 st.execute(DocumentedRollback.sqlFor("V142"));

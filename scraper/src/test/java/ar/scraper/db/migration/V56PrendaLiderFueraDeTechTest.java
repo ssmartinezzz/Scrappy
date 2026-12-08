@@ -124,7 +124,7 @@ class V56PrendaLiderFueraDeTechTest extends PostgresTestBase {
 
     private static String fila(Statement st, String url) throws Exception {
         try (ResultSet rs = st.executeQuery(
-                "SELECT categoria, sub_categoria, gymrat FROM productos WHERE url = '" + url + "'")) {
+                "SELECT categoria, coalesce(sub_categoria, ''), gymrat FROM productos WHERE url = '" + url + "'")) {
             assertThat(rs.next()).as("row %s", url).isTrue();
             return rs.getString(1) + "|" + rs.getString(2) + "|" + rs.getBoolean(3);
         }

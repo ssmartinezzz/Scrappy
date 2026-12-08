@@ -776,6 +776,8 @@ afuera siempre. Ausente, no filtra por género. Con `gymrat=true` la sección ad
 Cada categoría trae los destacados curados y hasta **20** picks (`MAX_PICKS_POR_CATEGORIA`); no se descarta ninguna
 categoría. Para ver el resto, `GET /mejores/picks`.
 
+Cada categoría trae además `subCategorias`: `[{ valor, etiqueta, count }]`, los chips de subcategoría de `/picks`. `valor` es el `sub_categoria` guardado (el que se manda como `subCategoria` a `/mejores/picks`), `etiqueta` es cómo se muestra y `count` cuenta los productos del contexto de la respuesta (mismo `rubro`/`gymrat`/`genero`, con stock) que la llevan. Salen de `sub_categoria_chip` (V151) en su orden curado, una sub sin productos en el contexto no tiene chip y el campo se omite si la categoría no tiene ninguno. `sub_categoria` es `NULL` en la base cuando no hay valor; la API sigue mostrando `""` y omitiendo `subCategoria` del pick.
+
 Cada pick trae `subCategoria` (`sub_categoria` del producto: `Eau de Parfum`, `compresión`...) y la omite cuando está vacía; `/picks`
 la usa para filtrar las fragancias por chip en `belleza`. También trae `key` (`ProductKey.of(url)`): el panel de
 detalle hidrata el pick por `/api/producto/{key}` y enlaza `/historial/{key}`.

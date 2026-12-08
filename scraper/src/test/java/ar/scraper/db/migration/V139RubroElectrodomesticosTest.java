@@ -238,7 +238,7 @@ class V139RubroElectrodomesticosTest extends PostgresTestBase {
             assertThat(fila(st, "obra")).isEqualTo(HOGAR + "/true");
             assertThat(fila(st, "tv")).isEqualTo(TECNOLOGIA + "/true");
             assertThat(fila(st, "otros")).isEqualTo(TECNOLOGIA + "/true");
-            assertThat(text(st, "SELECT categoria || '|' || sub_categoria || '|' || rubro FROM productos WHERE url = '" + URL + "repuesto'"))
+            assertThat(text(st, "SELECT categoria || '|' || coalesce(sub_categoria, '') || '|' || rubro FROM productos WHERE url = '" + URL + "repuesto'"))
                     .isEqualTo(OTROS + "||" + TECNOLOGIA);
             assertThat(text(st, "SELECT rubro_por_defecto FROM sitio WHERE sitio_key = 'cetrogar'")).isEqualTo(TECNOLOGIA);
             assertThat(scalar(st, "SELECT count(*) FROM sitio_categoria WHERE sitio_key = 'samsung' AND categoria = 'Pequeño Electrodoméstico'")).isZero();
@@ -285,6 +285,7 @@ class V139RubroElectrodomesticosTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlWithNewer("V151"));
                 List<String> filas = FORZADOS.entrySet().stream()
                         .map(e -> FILA_SITIO.formatted(e.getKey(), e.getKey(), e.getValue() == null ? "NULL" : "'" + e.getValue() + "'"))
                         .toList();

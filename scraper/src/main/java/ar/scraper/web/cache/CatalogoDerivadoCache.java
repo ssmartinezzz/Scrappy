@@ -2,6 +2,7 @@ package ar.scraper.web.cache;
 
 import ar.scraper.aggregator.CatalogSnapshotPort;
 import ar.scraper.catalog.PoliticaStock;
+import ar.scraper.catalog.SubChipsSource;
 import ar.scraper.aggregator.grouping.GroupingService;
 import ar.scraper.aggregator.grouping.ProductGroup;
 import ar.scraper.config.CacheNames;
@@ -21,6 +22,7 @@ public class CatalogoDerivadoCache {
     private final GroupingService grouping;
     private final PoliticaStock politicaStock;
     private final CatalogoDeCapacidades capacidades;
+    private final SubChipsSource subChips;
 
     public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping) {
         this(snapshot, grouping, PoliticaStock.porDefecto());
@@ -30,18 +32,31 @@ public class CatalogoDerivadoCache {
         this(snapshot, grouping, politicaStock, CatalogoDeCapacidades.porDefecto());
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping, PoliticaStock politicaStock,
             org.springframework.beans.factory.ObjectProvider<CatalogoDeCapacidades> capacidades) {
         this(snapshot, grouping, politicaStock, capacidades.getIfAvailable(CatalogoDeCapacidades::porDefecto));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping, PoliticaStock politicaStock,
+            org.springframework.beans.factory.ObjectProvider<CatalogoDeCapacidades> capacidades,
+            org.springframework.beans.factory.ObjectProvider<SubChipsSource> subChips) {
+        this(snapshot, grouping, politicaStock, capacidades.getIfAvailable(CatalogoDeCapacidades::porDefecto),
+                subChips.getIfAvailable(SubChipsSource::vacio));
+    }
+
     public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping, PoliticaStock politicaStock,
             CatalogoDeCapacidades capacidades) {
+        this(snapshot, grouping, politicaStock, capacidades, SubChipsSource.vacio());
+    }
+
+    public CatalogoDerivadoCache(CatalogSnapshotPort snapshot, GroupingService grouping, PoliticaStock politicaStock,
+            CatalogoDeCapacidades capacidades, SubChipsSource subChips) {
         this.snapshot = snapshot;
         this.grouping = grouping;
         this.politicaStock = politicaStock;
         this.capacidades = capacidades;
+        this.subChips = subChips;
     }
 
     public record GruposKey(long ver, String q, String categoria, String rubro, boolean soloMulti) {
@@ -100,7 +115,9 @@ public class CatalogoDerivadoCache {
     public List<MarcasPicksDtos.MejoresCategoria> mejores(MejoresKey k) {
         var r = snapshot.getLastResult();
         if (r == null) return List.of();
-        return List.copyOf(MarcasPicksView.mejores(r, k.rubro(), k.gymrat(), k.genero(), politicaStock));
+        Map<String, List<SubChipsSource.SubChip>> chips = subChips.porCategoria();
+        return List.copyOf(MarcasPicksView.mejores(r, k.rubro(), k.gymrat(), k.genero(), politicaStock,
+                categoria -> chips.getOrDefault(categoria, List.of())));
     }
 
     @Cacheable(cacheNames = CacheNames.MEJORES_RANKING, key = "#k", sync = true)

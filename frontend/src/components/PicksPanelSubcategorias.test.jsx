@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderPicks } from '@/test/renderPicks';
 import { fetchMejores, fetchMejoresPicks } from '@/api';
-import { subChipsDe } from '@/lib/subcategorias';
 
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal()),
@@ -20,10 +19,18 @@ const pick = (nombre, sub) => ({
 const almacenamiento = {
   categoria: 'Almacenamiento', count: 4, rubro: 'tecnologia', imgCat: '', mediana: 1000,
   picks: [pick('Disco A', 'ssd'), pick('Disco B', 'hdd'), pick('Disco C', 'ssd'), pick('Disco D')],
+  subCategorias: [
+    { valor: 'hdd', etiqueta: 'HDD', count: 1 },
+    { valor: 'ssd', etiqueta: 'SSD', count: 2 },
+  ],
 };
 const teclado = {
   categoria: 'Teclado', count: 2, rubro: 'tecnologia', imgCat: '', mediana: 1000,
   picks: [pick('Teclado A', 'inalámbrico'), pick('Teclado B', 'mecánico')],
+  subCategorias: [
+    { valor: 'inalámbrico', etiqueta: 'Inalámbrico', count: 1 },
+    { valor: 'mecánico', etiqueta: 'Mecánico', count: 1 },
+  ],
 };
 const gabinete = { categoria: 'Gabinete', count: 1, rubro: 'tecnologia', imgCat: '', mediana: 1000, picks: [pick('Caja A')] };
 const remera = { categoria: 'Remera', count: 1, rubro: 'indumentaria', imgCat: '', mediana: 1000, picks: [pick('Remera A')] };
@@ -139,27 +146,5 @@ describe('PicksPanel — sub-category level of the URL', () => {
     expect(await screen.findByRole('heading', { name: 'Remera' })).toBeInTheDocument();
     expect(ruta()).toBe('/picks/gymrat/mujer/remera');
     expect(screen.queryByRole('group', { name: 'Subcategoría' })).not.toBeInTheDocument();
-  });
-
-  it('has chips for every technology category with sub-categories', () => {
-    const esperado = {
-      CPU: 6, Motherboard: 6, RAM: 4, GPU: 3, Auricular: 4, PC: 2, Almacenamiento: 5, Teclado: 4, Mouse: 3,
-      Cooler: 5, Fuente: 2, Notebook: 6, Monitor: 3, Joystick: 2, Networking: 8, Cable: 3, 'Impresión': 5, 'Cámara': 3, Reloj: 4,
-    };
-    for (const [categoria, n] of Object.entries(esperado)) {
-      expect(subChipsDe('tecnologia', categoria), categoria).toHaveLength(n);
-    }
-    expect(subChipsDe('tecnologia', 'Fuente').map(c => c.value)).toEqual(['80 plus', 'modular']);
-  });
-
-  it('offers the older Intel sockets, DDR3 and the office headsets', () => {
-    for (const categoria of ['CPU', 'Motherboard']) {
-      const chips = subChipsDe('tecnologia', categoria);
-      expect(chips.map(c => c.value), categoria).toEqual(expect.arrayContaining(['lga1200', 'lga1151']));
-      expect(chips.find(c => c.value === 'lga1200').label).toBe('LGA1200');
-      expect(chips.find(c => c.value === 'lga1151').label).toBe('LGA1151');
-    }
-    expect(subChipsDe('tecnologia', 'RAM').find(c => c.value === 'ddr3').label).toBe('DDR3');
-    expect(subChipsDe('tecnologia', 'Auricular').find(c => c.value === 'oficina').label).toBe('Oficina');
   });
 });

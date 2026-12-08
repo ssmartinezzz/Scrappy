@@ -96,6 +96,11 @@ final class SubsPorNombre {
         return POR_CATEGORIA.containsKey(categoria);
     }
 
+    static java.util.Set<String> subs(String categoria) {
+        return POR_CATEGORIA.getOrDefault(categoria, List.of()).stream().map(Regla::sub)
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     static String sub(String categoria, String nombre) {
         String t = GamingReglas.tokens(" " + AccentStripper.strip(nombre.toLowerCase()) + " ");
         for (Regla regla : POR_CATEGORIA.get(categoria)) {

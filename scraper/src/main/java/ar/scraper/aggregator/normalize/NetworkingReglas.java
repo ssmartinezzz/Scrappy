@@ -48,6 +48,10 @@ final class NetworkingReglas {
         return "Networking".equals(categoria);
     }
 
+    static java.util.Set<String> subs() {
+        return REGLAS.stream().map(Regla::sub).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     static String sub(String nombre) {
         String t = GamingReglas.tokens(" " + AccentStripper.strip(nombre.toLowerCase()) + " ");
         for (Regla r : REGLAS) {

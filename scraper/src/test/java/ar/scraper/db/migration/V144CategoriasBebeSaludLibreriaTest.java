@@ -114,14 +114,14 @@ class V144CategoriasBebeSaludLibreriaTest extends PostgresTestBase {
             st.executeUpdate("UPDATE productos SET sub_categoria = 'Freezer' WHERE url = '" + URL + "heladera'");
             st.executeUpdate("INSERT INTO sitio_categoria (sitio_key, origen_id, nombre, es_servicio, categoria, sub_categoria) VALUES ('v144', 7, 'Cuadernos', false, 'Librería', NULL)");
 
-            st.execute(DocumentedRollback.sqlFor("V145"));
+            st.execute(DocumentedRollback.sqlWithNewer("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
 
             assertThat(text(st, "SELECT categoria || '/' || rubro FROM productos WHERE url = '" + URL + "bebe'")).isEqualTo("Otros/indumentaria");
             assertThat(text(st, "SELECT categoria || '/' || rubro FROM productos WHERE url = '" + URL + "salud'")).as("a forced site keeps its rubro").isEqualTo("Otros/tecnologia");
             assertThat(text(st, "SELECT categoria || '/' || rubro FROM productos WHERE url = '" + URL + "libreria'")).as("the site's default").isEqualTo("Otros/hogar");
             assertThat(text(st, "SELECT categoria || '/' || rubro FROM productos WHERE url = '" + URL + "libre'")).isEqualTo("Otros/indumentaria");
-            assertThat(text(st, "SELECT categoria || '/' || sub_categoria FROM productos WHERE url = '" + URL + "heladera'")).isEqualTo("Heladera/");
+            assertThat(text(st, "SELECT categoria || '/' || coalesce(sub_categoria, '') FROM productos WHERE url = '" + URL + "heladera'")).isEqualTo("Heladera/");
             assertThat(text(st, "SELECT coalesce(categoria, 'null') FROM sitio_categoria WHERE sitio_key = 'v144' AND origen_id = 7")).isEqualTo("null");
             assertThat(scalar(st, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'sitio_categoria' AND column_name = 'sub_categoria'")).isZero();
             assertThat(scalar(st, "SELECT count(*) FROM categoria WHERE nombre IN ('Artículo de Bebé', 'Salud', 'Librería')")).isZero();
@@ -138,11 +138,11 @@ class V144CategoriasBebeSaludLibreriaTest extends PostgresTestBase {
             st.executeUpdate("INSERT INTO productos (url, sitio, nombre, precio, categoria, sub_categoria, rubro) VALUES ('" + URL
                     + "reloj', 'v144', 'RELOJ CASIO F-91W-1D', 1, 'Reloj', 'analógico', 'indumentaria')");
 
-            st.execute(DocumentedRollback.sqlFor("V145"));
+            st.execute(DocumentedRollback.sqlWithNewer("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
             st.execute(DocumentedRollback.sqlFor("V143"));
 
-            assertThat(text(st, "SELECT sub_categoria || '/' || rubro FROM productos WHERE url = '" + URL + "reloj'")).isEqualTo("/tecnologia");
+            assertThat(text(st, "SELECT coalesce(sub_categoria, '') || '/' || rubro FROM productos WHERE url = '" + URL + "reloj'")).isEqualTo("/tecnologia");
             assertThat(scalar(st, "SELECT count(*) FROM flyway_schema_history WHERE version IN ('143', '144')")).isZero();
             assertThat(scalar(st, "SELECT count(*) FROM flyway_schema_history WHERE version = '142'")).isEqualTo(1);
         });

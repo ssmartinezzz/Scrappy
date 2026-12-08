@@ -69,7 +69,7 @@ class V138RubroTablasTest extends PostgresTestBase {
                     .isEqualTo("tecnologia,celulares");
             assertThat(text(st, "SELECT string_agg(nombre || '=' || indice, ',' ORDER BY nombre) FROM categoria WHERE indice IS NOT NULL"))
                     .isEqualTo("Mousepad y Mat=USD_OFICIAL,TV y Audio=USD_OFICIAL");
-            assertThat(text(st, "SELECT string_agg(categoria || '/' || sub_categoria, ',' ORDER BY categoria) FROM categoria_rubro WHERE pisa_forzado"))
+            assertThat(text(st, "SELECT string_agg(categoria || '/' || coalesce(sub_categoria, ''), ',' ORDER BY categoria) FROM categoria_rubro WHERE pisa_forzado"))
                     .as("V138 left the flag false everywhere; V142 sets it on exactly these two rows").isEqualTo("Escritorio/Motorizado,Mousepad y Mat/");
         });
     }
@@ -78,7 +78,7 @@ class V138RubroTablasTest extends PostgresTestBase {
     @DisplayName("the documented rollback restores the three CHECKs of V137 and drops the new objects and the Flyway row")
     void rollbackDocumentadoCorre() throws Exception {
         enTransaccion(st -> {
-            st.execute(DocumentedRollback.sqlFor("V145"));
+            st.execute(DocumentedRollback.sqlWithNewer("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
             st.execute(DocumentedRollback.sqlFor("V143"));
             st.execute(DocumentedRollback.sqlFor("V142"));
@@ -99,7 +99,7 @@ class V138RubroTablasTest extends PostgresTestBase {
                     .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo(SQLSTATE_CHECK));
         });
         enTransaccion(st -> {
-            st.execute(DocumentedRollback.sqlFor("V145"));
+            st.execute(DocumentedRollback.sqlWithNewer("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
             st.execute(DocumentedRollback.sqlFor("V143"));
             st.execute(DocumentedRollback.sqlFor("V142"));
@@ -112,7 +112,7 @@ class V138RubroTablasTest extends PostgresTestBase {
                     .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo(SQLSTATE_CHECK));
         });
         enTransaccion(st -> {
-            st.execute(DocumentedRollback.sqlFor("V145"));
+            st.execute(DocumentedRollback.sqlWithNewer("V145"));
             st.execute(DocumentedRollback.sqlFor("V144"));
             st.execute(DocumentedRollback.sqlFor("V143"));
             st.execute(DocumentedRollback.sqlFor("V142"));

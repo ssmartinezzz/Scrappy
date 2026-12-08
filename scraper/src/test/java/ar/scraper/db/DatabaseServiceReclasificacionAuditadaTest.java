@@ -109,7 +109,7 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
 
         boolean applied = db.aplicarReclasificacionAuditada(
                 "https://site.com/sin-marca", "Musculosa", "", "hombre", List.of("M"),
-                "urbano", previo, "local");
+                "hoodie", previo, "local");
 
         assertThat(applied).as("la reclasificación tiene que aplicarse, no reventar").isTrue();
         assertThat(leerMarcaCruda("https://site.com/sin-marca"))
@@ -126,7 +126,7 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
         db.upsertProductos(List.of(previo));
 
         boolean applied = db.aplicarReclasificacionAuditada(
-                "https://site.com/p1", "Buzo", "Adidas", "mujer", List.of("S"), "urbano", previo, "local");
+                "https://site.com/p1", "Buzo", "Adidas", "mujer", List.of("S"), "hoodie", previo, "local");
 
         assertThat(applied).isTrue();
 
@@ -135,7 +135,7 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
         assertThat(actualizado.get().categoria()).isEqualTo("Buzo");
         assertThat(actualizado.get().marca()).isEqualTo("Adidas");
         assertThat(actualizado.get().genero()).isEqualTo("mujer");
-        assertThat(actualizado.get().subCategoria()).isEqualTo("urbano");
+        assertThat(actualizado.get().subCategoria()).isEqualTo("hoodie");
 
         assertThat(contarFilasAudit("https://site.com/p1")).isEqualTo(1);
 
@@ -154,7 +154,7 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
                 assertThat(rs.getString("genero_antes")).isEqualTo("hombre");
                 assertThat(rs.getString("genero_despues")).isEqualTo("mujer");
                 assertThat(rs.getString("sub_categoria_antes")).isEqualTo("");
-                assertThat(rs.getString("sub_categoria_despues")).isEqualTo("urbano");
+                assertThat(rs.getString("sub_categoria_despues")).isEqualTo("hoodie");
             }
         }
     }
@@ -166,7 +166,7 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
         db.upsertProductos(List.of(previo));
 
         boolean applied = db.aplicarReclasificacionAuditada(
-                "https://site.com/lock-acquire", "Buzo", "Adidas", "mujer", List.of("S"), "urbano", previo, "local");
+                "https://site.com/lock-acquire", "Buzo", "Adidas", "mujer", List.of("S"), "hoodie", previo, "local");
 
         assertThat(applied).isTrue();
 
@@ -185,7 +185,7 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
         db.upsertProductos(List.of(previo));
 
         db.aplicarReclasificacionAuditada(
-                "https://site.com/lock-overwrite", "Buzo", "Adidas", "mujer", List.of("S"), "urbano", previo, "local");
+                "https://site.com/lock-overwrite", "Buzo", "Adidas", "mujer", List.of("S"), "hoodie", previo, "local");
         LockRow firstLock = leerLock("https://site.com/lock-overwrite");
 
         Product actualizado = db.obtenerProducto("https://site.com/lock-overwrite").orElseThrow();
@@ -213,7 +213,7 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
         Product previoInexistente = producto("https://site.com/no-existe", "Remera", "Nike", "hombre", List.of());
 
         boolean applied = db.aplicarReclasificacionAuditada(
-                "https://site.com/no-existe", "Buzo", "Adidas", "mujer", List.of(), "urbano", previoInexistente, "local");
+                "https://site.com/no-existe", "Buzo", "Adidas", "mujer", List.of(), "hoodie", previoInexistente, "local");
 
         assertThat(applied).isFalse();
         assertThat(contarFilasAudit("https://site.com/no-existe")).isEqualTo(0);
@@ -230,7 +230,7 @@ class DatabaseServiceReclasificacionAuditadaTest extends PostgresTestBase {
         }
         try {
             boolean applied = db.aplicarReclasificacionAuditada(
-                    "https://site.com/p2", "Buzo", "Adidas", "mujer", List.of("S"), "urbano", previo, "local");
+                    "https://site.com/p2", "Buzo", "Adidas", "mujer", List.of("S"), "hoodie", previo, "local");
 
             assertThat(applied).isFalse();
 

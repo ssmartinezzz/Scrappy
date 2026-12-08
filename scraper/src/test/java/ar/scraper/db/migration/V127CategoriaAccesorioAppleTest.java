@@ -72,20 +72,20 @@ class V127CategoriaAccesorioAppleTest extends PostgresTestBase {
 
                 st.execute(migracion());
 
-                assertThat(celda(st, "ipad", "categoria || '|' || sub_categoria || '|' || rubro")).isEqualTo("Accesorio Apple|iPad|tecnologia");
-                assertThat(celda(st, "mac", "categoria || '|' || sub_categoria")).isEqualTo("Accesorio Apple|MacBook");
-                assertThat(celda(st, "airpods", "categoria || '|' || sub_categoria")).isEqualTo("Accesorio Apple|AirPods");
-                assertThat(celda(st, "reloj", "categoria || '|' || sub_categoria")).isEqualTo("Accesorio Apple|Apple Watch");
-                assertThat(celda(st, "watch", "categoria || '|' || sub_categoria")).isEqualTo("Accesorio Apple|Apple Watch");
-                assertThat(celda(st, "pencil", "categoria || '|' || sub_categoria")).isEqualTo("Accesorio Apple|iPad");
-                assertThat(celda(st, "airtag", "categoria || '|' || sub_categoria")).isEqualTo("Accesorio Apple|");
+                assertThat(celda(st, "ipad", "categoria || '|' || coalesce(sub_categoria, '') || '|' || rubro")).isEqualTo("Accesorio Apple|iPad|tecnologia");
+                assertThat(celda(st, "mac", "categoria || '|' || coalesce(sub_categoria, '')")).isEqualTo("Accesorio Apple|MacBook");
+                assertThat(celda(st, "airpods", "categoria || '|' || coalesce(sub_categoria, '')")).isEqualTo("Accesorio Apple|AirPods");
+                assertThat(celda(st, "reloj", "categoria || '|' || coalesce(sub_categoria, '')")).isEqualTo("Accesorio Apple|Apple Watch");
+                assertThat(celda(st, "watch", "categoria || '|' || coalesce(sub_categoria, '')")).isEqualTo("Accesorio Apple|Apple Watch");
+                assertThat(celda(st, "pencil", "categoria || '|' || coalesce(sub_categoria, '')")).isEqualTo("Accesorio Apple|iPad");
+                assertThat(celda(st, "airtag", "categoria || '|' || coalesce(sub_categoria, '')")).isEqualTo("Accesorio Apple|");
                 assertThat(celda(st, "forzado", "categoria || '|' || rubro")).as("a forced rubro is kept").isEqualTo("Accesorio Apple|suplementos");
                 assertThat(celda(st, "bloqueado", "categoria")).as("a row locked by hand is not touched").isEqualTo("Otros");
                 for (String n : new String[] {"iphone", "ambos", "generica", "dispositivo", "teclado", "llavero"})
                     assertThat(celda(st, n, "categoria")).as(n).isNotEqualTo("Accesorio Apple");
 
                 st.execute(migracion());
-                assertThat(celda(st, "ipad", "categoria || '|' || sub_categoria")).as("idempotent").isEqualTo("Accesorio Apple|iPad");
+                assertThat(celda(st, "ipad", "categoria || '|' || coalesce(sub_categoria, '')")).as("idempotent").isEqualTo("Accesorio Apple|iPad");
             } finally {
                 c.rollback();
             }
@@ -98,7 +98,7 @@ class V127CategoriaAccesorioAppleTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
-                st.execute(DocumentedRollback.sqlFor("V145"));
+                st.execute(DocumentedRollback.sqlWithNewer("V145"));
                 st.execute(DocumentedRollback.sqlFor("V144"));
                 st.execute(DocumentedRollback.sqlFor("V143"));
                 st.execute(DocumentedRollback.sqlFor("V142"));
