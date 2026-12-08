@@ -19,7 +19,7 @@ public class SubcategoryResolver {
     private final HardwareSubcategoryResolver hardware = new HardwareSubcategoryResolver();
     private static final List<LeadingNounRules> POR_SUSTANTIVO = List.of(ElectroSubcategoryResolver.REGLAS,
         HogarSubcategoryResolver.REGLAS, CamaSubcategoryResolver.REGLAS, HerramientaSubcategoryResolver.REGLAS,
-        BicicletaSubcategoryResolver.REGLAS, GrandesElectroSubcategoryResolver.REGLAS);
+        BicicletaSubcategoryResolver.REGLAS, GrandesElectroSubcategoryResolver.REGLAS, MenajeSubcategoryResolver.REGLAS);
 
     private static final Map<String, List<String[]>> SUBCATEG_TIER1;
     static {
