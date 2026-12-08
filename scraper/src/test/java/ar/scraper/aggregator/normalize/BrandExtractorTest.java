@@ -132,4 +132,47 @@ class BrandExtractorTest {
         assertThat(extractor.extraer("Whey Protein Gold Standard 900g", "Morashop")).isEqualTo("");
         assertThat(extractor.extraer("Musculosa All Star Tank", "Morashop")).isEqualTo("");
     }
+
+    @Test
+    void extraerMarcaDeJugueteDelNombre() {
+        assertThat(extractor.extraer("Funko Pop! Marvel Iron Man 285", "Hadriatica", "Figura Coleccionable", "juguetes"))
+                .isEqualTo("Funko");
+        assertThat(extractor.extraer("Auto Hot Wheels Mario Kart 1:64", "Oncity", "Juguete", "juguetes"))
+                .isEqualTo("Hot Wheels");
+        assertThat(extractor.extraer("Juego De Mesa Ruibal Los opuestos", "Oncity", "Juego de Mesa", "juguetes"))
+                .isEqualTo("Ruibal");
+        assertThat(extractor.extraer("Masa Fisher Price Juego", "Oncity", "Juguete", "juguetes"))
+                .isEqualTo("Fisher Price");
+    }
+
+    @Test
+    void extraerMarcaDeJugueteBastaConLaCategoriaOConElRubro() {
+        assertThat(extractor.extraer("Hot Wheels Pista", "Oncity", "Juguete", "hogar")).isEqualTo("Hot Wheels");
+        assertThat(extractor.extraer("Hot Wheels Pista", "Oncity", "Otros", "juguetes")).isEqualTo("Hot Wheels");
+    }
+
+    @Test
+    void extraerMarcaDeJugueteNoSeFiltraAProductosQueNoSonJuguetes() {
+        assertThat(extractor.extraer("Remera Barbie Algodon", "Sitio", "Remera", "indumentaria")).isEqualTo("");
+        assertThat(extractor.extraer("Mochila Lego Ninjago", "Sitio", "Mochila", "indumentaria")).isEqualTo("");
+        assertThat(extractor.extraer("Zapatilla Hot Wheels", "Sitio", "Zapatilla Urbana", "indumentaria")).isEqualTo("");
+        assertThat(extractor.extraer("Funko Pop Batman", "Sitio")).isEqualTo("");
+    }
+
+    @Test
+    void extraerMarcaDeJugueteRespetaElLimiteDePalabra() {
+        assertThat(extractor.extraer("Nerfertiti Poster", "Oncity", "Juguete", "juguetes")).isEqualTo("");
+        assertThat(extractor.extraer("Legolas Figura", "Oncity", "Juguete", "juguetes")).isEqualTo("");
+        assertThat(extractor.extraer("Muñeca Barbiel", "Oncity", "Juguete", "juguetes")).isEqualTo("");
+    }
+
+    @Test
+    void extraerMarcaDeJugueteNoPisaUnaMarcaQueYaGanaba() {
+        assertThat(extractor.extraer("Zapatilla Nike x Lego", "Sitio", "Juguete", "juguetes")).isEqualTo("Nike");
+    }
+
+    @Test
+    void lasMarcasDeJuguetesSonParteDeMarcas() {
+        assertThat(BrandExtractor.MARCAS).contains("Funko", "LEGO", "Mattel").contains("Nike");
+    }
 }

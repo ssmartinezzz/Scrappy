@@ -9,6 +9,7 @@ import ar.scraper.model.atributos.AtributosCpu;
 import ar.scraper.model.atributos.AtributosFuente;
 import ar.scraper.model.atributos.AtributosGabinete;
 import ar.scraper.model.atributos.AtributosGpu;
+import ar.scraper.model.atributos.AtributosJuguete;
 import ar.scraper.model.atributos.AtributosDesodorante;
 import ar.scraper.model.atributos.AtributosMiniPc;
 import ar.scraper.model.atributos.AtributosPerfume;
@@ -154,7 +155,10 @@ final class AtributosSql {
                     lookup("modelo_id", "modelo_calzado", "modelo", AtributosCalzado::modelo),
                     deProducto("categoria")),
                     (rs, i) -> new AtributosCalzado(UsoDeCalzado.deCategoria(leerTexto(rs, "categoria")),
-                            leerTexto(rs, "modelo"))));
+                            leerTexto(rs, "modelo"))),
+            new FamiliaDeAtributosSql<>(AtributosJuguete.CATEGORIAS, "producto_attr_juguete", AtributosJuguete.class,
+                    List.of(lookup("franquicia_id", "franquicia_juguete", "franquicia", AtributosJuguete::franquicia)),
+                    (rs, i) -> new AtributosJuguete(leerTexto(rs, "franquicia"))));
 
     private static final Map<Class<?>, FamiliaDeAtributosSql<? extends Atributos>> POR_TIPO = porTipo();
 

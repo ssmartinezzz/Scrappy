@@ -145,9 +145,9 @@ public class NormalizerService {
         return Optional.ofNullable(GENERO_FIJO_POR_SITIO.get(sitioKey));
     }
 
-    private String marcaDe(Product p, String nombre, String sitioKey) {
+    private String marcaDe(Product p, String nombre, String sitioKey, String categoria, String rubro) {
         if (siteRegistry.esMonomarca(sitioKey)) return siteRegistry.porKey(sitioKey).nombre();
-        return StringUtils.isBlank(p.marca()) ? brandExtractor.extraer(nombre, p.sitio()) : p.marca();
+        return StringUtils.isBlank(p.marca()) ? brandExtractor.extraer(nombre, p.sitio(), categoria, rubro) : p.marca();
     }
 
     private Product normalizarProducto(Product p, HojasDelSitio hojas) {
@@ -166,7 +166,7 @@ public class NormalizerService {
         String genero         = generoFijo(sitioKey, p.genero())
                 .orElseGet(() -> genderResolver.resolver(p.genero(), nombre, cat, rubro));
         List<String> talles = sizeNormalizer.normalizar(p.talles());
-        String marca          = marcaDe(p, nombre, sitioKey);
+        String marca          = marcaDe(p, nombre, sitioKey, cat, rubro);
         boolean gymrat        = gymratTagger.esGymrat(nombre, sitioKey, cat, rubro, marca);
         String deporte        = sportResolver.resolver(nombre, cat, rubro);
         boolean marcaPremium  = siteRegistry.esPremium(sitioKey);
