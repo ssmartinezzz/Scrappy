@@ -690,7 +690,61 @@ filas (≈0,5 µs por fila, ~9 %). Quedan mal, y ya lo estaban: `Set De Tenis` (
 - `multifuente`: el feed de `/recomendados` completo (sección "Candidatos, diversidad y exploración"), con el mismo perfil y `FeedbackModel` que `perfil` y el tope por categoría activo.
 - `texto`: perfil `TextSimilarityIndex` = suma de los vectores de los positivos (peso +1) y de los dislikes (peso -0,5); sólo entran productos con puntaje positivo.
 
-**`TextSimilarityIndex`:** tokens del nombre (minúsculas, sin acentos, partidos en no alfanuméricos, largo >= 2) más los rasgos de una lista de `ExtractorDeRasgos` (cada extractor agrega sus tokens; el nombre se tokeniza en el índice): `RasgosBase` emite `m:marca`, `c:categoria`, `s:sub_categoria` y `d:deporte` (sin vacíos ni centinelas `DESCONOCIDA`/`NINGUNA`; el rubro no es un token porque lo compartirían todos los productos del rubro) y `RasgosCapacidad` emite, sólo para las categorías con nivel en `CatalogoDeCapacidades` (`Almacenamiento`, `RAM`, `GPU`, `Fuente`, `Cooler`) y con capacidad reconocida (`TechSpecsParser`), `k:categoria:cubeta` más una escalera `k:categoria:>=cubeta` por cada cubeta desde la primera hasta la propia (en el orden de `cubetas()`): un like a un M.2 de 1 TB y un dislike a uno de 128 GB dejan `>=128gb` en ~0 y suben `>=250gb` … `>=1tb`, o sea que 1, 2 y 4 TB suben, 500 GB un poco y 128 GB baja. TF-IDF con tf sublineal (`1 + ln tf`), idf suavizado (`ln((1+n)/(1+df)) + 1`) y norma L2; índice invertido término → (producto, peso) en arrays primitivos, y el puntaje de un perfil recorre sólo los postings de sus términos.
+**`TextSimilarityIndex`:** tokens del nombre (minúsculas, sin acentos, partidos en no alfanuméricos, largo >= 2) más los rasgos de una lista de `ExtractorDeRasgos` (cada extractor agrega sus tokens; el nombre se tokeniza en el índice): `RasgosBase` emite `m:marca`, `c:categoria`, `s:sub_categoria` y `d:deporte` (sin vacíos ni centinelas `DESCONOCIDA`/`NINGUNA`; el rubro no es un token porque lo compartirían todos los productos del rubro), `RasgosDeAtributos` (un extractor por familia tipada, sección siguiente) y `RasgosCapacidad`, que emite, sólo para las categorías con nivel en `CatalogoDeCapacidades` (`Almacenamiento`, `RAM`, `GPU`, `Fuente`, `Cooler`) y con capacidad reconocida (`TechSpecsParser`), `k:categoria:cubeta` más una escalera `k:categoria:>=cubeta` por cada cubeta desde la primera hasta la propia (en el orden de `cubetas()`): un like a un M.2 de 1 TB y un dislike a uno de 128 GB dejan `>=128gb` en ~0 y suben `>=250gb` … `>=1tb`, o sea que 1, 2 y 4 TB suben, 500 GB un poco y 128 GB baja. TF-IDF con tf sublineal (`1 + ln tf`), idf suavizado (`ln((1+n)/(1+df)) + 1`) y norma L2; índice invertido término → (producto, peso) en arrays primitivos, y el puntaje de un perfil recorre sólo los postings de sus términos.
+
+**Rasgos de los atributos tipados (`RasgosDeAtributos`).** Un extractor por familia, registrado por clase de record en `RasgosTipados.porDefecto()`; todos emiten con el prefijo `a:` y la categoría normalizada (minúsculas, sin acentos, espacios a `-`). Un atributo categórico emite `a:<categoria>:<atributo>:<valor>`; uno numérico emite su cubeta `a:<categoria>:<atributo>:<slug>` y, si la escala es escalera, además `a:<categoria>:<atributo>:>=<slug>` desde la primera cubeta hasta la propia, igual que `k:`. Un atributo ausente (vacío, `0`, `DESCONOCIDA`/`DESCONOCIDO`/`NINGUNA`) no emite nada. Las cubetas son datos (`EscalasDeRasgos`, validadas por `EscalaDeRasgos`: semiabiertas `[desde, hasta)`, contiguas desde 0, la última abierta) y salen de percentiles del catálogo activo; las trazas no se persisten (el índice se reconstruye), así que cambiar una escala no invalida nada guardado. Los pesos son los del índice (TF-IDF con norma L2), sin término propio: el término `texto` ya está acotado a [-1, 1] por la calibración.
+
+| Familia (record) | Categóricos | Numéricos |
+|---|---|---|
+| CPU | `socket`, `gama`, `chip`, `modelo` | - |
+| Motherboard | `socket`, `ddr`, `formato`, `chip`, `wifi:si` | - |
+| RAM | `ddr`, `memoria` | `velocidad` (MHz, escalera) |
+| GPU | `chip`, `gama`, `modelo` | - |
+| Fuente | `certificacion` | - |
+| Gabinete | `formato`, `tamanio` | - |
+| Cooler | `tipo`, `disipador`, un `socket` por socket soportado | - |
+| Almacenamiento | `tipo` | - |
+| Mini PC | `gama`, `chip` | - |
+| Suplemento | `subtipo` | `tamanio` (escalera; escala según la familia masa/volumen/conteo) |
+| Perfume | `concentracion` | `volumen` (ml, cubetas) |
+| Desodorante | - | `volumen` (ml, cubetas) |
+| Calzado | `modelo` (el uso ya es el rasgo `c:`) | - |
+| Juguete | `franquicia` | - |
+| Celular | - | `almacenamiento` (GB, escalera), `ram` (GB, escalera), `pulgadas` (cubetas) |
+| Televisor | - | `pulgadas` (escalera) |
+| Heladera | - | `litros` (escalera) |
+| Lavarropas | - | `carga` (kg, escalera) |
+| Electro | - | `watts` (cubetas), `litros` (escalera) |
+| Colchón | - | `ancho` (cm, cubetas; largo y alto no emiten: constante y 12% de cobertura) |
+| Pintura | - | `litros` (escalera) |
+| Iluminación | - | `watts` (cubetas) |
+
+**Cubetas por atributo** (límites en la unidad del atributo; cada cubeta es `[desde, hasta)`):
+
+| Escala | Cubetas (slug: desde) |
+|---|---|
+| Celular almacenamiento | `64gb`: 0, `128gb`: 100, `256gb`: 200, `512gb`: 400, `1tb`: 800 |
+| Celular RAM | `4gb`: 0, `8gb`: 6, `12gb`: 10, `16gb`: 16 |
+| Celular pulgadas | `menos-6-5`: 0, `6-5`: 6,5, `6-7`: 6,7, `6-8-o-mas`: 6,8 |
+| Televisor pulgadas | `hasta-32`: 0, `40-43`: 36, `50`: 47, `55`: 52, `65`: 60, `75`: 70, `85-o-mas`: 80 |
+| Heladera litros | `hasta-150`: 0, `150-250`: 150, `250-350`: 250, `350-450`: 350, `450-o-mas`: 450 |
+| Lavarropas kg | `6kg`: 0, `8kg`: 6,5, `10kg`: 9, `11kg-o-mas`: 11 |
+| Electro watts | `hasta-600`: 0, `600-1200`: 600, `1200-1800`: 1200, `1800-2100`: 1800, `2100-o-mas`: 2100 |
+| Electro litros | `hasta-1`: 0, `1-3`: 1, `3-10`: 3, `10-25`: 10, `25-50`: 25, `50-o-mas`: 50 |
+| Colchón ancho | `80`: 0, `90`: 85, `100`: 95, `140`: 120, `160`: 150, `180`: 170, `200`: 190 |
+| Pintura litros | `hasta-500ml`: 0, `1l`: 0,75, `2l`: 1,5, `4l`: 3, `10l`: 7, `20l`: 15 |
+| Iluminación watts | `hasta-5`: 0, `5-9`: 5, `9-15`: 9, `15-30`: 15, `30-60`: 30, `60-o-mas`: 60 |
+| Perfume ml | `hasta-40`: 0, `50`: 40, `75-80`: 70, `100`: 90, `125`: 110, `150-o-mas`: 140 |
+| Desodorante ml | `hasta-90`: 0, `90-140`: 90, `140-200`: 140, `200-o-mas`: 200 |
+| Suplemento masa (g) | `hasta-200g`: 0, `250-300g`: 200, `500g`: 350, `1kg`: 600, `2kg`: 1200, `3kg-o-mas`: 2500 |
+| Suplemento volumen (ml) | `hasta-150ml`: 0, `150-400ml`: 150, `400-750ml`: 400, `750ml-o-mas`: 750 |
+| Suplemento conteo | `hasta-15`: 0, `30`: 15, `60`: 45, `90-o-mas`: 90 |
+| RAM velocidad (MHz) | `hasta-2666`: 0, `3200`: 3000, `4800`: 4000, `5600-6000`: 5200, `6400-o-mas`: 6200 |
+
+Fuente de las cubetas: percentiles (p5/p25/p50/p75/p95) de los atributos que los extractores sacan hoy de los nombres de las filas activas (174.343 filas, 2026-12-04): celular almacenamiento 64/128/256/256/512 GB (n=857), RAM 4/4/8/12/12 GB (n=731), pulgadas 6,3/6,67/6,7/6,78/6,9 (n=314); televisor 32/50/55/65/85" (n=575); heladera 76/254/340/414/543 L (n=692); lavarropas 5,5/6,5/8/10/12 kg (n=588); colchón ancho 80/90/140/160/200 cm (n=1.435); pintura 0,12/1/2/4/20 L (n=3.571); iluminación 3/6/12/24/100 W (n=957); perfume 30/75/100/100/150 ml (n=1.701); desodorante 5/123/150/160/250 ml (n=104); suplemento masa 49/250/400/907/2.268 g (n=623); RAM 3.200/3.200/4.800/5.600/6.400 MHz (n=571). Los límites son los puntos medios entre los valores comerciales frecuentes, de modo que un valor típico (1 TB, 55", 100 ml, 2 kg) cae en el centro de su cubeta. Una escalera sólo se usa donde "más es mejor o comparable" (almacenamiento, RAM, pulgadas de TV, litros, kg de carga, tamaño del envase, velocidad de RAM); donde el valor es una elección discreta (pantalla del celular, ancho de colchón, watts de una lámpara o un calefactor, volumen de un perfume) las cubetas son simples. `RasgosCapacidad` se mantiene como está (rasgos `k:` byte a byte): ya cubre almacenamiento, RAM, GPU, fuente y refrigeración líquida desde `CatalogoDeCapacidades`, y `RasgosTecnologia` no emite esos campos para no contarlos dos veces.
+
+**Evaluación offline por familia.** `EvaluacionOfflineDeRasgosTest` corre `OfflineEvaluator.evaluar` con el ranker `texto` sobre catálogos de fixtures (no la base): por cada caso de `CasosDeRasgosPorFamilia` hay dos variantes idénticas salvo un atributo, un usuario que dio like a cinco de la variante gustada y un holdout con la sexta; con los rasgos tipados el hit@k y el recall@k son 1,0 y el MRR supera al del índice sin ellos (que empata las dos variantes). `RasgosPorFamiliaEnElRankingTest` verifica lo mismo en el ranking del feed con el término `texto`.
+
 
 **Métricas por ranker** (promedio sobre `usuariosEvaluados`): `hitAtK` (parte de usuarios con al menos una URL del holdout entre las primeras `k`), `recallAtK` (URL del holdout en el top-k dividido el tamaño del holdout; las que no están en el catálogo cuentan en el denominador y nunca aciertan), `mrr` (1 / posición del primer acierto, 0 si no hay en el top-k), `categoriasDistintas` y `marcasDistintas` (valores distintos no vacíos, sin distinguir mayúsculas, dentro del top-k). `holdoutFueraDeCatalogo` cuenta las URL del holdout que ya no están en el catálogo en memoria.
 

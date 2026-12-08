@@ -14,6 +14,8 @@ final class MedidasDeNombre {
 
     private static final Pattern MILES = Pattern.compile("(\\d)\\.(\\d{3})(?=\\s?(?:w|watts|mah)(?![a-z0-9]))");
 
+    private static final Pattern CENTIMETROS_CUBICOS = Pattern.compile("(?<=\\d)(\\s?)(?:cm3|cm\u00b3)(?![a-z0-9])");
+
     private final String texto;
     private final Map<String, List<Double>> porDimension;
 
@@ -24,7 +26,8 @@ final class MedidasDeNombre {
 
     static MedidasDeNombre de(String nombre) {
         if (StringUtils.isBlank(nombre)) return new MedidasDeNombre("", Map.of());
-        String texto = MILES.matcher(AccentStripper.strip(nombre.toLowerCase())).replaceAll("$1$2");
+        String sinMiles = MILES.matcher(AccentStripper.strip(nombre.toLowerCase())).replaceAll("$1$2");
+        String texto = CENTIMETROS_CUBICOS.matcher(sinMiles).replaceAll("$1cc");
         Map<String, List<Double>> medidas = new HashMap<>();
         Cantidades.extraer(texto, (dimension, valor) ->
                 medidas.computeIfAbsent(dimension, k -> new ArrayList<>()).add(valor));
