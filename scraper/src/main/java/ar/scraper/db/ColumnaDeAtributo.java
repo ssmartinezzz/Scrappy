@@ -23,13 +23,24 @@ final class ColumnaDeAtributo<A extends Atributos> {
     private final String lectura;
     private final String join;
     private final Enlace<A> enlace;
+    private final boolean soloLectura;
 
     private ColumnaDeAtributo(String columna, String marcador, String lectura, String join, Enlace<A> enlace) {
+        this(columna, marcador, lectura, join, enlace, false);
+    }
+
+    private ColumnaDeAtributo(String columna, String marcador, String lectura, String join, Enlace<A> enlace,
+                              boolean soloLectura) {
         this.columna = columna;
         this.marcador = marcador;
         this.lectura = lectura;
         this.join = join;
         this.enlace = enlace;
+        this.soloLectura = soloLectura;
+    }
+
+    boolean soloLectura() {
+        return soloLectura;
     }
 
     String columna() {
@@ -64,6 +75,11 @@ final class ColumnaDeAtributo<A extends Atributos> {
                     if (StringUtils.isBlank(valor)) ps.setNull(i, Types.VARCHAR);
                     else ps.setString(i, valor);
                 });
+    }
+
+    static <A extends Atributos> ColumnaDeAtributo<A> deProducto(String columna) {
+        return new ColumnaDeAtributo<>(columna, null, "p." + columna + " AS " + columna,
+                "JOIN productos p ON p.url = a.url", (ps, i, a) -> { }, true);
     }
 
     static <A extends Atributos> ColumnaDeAtributo<A> entero(String columna, ToIntFunction<A> valor) {

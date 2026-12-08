@@ -92,6 +92,8 @@ suplemento_subtipo          -- Lookup sembrado: los 33 subtipos de suplemento, i
 producto_attr_perfume / _desodorante
                              -- Volumen en ml (y concentración del perfume), url PK (V155)
 concentracion_perfume       -- Lookup sembrado: Extracto, Eau de Parfum, Eau de Toilette, Colonia, Body Splash (V155)
+producto_attr_calzado       -- Modelo canónico de cada zapatilla, url PK (V156)
+modelo_calzado              -- Lookup sembrado: los 186 modelos canónicos de ModeloDeCalzado (V156)
 marca_chip / chipset_tier / tipo_cooler
                              -- Lookups sembrados más para preferencia_armador y los atributos de tecnología (V36)
 tamanio_gabinete            -- Lookup sembrado: MINI/MID/FULL, tamaño de torre (V37)
@@ -245,6 +247,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V153` | Atributos visuales: `fit`, `estampado`, `escote` y `color_dominante` salen de `productos` a `producto_visual(url PK, fit_id, estampado_id, escote_id, color_id)` con un lookup sembrado por atributo; el `''` pasa a `NULL` y `sp_upsert_run` escribe la tabla nueva sin pisar un valor conocido con uno vacío |
 | `V154` | Atributos de suplemento: `producto_attr_suplemento(url PK, subtipo_id, tamanio_familia, tamanio_valor)` y el lookup `suplemento_subtipo` con los 33 subtipos de `TaxonomiaDeSuplementos`; la tabla se llena desde el extractor (reposición al arrancar y renormalizar), no se copia nada |
 | `V155` | Atributos de perfume y desodorante: `producto_attr_perfume(url PK, volumen_ml, concentracion_id)`, `producto_attr_desodorante(url PK, volumen_ml)` y el lookup `concentracion_perfume`; se llenan desde `ExtractorDeAtributosBelleza`, no se copia nada |
+| `V156` | Atributos de calzado: `producto_attr_calzado(url PK, modelo_id)` y el lookup `modelo_calzado` (186 modelos canónicos); se llena desde `ExtractorDeAtributosCalzado`, no se copia nada |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7236,4 +7239,31 @@ DELETE FROM flyway_schema_history WHERE version = '155';
 -- <<< rollback:V155
 ```
 
-Las tablas de atributos se quitan antes que el lookup que referencia `producto_attr_perfume`; lo perdido se recalcula con la reposición. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V154`.
+Las tablas de atributos se quitan antes que el lookup que referencia `producto_attr_perfume`; lo perdido se recalcula con la reposición. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V156` y antes que el de `V154`.
+
+## `V156` — atributos de calzado
+
+`Zapatilla` (4.592 filas activas) y sus divisiones (`Zapatilla Urbana`, `Running`, `Skate`, `Entrenamiento`, `Trekking`) más `Sneaker` ya se separan por categoría, pero el modelo que decidió esa división se perdía. `V156` persiste el **modelo** desde `ExtractorDeAtributosCalzado` (`AtributosCalzado(uso, modelo)`). La marca sigue siendo `Product.marca`.
+
+| Tabla | Columnas |
+|---|---|
+| `modelo_calzado` | `id` (`smallint`, identidad), `nombre` `UNIQUE`: los 186 modelos canónicos, sin `CHECK` (la lista es de `ModeloDeCalzado` y cambia con ella) |
+| `producto_attr_calzado` | `url` PK que referencia a `productos(url) ON DELETE CASCADE`, `modelo_id` (FK, `NULL`able), `actualizado_at` |
+
+**El uso no se guarda.** `uso` es función de `productos.categoria` (`Zapatilla Running` es `Running`, etc.; la `Zapatilla` sin división no tiene uso): guardarlo duplicaría un hecho que queda viejo al reclasificar. `AtributosCalzado.uso()` se deriva de la categoría en Java, al extraer y al cargar (`ColumnaDeAtributo.deProducto("categoria")` suma `productos.categoria` al `SELECT` sin escribirla). Una fila con `modelo_id` `NULL` significa "el extractor corrió".
+
+**Un valor canónico por modelo.** `GarmentTaxonomy` sigue siendo la única fuente de keywords (listas `*_MODELO` y `*_ZAPATILLA` del uso de la categoría); `ModeloDeCalzado` agrega la única data nueva: alias → canónico y las keywords que no son modelos. Sinónimos y variantes colapsan (`af1`, `air force one` y `air force 1` son `Air Force 1`; `chuck taylor` y `all star`, `Chuck Taylor All Star`; `990`/`new balance 990`, `New Balance 990`; `1080`/`1080v`, `New Balance 1080`; `x ultra`/`x-ultra`, `X Ultra`; `mach 4/5/6`, `Hoka Mach`; `wind iv` es `Wind 4`). El resto va con mayúsculas por palabra. Entre las keywords que matchean gana el modelo canónico más largo (`Air Jordan 1` antes que `Air Jordan`). No son modelo y nunca se guardan como tal: marcas (`vans`, `dc shoes`, `etnies`, `emerica`, `columbia`, `merrell`, `lacoste`, `converse`), colorways (`chicago`, `bred`, `royal`, `university blue`), colaboraciones (`travis scott`, `off-white`, `fragment`, `union la`) y descriptores (`outdoor`, `max cushioning`); esas keywords siguen decidiendo la categoría. `V156CalzadoSchemaTest` falla si la semilla de `modelo_calzado` diverge de `ModeloDeCalzado.vocabularioCompleto()`: agregar un modelo exige una migración nueva, porque una fila con un modelo fuera del lookup guarda `NULL`.
+
+**Cobertura estimada** (réplica en Python de las keywords sobre filas activas, no medida con el extractor): modelo en 5.814 de 12.653 (46 %), 158 modelos distintos.
+
+### Rollback
+
+```sql
+-- >>> rollback:V156
+DROP TABLE producto_attr_calzado;
+DROP TABLE modelo_calzado;
+DELETE FROM flyway_schema_history WHERE version = '156';
+-- <<< rollback:V156
+```
+
+La tabla de atributos se quita antes que el lookup que referencia; lo perdido se recalcula con la reposición. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V155`.
