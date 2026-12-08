@@ -66,7 +66,7 @@ class ScraperServiceRenormalizarTest {
                 Mockito.mock(ar.scraper.ml.MlOutputPort.class),
                 Mockito.mock(ar.scraper.classification.SiteRegistry.class),
                 productos,
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class),
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class),
                 e -> { }, recorder);
     }
 
@@ -132,6 +132,28 @@ class ScraperServiceRenormalizarTest {
 
         service.renormalizarCatalogo();
         verify(aggregator, Mockito.times(2)).fromDB(anyList());
+    }
+
+    @Test
+    @DisplayName("only attributes were rewritten: the memory is still reloaded so the builders read them")
+    void attributesWrittenReloadTheMemory() {
+        service.setLastResultParaTest(catalogo("viejo"));
+        when(aggregator.renormalizarCatalogo()).thenReturn(Map.of("escriturasAplicadas", 0, "atributosEscritos", 3));
+
+        service.renormalizarCatalogo();
+
+        assertThat(service.getLastResult().productos()).extracting(Product::nombre).containsExactly("nuevo");
+    }
+
+    @Test
+    @DisplayName("recargarCatalogo swaps the memory from the database and gives the turn back")
+    void recargarCatalogoReemplazaLaMemoria() {
+        service.setLastResultParaTest(catalogo("viejo"));
+
+        service.recargarCatalogo();
+
+        assertThat(service.getLastResult().productos()).extracting(Product::nombre).containsExactly("nuevo");
+        assertThat(service.getStatus()).isEqualTo(ScraperStatus.IDLE);
     }
 
     @Test

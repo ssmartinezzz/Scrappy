@@ -5,7 +5,7 @@ import ar.scraper.db.support.FaultInjection;
 import ar.scraper.db.support.PostgresTestBase;
 import ar.scraper.db.support.UsuarioDePrueba;
 import ar.scraper.pcs.PcPick;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.qameta.allure.Epic;

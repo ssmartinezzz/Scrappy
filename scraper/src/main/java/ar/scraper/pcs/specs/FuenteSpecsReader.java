@@ -1,7 +1,7 @@
 package ar.scraper.pcs.specs;
 
-import ar.scraper.pcs.Certificacion;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

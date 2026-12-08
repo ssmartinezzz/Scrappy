@@ -13,11 +13,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PcBuilderPickFieldsTest {
 
     private PcPick pickDe(String imagen) {
-        Product p = Product.builder()
+        Product p = ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio").nombre("Gabinete Adata XPG Invader X BTF Black").precio(90_000)
                 .precioOriginal(null).url("https://t/g").imagenUrl(imagen).categoria("Gabinete").genero("")
                 .talles(List.of()).ml(Product.MlScore.EMPTY).marca(null).rubro("tecnologia").gymrat(false)
-                .build();
+                .build());
         PcBuild build = new PcBuilder().armar(List.of(p), 0, false, Set.of(), null,
                 new PreferenciasDeArmado(null, null, null, null, null, null, null, null, null, null));
         return build.picks().stream().filter(x -> x.slot().equals("gabinete")).findFirst().orElseThrow();

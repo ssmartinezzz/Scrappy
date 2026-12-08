@@ -1,5 +1,9 @@
 package ar.scraper.pcs;
 
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
+import ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento;
+
 public record PreferenciasDeArmado(
         String ddr,
         String marcaCpu,

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.Gama;
 
 class PcBuilderGastarTodoTest {
 
@@ -22,7 +23,7 @@ class PcBuilderGastarTodoTest {
     private final PcBuilder builder = new PcBuilder();
 
     private static Product producto(String nombre, double precio, String categoria, String url) {
-        return Product.builder()
+        return ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre(nombre)
                 .precio(precio)
@@ -35,7 +36,7 @@ class PcBuilderGastarTodoTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     private static String urlDe(PcBuild build, String slot) {

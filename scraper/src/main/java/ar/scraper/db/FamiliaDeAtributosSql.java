@@ -1,0 +1,87 @@
+package ar.scraper.db;
+
+import ar.scraper.model.atributos.Atributos;
+import org.springframework.jdbc.core.RowMapper;
+
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+final class FamiliaDeAtributosSql<A extends Atributos> {
+
+    private final String categoria;
+    private final String tabla;
+    private final Class<A> tipo;
+    private final List<ColumnaDeAtributo<A>> columnas;
+    private final RowMapper<A> lector;
+
+    FamiliaDeAtributosSql(String categoria, String tabla, Class<A> tipo, List<ColumnaDeAtributo<A>> columnas,
+                          RowMapper<A> lector) {
+        this.categoria = categoria;
+        this.tabla = tabla;
+        this.tipo = tipo;
+        this.columnas = List.copyOf(columnas);
+        this.lector = lector;
+    }
+
+    String categoria() {
+        return categoria;
+    }
+
+    List<String> categorias() {
+        return List.of(categoria);
+    }
+
+    String tabla() {
+        return tabla;
+    }
+
+    Class<A> tipo() {
+        return tipo;
+    }
+
+    RowMapper<A> lector() {
+        return lector;
+    }
+
+    String sqlUpsert() {
+        String nombres = columnas.stream().map(ColumnaDeAtributo::columna).collect(Collectors.joining(", "));
+        String marcadores = columnas.stream().map(ColumnaDeAtributo::marcador).collect(Collectors.joining(", "));
+        String asignaciones = columnas.stream().map(c -> c.columna() + " = EXCLUDED." + c.columna())
+                .collect(Collectors.joining(",\n    "));
+        return "INSERT INTO " + tabla + " (url, " + nombres + ", actualizado_at)\n"
+                + "SELECT p.url, " + marcadores + ", now() FROM productos p WHERE p.url = ?\n"
+                + "ON CONFLICT (url) DO UPDATE SET\n    " + asignaciones + ",\n    actualizado_at = now()";
+    }
+
+    String sqlSelect(boolean porUrl) {
+        List<String> selects = new ArrayList<>();
+        selects.add("a.url AS url");
+        List<String> joins = new ArrayList<>();
+        for (ColumnaDeAtributo<A> c : columnas) {
+            selects.add(c.lectura());
+            if (c.join() != null) joins.add(c.join());
+        }
+        return "SELECT " + String.join(", ", selects) + " FROM " + tabla + " a "
+                + String.join(" ", joins) + (porUrl ? " WHERE a.url = ANY(?)" : "") + " ORDER BY a.url";
+    }
+
+    String sqlSinFila() {
+        return "SELECT p.url, p.sitio, p.nombre, p.categoria FROM productos p WHERE p.activo AND p.categoria = '"
+                + categoria + "' AND NOT EXISTS (SELECT 1 FROM " + tabla + " a WHERE a.url = p.url)";
+    }
+
+    String sqlLimpiarOtrasCategorias() {
+        return "DELETE FROM " + tabla + " a USING productos p WHERE p.url = a.url AND p.categoria IS DISTINCT FROM '"
+                + categoria + "'";
+    }
+
+    void enlazar(PreparedStatement ps, String url, Atributos atributos) throws SQLException {
+        A tipado = tipo.cast(atributos);
+        int i = 1;
+        for (ColumnaDeAtributo<A> c : columnas) c.enlazar(ps, i++, tipado);
+        ps.setString(i, url);
+    }
+}

@@ -1,6 +1,9 @@
 package ar.scraper.pcs;
 
 import org.apache.commons.lang3.StringUtils;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
+import ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento;
 
 public final class PreferenciasWire {
 

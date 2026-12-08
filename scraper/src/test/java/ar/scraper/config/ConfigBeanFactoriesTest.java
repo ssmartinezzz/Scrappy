@@ -8,7 +8,7 @@ import ar.scraper.classification.SiteSource;
 import ar.scraper.indices.IndiceRefreshJob;
 import ar.scraper.indices.IndiceService;
 import ar.scraper.indices.IndicePort;
-import ar.scraper.pcs.TechSpecsPort;
+import ar.scraper.catalog.AtributosPort;
 import ar.scraper.scheduling.CronJobService;
 import ar.scraper.scheduling.CronPort;
 import ar.scraper.scheduling.CronSchedule;
@@ -86,7 +86,14 @@ class ConfigBeanFactoriesTest {
 
         PcsConfig pcs = new PcsConfig();
         assertThat(pcs.pcBuilder()).isNotNull();
-        assertThat(pcs.techSpecsIndexer(mock(TechSpecsPort.class))).isNotNull();
+
+        AtributosConfig atributos = new AtributosConfig();
+        AtributosPort port = mock(AtributosPort.class);
+        var registro = atributos.registroDeExtractoresDeAtributos(
+                java.util.List.of(atributos.extractorDeAtributosTecnologia()));
+        assertThat(registro).isNotNull();
+        assertThat(atributos.indexadorDeAtributos(port)).isNotNull();
+        assertThat(atributos.reposicionDeAtributos(port, registro)).isNotNull();
     }
 
     @Test

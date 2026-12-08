@@ -2,6 +2,7 @@ package ar.scraper.outfits;
 
 import ar.scraper.feedback.RecomendacionEventoRegistrado;
 import ar.scraper.model.Product;
+import ar.scraper.pcs.ProductosConAtributos;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -200,11 +201,12 @@ class TextoEnElPuntajeTest {
     }
 
     private static Product disco(String capacidad, int i) {
-        return Product.builder().sitio("S" + i % 7).nombre("SSD M.2 NVMe " + capacidad + " Gen3").precio(1000)
+        return ProductosConAtributos.de(Product.builder().sitio("S" + i % 7)
+                .nombre("SSD M.2 NVMe " + capacidad + " Gen3").precio(1000)
                 .url(String.format("https://d/%s/%03d", capacidad, i)).imagenUrl("d" + capacidad + i)
                 .categoria("Almacenamiento").talles(List.of())
                 .ml(new Product.MlScore(50, List.of(), false, "estable", 50, 0.0, "standard"))
-                .rubro("tecnologia").build();
+                .rubro("tecnologia").build());
     }
 
     @Test
@@ -239,8 +241,8 @@ class TextoEnElPuntajeTest {
     @DisplayName("capacity tokens: own bucket plus the ladder up to it; no level, no bucket, no tokens")
     void tokensDeCapacidad() {
         Product ssd = disco("1TB", 0);
-        Product ram = Product.builder().sitio("S").nombre("Memoria RAM DDR4 16GB 3200MHz").precio(1).url("https://t/ram")
-                .categoria("RAM").rubro("tecnologia").talles(List.of()).build();
+        Product ram = ProductosConAtributos.de(Product.builder().sitio("S").nombre("Memoria RAM DDR4 16GB 3200MHz")
+                .precio(1).url("https://t/ram").categoria("RAM").rubro("tecnologia").talles(List.of()).build());
         Product mouse = Product.builder().sitio("S").nombre("Mouse gamer 1TB").precio(1).url("https://t/mouse")
                 .categoria("Mouse").rubro("tecnologia").talles(List.of()).build();
         Product sinCapacidad = Product.builder().sitio("S").nombre("SSD sin dato").precio(1).url("https://t/sin")

@@ -8,13 +8,15 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
 
 class PcBuilderMiniPcModeTest {
 
     private final PcBuilder builder = new PcBuilder();
 
     private Product producto(String nombre, double precio, String categoria, String url) {
-        return Product.builder()
+        return ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre(nombre)
                 .precio(precio)
@@ -28,7 +30,7 @@ class PcBuilderMiniPcModeTest {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     private static PreferenciasDeArmado conTamanioMini() {

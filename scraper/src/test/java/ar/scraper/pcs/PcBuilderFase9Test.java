@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.TipoCooler;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
 
 @DisplayName("PcBuilder — capacidad, tamaño de gabinete, cooler y watts pedidos (fase 9)")
 class PcBuilderFase9Test {
@@ -15,7 +18,7 @@ class PcBuilderFase9Test {
     private final PcBuilder builder = new PcBuilder();
 
     private Product producto(String nombre, double precio, String categoria, String url) {
-        return Product.builder()
+        return ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio")
                 .nombre(nombre)
                 .precio(precio)
@@ -29,7 +32,7 @@ class PcBuilderFase9Test {
                 .marca("")
                 .rubro("tecnologia")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     private static PreferenciasDeArmado soloCapacidad(Integer gb) {

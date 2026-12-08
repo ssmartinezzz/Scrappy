@@ -6,6 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 @DisplayName("TechSpecs.modelo — canonical model key, golden fixture claves.csv")
 class ClaveDeModeloTest {

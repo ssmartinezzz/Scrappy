@@ -51,7 +51,7 @@ class ScraperServiceSitioInicioTest {
                 Mockito.mock(ar.scraper.ml.MlOutputPort.class),
                 Mockito.mock(ar.scraper.classification.SiteRegistry.class),
                 Mockito.mock(ar.scraper.catalog.ProductPort.class),
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
         service.abrirRun(List.of(SITIO));
         progreso = Collections.synchronizedList(new ArrayList<>(
                 List.of(new SitioProgress("Sitio", SitioEstado.ESPERANDO, 0, null, 0))));

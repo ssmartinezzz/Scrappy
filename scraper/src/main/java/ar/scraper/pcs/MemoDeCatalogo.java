@@ -1,6 +1,7 @@
 package ar.scraper.pcs;
 
 import ar.scraper.model.Product;
+import ar.scraper.model.atributos.AtributosTecnologia;
 
 import java.lang.ref.WeakReference;
 import java.util.IdentityHashMap;
@@ -9,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 final class MemoDeCatalogo {
 
@@ -51,7 +53,7 @@ final class MemoDeCatalogo {
     TechSpecs specsDe(Product producto) {
         Categoria c = producto.categoria() == null ? null : categorias.get(producto.categoria());
         TechSpecs memorizado = c == null ? null : c.specs.get(producto);
-        return memorizado != null ? memorizado : TechSpecsParser.parse(producto.nombre(), producto.categoria());
+        return memorizado != null ? memorizado : EspecificacionesDeProducto.de(producto);
     }
 
     private Categoria categoria(List<Product> catalogo, String nombre) {
@@ -68,7 +70,7 @@ final class MemoDeCatalogo {
             todos = catalogo.stream().filter(p -> nombre.equals(p.categoria())).collect(Collectors.toList());
             sinCombos = todos.stream().filter(p -> !PcBuilder.esCombo(p.nombre())).collect(Collectors.toList());
             sinExclusion = sinCombos.isEmpty() ? todos : sinCombos;
-            for (Product p : todos) specs.put(p, TechSpecsParser.parse(p.nombre(), p.categoria()));
+            for (Product p : todos) specs.put(p, EspecificacionesDeProducto.de(p));
         }
     }
 }

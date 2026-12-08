@@ -91,12 +91,12 @@ class PreferenciasDeArmadoSchemaTest extends PostgresTestBase {
     }
 
     @Test
-    @DisplayName("producto_tech_specs.marca_chip_id rejects an FK to a marca_chip id that does not exist")
+    @DisplayName("producto_attr_cpu.marca_chip_id rejects an FK to a marca_chip id that does not exist")
     void productoTechSpecsMarcaChipIdRejectsAnUnknownMarcaChip() throws Exception {
         String url = insertarProducto();
 
         assertThatThrownBy(() -> ejecutar("""
-                INSERT INTO producto_tech_specs (url, marca_chip_id) VALUES ('%s', 999)
+                INSERT INTO producto_attr_cpu (url, marca_chip_id) VALUES ('%s', 999)
                 """.formatted(url)))
                 .isInstanceOf(SQLException.class)
                 .extracting(e -> ((SQLException) e).getSQLState())
@@ -104,25 +104,25 @@ class PreferenciasDeArmadoSchemaTest extends PostgresTestBase {
     }
 
     @Test
-    @DisplayName("producto_tech_specs.wifi accepts NULL — abstention / not a Motherboard row")
-    void productoTechSpecsWifiAcceptsNull() throws Exception {
+    @DisplayName("producto_attr_cpu accepts NULL for every readable column — abstention")
+    void productoAttrCpuAcceptsNull() throws Exception {
         String url = insertarProducto();
 
         assertThatCode(() -> ejecutar(
-                "INSERT INTO producto_tech_specs (url) VALUES ('" + url + "')"))
+                "INSERT INTO producto_attr_cpu (url) VALUES ('" + url + "')"))
                 .doesNotThrowAnyException();
 
         try (Connection c = dataSource().getConnection();
              PreparedStatement ps = c.prepareStatement(
-                     "SELECT wifi, generacion, modulos FROM producto_tech_specs WHERE url = ?")) {
+                     "SELECT marca_chip_id, generacion, nivel FROM producto_attr_cpu WHERE url = ?")) {
             ps.setString(1, url);
             try (var rs = ps.executeQuery()) {
                 assertThat(rs.next()).isTrue();
-                rs.getObject("wifi");
+                rs.getObject("marca_chip_id");
                 assertThat(rs.wasNull()).isTrue();
                 rs.getObject("generacion");
                 assertThat(rs.wasNull()).isTrue();
-                rs.getObject("modulos");
+                rs.getObject("nivel");
                 assertThat(rs.wasNull()).isTrue();
             }
         }

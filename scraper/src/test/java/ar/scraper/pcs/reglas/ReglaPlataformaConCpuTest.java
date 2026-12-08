@@ -1,10 +1,10 @@
 package ar.scraper.pcs.reglas;
 
-import ar.scraper.pcs.Certificacion;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
 import ar.scraper.pcs.ContextoDeArmado;
-import ar.scraper.pcs.Gama;
+import ar.scraper.model.atributos.tecnologia.Gama;
 import ar.scraper.pcs.PreferenciasDeArmado;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

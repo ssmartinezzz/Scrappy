@@ -1,4 +1,4 @@
 package ar.scraper.model.atributos;
 
-public sealed interface Atributos permits SinAtributos {
+public sealed interface Atributos permits SinAtributos, AtributosTecnologia {
 }

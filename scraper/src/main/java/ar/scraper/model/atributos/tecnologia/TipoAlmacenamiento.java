@@ -1,4 +1,4 @@
-package ar.scraper.pcs;
+package ar.scraper.model.atributos.tecnologia;
 
 public enum TipoAlmacenamiento {
     NVME, SSD, HDD, DESCONOCIDO;

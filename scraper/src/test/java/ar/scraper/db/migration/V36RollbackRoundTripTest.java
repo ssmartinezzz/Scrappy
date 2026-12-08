@@ -23,11 +23,18 @@ class V36RollbackRoundTripTest extends PostgresTestBase {
             + "preferencia_armador, producto_tech_specs and the rest of the schema standing")
     void rollbackDropsOnlyItsOwnObjects() throws Exception {
         sembrarUnaPreferencia();
-        sembrarUnasSpecs();
+        String url = sembrarUnProducto();
 
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlFor("V152"));
+                st.execute("""
+                        INSERT INTO producto_tech_specs (url, marca_chip_id, chipset_tier_id, tipo_cooler_id, wifi)
+                        SELECT '%s', m.id, t.id, c.id, true
+                        FROM marca_chip m, chipset_tier t, tipo_cooler c
+                        WHERE m.nombre = 'AMD' AND t.nombre = 'X_Z' AND c.nombre = 'AIRE'
+                        """.formatted(url));
                 st.execute(DocumentedRollback.sqlFor("V37"));
                 st.execute(DocumentedRollback.sqlFor("V36"));
 
@@ -96,7 +103,7 @@ class V36RollbackRoundTripTest extends PostgresTestBase {
         }
     }
 
-    private void sembrarUnasSpecs() throws Exception {
+    private String sembrarUnProducto() throws Exception {
         String url = "https://v36-rollback.test/mother-1";
         try (Connection c = dataSource().getConnection()) {
             try (Statement seed = c.createStatement()) {
@@ -110,15 +117,8 @@ class V36RollbackRoundTripTest extends PostgresTestBase {
                 ps.setString(1, url);
                 ps.executeUpdate();
             }
-            try (Statement st = c.createStatement()) {
-                st.execute("""
-                        INSERT INTO producto_tech_specs (url, marca_chip_id, chipset_tier_id, tipo_cooler_id, wifi)
-                        SELECT '%s', m.id, t.id, c.id, true
-                        FROM marca_chip m, chipset_tier t, tipo_cooler c
-                        WHERE m.nombre = 'AMD' AND t.nombre = 'X_Z' AND c.nombre = 'AIRE'
-                        """.formatted(url));
-            }
         }
+        return url;
     }
 
     private static boolean existeTabla(Statement st, String tabla) throws Exception {

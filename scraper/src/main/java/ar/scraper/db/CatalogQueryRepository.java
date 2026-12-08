@@ -11,6 +11,7 @@ import ar.scraper.catalog.EstadoStock;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.catalog.Facets;
 import ar.scraper.model.Product;
+import ar.scraper.model.atributos.SinAtributos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -521,6 +522,8 @@ class CatalogQueryRepository implements CatalogQueryPort {
         Map<String, List<String>> talles = multivalor("producto_talle", "talle", urls);
         Map<String, List<String>> badges = multivalor("producto_badge", "badge", urls);
 
+
+
         Map<String, Product> porUrl = new HashMap<>();
         jdbc.query(ProductRowMapper.COLUMNAS + " p WHERE p.url = ANY(?)",
                 ps -> ps.setArray(1, ps.getConnection().createArrayOf("text", urls.toArray())),
@@ -528,7 +531,8 @@ class CatalogQueryRepository implements CatalogQueryPort {
                     String url = rs.getString("url");
                     porUrl.put(url, ProductRowMapper.map(rs,
                             talles.getOrDefault(url, List.of()),
-                            badges.getOrDefault(url, List.of()), siteRegistry));
+                            badges.getOrDefault(url, List.of()), siteRegistry,
+                            SinAtributos.INSTANCIA));
                 });
 
         List<Product> pagina = new ArrayList<>(urls.size());

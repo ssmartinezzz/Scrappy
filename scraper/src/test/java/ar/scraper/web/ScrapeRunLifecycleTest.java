@@ -41,7 +41,7 @@ class ScrapeRunLifecycleTest extends PostgresTestBase {
                 Mockito.mock(ResultAggregator.class),
                 db.scrapeRun(), db.sitios(), db.mlOutput(), db.siteRegistry(),
                 Mockito.mock(ar.scraper.catalog.ProductPort.class),
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
     }
 
     @Test
@@ -105,7 +105,7 @@ class ScrapeRunLifecycleTest extends PostgresTestBase {
                 Mockito.mock(ar.scraper.ml.MlOutputPort.class),
                 Mockito.mock(ar.scraper.classification.SiteRegistry.class),
                 Mockito.mock(ar.scraper.catalog.ProductPort.class),
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
 
         org.assertj.core.api.Assertions.assertThatCode(conDbRota::cargarDesdeBD)
                 .doesNotThrowAnyException();

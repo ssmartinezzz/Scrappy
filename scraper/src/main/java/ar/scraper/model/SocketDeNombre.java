@@ -1,7 +1,9 @@
 package ar.scraper.model;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -70,6 +72,14 @@ public final class SocketDeNombre {
     private static final Pattern XEON_E5_V34 = Pattern.compile(" e5 \\d{3,4} v[34] ");
 
     private static final String[] SOCKETS_INTEL = {"1851", "1700", "1200", "1151"};
+    private static final String SOCKET_XEON_E5_V34 = "LGA2011-3";
+
+    public static Set<String> vocabulario() {
+        Set<String> sockets = new TreeSet<>(Set.of("AM3", "AM4", "AM5", SOCKET_XEON_E5_V34));
+        for (String socket : SOCKETS_INTEL) sockets.add("LGA" + socket);
+        for (Chipset chipset : CHIPSETS.values()) sockets.add(chipset.socket());
+        return Collections.unmodifiableSet(sockets);
+    }
 
     public static boolean tiene(String[] tokens, String token) {
         for (String t : tokens) if (t.equals(token)) return true;
@@ -125,7 +135,7 @@ public final class SocketDeNombre {
 
     private static String xeonE5Server(String[] tokens, String padded) {
         if (!tiene(tokens, "xeon")) return "";
-        if (XEON_E5_V34.matcher(padded).find()) return "LGA2011-3";
+        if (XEON_E5_V34.matcher(padded).find()) return SOCKET_XEON_E5_V34;
         return "";
     }
 

@@ -3,6 +3,7 @@ package ar.scraper.web;
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.model.Product;
+import ar.scraper.pcs.ProductosConAtributos;
 import ar.scraper.outfits.OutfitService;
 import ar.scraper.pcs.PcBuilder;
 import ar.scraper.security.ActorResolver;
@@ -55,10 +56,10 @@ class BuildersStockTest {
     }
 
     private static Product producto(String nombre, double precio, String categoria, String url, Boolean enStock) {
-        return Product.builder().sitio("S").nombre(nombre).precio(precio).url(url).imagenUrl("img")
+        return ProductosConAtributos.de(Product.builder().sitio("S").nombre(nombre).precio(precio).url(url).imagenUrl("img")
                 .categoria(categoria).genero("hombre").talles(List.of()).ml(Product.MlScore.EMPTY).marca("")
                 .rubro("tecnologia").enStock(enStock)
-                .stockChequeadoAt(enStock == null ? null : AHORA.minus(Duration.ofHours(2))).build();
+                .stockChequeadoAt(enStock == null ? null : AHORA.minus(Duration.ofHours(2))).build());
     }
 
     private void publicar(Product... ps) {

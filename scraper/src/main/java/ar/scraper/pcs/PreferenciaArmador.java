@@ -1,5 +1,7 @@
 package ar.scraper.pcs;
 
+import ar.scraper.model.atributos.tecnologia.Gama;
+
 public record PreferenciaArmador(Gama gama, Double presupuesto, boolean conGpu, PreferenciasDeArmado preferencias,
         Uso uso, boolean gastarTodo) {
 

@@ -2,6 +2,8 @@ package ar.scraper.pcs;
 
 import java.util.List;
 import java.util.function.ToIntFunction;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
 
 public record ReferenciaDeRendimiento(String escala, Puntaje pick, Puntaje mejorDeGama, Puntaje mejorDelCatalogo) {
 

@@ -2,11 +2,11 @@ package ar.scraper.db;
 
 import ar.scraper.db.support.PostgresTestBase;
 import ar.scraper.db.support.UsuarioDePrueba;
-import ar.scraper.pcs.Gama;
+import ar.scraper.model.atributos.tecnologia.Gama;
 import ar.scraper.pcs.PreferenciaArmador;
 import ar.scraper.pcs.PreferenciaArmadorPort;
 import ar.scraper.pcs.PreferenciasDeArmado;
-import ar.scraper.pcs.TipoAlmacenamiento;
+import ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento;
 import ar.scraper.pcs.Uso;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

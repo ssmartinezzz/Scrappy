@@ -11,6 +11,8 @@ import ar.scraper.catalog.SitioCategoriaPort;
 import ar.scraper.model.SitioCategoriaNodo;
 import ar.scraper.catalog.UpsertStats;
 import ar.scraper.model.Product;
+import ar.scraper.model.atributos.Atributos;
+import ar.scraper.model.atributos.SinAtributos;
 import ar.scraper.promos.FilasDePromo;
 import ar.scraper.model.promo.PromoFinanciacion;
 import ar.scraper.model.promo.PromosDeCorrida;
@@ -402,15 +404,27 @@ class ProductRepository implements ProductPort {
             destino.clear();
             Map<String, List<String>> talles = cargarMultivalor("producto_talle", "talle", urls);
             Map<String, List<String>> badges = cargarMultivalor("producto_badge", "badge", urls);
+            Map<String, Atributos> atributos = AtributosSql.cargar(streaming, urls, categoriasActivas(urls));
             String filtro = urls == null ? "" : " AND url = ANY(?)";
             streaming.query(ProductRowMapper.COLUMNAS + " WHERE activo" + filtro + " ORDER BY precio ASC",
                     ps -> enlazarUrls(ps, urls), rs -> {
                         String url = rs.getString("url");
                         destino.add(ProductRowMapper.map(rs,
                                 talles.getOrDefault(url, List.of()),
-                                badges.getOrDefault(url, List.of()), siteRegistry));
+                                badges.getOrDefault(url, List.of()), siteRegistry,
+                                atributos.getOrDefault(url, SinAtributos.INSTANCIA)));
                     });
         });
+    }
+
+    private List<String> categoriasActivas(List<String> urls) {
+        String filtro = urls == null ? "" : " AND url = ANY(?)";
+        List<String> categorias = new ArrayList<>();
+        streaming.query("SELECT DISTINCT categoria FROM productos WHERE activo AND categoria IS NOT NULL" + filtro,
+                ps -> enlazarUrls(ps, urls), rs -> {
+                    categorias.add(rs.getString(1));
+                });
+        return categorias;
     }
 
     private static void enlazarUrls(PreparedStatement ps, List<String> urls) throws SQLException {
@@ -450,21 +464,29 @@ class ProductRepository implements ProductPort {
     @Override
     public java.util.Optional<Product> obtenerProducto(String url) {
         try {
-            return jdbc.execute((ConnectionCallback<java.util.Optional<Product>>) c -> {
+            java.util.Optional<Product> sinAtributos = jdbc.execute((ConnectionCallback<java.util.Optional<Product>>) c -> {
                 try (PreparedStatement ps = c.prepareStatement(ProductRowMapper.COLUMNAS + " WHERE url=?")) {
                     ps.setString(1, url);
                     try (ResultSet rs = ps.executeQuery()) {
                         if (!rs.next()) return java.util.Optional.empty();
                         return java.util.Optional.of(ProductRowMapper.map(rs,
                                 cargarMultivalor(c, "producto_talle", "talle", url),
-                                cargarMultivalor(c, "producto_badge", "badge", url), siteRegistry));
+                                cargarMultivalor(c, "producto_badge", "badge", url), siteRegistry,
+                                SinAtributos.INSTANCIA));
                     }
                 }
             });
+            if (sinAtributos.isEmpty()) return sinAtributos;
+            Atributos atributos = AtributosSql.cargar(jdbc, List.of(url), categoriaDe(sinAtributos.get())).getOrDefault(url, SinAtributos.INSTANCIA);
+            return java.util.Optional.of(sinAtributos.get().toBuilder().atributos(atributos).build());
         } catch (Exception e) {
             LOG.error("[DB] Error obteniendo producto {}: {}", url, e.getMessage(), e);
             return java.util.Optional.empty();
         }
+    }
+
+    private static List<String> categoriaDe(Product p) {
+        return p.categoria() == null ? List.of() : List.of(p.categoria());
     }
 
     private Map<String, List<String>> cargarMultivalor(String tabla, String columna, List<String> urls) {

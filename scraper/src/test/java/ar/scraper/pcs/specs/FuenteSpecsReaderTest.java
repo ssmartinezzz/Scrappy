@@ -1,7 +1,7 @@
 package ar.scraper.pcs.specs;
 
-import ar.scraper.pcs.Certificacion;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -79,6 +79,6 @@ class FuenteSpecsReaderTest {
         assertThat(t.formFactor()).isEmpty();
         assertThat(t.capacidadGb()).isZero();
         assertThat(t.tipoMemoria()).isEmpty();
-        assertThat(t.gama()).isEqualTo(ar.scraper.pcs.Gama.DESCONOCIDA);
+        assertThat(t.gama()).isEqualTo(ar.scraper.model.atributos.tecnologia.Gama.DESCONOCIDA);
     }
 }

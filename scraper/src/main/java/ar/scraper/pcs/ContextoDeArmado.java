@@ -1,6 +1,7 @@
 package ar.scraper.pcs;
 
 import ar.scraper.model.Product;
+import ar.scraper.model.atributos.AtributosTecnologia;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -8,6 +9,9 @@ import java.util.Set;
 import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
 
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ContextoDeArmado {
@@ -56,7 +60,7 @@ public final class ContextoDeArmado {
 
     private static Function<Product, TechSpecs> memoPorArmado() {
         Map<Product, TechSpecs> memo = new IdentityHashMap<>();
-        return p -> memo.computeIfAbsent(p, q -> TechSpecsParser.parse(q.nombre(), q.categoria()));
+        return p -> memo.computeIfAbsent(p, EspecificacionesDeProducto::de);
     }
 
     public ContextoDeArmado conMother(TechSpecs motherSpecs) {

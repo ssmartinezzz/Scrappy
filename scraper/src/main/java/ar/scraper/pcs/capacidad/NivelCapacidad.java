@@ -1,6 +1,6 @@
 package ar.scraper.pcs.capacidad;
 
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 import java.util.List;
 import java.util.Optional;

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.ClaseDisipador;
 
 @DisplayName("ClaseDisipador — DESCONOCIDA does not participate in the DOBLE_TORRE/TORRE scale")
 class ClaseDisipadorTest {

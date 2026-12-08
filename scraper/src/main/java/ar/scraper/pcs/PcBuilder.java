@@ -36,6 +36,10 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
+import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
 
 public class PcBuilder {
 

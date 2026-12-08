@@ -2,9 +2,9 @@ package ar.scraper.db;
 
 import ar.scraper.db.support.PostgresTestBase;
 import ar.scraper.db.support.UsuarioDePrueba;
-import ar.scraper.pcs.Gama;
+import ar.scraper.model.atributos.tecnologia.Gama;
 import ar.scraper.pcs.PcPick;
-import ar.scraper.pcs.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;

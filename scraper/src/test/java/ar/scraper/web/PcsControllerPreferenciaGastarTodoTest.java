@@ -1,7 +1,7 @@
 package ar.scraper.web;
 
 import ar.scraper.db.DatabaseService;
-import ar.scraper.pcs.Gama;
+import ar.scraper.model.atributos.tecnologia.Gama;
 import ar.scraper.pcs.PreferenciaArmador;
 import ar.scraper.pcs.PreferenciaArmadorPort;
 import ar.scraper.pcs.PreferenciasDeArmado;

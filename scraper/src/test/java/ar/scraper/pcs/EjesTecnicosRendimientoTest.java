@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import java.util.Comparator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
 
 @DisplayName("EjesTecnicos — rendimiento ranks CPU/GPU within a gama, abstention last")
 class EjesTecnicosRendimientoTest {

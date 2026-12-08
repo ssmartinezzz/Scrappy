@@ -6,6 +6,7 @@ import ar.scraper.pages.TiendanubeUrlCases;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Story;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,10 +37,17 @@ class V136MergeTiendanubeEntryTwinsTest extends PostgresTestBase {
 
     @BeforeEach
     void sembrarBase() throws Exception {
+        sql("CREATE TABLE IF NOT EXISTS producto_tech_specs ("
+                + "url text PRIMARY KEY REFERENCES productos(url) ON DELETE CASCADE, watts integer)");
         sql("INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen) "
                 + "VALUES ('Tienda', 'tienda', 'tiendanube', false, NULL, 'historico') ON CONFLICT DO NOTHING",
             "INSERT INTO usuario (id, username, password_hash) VALUES ('" + USUARIO_UNO + "', 'usuarioUno', 'x'), ('"
                 + USUARIO_DOS + "', 'usuarioDos', 'x')");
+    }
+
+    @AfterEach
+    void soltarLaTablaQueV152YaNoTiene() throws Exception {
+        sql("DROP TABLE IF EXISTS producto_tech_specs");
     }
 
     private void sql(String... sentencias) throws Exception {

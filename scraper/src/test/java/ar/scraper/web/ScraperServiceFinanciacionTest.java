@@ -65,7 +65,7 @@ class ScraperServiceFinanciacionTest {
                 Mockito.mock(ar.scraper.ml.MlOutputPort.class),
                 Mockito.mock(ar.scraper.classification.SiteRegistry.class),
                 Mockito.mock(ar.scraper.catalog.ProductPort.class),
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
         service.setLastResultParaTest(original);
 
         SenalFinanciacion fresh = new SenalFinanciacion("conviene_cuotas", 8.0, 92000, 7666, 12, 40);
@@ -93,7 +93,7 @@ class ScraperServiceFinanciacionTest {
                 Mockito.mock(ar.scraper.ml.MlOutputPort.class),
                 Mockito.mock(ar.scraper.classification.SiteRegistry.class),
                 Mockito.mock(ar.scraper.catalog.ProductPort.class),
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
 
         service.recomputarFinanciacion(aggregator);
 
@@ -122,7 +122,7 @@ class ScraperServiceFinanciacionTest {
                 Mockito.mock(ar.scraper.ml.MlOutputPort.class),
                 Mockito.mock(ar.scraper.classification.SiteRegistry.class),
                 Mockito.mock(ar.scraper.catalog.ProductPort.class),
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
         service.setLastResultParaTest(original);
 
         Product enriched = producto("https://site.com/b", 5000,

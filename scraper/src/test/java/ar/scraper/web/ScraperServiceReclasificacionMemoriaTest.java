@@ -59,7 +59,7 @@ class ScraperServiceReclasificacionMemoriaTest {
                 Mockito.mock(ar.scraper.ml.MlOutputPort.class),
                 Mockito.mock(ar.scraper.classification.SiteRegistry.class),
                 Mockito.mock(ar.scraper.catalog.ProductPort.class),
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
         List<Product> lista = List.of(productos);
         service.setLastResultParaTest(new AggregatedResult(
                 lista, java.util.Map.of("Sitio", lista.size()), java.util.Map.of(),
@@ -128,7 +128,7 @@ class ScraperServiceReclasificacionMemoriaTest {
                 Mockito.mock(ar.scraper.ml.MlOutputPort.class),
                 Mockito.mock(ar.scraper.classification.SiteRegistry.class),
                 Mockito.mock(ar.scraper.catalog.ProductPort.class),
-                Mockito.mock(ar.scraper.pcs.TechSpecsIndexer.class));
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
 
         sinCatalogo.actualizarProductoEnMemoria(URL, "Remera", "M", "hombre", "Entrenamiento", "indumentaria");
         assertThat(sinCatalogo.getLastResult()).isNull();

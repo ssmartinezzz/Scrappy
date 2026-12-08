@@ -3,7 +3,7 @@ package ar.scraper.agent;
 import ar.scraper.aggregator.CatalogSnapshotPort;
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.outfits.RecommendationService;
-import ar.scraper.pcs.Gama;
+import ar.scraper.model.atributos.tecnologia.Gama;
 import ar.scraper.pcs.GamaWire;
 import ar.scraper.pcs.ModoPresupuesto;
 import ar.scraper.pcs.ModoPresupuestoWire;
@@ -12,7 +12,7 @@ import ar.scraper.json.PcBuildJson;
 import ar.scraper.pcs.PcBuilder;
 import ar.scraper.pcs.PreferenciasDeArmado;
 import ar.scraper.pcs.PreferenciasWire;
-import ar.scraper.pcs.TipoAlmacenamiento;
+import ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento;
 import ar.scraper.pcs.Uso;
 import ar.scraper.pcs.UsoWire;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -167,14 +167,14 @@ public class ProposePcTool implements CatalogTool {
         Boolean ramDual = args.hasNonNull("ramDual") ? args.path("ramDual").asBoolean() : null;
         Boolean wifi = args.hasNonNull("wifi") ? args.path("wifi").asBoolean() : null;
 
-        ar.scraper.pcs.TamanioGabinete tamanioGabinetePedido;
+        ar.scraper.model.atributos.tecnologia.TamanioGabinete tamanioGabinetePedido;
         try {
             tamanioGabinetePedido = PreferenciasWire.parseTamanioGabinete(
                     args.path("tamanioGabinete").asText(null));
         } catch (IllegalArgumentException e) {
             return ToolResult.error("", "El parámetro 'tamanioGabinete' tiene que ser 'mini', 'mid' o 'full'.");
         }
-        ar.scraper.pcs.TipoCooler tipoCoolerPedido;
+        ar.scraper.model.atributos.tecnologia.TipoCooler tipoCoolerPedido;
         try {
             tipoCoolerPedido = PreferenciasWire.parseTipoCooler(args.path("tipoCooler").asText(null));
         } catch (IllegalArgumentException e) {

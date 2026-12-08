@@ -15,11 +15,11 @@ class PcBuilderRamMinimaTest {
     private final PcBuilder builder = new PcBuilder();
 
     private static Product ram(String nombre, double precio, String url) {
-        return Product.builder()
+        return ProductosConAtributos.de(Product.builder()
                 .sitio("TestSitio").nombre(nombre).precio(precio).url(url)
                 .imagenUrl("https://img/test.jpg").categoria("RAM").genero("")
                 .talles(List.of()).ml(Product.MlScore.EMPTY).marca("").rubro("tecnologia").gymrat(false)
-                .build();
+                .build());
     }
 
     private static PreferenciasDeArmado conRam(Integer gb) {

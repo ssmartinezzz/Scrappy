@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import ar.scraper.model.atributos.tecnologia.TechSpecs;
+import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.model.atributos.tecnologia.Certificacion;
 
 @DisplayName("ContextoDeArmado — motherDdr derivation from the chosen board's socket")
 class ContextoDeArmadoTest {
