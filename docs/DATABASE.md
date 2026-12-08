@@ -262,6 +262,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V158` | Atributos de juguete: `producto_attr_juguete(url PK, franquicia_id)` y el lookup `franquicia_juguete`; se llenan desde `ExtractorDeAtributosJuguete`, no se copia nada |
 | `V159` | Atributos de celular, televisor, heladera, lavarropas y electro: cinco tablas `producto_attr_*` con las medidas que traen los nombres (GB, RAM, pulgadas, mAh, watts, litros, kg); se llenan desde `ExtractorDeAtributosCelular` y `ExtractorDeAtributosElectrodomesticos`, no se copia nada |
 | `V160` | Atributos de colchón, pintura e iluminación: `producto_attr_colchon(url PK, ancho_cm, largo_cm, alto_cm)`, `producto_attr_pintura(url PK, litros)` y `producto_attr_iluminacion(url PK, watts)`; se llenan desde `ExtractorDeAtributosHogar`, no se copia nada |
+| `V161` | Seis categorías partidas (`Accesorio de Celular`, `Insumo de Impresión`, `Correa de Reloj`, `Pasta Térmica`, `Repuesto de Electrodoméstico`, `Soporte TV`): filas de `categoria`, `categoria_rubro` y `sub_categoria_chip`; no mueve ningún producto, los mueve `CorteDeCategoria` en el próximo scrape o `renormalizar` |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7401,4 +7402,73 @@ DELETE FROM flyway_schema_history WHERE version = '160';
 -- <<< rollback:V160
 ```
 
-Ninguna tabla tiene dependientes; lo perdido se recalcula con la reposición. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V159`.
+Ninguna tabla tiene dependientes; lo perdido se recalcula con la reposición. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V161` y antes que el de `V159`.
+
+## `V161` — categorías partidas: `Accesorio de Celular`, `Insumo de Impresión`, `Correa de Reloj`, `Pasta Térmica`, `Repuesto de Electrodoméstico` y `Soporte TV`
+
+`/picks` agrupa por `categoria` (`MarcasPicksView`), así que una categoría que mezcla cosas distintas rankea un celular junto a su funda. Seis categorías se parten por la sub que sus filas ya traen (medido sobre filas activas, 2026-12-08):
+
+| Sale de | Condición (`CorteDeCategoria`) | Va a | Rubro | Sub | Filas |
+|---|---|---|---|---|---|
+| `Celular` | sub distinta de `Smartphone` (incluye vacía) | `Accesorio de Celular` | `celulares` | conserva `Funda`, `Cargador`, `Soporte`, `Batería Externa`, `Protector`, `Cable`, `Repuesto` | 1.191 |
+| `Impresión` | sub `tinta`, `toner` o `filamento` | `Insumo de Impresión` | `tecnologia` | conserva | 453 |
+| `Reloj` | sub `malla` | `Correa de Reloj` | `tecnologia` | vacía | 75 |
+| `Cooler` | sub `pasta` | `Pasta Térmica` | `tecnologia` | vacía | 40 |
+| `Pequeño Electrodoméstico` | sub `Accesorio y Repuesto` | `Repuesto de Electrodoméstico` | `electrodomesticos` | vacía | 252 |
+| `TV y Audio` | sub `Soporte` **y** el nombre dice TV/televisor | `Soporte TV` | `electrodomesticos` | vacía | 151 de 216 |
+
+El corte es **posterior** a la sub: `NormalizerService` calcula categoría y sub como siempre y después `CorteDeCategoria.aplicar` decide el destino, de modo que `CategoryClassifier` y `SubcategoryResolver` no cambian y sus tests siguen valiendo. Los nombres de las etiquetas son los que usa el comercio argentino: *accesorios para celulares*, *insumos de impresión*, *correa de reloj* (la categoría `Malla` ya es la de baño), *pasta térmica*, *repuestos para electrodomésticos*, *soportes para TV*. Los 65 `Soporte` de `TV y Audio` que no dicen TV (brazos de micrófono, trípodes, antenas Starlink, soportes de proyector, monitor y notebook) siguen donde estaban: la regla de la sub los mete ahí y es otra tarea sacarlos.
+
+La migración **sólo siembra vocabulario**: inserta las seis filas de `categoria` (que la FK `fk_productos_categoria` exige; `Soporte TV` hereda `indice = USD_OFICIAL` de `TV y Audio`, las otras cinco no tienen índice) y de `categoria_rubro` (que lee `RubroResolver`; `('TV y Audio', 'Soporte')` queda para las filas que no se movieron), saca de `sub_categoria_chip` los chips que cambian de categoría (`Celular` queda sólo con `Smartphone`; `Impresión` pierde `Filamento`, `Tinta` y `Tóner`; `Reloj` pierde `Malla`; `Cooler` pierde `Pasta térmica`) y siembra los de `Accesorio de Celular` (siete) e `Insumo de Impresión` (tres). No crea ninguna sub: todas existen en `sub_categoria` porque las filas ya las usan. Las filas existentes se mueven con el normalizador de Java (`POST /api/ml/renormalizar`, o el próximo scrape), nunca con una copia en SQL de las reglas.
+
+**Guard de ML.** `MlEnricher` reemplaza la categoría por `categoriaML` con confianza >= 0,80 y el modelo de texto se entrenó con los accesorios rotulados `Celular` (y los demás con su categoría madre). `CategoriasPartidas.volveriaAlOrigen` impide que una fila de una de las seis categorías vuelva a su madre; el modelo reentrenado aprende las etiquetas nuevas con la próxima corrida y la dirección contraria (madre → hija) no está bloqueada.
+
+### Rollback
+
+```sql
+-- >>> rollback:V161
+UPDATE productos p
+   SET categoria = m.origen, sub_categoria = COALESCE(m.sub, p.sub_categoria)
+  FROM (VALUES ('Accesorio de Celular', 'Celular', NULL), ('Insumo de Impresión', 'Impresión', NULL),
+               ('Correa de Reloj', 'Reloj', 'malla'), ('Pasta Térmica', 'Cooler', 'pasta'),
+               ('Repuesto de Electrodoméstico', 'Pequeño Electrodoméstico', 'Accesorio y Repuesto'),
+               ('Soporte TV', 'TV y Audio', 'Soporte')) AS m(destino, origen, sub)
+ WHERE p.categoria = m.destino;
+UPDATE sitio_categoria s SET categoria = m.origen
+  FROM (VALUES ('Accesorio de Celular', 'Celular'), ('Insumo de Impresión', 'Impresión'), ('Correa de Reloj', 'Reloj'),
+               ('Pasta Térmica', 'Cooler'), ('Repuesto de Electrodoméstico', 'Pequeño Electrodoméstico'),
+               ('Soporte TV', 'TV y Audio')) AS m(destino, origen)
+ WHERE s.categoria = m.destino;
+UPDATE categoria_dismiss d SET categoria = m.origen
+  FROM (VALUES ('Accesorio de Celular', 'Celular'), ('Insumo de Impresión', 'Impresión'), ('Correa de Reloj', 'Reloj'),
+               ('Pasta Térmica', 'Cooler'), ('Repuesto de Electrodoméstico', 'Pequeño Electrodoméstico'),
+               ('Soporte TV', 'TV y Audio')) AS m(destino, origen)
+ WHERE d.categoria = m.destino;
+UPDATE saved_outfit_item i SET categoria = m.origen
+  FROM (VALUES ('Accesorio de Celular', 'Celular'), ('Insumo de Impresión', 'Impresión'), ('Correa de Reloj', 'Reloj'),
+               ('Pasta Térmica', 'Cooler'), ('Repuesto de Electrodoméstico', 'Pequeño Electrodoméstico'),
+               ('Soporte TV', 'TV y Audio')) AS m(destino, origen)
+ WHERE i.categoria = m.destino;
+DELETE FROM categoria_stats
+ WHERE categoria IN ('Accesorio de Celular', 'Insumo de Impresión', 'Correa de Reloj', 'Pasta Térmica',
+                     'Repuesto de Electrodoméstico', 'Soporte TV');
+DELETE FROM sub_categoria_chip
+ WHERE categoria IN ('Accesorio de Celular', 'Insumo de Impresión');
+INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden) VALUES
+    ('Celular', 'Funda', 'Funda', 2), ('Celular', 'Protector', 'Protector', 3), ('Celular', 'Cargador', 'Cargador', 4),
+    ('Celular', 'Batería Externa', 'Batería Externa', 5), ('Celular', 'Cable', 'Cable', 6),
+    ('Celular', 'Soporte', 'Soporte', 7), ('Celular', 'Repuesto', 'Repuesto', 8),
+    ('Impresión', 'filamento', 'Filamento', 3), ('Impresión', 'tinta', 'Tinta', 4), ('Impresión', 'toner', 'Tóner', 5),
+    ('Reloj', 'malla', 'Malla', 2), ('Cooler', 'pasta', 'Pasta térmica', 5)
+ON CONFLICT (categoria, sub_categoria) DO NOTHING;
+DELETE FROM categoria_rubro
+ WHERE categoria IN ('Accesorio de Celular', 'Insumo de Impresión', 'Correa de Reloj', 'Pasta Térmica',
+                     'Repuesto de Electrodoméstico', 'Soporte TV');
+DELETE FROM categoria
+ WHERE nombre IN ('Accesorio de Celular', 'Insumo de Impresión', 'Correa de Reloj', 'Pasta Térmica',
+                  'Repuesto de Electrodoméstico', 'Soporte TV');
+DELETE FROM flyway_schema_history WHERE version = '161';
+-- <<< rollback:V161
+```
+
+Devuelve cada fila a su categoría madre (con la sub vieja `malla`, `pasta`, `Accesorio y Repuesto` o `Soporte` donde el corte la había vaciado), mueve las referencias de `sitio_categoria`, `categoria_dismiss` y `saved_outfit_item`, borra las estadísticas de las seis (se recalculan con el próximo ML) y repone los chips. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V160`. Las filas que `Celular` conserva siguen con su sub; los productos no se tocan si todavía no se renormalizaron.

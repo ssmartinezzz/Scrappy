@@ -52,13 +52,13 @@ class CelularHojaTest {
     }
 
     @Test
-    @DisplayName("an accessory the name does not tie to a phone is Celular because of its leaf, with a sub from the name")
+    @DisplayName("an accessory the name does not tie to a phone is Accesorio de Celular because of its leaf, with a sub from the name")
     void leafMakesItCelular() {
         Product cable = normalizar("Cable de datos C to C 1.8m | Max 5A| 100W");
-        assertThat(cable.categoria()).isEqualTo("Celular");
+        assertThat(cable.categoria()).isEqualTo("Accesorio de Celular");
         assertThat(cable.subCategoria()).isEqualTo("Cable");
         assertThat(cable.rubro()).isEqualTo("celulares");
-        assertThat(normalizar("Smart Tag").categoria()).isEqualTo("Celular");
+        assertThat(normalizar("Smart Tag").categoria()).isEqualTo("Accesorio de Celular");
         assertThat(normalizar("Funda Slim Magnética").subCategoria()).isEqualTo("Funda");
     }
 

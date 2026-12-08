@@ -73,15 +73,15 @@ class ResiduosDeTecnologiaHojaTest {
     }
 
     @Test
-    @DisplayName("a watch charger and a watch cover under 'Smartwatches' are Celular; a strap and a watch stay Reloj, the strap with its sub")
+    @DisplayName("a watch charger and a watch cover under 'Smartwatches' are Accesorio de Celular; a strap is Correa de Reloj and a watch stays Reloj")
     void watchAccessoriesLeaveTheWatchLeaf() {
-        assertThat(normalizar("Cargador Para Reloj Mi Band 5 6 7 Xiaomi", SMARTWATCHES).categoria()).isEqualTo("Celular");
-        assertThat(normalizar("Funda Para Reloj Xiaomi Redmi Watch 5 Lite Negro", SMARTWATCHES).categoria()).isEqualTo("Celular");
+        assertThat(normalizar("Cargador Para Reloj Mi Band 5 6 7 Xiaomi", SMARTWATCHES).categoria()).isEqualTo("Accesorio de Celular");
+        assertThat(normalizar("Funda Para Reloj Xiaomi Redmi Watch 5 Lite Negro", SMARTWATCHES).categoria()).isEqualTo("Accesorio de Celular");
         Product malla = normalizar("Malla Para Reloj Xiaomi Mi Band 5 6 7 Azul Oscuro", SMARTWATCHES);
-        assertThat(malla.categoria()).isEqualTo("Reloj");
-        assertThat(malla.subCategoria()).isEqualTo("malla");
+        assertThat(malla.categoria()).isEqualTo("Correa de Reloj");
+        assertThat(malla.subCategoria()).isBlank();
         assertThat(malla.rubro()).as("a strap is a technology accessory").isEqualTo("tecnologia");
-        assertThat(normalizar("Malla Para Reloj Amazfit Gtr 2 3 4 Redmi 5 Lite 5 Active Sport Iman Rojo 908", SMARTWATCHES).categoria()).isEqualTo("Reloj");
+        assertThat(normalizar("Malla Para Reloj Amazfit Gtr 2 3 4 Redmi 5 Lite 5 Active Sport Iman Rojo 908", SMARTWATCHES).categoria()).isEqualTo("Correa de Reloj");
         assertThat(normalizar("Reloj Smart Redmi 5 Lite", SMARTWATCHES).categoria()).isEqualTo("Reloj");
         assertThat(normalizar("Smartwatch Samsung Galaxy Watch 6 Classic 43mm BT", SMARTWATCHES).subCategoria()).isEqualTo("smartwatch");
         Product casio = normalizar("Reloj Casio AE-1500WH-5AV Digital Illuminator Beige", SMARTWATCHES);
