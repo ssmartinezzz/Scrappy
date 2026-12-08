@@ -559,6 +559,23 @@ Footy Mickey Mouse" y "Mochila Adidas Disney Minnie Mouse" entrando como
 periférico, y `"core i"` comiéndose "Cloud Stinger **Core I**nalámbrico", un
 auricular archivado como procesador.
 
+### ¿Por qué los atributos de cada familia son composición y no herencia de `Product`?
+
+`Product` es un record y su `categoria` se decide después de parsear, y puede cambiar al reclasificar: una
+subclase por familia obligaría a reconstruir el objeto con otro tipo cada vez. Por eso `Product.atributos()`
+devuelve un `sealed interface Atributos` (`ar.scraper.model.atributos`) con un record por familia, y
+`SinAtributos` cuando la familia no se modela.
+
+- **Un extractor por familia**, registrado por categoría en `RegistroDeExtractoresDeAtributos`
+  (`ar.scraper.catalog`). La clave es la categoría canónica exacta: el vocabulario es cerrado, y normalizar acá
+  sería una segunda copia de `AccentStripper`, que `catalog` no puede importar sin cerrar un ciclo con
+  `aggregator`.
+- **El recomendador lee los atributos, no el nombre**: `RasgosDeAtributos` despacha por la clase del record a
+  un `ExtractorDeRasgos` por familia.
+- **Cada familia persiste en su propia tabla** (`producto_attr_<familia>`), 1:1 con su record, cuando entra.
+
+Hoy toda familia es `SinAtributos` y el registro está vacío; cada familia entra en su propia fase.
+
 ---
 
 ### ¿Por qué React + Vite en el frontend?

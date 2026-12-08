@@ -2,6 +2,8 @@ package ar.scraper.model;
 
 import java.time.Instant;
 import java.util.List;
+import ar.scraper.model.atributos.Atributos;
+import ar.scraper.model.atributos.SinAtributos;
 import ar.scraper.model.promo.PromoFinanciacion;
 import lombok.Builder;
 import org.apache.commons.lang3.StringUtils;
@@ -34,13 +36,28 @@ public record Product(
         Instant vistoEnStockAt,
         Instant stockChequeadoAt,
         List<PromoFinanciacion> promos,
-        boolean nombreProvisional
+        boolean nombreProvisional,
+        Atributos atributos
 ) implements Comparable<Product> {
 
     public Product {
         Validate.notBlank(sitio, "sitio must not be blank");
         Validate.notBlank(nombre, "nombre must not be blank");
         promos = promos == null ? List.of() : List.copyOf(promos);
+        atributos = atributos == null ? SinAtributos.INSTANCIA : atributos;
+    }
+
+    public Product(String sitio, String nombre, double precio, Double precioOriginal, String url,
+                   String imagenUrl, String categoria, String genero, List<String> talles, MlScore ml,
+                   String marca, String rubro, boolean gymrat, boolean marcaPremium, SenalCompra senal,
+                   SenalFinanciacion finan, int cantidadUnidades, String subCategoria, String deporte,
+                   VisualAttrs visual, Integer sitioCategoriaOrigenId, Boolean enStock,
+                   Instant vistoEnStockAt, Instant stockChequeadoAt, List<PromoFinanciacion> promos,
+                   boolean nombreProvisional) {
+        this(sitio, nombre, precio, precioOriginal, url, imagenUrl, categoria, genero, talles, ml, marca,
+             rubro, gymrat, marcaPremium, senal, finan, cantidadUnidades, subCategoria, deporte, visual,
+             sitioCategoriaOrigenId, enStock, vistoEnStockAt, stockChequeadoAt, promos, nombreProvisional,
+             SinAtributos.INSTANCIA);
     }
 
     public Product(String sitio, String nombre, double precio, Double precioOriginal, String url,
@@ -79,7 +96,8 @@ public record Product(
         return new ProductBuilder()
                 .ml(MlScore.EMPTY).marca("").rubro("indumentaria")
                 .senal(SenalCompra.EMPTY).finan(SenalFinanciacion.EMPTY)
-                .cantidadUnidades(1).subCategoria("").deporte("").visual(VisualAttrs.EMPTY);
+                .cantidadUnidades(1).subCategoria("").deporte("").visual(VisualAttrs.EMPTY)
+                .atributos(SinAtributos.INSTANCIA);
     }
 
     @Override
