@@ -3,7 +3,12 @@ package ar.scraper.db;
 import ar.scraper.catalog.AtributosPort.AtributosDeProducto;
 import ar.scraper.model.atributos.Atributos;
 import ar.scraper.model.atributos.AtributosAlmacenamiento;
+import ar.scraper.model.atributos.AtributosCelular;
 import ar.scraper.model.atributos.AtributosCooler;
+import ar.scraper.model.atributos.AtributosElectro;
+import ar.scraper.model.atributos.AtributosHeladera;
+import ar.scraper.model.atributos.AtributosLavarropas;
+import ar.scraper.model.atributos.AtributosTelevisor;
 import ar.scraper.model.atributos.AtributosCalzado;
 import ar.scraper.model.atributos.AtributosCpu;
 import ar.scraper.model.atributos.AtributosFuente;
@@ -158,7 +163,29 @@ final class AtributosSql {
                             leerTexto(rs, "modelo"))),
             new FamiliaDeAtributosSql<>(AtributosJuguete.CATEGORIAS, "producto_attr_juguete", AtributosJuguete.class,
                     List.of(lookup("franquicia_id", "franquicia_juguete", "franquicia", AtributosJuguete::franquicia)),
-                    (rs, i) -> new AtributosJuguete(leerTexto(rs, "franquicia"))));
+                    (rs, i) -> new AtributosJuguete(leerTexto(rs, "franquicia"))),
+            new FamiliaDeAtributosSql<>(AtributosCelular.CATEGORIA, "producto_attr_celular", AtributosCelular.class,
+                    List.of(
+                    entero("almacenamiento_gb", AtributosCelular::almacenamientoGb),
+                    entero("ram_gb", AtributosCelular::ramGb),
+                    decimal("pulgadas", AtributosCelular::pulgadas)),
+                    (rs, i) -> new AtributosCelular(leerEntero(rs, "almacenamiento_gb"), leerEntero(rs, "ram_gb"),
+                            rs.getDouble("pulgadas"))),
+            new FamiliaDeAtributosSql<>(AtributosTelevisor.CATEGORIA, "producto_attr_televisor",
+                    AtributosTelevisor.class, List.of(
+                    decimal("pulgadas", AtributosTelevisor::pulgadas)),
+                    (rs, i) -> new AtributosTelevisor(rs.getDouble("pulgadas"))),
+            new FamiliaDeAtributosSql<>(AtributosHeladera.CATEGORIA, "producto_attr_heladera",
+                    AtributosHeladera.class, List.of(entero("litros", AtributosHeladera::litros)),
+                    (rs, i) -> new AtributosHeladera(leerEntero(rs, "litros"))),
+            new FamiliaDeAtributosSql<>(AtributosLavarropas.CATEGORIA, "producto_attr_lavarropas",
+                    AtributosLavarropas.class, List.of(decimal("carga_kg", AtributosLavarropas::cargaKg)),
+                    (rs, i) -> new AtributosLavarropas(rs.getDouble("carga_kg"))),
+            new FamiliaDeAtributosSql<>(AtributosElectro.CATEGORIAS, "producto_attr_electro", AtributosElectro.class,
+                    List.of(
+                    entero("watts", AtributosElectro::watts),
+                    decimal("litros", AtributosElectro::litros)),
+                    (rs, i) -> new AtributosElectro(leerEntero(rs, "watts"), rs.getDouble("litros"))));
 
     private static final Map<Class<?>, FamiliaDeAtributosSql<? extends Atributos>> POR_TIPO = porTipo();
 
