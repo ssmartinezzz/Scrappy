@@ -87,6 +87,8 @@ clase_disipador             -- Lookup sembrado: DOBLE_TORRE/TORRE (V152)
 producto_visual             -- fit/estampado/escote/color de cada producto, url PK; la fila existe sólo si algo se conoce (V153)
 fit / estampado / escote / color
                              -- Lookups sembrados de los atributos visuales, id smallint + nombre UNIQUE (V153)
+producto_attr_suplemento    -- Subtipo, familia y valor del tamaño de cada suplemento, url PK (V154)
+suplemento_subtipo          -- Lookup sembrado: los 33 subtipos de suplemento, id smallint + nombre UNIQUE (V154)
 marca_chip / chipset_tier / tipo_cooler
                              -- Lookups sembrados más para preferencia_armador y los atributos de tecnología (V36)
 tamanio_gabinete            -- Lookup sembrado: MINI/MID/FULL, tamaño de torre (V37)
@@ -238,6 +240,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V151` | `sub_categoria` pasa a vocabulario cerrado: tablas `sub_categoria` y `sub_categoria_chip`, FK desde `productos.sub_categoria` y `sitio_categoria.sub_categoria`, el centinela `''` de `productos` pasa a `NULL` y `sp_upsert_run` guarda `NULL` ante una sub fuera del vocabulario en vez de perder el lote |
 | `V152` | Atributos de tecnología: `producto_tech_specs` se reemplaza por una tabla por familia (`producto_attr_cpu`, `_motherboard`, `_ram`, `_gpu`, `_fuente`, `_gabinete`, `_cooler` + `_cooler_socket`, `_almacenamiento`, `_minipc`), lookup `clase_disipador`, `socket` suma `AM3`/`LGA1151`/`LGA1200`/`LGA2011-3` y `ddr` suma `DDR2`; la tabla vieja se descarta sin copiar y se repone desde los extractores |
 | `V153` | Atributos visuales: `fit`, `estampado`, `escote` y `color_dominante` salen de `productos` a `producto_visual(url PK, fit_id, estampado_id, escote_id, color_id)` con un lookup sembrado por atributo; el `''` pasa a `NULL` y `sp_upsert_run` escribe la tabla nueva sin pisar un valor conocido con uno vacío |
+| `V154` | Atributos de suplemento: `producto_attr_suplemento(url PK, subtipo_id, tamanio_familia, tamanio_valor)` y el lookup `suplemento_subtipo` con los 33 subtipos de `TaxonomiaDeSuplementos`; la tabla se llena desde el extractor (reposición al arrancar y renormalizar), no se copia nada |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7171,4 +7174,31 @@ DELETE FROM flyway_schema_history WHERE version = '153';
 -- <<< rollback:V153
 ```
 
-Devuelve a `productos` las cuatro columnas `text DEFAULT ''` que dejó `V1` y las llena desde `producto_visual`; una fila sin atributos conserva el `''` del `DEFAULT`. Los disparadores de versión del catálogo caen con la tabla. Las columnas se agregan **antes** del `UPDATE`, la tabla se suelta **después** y los lookups al final, cuando nada los referencia; el `SET CONSTRAINTS` inicial es para que el `ALTER TABLE` no choque con los eventos diferidos de `V40` si la transacción ya escribió `productos` o `producto_visual`. **Después de aplicarlo hay que volver a la versión anterior de `R__sp_upsert_run.sql` y de `ml_embeddings.py`**: las versiones nuevas escriben `producto_visual`. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V152`.
+Devuelve a `productos` las cuatro columnas `text DEFAULT ''` que dejó `V1` y las llena desde `producto_visual`; una fila sin atributos conserva el `''` del `DEFAULT`. Los disparadores de versión del catálogo caen con la tabla. Las columnas se agregan **antes** del `UPDATE`, la tabla se suelta **después** y los lookups al final, cuando nada los referencia; el `SET CONSTRAINTS` inicial es para que el `ALTER TABLE` no choque con los eventos diferidos de `V40` si la transacción ya escribió `productos` o `producto_visual`. **Después de aplicarlo hay que volver a la versión anterior de `R__sp_upsert_run.sql` y de `ml_embeddings.py`**: las versiones nuevas escriben `producto_visual`. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V154` y antes que el de `V152`.
+
+## `V154` — atributos de suplemento: `producto_attr_suplemento` y el lookup de subtipos
+
+El armador de suplementos (`SupplementCombo`) derivaba el subtipo y el tamaño de cada producto desde el nombre en cada armado, con una taxonomía de keywords propia. `V154` persiste lo que decide el extractor `ExtractorDeAtributosSuplemento`, 1:1 con el record `AtributosSuplemento`, para las dieciséis categorías de `AtributosSuplemento.CATEGORIAS`; el armador lee `Product.atributos()` y ya no re-parsea.
+
+| Tabla | Columnas |
+|---|---|
+| `suplemento_subtipo` | `id` (`smallint`, identidad), `nombre` `UNIQUE` con `chk_suplemento_subtipo_nombre_domain`: los 33 subtipos de `TaxonomiaDeSuplementos.SUPLEMENTO_SUBTIPOS` |
+| `producto_attr_suplemento` | `url` PK que referencia a `productos(url) ON DELETE CASCADE`, `subtipo_id` (FK, `NULL`able), `tamanio_familia` (`MASA`/`VOLUMEN`/`CONTEO`, `NULL`able), `tamanio_valor` (`double precision`, `NULL`able), `actualizado_at` |
+
+**La familia del tamaño es un `CHECK`, no un lookup.** Son tres valores cerrados sin atributos propios que `FamiliaDeTamanio` ya fija en Java; el subtipo sí es lookup porque su vocabulario crece y se cita desde la API. `chk_producto_attr_suplemento_tamanio_par` obliga a que familia y valor sean ambos `NULL` o ambos presentes, y `tamanio_valor > 0`. El valor está normalizado a gramos, mililitros o unidades y es `double precision` para que lo leído sea idéntico a lo calculado (libras y onzas dan fracciones y el armador compara $/unidad).
+
+**Abstención.** `''` (sin subtipo) y `DESCONOCIDA` (sin tamaño) se guardan como `NULL`; una fila con todo `NULL` significa "el extractor corrió y no decidió", como en `V152`. El orden de decisión del subtipo es el que ya tenía el armador: keywords por precedencia (con sus vetos) y, si ninguna matchea, la categoría canónica.
+
+**Dos copias del vocabulario.** El `CHECK` y la semilla de `suplemento_subtipo` repiten la lista de Java: un subtipo nuevo es un cambio en `TaxonomiaDeSuplementos` **y** una migración. `V154SuplementoSchemaTest` falla si divergen.
+
+### Rollback
+
+```sql
+-- >>> rollback:V154
+DROP TABLE producto_attr_suplemento;
+DROP TABLE suplemento_subtipo;
+DELETE FROM flyway_schema_history WHERE version = '154';
+-- <<< rollback:V154
+```
+
+La tabla de atributos se quita antes que el lookup que referencia, y no se pierde nada que no se pueda recalcular: la reposición la vuelve a llenar desde los nombres. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V153`. Después de aplicarlo hay que volver a la versión anterior de `SupplementCombo`, que leía el nombre.

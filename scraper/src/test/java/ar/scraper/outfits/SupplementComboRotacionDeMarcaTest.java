@@ -1,5 +1,6 @@
 package ar.scraper.outfits;
 
+import ar.scraper.atributos.SuplementosConAtributos;
 import ar.scraper.model.Product;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -23,7 +24,7 @@ class SupplementComboRotacionDeMarcaTest {
     private final SupplementCombo combo = new SupplementCombo(new RecommendationService());
 
     private static Product whey(String marca, String nombre, double precio) {
-        return Product.builder()
+        return SuplementosConAtributos.de(Product.builder()
                 .sitio("entreno")
                 .nombre(nombre)
                 .precio(precio)
@@ -37,11 +38,11 @@ class SupplementComboRotacionDeMarcaTest {
                 .marca(marca)
                 .rubro("suplementos")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     private static Product creatina(String marca, String nombre, double precio) {
-        return Product.builder()
+        return SuplementosConAtributos.de(Product.builder()
                 .sitio("entreno")
                 .nombre(nombre)
                 .precio(precio)
@@ -55,7 +56,7 @@ class SupplementComboRotacionDeMarcaTest {
                 .marca(marca)
                 .rubro("suplementos")
                 .gymrat(false)
-                .build();
+                .build());
     }
 
     private final List<Product> proteinas = List.of(

@@ -1,5 +1,6 @@
 package ar.scraper.outfits;
 
+import ar.scraper.atributos.SuplementosConAtributos;
 import ar.scraper.model.Product;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -128,7 +129,7 @@ class SupplementComboRankingTest {
     }
 
     private Product suplemento(String nombre, double precio, String marca, int scoreP) {
-        return Product.builder()
+        return SuplementosConAtributos.de(Product.builder()
                 .sitio("Sitio")
                 .nombre(nombre)
                 .precio(precio)
@@ -140,6 +141,6 @@ class SupplementComboRankingTest {
                 .talles(List.of())
                 .ml(new Product.MlScore(scoreP, "", false, "estable", 50))
                 .marca(marca)
-                .build();
+                .build());
     }
 }

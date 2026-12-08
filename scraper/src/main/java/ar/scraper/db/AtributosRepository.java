@@ -60,7 +60,7 @@ class AtributosRepository implements AtributosPort {
                             .nombre(rs.getString("nombre"))
                             .url(rs.getString("url"))
                             .categoria(rs.getString("categoria"))
-                            .rubro("tecnologia")
+                            .rubro(rs.getString("rubro"))
                             .build());
                 });
         return faltantes;
