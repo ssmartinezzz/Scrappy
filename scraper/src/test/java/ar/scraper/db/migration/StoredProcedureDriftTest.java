@@ -242,6 +242,41 @@ class StoredProcedureDriftTest {
                             + "productos\\.stock_chequeado_at\\);"),
                     "touched_at = EXCLUDED.touched_at;"));
 
+    private static final List<Substitution> SP_UPSERT_RUN_R_PRODUCTO_VISUAL = List.of(
+            new Substitution(
+                    "declarations of the four visual text variables",
+                    Pattern.compile(Pattern.quote("v_sin_cambios INTEGER := 0; ")),
+                    "v_sin_cambios INTEGER := 0; v_fit TEXT; v_estampado TEXT; v_escote TEXT; v_color TEXT; "),
+            new Substitution(
+                    "upsert into producto_visual after the productos upsert",
+                    Pattern.compile("IF p_include_visual THEN INSERT INTO producto_visual .*?END IF; "),
+                    ""),
+            new Substitution(
+                    "the visual text variables filled before the productos upsert",
+                    Pattern.compile(Pattern.quote("v_new_precio := (r->>'precio')::DOUBLE PRECISION; ")),
+                    "v_new_precio := (r->>'precio')::DOUBLE PRECISION; "
+                            + "IF p_include_visual THEN v_fit := COALESCE(r->>'fit', ''); "
+                            + "v_estampado := COALESCE(r->>'estampado', ''); "
+                            + "v_escote := COALESCE(r->>'escote', ''); "
+                            + "v_color := COALESCE(r->>'colorDominante', ''); "
+                            + "ELSE v_fit := ''; v_estampado := ''; v_escote := ''; v_color := ''; END IF; "),
+            new Substitution(
+                    "INSERT column list: the four visual columns",
+                    Pattern.compile(Pattern.quote("sub_categoria, deporte, activo, touched_at, created_at,")),
+                    "sub_categoria, deporte, fit, estampado, escote, color_dominante, activo, touched_at, created_at,"),
+            new Substitution(
+                    "INSERT VALUES: the four visual variables",
+                    Pattern.compile(Pattern.quote("nullif(r->>'deporte',''), true,")),
+                    "nullif(r->>'deporte',''), v_fit, v_estampado, v_escote, v_color, true,"),
+            new Substitution(
+                    "ON CONFLICT SET: the four visual columns, fill-only on productos",
+                    Pattern.compile(Pattern.quote("productos.deporte END, activo = true,")),
+                    "productos.deporte END, fit = COALESCE(NULLIF(EXCLUDED.fit, ''), productos.fit), "
+                            + "estampado = COALESCE(NULLIF(EXCLUDED.estampado, ''), productos.estampado), "
+                            + "escote = COALESCE(NULLIF(EXCLUDED.escote, ''), productos.escote), "
+                            + "color_dominante = COALESCE(NULLIF(EXCLUDED.color_dominante, ''), productos.color_dominante), "
+                            + "activo = true,"));
+
     private static final List<Hop> CHAIN = List.of(
             new Hop(SP_UPSERT_RUN_START, V1, V3, List.of(UNGUARD_LOCKED_COLUMNS)),
             new Hop(SP_UPSERT_RUN_START, V3, V5, SP_UPSERT_RUN_V5_CASTS),
@@ -252,7 +287,7 @@ class StoredProcedureDriftTest {
             new Hop(SP_SOFT_DELETE_AUSENTES_START, V1, V5, SP_SOFT_DELETE_AUSENTES_V5_CASTS),
 
             new Hop(SP_UPSERT_RUN_START, V22, R_UPSERT,
-                    concat(concat(concat(concat(concat(concat(List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE),
+                    concat(concat(concat(concat(concat(concat(concat(SP_UPSERT_RUN_R_PRODUCTO_VISUAL, List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE)),
                                     SP_UPSERT_RUN_R_REACTIVATION_IS_NOT_NEW),
                             SP_UPSERT_RUN_R_PRICE_DROP_OUTBOX),
                             SP_UPSERT_RUN_R_SAME_DAY_LAST_PRICE),

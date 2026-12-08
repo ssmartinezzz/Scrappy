@@ -392,5 +392,5 @@ def test_persist_visual_attrs_sql_keeps_existing_value_on_empty():
     import inspect
 
     source = inspect.getsource(ml_embeddings._persist_visual_attrs)
-    for column in ("fit", "estampado", "escote"):
-        assert f"COALESCE(NULLIF(%s, ''), {column})" in source
+    for column in ("fit_id", "estampado_id", "escote_id", "color_id"):
+        assert f"{column} = COALESCE(EXCLUDED.{column}, producto_visual.{column})" in source

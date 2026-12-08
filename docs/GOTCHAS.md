@@ -895,6 +895,18 @@ de `pedalera de efectos` en `TechClassifier` arregla el scrape siguiente pero no
 mensaje de la suposición dice "Docker daemon check failed (FlywayMigrateException ...)"; el resumen
 sólo muestra `Skipped: N`. Después de agregar una migración, mirar que `Skipped` no suba.
 
+**Un label visual nuevo son dos cambios, y el segundo falla en silencio.** `fit`,
+`estampado`, `escote` y `color` se guardan como ids de lookups sembrados
+(`V153`). Si `PROMPTS` o `COLOR_PALETTE` suman una etiqueta y ninguna migración la
+inserta en su lookup, el `INSERT ... SELECT` no la resuelve y la guarda como
+`NULL`: no hay error ni `WARNING`, el atributo simplemente no aparece en ningún
+filtro. `test_ml_embeddings_visual_vocabulary.py` compara el seed de la
+migración con los labels de Python. Y el `ml_embeddings.py` suelto junto al jar
+es un artefacto runtime: tras `V153`, una copia vieja escribe en columnas de
+`productos` que ya no existen (`failed processing` por cada URL y nada
+persistido); copiar el de `scraper/src/main/resources/ml/` antes de correr el
+backfill.
+
 ### Índices y señales
 
 **Los meses se inventaban de una CUENTA, no de una fecha.**

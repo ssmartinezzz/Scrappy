@@ -405,6 +405,7 @@ class ProductRepository implements ProductPort {
             Map<String, List<String>> talles = cargarMultivalor("producto_talle", "talle", urls);
             Map<String, List<String>> badges = cargarMultivalor("producto_badge", "badge", urls);
             Map<String, Atributos> atributos = AtributosSql.cargar(streaming, urls, categoriasActivas(urls));
+            Map<String, Product.VisualAttrs> visuales = VisualSql.cargar(streaming, urls);
             String filtro = urls == null ? "" : " AND url = ANY(?)";
             streaming.query(ProductRowMapper.COLUMNAS + " WHERE activo" + filtro + " ORDER BY precio ASC",
                     ps -> enlazarUrls(ps, urls), rs -> {
@@ -412,7 +413,8 @@ class ProductRepository implements ProductPort {
                         destino.add(ProductRowMapper.map(rs,
                                 talles.getOrDefault(url, List.of()),
                                 badges.getOrDefault(url, List.of()), siteRegistry,
-                                atributos.getOrDefault(url, SinAtributos.INSTANCIA)));
+                                atributos.getOrDefault(url, SinAtributos.INSTANCIA),
+                                visuales.getOrDefault(url, Product.VisualAttrs.EMPTY)));
                     });
         });
     }
@@ -472,13 +474,14 @@ class ProductRepository implements ProductPort {
                         return java.util.Optional.of(ProductRowMapper.map(rs,
                                 cargarMultivalor(c, "producto_talle", "talle", url),
                                 cargarMultivalor(c, "producto_badge", "badge", url), siteRegistry,
-                                SinAtributos.INSTANCIA));
+                                SinAtributos.INSTANCIA, Product.VisualAttrs.EMPTY));
                     }
                 }
             });
             if (sinAtributos.isEmpty()) return sinAtributos;
             Atributos atributos = AtributosSql.cargar(jdbc, List.of(url), categoriaDe(sinAtributos.get())).getOrDefault(url, SinAtributos.INSTANCIA);
-            return java.util.Optional.of(sinAtributos.get().toBuilder().atributos(atributos).build());
+            Product.VisualAttrs visual = VisualSql.cargar(jdbc, List.of(url)).getOrDefault(url, Product.VisualAttrs.EMPTY);
+            return java.util.Optional.of(sinAtributos.get().toBuilder().atributos(atributos).visual(visual).build());
         } catch (Exception e) {
             LOG.error("[DB] Error obteniendo producto {}: {}", url, e.getMessage(), e);
             return java.util.Optional.empty();

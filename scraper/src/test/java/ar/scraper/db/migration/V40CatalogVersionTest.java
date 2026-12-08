@@ -92,6 +92,26 @@ class V40CatalogVersionTest extends PostgresTestBase {
     }
 
     @Test
+    @DisplayName("INSERT/UPDATE/DELETE crudos sobre producto_visual suben la versión")
+    void productoVisualSubeLaVersion() throws Exception {
+        String url = "https://v40.test/visual";
+        upsert(producto(url, "Remera", "Sitio40"));
+        ejecutar("DELETE FROM producto_visual WHERE url = '" + url + "'");
+
+        long antesInsert = leerVersion();
+        ejecutar("INSERT INTO producto_visual (url, fit_id) SELECT '" + url + "', id FROM fit WHERE nombre = 'regular'");
+        assertThat(leerVersion()).as("insert").isGreaterThan(antesInsert);
+
+        long antesUpdate = leerVersion();
+        ejecutar("UPDATE producto_visual SET color_id = (SELECT id FROM color WHERE nombre = 'azul') WHERE url = '" + url + "'");
+        assertThat(leerVersion()).as("update").isGreaterThan(antesUpdate);
+
+        long antesDelete = leerVersion();
+        ejecutar("DELETE FROM producto_visual WHERE url = '" + url + "'");
+        assertThat(leerVersion()).as("delete").isGreaterThan(antesDelete);
+    }
+
+    @Test
     @DisplayName("INSERT/UPDATE/DELETE crudos sobre producto_badge suben la versión")
     void productoBadgeSubeLaVersion() throws Exception {
         String url = "https://v40.test/5";

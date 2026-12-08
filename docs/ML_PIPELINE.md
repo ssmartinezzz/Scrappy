@@ -438,7 +438,15 @@ Categoría y género siguen con el coseno crudo a propósito: el stage 1b compar
 acierta 57% le ganaría al texto. Con `classify(embedding, categoria)` la
 categoría de texto acota la señal: `escote` sólo en prendas de arriba,
 `estampado` sólo en prendas (nunca calzado, bolsos, accesorios, `Medias` ni
-`Otros`). Persistir es aditivo: un `''` no pisa un valor existente.
+`Otros`). Persistir es aditivo: un `''` no pisa un valor existente. Desde `V153` el
+resultado se escribe en `producto_visual` (`fit_id`, `estampado_id`, `escote_id`,
+`color_id`; ver [`DATABASE.md`](./DATABASE.md#v153--atributos-visuales-producto_visual-y-cuatro-lookups)),
+con el mismo `INSERT ... ON CONFLICT (url) DO UPDATE ... COALESCE` que usa
+`sp_upsert_run`: la etiqueta se resuelve por nombre contra los lookups `fit`,
+`estampado`, `escote` y `color`, y una etiqueta que no está ahí o una señal en
+blanco no escribe nada ni pisa lo que ya había. Los labels de `PROMPTS` y las claves de
+`COLOR_PALETTE` son el vocabulario: agregar uno exige insertarlo en el lookup con una
+migración, y `test_ml_embeddings_visual_vocabulary.py` falla si divergen.
 
 **Backfill visual (`ml_embeddings.py backfill`):** `--rubro <r>`, `--limit <n>`
 (cuenta pendientes después del filtro de cache, así un segundo piloto avanza),
