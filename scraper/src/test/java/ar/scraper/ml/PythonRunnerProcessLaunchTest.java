@@ -61,12 +61,18 @@ class PythonRunnerProcessLaunchTest {
         else Files.deleteIfExists(productos);
     }
 
+    private List<ILoggingEvent> eventos() {
+        synchronized (appender) {
+            return List.copyOf(appender.list);
+        }
+    }
+
     private List<String> mensajes() {
-        return appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+        return eventos().stream().map(ILoggingEvent::getFormattedMessage).toList();
     }
 
     private ILoggingEvent evento(String prefijo) {
-        return appender.list.stream()
+        return eventos().stream()
                 .filter(e -> e.getFormattedMessage().startsWith(prefijo))
                 .findFirst().orElseThrow(() -> new AssertionError(prefijo + " not logged: " + mensajes()));
     }
