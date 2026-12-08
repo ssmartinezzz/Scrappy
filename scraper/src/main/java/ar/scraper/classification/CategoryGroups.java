@@ -135,6 +135,10 @@ public final class CategoryGroups {
         return esCalzado(cat) || INDUMENTARIA_O_CALZADO_EXTRA.contains(cat);
     }
 
+    public static boolean esCategoriaOtras(String cat) {
+        return cat != null && CATEGORIAS_OTRAS.contains(cat);
+    }
+
     public static boolean esCategoriaSuplemento(String cat) {
         return cat != null && CATEGORIAS_SUPLEMENTO.contains(cat);
     }

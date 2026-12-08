@@ -1,6 +1,7 @@
 package ar.scraper.aggregator.normalize;
 
 import ar.scraper.classification.CategoriasPartidas;
+import ar.scraper.classification.CategoryGroups;
 import ar.scraper.aggregator.text.AccentStripper;
 import org.springframework.stereotype.Component;
 
@@ -255,8 +256,6 @@ public class SubcategoryResolver {
         ));
     }
 
-    private static final Set<String> SIN_DEPORTE_BELLEZA = Set.of("Maquillaje", "Cuidado de la Piel", "Cuidado del Cabello");
-
     private static final List<String[]> SUBCATEG_TIER2 = Arrays.<String[]>asList(
         new String[]{"natación",   "natacion", "swimming", "swim cap"},
         new String[]{"hockey",     "hockey"},
@@ -273,18 +272,10 @@ public class SubcategoryResolver {
         new String[]{"snowboarding",  "snowboard", "snowboarding"}
     );
 
-    static final Set<String> TECNOLOGIA_SIN_DEPORTE;
-    static {
-        TECNOLOGIA_SIN_DEPORTE = Set.of("CPU", "Motherboard", "RAM", "GPU", "Auricular", "PC", "Gabinete",
-            "Almacenamiento", "Networking", "Cable", "Impresión", "Cooler", "Fuente", "Teclado", "Mouse", "Monitor",
-            "Notebook", "Joystick", "Cámara", "Videojuego", "Combo de Actualización", "Silla",
-            "TV y Audio", "Micrófono", "Tablet", "Webcam", "Consola", "Mini PC", "UPS", "Soporte Monitor",
-            "Escritorio", "Accesorio Gaming");
-    }
-
-    private static boolean sinDeporte(String categoria) {
-        return "Perfume".equals(categoria) || "TCG".equals(categoria) || "LEGO".equals(categoria)
-            || SIN_DEPORTE_BELLEZA.contains(categoria) || TECNOLOGIA_SIN_DEPORTE.contains(categoria);
+    static boolean admiteDeporte(String categoria) {
+        return CategoryGroups.esIndumentariaOCalzado(categoria)
+            || CategoryGroups.esCategoriaDeporte(categoria)
+            || CategoryGroups.esCategoriaOtras(categoria);
     }
 
     public Set<String> subsPosibles(String categoria) {
@@ -313,7 +304,7 @@ public class SubcategoryResolver {
             Arrays.stream(SUB_ACCESORIO_APPLE).map(fila -> fila[0]).forEach(subs::add);
         }
         SUBCATEG_TIER1.getOrDefault(categoria, List.of()).forEach(entrada -> subs.add(entrada[0]));
-        if (!sinDeporte(categoria)) SUBCATEG_TIER2.forEach(entrada -> subs.add(entrada[0]));
+        if (admiteDeporte(categoria)) SUBCATEG_TIER2.forEach(entrada -> subs.add(entrada[0]));
         return subs;
     }
 
@@ -356,7 +347,7 @@ public class SubcategoryResolver {
 
         if ("Juguete".equals(categoria) && n.contains(" funko")) return "";
 
-        if (sinDeporte(categoria)) return "";
+        if (!admiteDeporte(categoria)) return "";
 
         String catNorm = normalizarAcentos(categoria);
         for (String[] entry : SUBCATEG_TIER2) {
