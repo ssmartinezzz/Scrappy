@@ -14,19 +14,5 @@
 --
 -- One single-line literal, rows 'categoria|sub' joined by ';' in chip order (no raw newline: Sonar flags one inside a literal and
 -- long VALUES lists as duplication). A sub name that already exists is kept; every insert is ON CONFLICT.
-DO $v166$
-DECLARE
-    filas CONSTANT text := 'Artículo de Bebé|Cochecito y Coche;Artículo de Bebé|Cuna y Corralito;Artículo de Bebé|Chupete y Tetina;Artículo de Bebé|Andador y Caminador;Artículo de Bebé|Mamadera y Alimentación;Artículo de Bebé|Lactancia;Artículo de Bebé|Pañales y Cambiador;Artículo de Bebé|Monitor y Baby Call;Artículo de Bebé|Gimnasio y Juego;Artículo de Bebé|Higiene y Cuidado;Artículo de Bebé|Huevito y Silla de Auto;Artículo de Bebé|Seguridad del Hogar;Artículo de Bebé|Accesorio de Cochecito;Artículo de Bebé|Mecedora y Hamaca;Figura Coleccionable|Amiibo;Figura Coleccionable|Figura Mini de Videojuego;Figura Coleccionable|Blind Box y Miniatura;Figura Coleccionable|Figura Articulada;Figura Coleccionable|Figura de Premio;Figura Coleccionable|Estatua y Diorama';
-BEGIN
-    INSERT INTO sub_categoria (nombre)
-    SELECT DISTINCT split_part(f.fila, '|', 2)
-      FROM unnest(string_to_array(filas, ';')) AS f(fila)
-    ON CONFLICT (nombre) DO NOTHING;
-
-    INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden)
-    SELECT split_part(f.fila, '|', 1), split_part(f.fila, '|', 2), split_part(f.fila, '|', 2),
-           (row_number() OVER (PARTITION BY split_part(f.fila, '|', 1) ORDER BY f.orden))::smallint
-      FROM unnest(string_to_array(filas, ';')) WITH ORDINALITY AS f(fila, orden)
-    ON CONFLICT (categoria, sub_categoria) DO NOTHING;
-END
-$v166$;
+-- Seeds through sembrar_subcategorias (defined in V165).
+SELECT sembrar_subcategorias('Artículo de Bebé|Cochecito y Coche;Artículo de Bebé|Cuna y Corralito;Artículo de Bebé|Chupete y Tetina;Artículo de Bebé|Andador y Caminador;Artículo de Bebé|Mamadera y Alimentación;Artículo de Bebé|Lactancia;Artículo de Bebé|Pañales y Cambiador;Artículo de Bebé|Monitor y Baby Call;Artículo de Bebé|Gimnasio y Juego;Artículo de Bebé|Higiene y Cuidado;Artículo de Bebé|Huevito y Silla de Auto;Artículo de Bebé|Seguridad del Hogar;Artículo de Bebé|Accesorio de Cochecito;Artículo de Bebé|Mecedora y Hamaca;Figura Coleccionable|Amiibo;Figura Coleccionable|Figura Mini de Videojuego;Figura Coleccionable|Blind Box y Miniatura;Figura Coleccionable|Figura Articulada;Figura Coleccionable|Figura de Premio;Figura Coleccionable|Estatua y Diorama');
