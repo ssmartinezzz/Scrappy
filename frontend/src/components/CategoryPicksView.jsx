@@ -33,24 +33,31 @@ function leerModo() {
   }
 }
 
+function mensajeVacio(capacidad, deporte, sub) {
+  if (capacidad) return 'Sin productos con esta capacidad todavía.';
+  if (deporte) return 'Sin productos para este deporte todavía.';
+  if (sub) return 'Sin productos en esta subcategoría todavía.';
+  return 'Todavía no hay productos para esta categoría.';
+}
+
+function useFiltro(valorControlado, onChange, alCambiar) {
+  const [local, setLocal] = useState('');
+  const controlado = onChange !== undefined;
+  const valor = controlado ? (valorControlado ?? '') : local;
+  const elegir = (nuevo, ...opciones) => {
+    if (controlado) onChange(nuevo, ...opciones); else setLocal(nuevo);
+    alCambiar();
+  };
+  return [valor, elegir, setLocal];
+}
+
 export default function CategoryPicksView({ cat, onBack, onProductClick, pickFilters, subChips, migas, sub: subControlado, onSubChange,
   capacidad: capControlada, onCapacidadChange, deportes, deporte: deporteControlado, onDeporteChange }) {
-  const [subLocal, setSubLocal] = useState('');
-  const [capLocal, setCapLocal] = useState('');
-  const [deporteLocal, setDeporteLocal] = useState('');
-  const controlado = onSubChange !== undefined;
-  const sub = controlado ? (subControlado ?? '') : subLocal;
-  const capacidad = sub ? (onCapacidadChange !== undefined ? (capControlada ?? '') : capLocal) : '';
-  const setSub = valor => {
-    if (controlado) onSubChange(valor); else setSubLocal(valor);
-    if (onCapacidadChange === undefined) setCapLocal('');
-  };
-  const setCapacidad = onCapacidadChange ?? setCapLocal;
-  const deporte = onDeporteChange !== undefined ? (deporteControlado ?? '') : deporteLocal;
-  const setDeporte = valor => {
-    if (onDeporteChange !== undefined) onDeporteChange(valor); else setDeporteLocal(valor);
-    if (onCapacidadChange === undefined) setCapLocal('');
-  };
+  const [capElegida, setCapacidad, setCapLocal] = useFiltro(capControlada, onCapacidadChange, () => {});
+  const limpiarCapacidad = () => { if (onCapacidadChange === undefined) setCapLocal(''); };
+  const [sub, setSub, setSubLocal] = useFiltro(subControlado, onSubChange, limpiarCapacidad);
+  const [deporte, setDeporte, setDeporteLocal] = useFiltro(deporteControlado, onDeporteChange, limpiarCapacidad);
+  const capacidad = sub ? capElegida : '';
   const filtrado = Boolean(sub || deporte);
   const [viewMode, setViewMode] = useState(leerModo);
   const elegirModo = modo => {
@@ -193,7 +200,7 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
 
       {todos.length === 0 && fin && (
         <div className="picks-empty">
-          {capacidad ? 'Sin productos con esta capacidad todavía.' : deporte ? 'Sin productos para este deporte todavía.' : sub ? 'Sin productos en esta subcategoría todavía.' : 'Todavía no hay productos para esta categoría.'}
+          {mensajeVacio(capacidad, deporte, sub)}
         </div>
       )}
 
