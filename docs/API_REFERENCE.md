@@ -1099,6 +1099,8 @@ bloqueadas. Una segunda llamada seguida da `escriturasIntentadas` = 0.
 
 `atributosEscritos` = filas de `producto_attr_<familia>` que se re-extrajeron y cambiaron (sólo se escribe lo que cambió). Si es distinto de 0 el catálogo en memoria también se recarga.
 
+**`VACUUM (ANALYZE) productos` al final.** Si `escriturasAplicadas` > 0, el endpoint corre ese `VACUUM` antes de responder, todavía con el turno de scrape tomado (suma unos segundos a la respuesta con ~200.000 filas). Con 0 escrituras no corre. Si falla se loguea un WARN y la respuesta sigue siendo `200`: las escrituras ya están commiteadas. El porqué está en [`GOTCHAS.md`](./GOTCHAS.md) → Entorno.
+
 ---
 
 ## DELETE /db/productos

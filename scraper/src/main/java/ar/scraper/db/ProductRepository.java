@@ -665,6 +665,11 @@ class ProductRepository implements ProductPort {
         });
     }
 
+    @Override
+    public void compactarTrasEscrituraMasiva() {
+        jdbc.execute("VACUUM (ANALYZE) productos");
+    }
+
     private void reemplazarTalles(List<Normalizacion> filas) {
         if (filas.isEmpty()) return;
         jdbc.batchUpdate("DELETE FROM producto_talle WHERE url=?", filas, filasPorLote,

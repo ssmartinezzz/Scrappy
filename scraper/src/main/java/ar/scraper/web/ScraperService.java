@@ -382,11 +382,22 @@ public class ScraperService implements CatalogSnapshotPort {
                     || resultado.getOrDefault("atributosEscritos", 0) != 0) {
                 recargarCatalogoTrasRenormalizar();
             }
+            if (resultado != null && resultado.getOrDefault("escriturasAplicadas", 0) > 0) {
+                compactarProductos();
+            }
             return resultado;
         } finally {
             renormalizando = false;
             cancelado.set(false);
             transition(previo, mensajePrevio);
+        }
+    }
+
+    private void compactarProductos() {
+        try {
+            productos.compactarTrasEscrituraMasiva();
+        } catch (RuntimeException e) {
+            LOG.warn("[RENORM] Escrito en la DB pero VACUUM (ANALYZE) productos falló: {}", e.getMessage());
         }
     }
 

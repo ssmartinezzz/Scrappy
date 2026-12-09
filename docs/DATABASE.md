@@ -470,6 +470,12 @@ quedan: `DbNotificationListener` (LISTEN/NOTIFY necesita un `PGConnection` dedic
 `ProductRepository.obtenerProducto` (`jdbc.execute(ConnectionCallback)`: fila + dos hijas
 en una sola conexión). El porqué está en [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
+**Mantenimiento: un único `VACUUM`, y es de la app.** `ProductRepository.compactarTrasEscrituraMasiva` ejecuta
+`VACUUM (ANALYZE) productos` por `JdbcTemplate.execute`, sin `@Transactional` (el `VACUUM` no puede correr dentro de
+una transacción) y con la conexión en autocommit. Solo lo llama `ScraperService.renormalizarCatalogo`, y solo si
+escribió filas; el motivo (visibility map y el `COUNT(*)` de `/api/data`) está en [`GOTCHAS.md`](./GOTCHAS.md) →
+Entorno. El resto del mantenimiento queda en autovacuum.
+
 ### Lecturas
 
 **`/api/data` y `/api/facets` consultan SQL** desde `sql-catalog-filtering`:

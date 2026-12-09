@@ -146,6 +146,47 @@ class ScraperServiceRenormalizarTest {
     }
 
     @Test
+    @DisplayName("rows written: productos is vacuumed once, inside the turn, after the catalog reload")
+    void writesTriggerTheVacuum() {
+        service.setLastResultParaTest(catalogo("viejo"));
+        java.util.concurrent.atomic.AtomicReference<ScraperStatus> durante = new java.util.concurrent.atomic.AtomicReference<>();
+        Mockito.doAnswer(i -> {
+            durante.set(service.getStatus());
+            return null;
+        }).when(productos).compactarTrasEscrituraMasiva();
+
+        service.renormalizarCatalogo();
+
+        verify(productos, Mockito.times(1)).compactarTrasEscrituraMasiva();
+        assertThat(durante.get()).isEqualTo(ScraperStatus.RUNNING);
+        assertThat(service.getStatus()).isEqualTo(ScraperStatus.IDLE);
+    }
+
+    @Test
+    @DisplayName("no row written (only attributes, or none): no vacuum")
+    void noWritesNoVacuum() {
+        service.setLastResultParaTest(catalogo("viejo"));
+        when(aggregator.renormalizarCatalogo()).thenReturn(Map.of("escriturasAplicadas", 0, "atributosEscritos", 3));
+
+        service.renormalizarCatalogo();
+
+        verify(productos, never()).compactarTrasEscrituraMasiva();
+    }
+
+    @Test
+    @DisplayName("a failing vacuum is logged and swallowed: the result is returned and the turn is released")
+    void vacuumFailureDoesNotFailTheRequest() {
+        service.setLastResultParaTest(catalogo("viejo"));
+        Mockito.doThrow(new org.springframework.jdbc.UncategorizedSQLException("vacuum", "VACUUM",
+                new java.sql.SQLException("boom"))).when(productos).compactarTrasEscrituraMasiva();
+
+        assertThat(service.renormalizarCatalogo()).isEqualTo(RESULTADO);
+
+        assertThat(service.getStatus()).isEqualTo(ScraperStatus.IDLE);
+        assertThat(service.getLastResult().productos()).extracting(Product::nombre).containsExactly("nuevo");
+    }
+
+    @Test
     @DisplayName("recargarCatalogo swaps the memory from the database and gives the turn back")
     void recargarCatalogoReemplazaLaMemoria() {
         service.setLastResultParaTest(catalogo("viejo"));
