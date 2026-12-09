@@ -121,10 +121,10 @@ public class CatalogoDerivadoCache {
     }
 
     @Cacheable(cacheNames = CacheNames.MEJORES_RANKING, key = "#k", sync = true)
-    public Map<String, List<MarcasPicksView.Ranked>> rankingPicks(MejoresKey k) {
+    public Map<String, MarcasPicksView.RankingPicks> rankingPicks(MejoresKey k) {
         var r = snapshot.getLastResult();
         if (r == null) return Map.of();
-        return MarcasPicksView.ranking(r, k.rubro(), k.gymrat(), k.genero(), capacidades::valor, politicaStock);
+        return MarcasPicksView.rankingPicks(r, k.rubro(), k.gymrat(), k.genero(), capacidades::valor, politicaStock);
     }
 
     private static String normalizar(String s) {

@@ -301,10 +301,24 @@ final class MarcasPicksView {
         return ranking.stream().filter(r -> s.equals(StringUtils.trimToNull(r.producto().subCategoria()))).toList();
     }
 
-    static List<Ranked> filtrarPorDeporte(List<Ranked> ranking, String deporte) {
-        String d = StringUtils.trimToNull(deporte);
-        if (d == null) return ranking.stream().filter(r -> elegibleEnPicks(r.producto())).toList();
-        return ranking.stream().filter(r -> d.equals(StringUtils.trimToNull(r.producto().deporte()))).toList();
+    record RankingPicks(List<Ranked> todos, List<Ranked> visibles) {
+        static RankingPicks de(List<Ranked> todos) {
+            var visibles = todos.stream().filter(r -> elegibleEnPicks(r.producto())).toList();
+            return new RankingPicks(todos, visibles.size() == todos.size() ? todos : List.copyOf(visibles));
+        }
+
+        List<Ranked> base(String deporte) {
+            String d = StringUtils.trimToNull(deporte);
+            if (d == null) return visibles;
+            return todos.stream().filter(r -> d.equals(StringUtils.trimToNull(r.producto().deporte()))).toList();
+        }
+    }
+
+    static Map<String, RankingPicks> rankingPicks(AggregatedResult r, String rubro, boolean gymrat, String genero,
+            java.util.function.ToIntFunction<Product> valor, PoliticaStock politica) {
+        Map<String, RankingPicks> out = new java.util.HashMap<>();
+        ranking(r, rubro, gymrat, genero, valor, politica).forEach((cat, lista) -> out.put(cat, RankingPicks.de(lista)));
+        return Map.copyOf(out);
     }
 
     static List<Ranked> filtrarPorCapacidad(List<Ranked> ranking, NivelCapacidad nivel, String slug) {
