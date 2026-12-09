@@ -132,7 +132,8 @@ class ConstruccionHogarCategoryClassifierTest {
                 "Herramienta de Auto", "Seguridad Vial");
         assertThat(CategoryGroups.categoriasElectrodomesticos()).containsExactlyInAnyOrder(
                 "Termotanque", "Calefón", "Calefactor", "Ventilador", "Aire Acondicionado", "Heladera", "Lavarropas",
-                "Cocina y Horno", "Campana y Extractor", "Aspiradora", "Pequeño Electrodoméstico");
+                "Cocina y Horno", "Campana y Extractor", "Aspiradora", "Pequeño Electrodoméstico",
+                "Soporte TV", "Repuesto de Electrodoméstico");
         assertThat(CategoryGroups.canonicalCategories())
                 .containsAll(CategoryGroups.categoriasConstruccion())
                 .containsAll(CategoryGroups.categoriasHogar())

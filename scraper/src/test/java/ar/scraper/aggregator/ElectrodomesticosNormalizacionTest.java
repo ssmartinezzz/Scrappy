@@ -89,13 +89,13 @@ class ElectrodomesticosNormalizacionTest {
     }
 
     @Test
-    @DisplayName("Samsung's appliance spare parts are Pequeño Electrodoméstico, Accesorio y Repuesto, electrodomesticos")
+    @DisplayName("Samsung's appliance spare parts are Repuesto de Electrodoméstico (cut from Pequeño Electrodoméstico, Accesorio y Repuesto), electrodomesticos")
     void samsungSpareParts() {
         for (String nombre : List.of("Anaquel de Puerta de Freezer", "Cajón Inferior de Freezer", "Filtro + Canasta porta Filtro de Aspiradora",
                 "Estante de vidrio estándar de Heladeras BESPOKE")) {
             Product p = normalizar("Samsung", nombre, HOJA_PARTES);
-            assertThat(p.categoria()).as(nombre).isEqualTo(PEQUENO);
-            assertThat(p.subCategoria()).as(nombre).isEqualTo("Accesorio y Repuesto");
+            assertThat(p.categoria()).as(nombre).isEqualTo("Repuesto de Electrodoméstico");
+            assertThat(p.subCategoria()).as(nombre).isBlank();
             assertThat(p.rubro()).as(nombre).isEqualTo(ELECTRO);
         }
         Product plato = normalizar("Samsung", "Plato para Microondas", HOJA_PARTES);

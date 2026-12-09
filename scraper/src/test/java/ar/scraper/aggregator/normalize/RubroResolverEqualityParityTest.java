@@ -63,7 +63,7 @@ class RubroResolverEqualityParityTest {
     }
 
     @Test
-    @DisplayName("equality agrees with the old substring oracle over 23 sitios x 296 categorías x 5 rubros previos")
+    @DisplayName("equality agrees with the old substring oracle over 23 sitios x 302 categorías x 5 rubros previos")
     void equalityAgreesWithOldSubstringOracleAcrossTheFullMatrix() {
         List<SeedRow> rows = seedRows();
         Map<String, SiteRegistry.Sitio> cache = new HashMap<>();
@@ -82,7 +82,7 @@ class RubroResolverEqualityParityTest {
         assertThat(sitioKeys).as("sitio_key entries parsed from " + V18).hasSize(23);
 
         Set<String> cats = CategoryGroups.canonicalCategories();
-        assertThat(cats).as("CategoryGroups.canonicalCategories()").hasSize(296);
+        assertThat(cats).as("CategoryGroups.canonicalCategories()").hasSize(302);
 
         List<String> rubrosExistentes = Arrays.asList(null, "", "tecnologia", "suplementos", "indumentaria");
 
@@ -112,7 +112,7 @@ class RubroResolverEqualityParityTest {
             }
         }
 
-        assertThat(total).isEqualTo(23L * 296 * 5);
+        assertThat(total).isEqualTo(23L * 302 * 5);
         assertThat(mismatches)
                 .as("old substring oracle vs new equality — mismatched (sitio, categoria, rubroPrevio) triples")
                 .isEmpty();

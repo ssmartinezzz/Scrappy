@@ -37,10 +37,11 @@ public final class CategoryGroups {
         "Cooler","Fuente","Motherboard","Networking","Cable","Impresión",
         "Joystick","Micrófono","UPS","Tablet","Cámara","Reloj",
         "Mini PC", "Combo de Actualización", "TV y Audio",
-        "Consola", "Videojuego", "Accesorio Apple", "Accesorio Gaming"
+        "Consola", "Videojuego", "Accesorio Apple", "Accesorio Gaming",
+        "Insumo de Impresión", "Correa de Reloj", "Pasta Térmica"
     );
 
-    private static final Set<String> CATEGORIAS_CELULARES = Set.of("Celular");
+    private static final Set<String> CATEGORIAS_CELULARES = Set.of("Celular", "Accesorio de Celular");
 
     private static final Set<String> CATEGORIAS_DEPORTE = Set.of(
         "Pelota","Paleta","Bicicleta","Monopatín","Repuesto de Bicicleta","Pesas","Accesorio de Fitness",
@@ -91,7 +92,8 @@ public final class CategoryGroups {
 
     private static final Set<String> CATEGORIAS_ELECTRODOMESTICOS = Set.of(
         "Termotanque", "Calefón", "Calefactor", "Ventilador", "Aire Acondicionado", "Heladera", "Lavarropas",
-        "Cocina y Horno", "Campana y Extractor", "Aspiradora", "Pequeño Electrodoméstico"
+        "Cocina y Horno", "Campana y Extractor", "Aspiradora", "Pequeño Electrodoméstico",
+        "Soporte TV", "Repuesto de Electrodoméstico"
     );
 
     private static final Set<String> CATEGORIAS_OTRAS = Set.of("Conjunto","Otros");

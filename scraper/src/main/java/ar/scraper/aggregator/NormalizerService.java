@@ -11,6 +11,7 @@ import ar.scraper.classification.CategoryGroups;
 import ar.scraper.classification.RubroResolver;
 import ar.scraper.catalog.SitioCategoriaPort;
 import ar.scraper.classification.SiteRegistry;
+import ar.scraper.aggregator.normalize.CorteDeCategoria;
 import ar.scraper.aggregator.normalize.SubcategoryResolver;
 import ar.scraper.model.Product;
 import org.springframework.stereotype.Component;
@@ -154,14 +155,17 @@ public class NormalizerService {
         String nombre = StringUtils.defaultString(p.nombre());
         String sitioKey       = sitioKey(p.sitio());
         String delArbol       = categoriaDelArbol(p, hojas);
-        String cat            = celularDelArbol(sitioKey, delArbol, hojaJugueteGana(sitioKey, delArbol)
+        String catBase        = celularDelArbol(sitioKey, delArbol, hojaJugueteGana(sitioKey, delArbol)
                 ? CategoryClassifier.separarLego(delArbol, nombre)
                 : esOtrosEnSuSitio(sitioKey, nombre)
                         ? "Otros"
                         : soloHogar(sitioKey, categoryClassifier.normalizarCategoria(p.categoria(), nombre, delArbol), delArbol),
                 nombre);
-        String subDelNombre   = subcategoryResolver.resolver(nombre, cat);
-        String subCategoria   = subDelNombre.isEmpty() ? subDeLaHoja(p, hojas, delArbol, cat) : subDelNombre;
+        String subDelNombre   = subcategoryResolver.resolver(nombre, catBase);
+        String subBase        = subDelNombre.isEmpty() ? subDeLaHoja(p, hojas, delArbol, catBase) : subDelNombre;
+        CorteDeCategoria.Resultado corte = CorteDeCategoria.aplicar(catBase, subBase, nombre);
+        String cat            = corte.categoria();
+        String subCategoria   = corte.subCategoria();
         String rubro          = rubroResolver.resolver(sitioKey, cat, p.rubro(), subCategoria);
         String genero         = generoFijo(sitioKey, p.genero())
                 .orElseGet(() -> genderResolver.resolver(p.genero(), nombre, cat, rubro));

@@ -1,5 +1,6 @@
 package ar.scraper.aggregator.normalize;
 
+import ar.scraper.classification.CategoriasPartidas;
 import ar.scraper.aggregator.text.AccentStripper;
 import org.springframework.stereotype.Component;
 
@@ -299,6 +300,11 @@ public class SubcategoryResolver {
         }
         if (EscritorioReglas.handles(categoria)) subs.addAll(EscritorioReglas.subs());
         for (LeadingNounRules reglas : POR_SUSTANTIVO) subs.addAll(reglas.subs(categoria));
+        if (CategoriasPartidas.ACCESORIO_DE_CELULAR.equals(categoria)) {
+            Arrays.stream(SUB_CELULAR).map(fila -> fila[0]).forEach(subs::add);
+            subs.add("Batería Externa");
+        }
+        if (CategoriasPartidas.INSUMO_DE_IMPRESION.equals(categoria)) subs.addAll(SUBS_DE_INSUMO);
         if ("Celular".equals(categoria)) {
             Arrays.stream(SUB_CELULAR).map(fila -> fila[0]).forEach(subs::add);
             subs.addAll(List.of("Batería Externa", "Smartphone"));
@@ -315,6 +321,7 @@ public class SubcategoryResolver {
         if (StringUtils.isBlank(nombre) || categoria == null) return "";
         String n = " " + normalizarAcentos(nombre) + " ";
 
+        if (CategoriasPartidas.esDestino(categoria)) return subDeCategoriaPartida(nombre, categoria, n);
         if (hardware.handles(categoria)) return hardware.resolver(categoria, nombre);
         if (GamingReglas.handles(categoria)) return GamingReglas.sub(categoria, nombre);
         if (NetworkingReglas.handles(categoria)) return NetworkingReglas.sub(nombre);
@@ -378,6 +385,17 @@ public class SubcategoryResolver {
 
     private static final java.util.regex.Pattern POWER_BANK = java.util.regex.Pattern.compile(
         " (?:power ?banks?|baterias? externas?|bateria portatil|external batter(?:y|ies)|portable charger)(?![a-z0-9])| cargador(?:es)? portatil(?![a-z0-9])|[0-9] ?mah(?![a-z0-9])");
+
+    private static final Set<String> SUBS_DE_INSUMO = Set.of("tinta", "toner", "filamento");
+
+    private String subDeCategoriaPartida(String nombre, String categoria, String n) {
+        if (CategoriasPartidas.ACCESORIO_DE_CELULAR.equals(categoria)) return subDeCelular(n);
+        if (CategoriasPartidas.INSUMO_DE_IMPRESION.equals(categoria)) {
+            String sub = resolver(nombre, "Impresión");
+            return SUBS_DE_INSUMO.contains(sub) ? sub : "";
+        }
+        return "";
+    }
 
     private static String subDeCelular(String n) {
         String mejor = "";

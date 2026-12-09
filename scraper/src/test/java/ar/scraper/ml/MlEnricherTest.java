@@ -642,4 +642,38 @@ class MlEnricherTest {
         assertThat(filas.get(0).path("subCategoria").asText()).isEqualTo("Smartphone");
         assertThat(filas.get(1).path("subCategoria").asText()).isEmpty();
     }
+
+    private static JsonNode mlDice(String url, String categoria, double confianza) throws Exception {
+        return MAPPER.readTree("""
+                {"scores": {"%s": {"composite": 50, "badge": "", "pctil": 50,
+                                   "categoriaML": "%s", "catMLConf": %s}}}
+                """.formatted(url, categoria, confianza));
+    }
+
+    @Test
+    @DisplayName("a row the rules split away from its parent is not flipped back by a model trained before the split")
+    void aSplitRowIsNotMovedBackToItsParentCategory() throws Exception {
+        for (String[] par : new String[][]{
+                {"Accesorio de Celular", "Celular"}, {"Insumo de Impresión", "Impresión"}, {"Correa de Reloj", "Reloj"},
+                {"Pasta Térmica", "Cooler"}, {"Repuesto de Electrodoméstico", "Pequeño Electrodoméstico"},
+                {"Soporte TV", "TV y Audio"}}) {
+            Product p = productoConGenero("", "https://site.com/split").toBuilder().categoria(par[0]).build();
+
+            List<Product> result = new MlEnricher().enriquecer(List.of(p), mlDice("https://site.com/split", par[1], 0.95));
+
+            assertThat(result.get(0).categoria()).as(par[0]).isEqualTo(par[0]);
+        }
+    }
+
+    @Test
+    @DisplayName("control: the guard is only for the way back; the model still refines any other category and a parent row follows it")
+    void theGuardOnlyBlocksTheWayBack() throws Exception {
+        Product accesorio = productoConGenero("", "https://site.com/a").toBuilder().categoria("Accesorio de Celular").build();
+        Product telefono = productoConGenero("", "https://site.com/t").toBuilder().categoria("Celular").build();
+
+        assertThat(new MlEnricher().enriquecer(List.of(accesorio), mlDice("https://site.com/a", "Cable", 0.95)).get(0).categoria())
+                .isEqualTo("Cable");
+        assertThat(new MlEnricher().enriquecer(List.of(telefono), mlDice("https://site.com/t", "Accesorio de Celular", 0.95)).get(0).categoria())
+                .isEqualTo("Accesorio de Celular");
+    }
 }

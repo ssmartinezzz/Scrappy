@@ -721,6 +721,8 @@ fuera del vocabulario: guarda `NULL` y avisa con un `WARNING` (la sub desaparece
 `V151SubCategoriaLookupTest.resolversVocabularyIsSeeded` es lo que la atrapa antes. Un chip nuevo de `/picks`
 es una fila de `sub_categoria_chip`, no una línea de `frontend/src/lib/subcategorias.js`.
 
+**Partir una categoría es un corte POSTERIOR a la sub, no una regla nueva del clasificador (`V161`).** `NormalizerService` calcula categoría y sub como siempre y `CorteDeCategoria.aplicar` decide el destino (`Celular` con sub distinta de `Smartphone` → `Accesorio de Celular`, etc.); el clasificador y el resolver de subs no cambian, así que sus tests siguen valiendo. Una categoría partida nueva son **tres** cambios: la regla de `CorteDeCategoria`, la migración (`categoria`, `categoria_rubro`, chips) y la entrada en `CategoriasPartidas`, que es la que impide que `MlEnricher` (`catML >= 0.80`) la deshaga con una etiqueta madre del modelo viejo. Sin ese guard la categoría nueva dura hasta el próximo `renormalizar` del ML y vuelve sola, sin ningún aviso.
+
 **Un array de keywords va como campo público de `GarmentTaxonomy`.** `IndiceDePalabrasClave`
 los registra por reflexión en el autómata de una pasada. Uno declarado en otra clase sigue
 andando, porque `TextoClasificable.contiene` cae al barrido lineal: mismo resultado, sin
