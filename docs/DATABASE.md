@@ -267,6 +267,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V163` | Subs de nueve categorías de hogar más (`Toalla`, `Artículo de Limpieza`, `Accesorio de Auto`, `Estantería`, `Accesorio de Baño`, `Parrilla`, `Accesorio para Mascota`, `Cama para Mascota`, `Máquina de Jardín`): filas de `sub_categoria` y 71 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V164` | Subs de `Alimento para Mascota` por animal (`Perro`, `Gato`; decisión de Santi 2026-12-08): filas de `sub_categoria` y 2 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V165` | Subs de nueve categorías de construcción (`Pintura`, `Impermeabilizante`, `Accesorio de Caño`, `Herraje`, `Herramienta Eléctrica`, `Revestimiento`, `Tornillo`, `Llave de Luz`, `Fijación`): filas de `sub_categoria` y 74 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
+| `V166` | Subs de `Artículo de Bebé` (14) y `Figura Coleccionable` (6): filas de `sub_categoria` y 20 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Juguete`, `Peluche` y `Juego de Mesa` no se siembran (< 80 %) |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7583,4 +7584,33 @@ DROP FUNCTION IF EXISTS sembrar_subcategorias(text);
 -- <<< rollback:V165
 ```
 
-Vacía las subs que el normalizador escribió en esas nueve categorías, borra sus chips y las filas de `sub_categoria` que ya nadie usa. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V164`.
+Vacía las subs que el normalizador escribió en esas nueve categorías, borra sus chips y las filas de `sub_categoria` que ya nadie usa. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V166` y antes que el de `V164`.
+
+
+## `V166` — `sub_categoria` de `Artículo de Bebé` y `Figura Coleccionable`
+
+Dos categorías de juguetes (663 y 658 filas activas) no tenían sub. La decide **el sustantivo líder** (`ArticuloDeBebeSubcategoryResolver` y `FiguraColeccionableSubcategoryResolver`, mismo mecanismo `LeadingNounRules` que `V165`). El eje es el tipo de producto: `Artículo de Bebé` = `Cochecito y Coche`, `Cuna y Corralito`, `Chupete y Tetina`, `Andador y Caminador`...; `Figura Coleccionable` = `Amiibo`, `Blind Box y Miniatura`, `Estatua y Diorama`... La franquicia y la marca viven en `producto_attr_juguete` (F7), no en la sub. La migración **solo siembra vocabulario** (filas de `sub_categoria`, sin las cuales `productos.sub_categoria` y `sp_upsert_run` guardan `NULL` en silencio, `V151`, y 20 chips); no toca ningún producto. `Juguete`, `Peluche` y `Juego de Mesa` no se siembran: ninguna llega al 80 % desde el nombre (`docs/KNOWN_ISSUES.md`).
+
+Mismo literal de una línea que `V165` y todos los inserts `ON CONFLICT`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V166
+UPDATE productos p SET sub_categoria = NULL
+  FROM unnest(string_to_array('Artículo de Bebé|Cochecito y Coche;Artículo de Bebé|Cuna y Corralito;Artículo de Bebé|Chupete y Tetina;Artículo de Bebé|Andador y Caminador;Artículo de Bebé|Mamadera y Alimentación;Artículo de Bebé|Lactancia;Artículo de Bebé|Pañales y Cambiador;Artículo de Bebé|Monitor y Baby Call;Artículo de Bebé|Gimnasio y Juego;Artículo de Bebé|Higiene y Cuidado;Artículo de Bebé|Huevito y Silla de Auto;Artículo de Bebé|Seguridad del Hogar;Artículo de Bebé|Accesorio de Cochecito;Artículo de Bebé|Mecedora y Hamaca;Figura Coleccionable|Amiibo;Figura Coleccionable|Figura Mini de Videojuego;Figura Coleccionable|Blind Box y Miniatura;Figura Coleccionable|Figura Articulada;Figura Coleccionable|Figura de Premio;Figura Coleccionable|Estatua y Diorama', ';')) AS f(fila)
+ WHERE p.categoria = split_part(f.fila, '|', 1) AND p.sub_categoria = split_part(f.fila, '|', 2);
+DELETE FROM sub_categoria_chip k
+ USING unnest(string_to_array('Artículo de Bebé|Cochecito y Coche;Artículo de Bebé|Cuna y Corralito;Artículo de Bebé|Chupete y Tetina;Artículo de Bebé|Andador y Caminador;Artículo de Bebé|Mamadera y Alimentación;Artículo de Bebé|Lactancia;Artículo de Bebé|Pañales y Cambiador;Artículo de Bebé|Monitor y Baby Call;Artículo de Bebé|Gimnasio y Juego;Artículo de Bebé|Higiene y Cuidado;Artículo de Bebé|Huevito y Silla de Auto;Artículo de Bebé|Seguridad del Hogar;Artículo de Bebé|Accesorio de Cochecito;Artículo de Bebé|Mecedora y Hamaca;Figura Coleccionable|Amiibo;Figura Coleccionable|Figura Mini de Videojuego;Figura Coleccionable|Blind Box y Miniatura;Figura Coleccionable|Figura Articulada;Figura Coleccionable|Figura de Premio;Figura Coleccionable|Estatua y Diorama', ';')) AS f(fila)
+ WHERE k.categoria = split_part(f.fila, '|', 1) AND k.sub_categoria = split_part(f.fila, '|', 2);
+DELETE FROM sub_categoria s
+ WHERE s.nombre IN (SELECT split_part(f.fila, '|', 2) FROM unnest(string_to_array('Artículo de Bebé|Cochecito y Coche;Artículo de Bebé|Cuna y Corralito;Artículo de Bebé|Chupete y Tetina;Artículo de Bebé|Andador y Caminador;Artículo de Bebé|Mamadera y Alimentación;Artículo de Bebé|Lactancia;Artículo de Bebé|Pañales y Cambiador;Artículo de Bebé|Monitor y Baby Call;Artículo de Bebé|Gimnasio y Juego;Artículo de Bebé|Higiene y Cuidado;Artículo de Bebé|Huevito y Silla de Auto;Artículo de Bebé|Seguridad del Hogar;Artículo de Bebé|Accesorio de Cochecito;Artículo de Bebé|Mecedora y Hamaca;Figura Coleccionable|Amiibo;Figura Coleccionable|Figura Mini de Videojuego;Figura Coleccionable|Blind Box y Miniatura;Figura Coleccionable|Figura Articulada;Figura Coleccionable|Figura de Premio;Figura Coleccionable|Estatua y Diorama', ';')) AS f(fila))
+   AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sitio_categoria sc WHERE sc.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sub_categoria_chip k WHERE k.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM categoria_rubro r WHERE r.sub_categoria = s.nombre);
+DELETE FROM flyway_schema_history WHERE version = '166';
+-- <<< rollback:V166
+```
+
+Vacía las subs que el normalizador escribió en esas dos categorías, borra sus chips y las filas de `sub_categoria` que ya nadie usa. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V165`.
