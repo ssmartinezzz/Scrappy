@@ -26,6 +26,6 @@ export function simularNavegadorDePicks() {
   window.IntersectionObserver = class {
     constructor(cb) { this.cb = cb; }
     observe() { this.cb([{ isIntersecting: true }]); }
-    disconnect() {}
+    disconnect = vi.fn();
   };
 }
