@@ -26,6 +26,8 @@ DECLARE
     impresion    CONSTANT text := 'Impresión';
     insumo       CONSTANT text := 'Insumo de Impresión';
     sin_sub      CONSTANT text := '';
+    tecnologia   CONSTANT text := 'tecnologia';
+    accesorios   CONSTANT text[] := string_to_array('Funda;Protector;Cargador;Batería Externa;Cable;Soporte;Repuesto', ';');
 BEGIN
     INSERT INTO categoria (nombre, indice) VALUES
         (acc_celular, NULL), (insumo, NULL), ('Correa de Reloj', NULL), ('Pasta Térmica', NULL),
@@ -33,22 +35,22 @@ BEGIN
     ON CONFLICT (nombre) DO NOTHING;
 
     INSERT INTO categoria_rubro (categoria, sub_categoria, rubro) VALUES
-        (acc_celular, sin_sub, 'celulares'), (insumo, sin_sub, 'tecnologia'), ('Correa de Reloj', sin_sub, 'tecnologia'),
-        ('Pasta Térmica', sin_sub, 'tecnologia'), ('Repuesto de Electrodoméstico', sin_sub, 'electrodomesticos'),
+        (acc_celular, sin_sub, 'celulares'), (insumo, sin_sub, tecnologia), ('Correa de Reloj', sin_sub, tecnologia),
+        ('Pasta Térmica', sin_sub, tecnologia), ('Repuesto de Electrodoméstico', sin_sub, 'electrodomesticos'),
         ('Soporte TV', sin_sub, 'electrodomesticos')
     ON CONFLICT (categoria, sub_categoria) DO UPDATE SET rubro = EXCLUDED.rubro;
 
     DELETE FROM sub_categoria_chip
-     WHERE (categoria, sub_categoria) IN (
-        (celular, 'Funda'), (celular, 'Protector'), (celular, 'Cargador'), (celular, 'Batería Externa'),
-        (celular, 'Cable'), (celular, 'Soporte'), (celular, 'Repuesto'),
+     WHERE (categoria = celular AND sub_categoria = ANY (accesorios))
+        OR (categoria, sub_categoria) IN (
         (impresion, 'filamento'), (impresion, 'tinta'), (impresion, 'toner'),
         ('Reloj', 'malla'), ('Cooler', 'pasta'));
 
+    INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden)
+    SELECT acc_celular, a.sub, a.sub, a.orden FROM unnest(accesorios) WITH ORDINALITY AS a (sub, orden)
+    ON CONFLICT (categoria, sub_categoria) DO NOTHING;
+
     INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden) VALUES
-        (acc_celular, 'Funda', 'Funda', 1), (acc_celular, 'Protector', 'Protector', 2), (acc_celular, 'Cargador', 'Cargador', 3),
-        (acc_celular, 'Batería Externa', 'Batería Externa', 4), (acc_celular, 'Cable', 'Cable', 5),
-        (acc_celular, 'Soporte', 'Soporte', 6), (acc_celular, 'Repuesto', 'Repuesto', 7),
         (insumo, 'tinta', 'Tinta', 1), (insumo, 'toner', 'Tóner', 2), (insumo, 'filamento', 'Filamento', 3)
     ON CONFLICT (categoria, sub_categoria) DO NOTHING;
 END
