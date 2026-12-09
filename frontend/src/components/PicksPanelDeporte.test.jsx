@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PicksPanel from '@/components/PicksPanel';
+import { simularNavegadorDePicks } from '@/test/renderPicks';
 import { fetchMejores, fetchMejoresPicks } from '@/api';
 
 vi.mock('@/api', async importOriginal => ({
@@ -41,15 +42,7 @@ const ruta = () => screen.getByTestId('ruta').textContent;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.matchMedia = vi.fn().mockImplementation(query => ({
-    matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
-    addListener: vi.fn(), removeListener: vi.fn(),
-  }));
-  window.IntersectionObserver = class {
-    constructor(cb) { this.cb = cb; }
-    observe() { this.cb([{ isIntersecting: true }]); }
-    disconnect() {}
-  };
+  simularNavegadorDePicks();
   fetchMejores.mockImplementation(async () => [calza, remera]);
   fetchMejoresPicks.mockImplementation(async (categoria, { subCategoria = '', deporte = '' } = {}) => {
     const cat = [calza, remera].find(c => c.categoria === categoria);
