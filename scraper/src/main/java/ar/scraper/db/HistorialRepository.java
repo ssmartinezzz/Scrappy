@@ -22,6 +22,8 @@ class HistorialRepository implements HistorialPort, HistorialImportPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(HistorialRepository.class);
 
+    static final int TAMANO_LOTE = 5_000;
+
     private final JdbcTemplate jdbc;
 
     HistorialRepository(DataSource dataSource) {
@@ -75,13 +77,16 @@ class HistorialRepository implements HistorialPort, HistorialImportPort {
                 "WHERE url = ANY(?) ORDER BY url, fecha";
 
         try {
-            jdbc.query(sql,
-                    ps -> ps.setArray(1, ps.getConnection().createArrayOf("text", validUrls.toArray())),
-                    rs -> {
-                        String url = rs.getString("url");
-                        result.computeIfAbsent(url, k -> new ArrayList<>())
-                              .add(new HistorialEntry(rs.getString("fecha"), rs.getDouble("precio")));
-                    });
+            for (int desde = 0; desde < validUrls.size(); desde += TAMANO_LOTE) {
+                List<String> lote = validUrls.subList(desde, Math.min(desde + TAMANO_LOTE, validUrls.size()));
+                jdbc.query(sql,
+                        ps -> ps.setArray(1, ps.getConnection().createArrayOf("text", lote.toArray())),
+                        rs -> {
+                            String url = rs.getString("url");
+                            result.computeIfAbsent(url, k -> new ArrayList<>())
+                                  .add(new HistorialEntry(rs.getString("fecha"), rs.getDouble("precio")));
+                        });
+            }
         } catch (Exception e) {
             LOG.warn("[DB] historial batch ({} urls): {}", validUrls.size(), e.getMessage());
         }
