@@ -16,20 +16,5 @@
 --
 -- One single-line literal, rows 'categoria|sub|chip label' joined by ';' in chip order (no raw newline: Sonar flags one inside a literal and
 -- long VALUES lists as duplication). A sub name that already exists is kept; every insert is ON CONFLICT.
-DO $v167$
-DECLARE
-    filas CONSTANT text := 'Aspiradora|Vertical e Inalámbrica|Vertical e Inalámbrica;Aspiradora|Robot|Robot;Aspiradora|Polvo y Agua e Industrial|Polvo y Agua e Industrial;Aspiradora|Trineo y Ciclónica|Trineo y Ciclónica;Aspiradora|De Mano y Portátil|De Mano y Portátil;Aspiradora|Limpia Tapizados|Limpia Tapizados;Ventilador|De Techo|De Techo;Ventilador|De Pie|De Pie;Ventilador|Turbo e Industrial|Turbo e Industrial;Ventilador|De Mesa y Escritorio|De Mesa y Escritorio;Ventilador|De Pared|De Pared;Ventilador|Portátil y USB|Portátil y USB;Aire Acondicionado|Split|Split;Aire Acondicionado|Ventana|Ventana;Aire Acondicionado|Portátil|Portátil;Cámara|Seguridad|Seguridad;Cámara|Acción y 360|Acción y 360;Cámara|Digital y Fotográfica|Digital y Fotográfica;Cámara|Instantánea|Instantánea;Cable|audio|Audio;Cable|Tipo C y Lightning|Tipo C y Lightning;Cable|Cable de Red|Cable de Red;Cable|Interno de PC|Interno de PC';
-BEGIN
-    INSERT INTO sub_categoria (nombre)
-    SELECT DISTINCT split_part(f.fila, '|', 2)
-      FROM unnest(string_to_array(filas, ';')) AS f(fila)
-    ON CONFLICT (nombre) DO NOTHING;
-
-    INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden)
-    SELECT split_part(f.fila, '|', 1), split_part(f.fila, '|', 2), split_part(f.fila, '|', 3),
-           ((SELECT coalesce(max(k.orden), 0) FROM sub_categoria_chip k WHERE k.categoria = split_part(f.fila, '|', 1))
-            + row_number() OVER (PARTITION BY split_part(f.fila, '|', 1) ORDER BY f.orden))::smallint
-      FROM unnest(string_to_array(filas, ';')) WITH ORDINALITY AS f(fila, orden)
-    ON CONFLICT (categoria, sub_categoria) DO NOTHING;
-END
-$v167$;
+-- Seeds through sembrar_subcategorias (defined in V165).
+SELECT sembrar_subcategorias('Aspiradora|Vertical e Inalámbrica|Vertical e Inalámbrica;Aspiradora|Robot|Robot;Aspiradora|Polvo y Agua e Industrial|Polvo y Agua e Industrial;Aspiradora|Trineo y Ciclónica|Trineo y Ciclónica;Aspiradora|De Mano y Portátil|De Mano y Portátil;Aspiradora|Limpia Tapizados|Limpia Tapizados;Ventilador|De Techo|De Techo;Ventilador|De Pie|De Pie;Ventilador|Turbo e Industrial|Turbo e Industrial;Ventilador|De Mesa y Escritorio|De Mesa y Escritorio;Ventilador|De Pared|De Pared;Ventilador|Portátil y USB|Portátil y USB;Aire Acondicionado|Split|Split;Aire Acondicionado|Ventana|Ventana;Aire Acondicionado|Portátil|Portátil;Cámara|Seguridad|Seguridad;Cámara|Acción y 360|Acción y 360;Cámara|Digital y Fotográfica|Digital y Fotográfica;Cámara|Instantánea|Instantánea;Cable|audio|Audio;Cable|Tipo C y Lightning|Tipo C y Lightning;Cable|Cable de Red|Cable de Red;Cable|Interno de PC|Interno de PC');
