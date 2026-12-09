@@ -7581,6 +7581,7 @@ DELETE FROM sub_categoria s
    AND NOT EXISTS (SELECT 1 FROM sub_categoria_chip k WHERE k.sub_categoria = s.nombre)
    AND NOT EXISTS (SELECT 1 FROM categoria_rubro r WHERE r.sub_categoria = s.nombre);
 DELETE FROM flyway_schema_history WHERE version = '165';
+DROP FUNCTION IF EXISTS sembrar_subcategorias(text);
 -- <<< rollback:V165
 ```
 
