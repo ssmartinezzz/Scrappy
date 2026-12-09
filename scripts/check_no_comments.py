@@ -230,8 +230,12 @@ def todos():
 
 
 def desde_disco(rutas):
+    base = Path.cwd().resolve()
     for ruta in rutas:
-        yield str(ruta), Path(ruta).read_text(encoding="utf-8", errors="replace")
+        p = (base / ruta).resolve()
+        if not p.is_relative_to(base):
+            raise SystemExit("ruta fuera del directorio actual: %s" % ruta)
+        yield str(ruta), p.read_text(encoding="utf-8", errors="replace")
 
 
 def main(argv=None):

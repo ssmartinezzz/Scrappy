@@ -73,10 +73,10 @@ class _Tablas(HTMLParser):
         elif tag == "table" and self._tabla is not None:
             self.tablas.append(self._tabla)
             self._tabla = None
-        elif tag == "tr" and self._fila is not None:
+        elif tag == "tr" and self._fila is not None and self._tabla is not None:
             self._tabla["filas"].append(self._fila)
             self._fila = None
-        elif tag in ("td", "th") and self._celda is not None:
+        elif tag in ("td", "th") and self._celda is not None and self._fila is not None:
             self._fila.append(" ".join(self._celda.split()))
             self._celda = None
 

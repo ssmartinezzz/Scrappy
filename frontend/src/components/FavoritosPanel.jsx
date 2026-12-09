@@ -32,6 +32,13 @@ export default function FavoritosPanel({
       return 'carousel';
     }
   });
+
+  function abrirConTeclado(e, f) {
+    if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    onOpenDetail?.(f);
+  }
+
   function handleSetViewMode(mode) {
     setViewMode(mode);
     if (typeof window === 'undefined') return;
@@ -245,7 +252,9 @@ export default function FavoritosPanel({
             {items.map(f => (
               <div key={f.url}
                 className="fav-row"
+                role="button" tabIndex={0}
                 onClick={() => onOpenDetail?.(f)}
+                onKeyDown={e => abrirConTeclado(e, f)}
                 style={{
                   display:'flex', gap:10, alignItems:'flex-start',
                   background:'var(--s2)', borderRadius:10, padding:'.75rem',

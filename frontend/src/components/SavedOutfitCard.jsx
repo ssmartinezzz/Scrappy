@@ -32,6 +32,16 @@ export default function SavedOutfitCard({ outfit, onDelete, onRename, onOpenDeta
     if (e.key === 'Escape') setEditing(false);
   }
 
+  function toggleExpanded() {
+    if (!editing) setExpanded(p => !p);
+  }
+
+  function handleHeaderKeyDown(e) {
+    if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    toggleExpanded();
+  }
+
   const slots = outfit.slots || [];
   const dateStr = outfit.createdAt ? formatFecha(outfit.createdAt) : '';
 
@@ -42,7 +52,8 @@ export default function SavedOutfitCard({ outfit, onDelete, onRename, onOpenDeta
       display:'flex', flexDirection:'column', gap:8,
     }}>
       <div
-        onClick={() => !editing && setExpanded(p => !p)}
+        role="button" tabIndex={editing ? -1 : 0} aria-expanded={expanded}
+        onClick={toggleExpanded} onKeyDown={handleHeaderKeyDown}
         style={{ display:'flex', alignItems:'center', gap:8, cursor: editing ? 'default' : 'pointer' }}>
         {editing ? (
           <input
