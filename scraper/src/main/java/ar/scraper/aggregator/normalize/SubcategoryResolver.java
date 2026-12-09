@@ -246,10 +246,6 @@ public class SubcategoryResolver {
                                      "tolix", "eucalipto", "pino", "haya", "metal", "acero", "aluminio", "1 cuerpo", "1 plaza",
                                      "1 persona", "sillas"}
         ));
-        SUBCATEG_TIER1.put("Botines", Arrays.<String[]>asList(
-            new String[]{"futsal",  "futsal", "papi", "salon", "ic"},
-            new String[]{"campo",   "campo", "fg", "cesped"}
-        ));
     }
 
     private static final List<String[]> SUBCATEG_TIER2 = Arrays.<String[]>asList(
@@ -285,6 +281,7 @@ public class SubcategoryResolver {
             subs.add(RelojReglas.ANALOGICO);
         }
         if (EscritorioReglas.handles(categoria)) subs.addAll(EscritorioReglas.subs());
+        subs.addAll(CalzadoSubcategoryResolver.subs(categoria));
         for (LeadingNounRules reglas : POR_SUSTANTIVO) subs.addAll(reglas.subs(categoria));
         if (CategoriasPartidas.ACCESORIO_DE_CELULAR.equals(categoria)) {
             Arrays.stream(SUB_CELULAR).map(fila -> fila[0]).forEach(subs::add);
@@ -318,6 +315,7 @@ public class SubcategoryResolver {
         }
         if (RelojReglas.handles(categoria) && RelojReglas.esMalla(nombre)) return RelojReglas.MALLA;
         if (EscritorioReglas.handles(categoria)) return EscritorioReglas.sub(nombre);
+        if (CalzadoSubcategoryResolver.handles(categoria)) return CalzadoSubcategoryResolver.sub(categoria, nombre);
         for (LeadingNounRules reglas : POR_SUSTANTIVO) {
             if (reglas.handles(categoria)) return reglas.resolver(categoria, nombre);
         }

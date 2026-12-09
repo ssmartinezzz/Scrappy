@@ -270,6 +270,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V166` | Subs de `Artículo de Bebé` (14) y `Figura Coleccionable` (6): filas de `sub_categoria` y 20 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Juguete`, `Peluche` y `Juego de Mesa` no se siembran (< 80 %) |
 | `V167` | Subs de `Aspiradora` (6), `Ventilador` (6) y `Aire Acondicionado` (3), y subs agregadas a las que ya tenían `Cámara` (4) y `Cable` (4): filas de `sub_categoria` y 23 chips (los de las dos categorías que ya tenían chips se agregan después de los suyos); no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Organización`, `Libro`, `Monitor` y `Gabinete` no se siembran (< 80 %) |
 | `V168` | Tres filas de la tabla `deporte` (`running`, `handball`, `escalada`): el deporte sale de `sub_categoria` en indumentaria y calzado y vive solo en `productos.deporte`; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
+| `V169` | Subs de `Botines` (3: `campo`, `césped sintético`, `futsal`) y `Ojotas` (4): filas de `sub_categoria` y 7 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Pantalón`, `Short`, `Calza`, `Bermuda`, `Malla`, `Medias`, `Zapatilla*`, `Sneaker`, `Mochila`, `Bolso`, `Gorra`, `Guantes`, `Lentes` y `Accesorio Deportivo` no se siembran (< 80 %) |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7659,4 +7660,35 @@ DELETE FROM flyway_schema_history WHERE version = '168';
 -- <<< rollback:V168
 ```
 
-Vacía el deporte de las filas que lo tomaron con esas palabras y borra las tres filas de dominio (la FK obliga a ese orden). Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V167`.
+Vacía el deporte de las filas que lo tomaron con esas palabras y borra las tres filas de dominio (la FK obliga a ese orden). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V169` y antes que el de `V167`.
+
+## `V169` — `sub_categoria` de `Botines` y `Ojotas`
+
+Dos categorías de calzado cuyo nombre trae el TIPO de producto en al menos el 80 % de sus filas activas: `Botines` por el terreno para el que está hecho el taco (`campo`, `césped sintético`, `futsal`) y `Ojotas` por tipo (`ojota`, `slide`, `sandalia`, `clog`). El deporte no es sub (vive en `productos.deporte`) y la línea de modelo (`Phantom`, `Predator`, `Havaianas`) es un atributo. Las reglas viven en `CalzadoSubcategoryResolver` (Java); `Botines` sale de `SUBCATEG_TIER1` y pasa a él, de modo que las filas de césped artificial que la regla vieja mandaba a `campo` pasan a `césped sintético`. La migración **solo siembra vocabulario** (filas de `sub_categoria`, sin las cuales `productos.sub_categoria` y `sp_upsert_run` guardan `NULL` en silencio, `V151`, y 7 chips); no toca ningún producto. `Pantalón`, `Short`, `Calza`, `Bermuda`, `Malla`, `Medias`, las cuatro `Zapatilla*`, `Sneaker`, `Mochila`, `Bolso`, `Gorra`, `Guantes`, `Lentes` y `Accesorio Deportivo` no se siembran (< 80 %, `docs/KNOWN_ISSUES.md`).
+
+Mismo literal de una línea (`categoria|sub|etiqueta`) que `V166` y `V167`; los inserts son `ON CONFLICT` y `campo` y `futsal` ya existían.
+
+### Rollback
+
+```sql
+-- >>> rollback:V169
+UPDATE productos p SET sub_categoria = NULL
+  FROM unnest(string_to_array('Botines|campo|Campo;Botines|césped sintético|Césped sintético;Botines|futsal|Futsal;Ojotas|ojota|Ojota;Ojotas|slide|Slide;Ojotas|sandalia|Sandalia;Ojotas|clog|Clog y zueco', ';')) AS f(fila)
+ WHERE p.categoria = split_part(f.fila, '|', 1) AND p.sub_categoria = split_part(f.fila, '|', 2)
+   AND NOT (p.categoria = 'Botines' AND p.sub_categoria IN ('campo', 'futsal'));
+DELETE FROM sub_categoria_chip k
+ USING unnest(string_to_array('Botines|campo|Campo;Botines|césped sintético|Césped sintético;Botines|futsal|Futsal;Ojotas|ojota|Ojota;Ojotas|slide|Slide;Ojotas|sandalia|Sandalia;Ojotas|clog|Clog y zueco', ';')) AS f(fila)
+ WHERE k.categoria = split_part(f.fila, '|', 1) AND k.sub_categoria = split_part(f.fila, '|', 2);
+DELETE FROM sub_categoria s
+ WHERE s.nombre IN (SELECT split_part(f.fila, '|', 2) FROM unnest(string_to_array('Botines|campo|Campo;Botines|césped sintético|Césped sintético;Botines|futsal|Futsal;Ojotas|ojota|Ojota;Ojotas|slide|Slide;Ojotas|sandalia|Sandalia;Ojotas|clog|Clog y zueco', ';')) AS f(fila))
+   AND s.nombre NOT IN ('campo', 'futsal')
+   AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sitio_categoria sc WHERE sc.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sub_categoria_chip k WHERE k.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM categoria_rubro r WHERE r.sub_categoria = s.nombre);
+DELETE FROM flyway_schema_history WHERE version = '169';
+-- <<< rollback:V169
+```
+
+Vacía las subs que el normalizador escribió con esas filas (salvo `campo` y `futsal` de `Botines`, que la regla vieja ya escribía), borra sus chips y las filas de `sub_categoria` que ya nadie usa, salvo `campo` y `futsal`, que ya existían. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V168`.
+
