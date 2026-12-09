@@ -140,6 +140,24 @@ class DatabaseServiceHistorialBatchTest extends PostgresTestBase {
     }
 
     @Test
+    @DisplayName("un lote que se parte en varias consultas junta el historial de todas")
+    void unLoteQueSeParteJuntaElHistorialDeTodasLasConsultas() {
+        db.upsertProductos(List.of(producto("https://site.com/primera", 100.0),
+                                   producto("https://site.com/ultima", 300.0)));
+
+        List<String> urls = new ArrayList<>();
+        urls.add("https://site.com/primera");
+        for (int i = 0; i < HistorialRepository.TAMANO_LOTE * 2; i++) urls.add("https://site.com/relleno/" + i);
+        urls.add("https://site.com/ultima");
+
+        Map<String, List<HistorialEntry>> historial = db.getHistorialPrecios(urls);
+
+        assertThat(historial).containsOnlyKeys("https://site.com/primera", "https://site.com/ultima");
+        assertThat(historial.get("https://site.com/primera").get(0).precio()).isEqualTo(100.0);
+        assertThat(historial.get("https://site.com/ultima").get(0).precio()).isEqualTo(300.0);
+    }
+
+    @Test
     @DisplayName("lotes de distinto tamaño devuelven resultados consistentes")
     void lotesDeDistintoTamanoSonConsistentes() {
         db.upsertProductos(List.of(producto("https://site.com/a", 100.0)));
