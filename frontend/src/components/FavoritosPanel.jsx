@@ -33,12 +33,6 @@ export default function FavoritosPanel({
     }
   });
 
-  function abrirConTeclado(e, f) {
-    if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
-    e.preventDefault();
-    onOpenDetail?.(f);
-  }
-
   function handleSetViewMode(mode) {
     setViewMode(mode);
     if (typeof window === 'undefined') return;
@@ -252,9 +246,6 @@ export default function FavoritosPanel({
             {items.map(f => (
               <div key={f.url}
                 className="fav-row"
-                role="button" tabIndex={0}
-                onClick={() => onOpenDetail?.(f)}
-                onKeyDown={e => abrirConTeclado(e, f)}
                 style={{
                   display:'flex', gap:10, alignItems:'flex-start',
                   background:'var(--s2)', borderRadius:10, padding:'.75rem',
@@ -272,10 +263,16 @@ export default function FavoritosPanel({
 
                 <div style={{ flex:1, minWidth:0, display:'flex', flexDirection:'column', gap:4 }}>
                   <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                    <div style={{
-                      fontSize:'.8rem', fontWeight:600, color:'var(--t1)', flex:1,
-                      overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis',
-                    }}>{f.nombre || f.url}</div>
+                    <button
+                      type="button"
+                      className="fav-row-open"
+                      onClick={() => onOpenDetail?.(f)}
+                      style={{
+                        fontSize:'.8rem', fontWeight:600, color:'var(--t1)', flex:1, minWidth:0,
+                        overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis',
+                        display:'block', textAlign:'left', background:'none', border:'none',
+                        padding:0, fontFamily:'inherit', cursor:'pointer',
+                      }}>{f.nombre || f.url}</button>
 
                     {f.descontinuado && (
                       <span style={{

@@ -213,3 +213,46 @@ describe('FavoritosPanel — acciones', () => {
     expect(onDeleteFavorito).toHaveBeenCalledWith('https://a');
   });
 });
+
+describe.each([['{Enter}'], [' ']])('FavoritosPanel — lista operable con teclado (tecla %j)', key => {
+  it('abre el detalle de un favorito', async () => {
+    const user = userEvent.setup();
+    const onOpenDetail = vi.fn();
+    const fav = favorito('https://a', 'Remera A');
+    render(<FavoritosPanel favoritos={[fav]} onOpenDetail={onOpenDetail} />);
+    await lista(user);
+
+    screen.getByRole('button', { name: 'Remera A' }).focus();
+    await user.keyboard(key);
+
+    expect(onOpenDetail).toHaveBeenCalledWith(fav);
+  });
+
+  it('expande un outfit guardado', async () => {
+    const user = userEvent.setup();
+    render(<FavoritosPanel favoritos={[]} savedOutfits={[outfit(1, 'Outfit A')]} savedPcs={[]} />);
+    await lista(user);
+    const header = screen.getByRole('button', { name: /Outfit A/ });
+
+    header.focus();
+    await user.keyboard(key);
+
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
+describe('FavoritosPanel — lista: el ✕ no abre el detalle', () => {
+  it('quitar un favorito no dispara onOpenDetail', async () => {
+    const user = userEvent.setup();
+    const onOpenDetail = vi.fn();
+    const onDeleteFavorito = vi.fn();
+    render(<FavoritosPanel favoritos={[favorito('https://a', 'Remera A')]}
+      onOpenDetail={onOpenDetail} onDeleteFavorito={onDeleteFavorito} />);
+    await lista(user);
+
+    await user.click(screen.getByTitle('Quitar de favoritos'));
+
+    expect(onDeleteFavorito).toHaveBeenCalledWith('https://a');
+    expect(onOpenDetail).not.toHaveBeenCalled();
+  });
+});
