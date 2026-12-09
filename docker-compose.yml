@@ -22,6 +22,7 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    shm_size: 256m
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-scraper}
       POSTGRES_USER: ${DATABASE_USERNAME:-postgres}

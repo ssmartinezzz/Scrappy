@@ -63,6 +63,7 @@ create_container() {
   docker run -d \
     --name "$CONTAINER" \
     --restart no \
+    --shm-size 256m \
     -p "${PG_BIND}:${PG_PORT}:5432" \
     -e POSTGRES_USER="$PG_USER" \
     -e POSTGRES_DB="$PG_DB" \
