@@ -20,7 +20,7 @@ public class SubcategoryResolver {
     private static final List<LeadingNounRules> POR_SUSTANTIVO = List.of(ElectroSubcategoryResolver.REGLAS,
         HogarSubcategoryResolver.REGLAS, CamaSubcategoryResolver.REGLAS, HerramientaSubcategoryResolver.REGLAS,
         BicicletaSubcategoryResolver.REGLAS, GrandesElectroSubcategoryResolver.REGLAS, MenajeSubcategoryResolver.REGLAS,
-        CasaYMascotaSubcategoryResolver.REGLAS);
+        CasaYMascotaSubcategoryResolver.REGLAS, ConstruccionSubcategoryResolver.REGLAS);
 
     private static final Map<String, List<String[]>> SUBCATEG_TIER1;
     static {
