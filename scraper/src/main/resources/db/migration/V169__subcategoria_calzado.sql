@@ -14,20 +14,5 @@
 --
 -- One single-line literal, rows 'categoria|sub|chip label' joined by ';' in chip order (no raw newline: Sonar flags one inside a literal and
 -- long VALUES lists as duplication). A sub name that already exists (campo, futsal) is kept; every insert is ON CONFLICT.
-DO $v169$
-DECLARE
-    filas CONSTANT text := 'Botines|campo|Campo;Botines|césped sintético|Césped sintético;Botines|futsal|Futsal;Ojotas|ojota|Ojota;Ojotas|slide|Slide;Ojotas|sandalia|Sandalia;Ojotas|clog|Clog y zueco';
-BEGIN
-    INSERT INTO sub_categoria (nombre)
-    SELECT DISTINCT split_part(f.fila, '|', 2)
-      FROM unnest(string_to_array(filas, ';')) AS f(fila)
-    ON CONFLICT (nombre) DO NOTHING;
-
-    INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden)
-    SELECT split_part(f.fila, '|', 1), split_part(f.fila, '|', 2), split_part(f.fila, '|', 3),
-           ((SELECT coalesce(max(k.orden), 0) FROM sub_categoria_chip k WHERE k.categoria = split_part(f.fila, '|', 1))
-            + row_number() OVER (PARTITION BY split_part(f.fila, '|', 1) ORDER BY f.orden))::smallint
-      FROM unnest(string_to_array(filas, ';')) WITH ORDINALITY AS f(fila, orden)
-    ON CONFLICT (categoria, sub_categoria) DO NOTHING;
-END
-$v169$;
+-- Seeds through sembrar_subcategorias (defined in V165).
+SELECT sembrar_subcategorias('Botines|campo|Campo;Botines|césped sintético|Césped sintético;Botines|futsal|Futsal;Ojotas|ojota|Ojota;Ojotas|slide|Slide;Ojotas|sandalia|Sandalia;Ojotas|clog|Clog y zueco');
