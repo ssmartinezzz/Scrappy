@@ -575,6 +575,19 @@ corrida del ML lo reescribe entero).
 scrapear un solo sitio sin eso, `http(s)_proxy=http://127.0.0.1:9` más `no_proxy` con
 el dominio del sitio; la prueba es `Connection refused` en el log.
 
+**Reescribir muchas filas de `productos` lentiza `/api/data` hasta el próximo VACUUM.** `contarTotal`
+(`SELECT COUNT(*) FROM productos WHERE activo`) es un index-only scan sobre `idx_prod_activo`, y eso sólo es
+barato mientras el visibility map está al día. Un `UPDATE` lo borra para las páginas que toca: una
+renormalización que reescribió 37.279 de ~200.000 filas bajó `relallvisible` de 20.258 a 5.255 páginas, y el
+`COUNT(*)` empezó a visitar el heap (directo, p50 31 → 50 ms, p95 33 → 55–59 ms contra un presupuesto de 50).
+Autovacuum no entró: su umbral es 50 + 0,2 × filas ≈ 40.000 tuplas muertas y la corrida dejó 31.669. Por eso
+`ScraperService.renormalizarCatalogo` corre `VACUUM (ANALYZE) productos` (`ProductPort.compactarTrasEscrituraMasiva`)
+cuando `escriturasAplicadas` > 0: dentro del turno de scrape (`RUNNING`), después de soltar el slot de scoring y de
+recargar la memoria, para que ningún scrape arranque encima; fuera de toda transacción (el `VACUUM` no corre dentro
+de una) y con una falla logueada como WARN, nunca como error de la request. Tras el `VACUUM`: p50 28,9 / p95 29,8 ms.
+Si medís latencia después de reescribir filas por otra vía (un `UPDATE` de migración, un backfill), hacé un
+`VACUUM (ANALYZE) productos` antes de comparar.
+
 ### Leer un sitio
 
 **Un sitio Shopify/Cloudflare da 403 "Quick security check" aunque FlareSolverr y un

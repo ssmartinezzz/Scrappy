@@ -33,6 +33,12 @@ class SportResolverTest {
             "Guantes de Boxeo Everlast 12oz|combate",
             "Kimono Judo Adulto|combate",
             "Short MMA Venum|combate",
+            "Short Fila Tennis Basic 7 De Hombre|tenis",
+            "Medias Nike Classic Football Dri-Fit|futbol",
+            "Calza Running Termica Mujer|running",
+            "Campera Runner Rompevientos|running",
+            "Pelota Handball N2|handball",
+            "Arnes de Escalada Petzl|escalada",
     })
     void detectsTheSport(String nombre, String deporte) {
         assertThat(resolver.resolver(nombre, "Remera", "indumentaria")).isEqualTo(deporte);
@@ -42,6 +48,14 @@ class SportResolverTest {
     @DisplayName("Botines is football whatever the name says")
     void botinesIsFutbol() {
         assertThat(resolver.resolver("Modelo Predator Elite", "Botines", "indumentaria")).isEqualTo("futbol");
+    }
+
+    @Test
+    @DisplayName("Zapatilla Running is running when the name names no other sport, and the older sports still win")
+    void zapatillaRunning() {
+        assertThat(resolver.resolver("Pegasus 40", "Zapatilla Running", "indumentaria")).isEqualTo("running");
+        assertThat(resolver.resolver("Pegasus 40", "Zapatilla", "indumentaria")).isEmpty();
+        assertThat(resolver.resolver("Zapatillas Futbol Running", "Remera", "indumentaria")).isEqualTo("futbol");
     }
 
     @Test

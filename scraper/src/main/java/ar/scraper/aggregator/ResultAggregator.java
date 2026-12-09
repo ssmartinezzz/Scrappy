@@ -388,18 +388,20 @@ public class ResultAggregator {
             boolean subCatCambio = !StringUtils.defaultString(antes.subCategoria()).equals(subCatAhora);
             boolean rubroCambio  = !StringUtils.defaultString(antes.rubro()).equals(rubroAhora);
             boolean tallesCambio = !tallesAntes.equals(tallesAhora);
+            boolean deporteNuevo = StringUtils.isBlank(antes.deporte()) && StringUtils.isNotBlank(ahora.deporte());
 
             if (catCambio)   categoriaCambiada++;
             if (marcaCambio) marcaCambiada++;
             if (rubroCambio) rubroCambiado++;
 
-            if (catCambio || marcaCambio || genCambio || tallesCambio || subCatCambio || rubroCambio) {
+            if (catCambio || marcaCambio || genCambio || tallesCambio || subCatCambio || rubroCambio || deporteNuevo) {
                 if (bloqueos != null && bloqueos.containsKey(ahora.url())) {
                     escriturasOmitidasPorBloqueo++;
                     continue;
                 }
                 aEscribir.add(new Normalizacion(ahora.url(), catAhora, marcaAhora, genAhora,
-                        tallesCambio ? tallesAhora : null, subCatAhora, rubroAhora));
+                        tallesCambio ? tallesAhora : null, subCatAhora, rubroAhora,
+                        deporteNuevo ? ahora.deporte() : null));
             }
         }
 

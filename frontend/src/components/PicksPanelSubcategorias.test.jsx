@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderPicks } from '@/test/renderPicks';
+import { renderPicks, simularNavegadorDePicks } from '@/test/renderPicks';
 import { fetchMejores, fetchMejoresPicks } from '@/api';
 
 vi.mock('@/api', async importOriginal => ({
@@ -39,15 +39,7 @@ const ruta = () => screen.getByTestId('ruta').textContent;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.matchMedia = vi.fn().mockImplementation(query => ({
-    matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
-    addListener: vi.fn(), removeListener: vi.fn(),
-  }));
-  window.IntersectionObserver = class {
-    constructor(cb) { this.cb = cb; }
-    observe() { this.cb([{ isIntersecting: true }]); }
-    disconnect() {}
-  };
+  simularNavegadorDePicks();
   fetchMejores.mockImplementation(async rubro => {
     if (rubro === 'tecnologia') return [almacenamiento, teclado, gabinete];
     return [remera];

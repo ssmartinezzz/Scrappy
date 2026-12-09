@@ -83,4 +83,22 @@ class ActualizarNormalizacionesAtomicTest extends PostgresTestBase {
         assertThat(estado(B)).isEqualTo("Pantalón|indumentaria|");
         assertThat(estado(C)).isEqualTo("Pantalón|hogar|S,L");
     }
+
+    @Test
+    @DisplayName("deporte only fills an empty one: a stored sport is never replaced or cleared, and an unknown code leaves the row as it was")
+    void deporteOnlyFillsAnEmptyOne() throws Exception {
+        try (Connection c = dataSource().getConnection(); var st = c.createStatement()) {
+            st.executeUpdate("UPDATE productos SET deporte = 'futbol' WHERE url = '" + B + "'");
+        }
+
+        Set<String> actualizadas = productos.actualizarNormalizaciones(List.of(
+                new Normalizacion(A, "Remera", "Nike", "hombre", null, "", "indumentaria", "running"),
+                new Normalizacion(B, "Remera", "Nike", "hombre", null, "", "indumentaria", "running"),
+                new Normalizacion(C, "Remera", "Nike", "hombre", null, "", "indumentaria", "surf")));
+
+        assertThat(actualizadas).containsExactlyInAnyOrder(A, B, C);
+        assertThat(one("SELECT deporte FROM productos WHERE url = ?", A)).isEqualTo("running");
+        assertThat(one("SELECT deporte FROM productos WHERE url = ?", B)).isEqualTo("futbol");
+        assertThat(one("SELECT deporte FROM productos WHERE url = ?", C)).isNull();
+    }
 }

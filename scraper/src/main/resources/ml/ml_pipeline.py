@@ -352,8 +352,7 @@ MIN_GROUP = 10
 
 SUBS_DE_DEPORTE = frozenset({'natacion', 'hockey', 'futbol', 'padel', 'tenis', 'running', 'voley', 'basquet',
                              'ciclismo', 'escalada', 'snowboarding'})
-CATEGORIAS_DONDE_EL_DEPORTE_ES_TIPO = frozenset({'pelota', 'paleta', 'zapatilla', 'botas', 'botines',
-                                                 'repuesto de bicicleta'})
+CATEGORIAS_DONDE_EL_DEPORTE_ES_TIPO = frozenset({'pelota', 'paleta', 'repuesto de bicicleta'})
 
 
 def sub_que_parte(nc, sub_nc):

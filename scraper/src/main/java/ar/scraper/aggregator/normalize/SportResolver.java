@@ -25,6 +25,6 @@ public class SportResolver {
                 if (n.contains(" " + kw + " ")) return sport.getKey();
             }
         }
-        return "";
+        return "Zapatilla Running".equals(categoria) ? "running" : "";
     }
 }

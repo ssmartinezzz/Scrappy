@@ -222,7 +222,7 @@ components:
       in: query
       schema:
         type: string
-        enum: [futbol, natacion, hockey, rugby, tenis, basquet, voley, ciclismo, golf, combate]
+        enum: [futbol, natacion, hockey, rugby, tenis, basquet, voley, ciclismo, golf, combate, running, handball, escalada]
       description: >-
         Only products of that sport (exact code, case-insensitive). Absent or
         blank applies no filter; an unknown code is a 400 `solicitud_invalida`. Each product row carries `deporte`
@@ -2161,7 +2161,7 @@ paths:
     get:
       tags: [Picks/Marcas]
       summary: Best picks per category.
-      description: "Each category carries `subCategorias`, the chips `/picks` shows for it: `[{ valor, etiqueta, count }]`, where `valor` is the stored `sub_categoria` (the value to send as `subCategoria` to `/api/mejores/picks`), `etiqueta` the label, and `count` the products of this response's context (same `rubro`/`gymrat`/`genero`, in stock) that carry it. They come from the `sub_categoria_chip` table in its curated order; a sub with no product in the context gets no chip, and the field is omitted when the category has none."
+      description: "Each category carries `subCategorias`, the chips `/picks` shows for it: `[{ valor, etiqueta, count }]`, where `valor` is the stored `sub_categoria` (the value to send as `subCategoria` to `/api/mejores/picks`), `etiqueta` the label, and `count` the products of this response's context (same `rubro`/`gymrat`/`genero`, in stock) that carry it. They come from the `sub_categoria_chip` table in its curated order; a sub with no product in the context gets no chip, and the field is omitted when the category has none. It also carries `deportes`: `[{ valor, count }]`, the sports (`productos.deporte` codes, the same ones `/api/facets` returns) present among the category's products in that context, most products first; unlike `subCategorias` the count includes the products the default list leaves out (see the `deporte` parameter of `/api/mejores/picks`), and the field is omitted when no product of the category has a sport."
       x-access: AUTHENTICATED
       parameters:
         - name: rubro
@@ -2209,6 +2209,12 @@ paths:
           in: query
           description: "Optional. Keeps only the products whose stored `sub_categoria` equals this value (trimmed, exact: lowercase, accents kept, e.g. `inalámbrico`, `80 plus`). The ranking is filtered BEFORE paging, so `total`, the cursors and the pages all describe the filtered list. Blank or absent means no filter; an unknown value is an empty page with `total` 0, not a 400."
           schema: { type: string }
+        - name: deporte
+          in: query
+          description: "Optional. Keeps only the products whose `deporte` equals this code (case-insensitive; one of the sports `/api/facets` lists: futbol, snowboard, natacion, hockey, rugby, tenis, basquet, voley, ciclismo, golf, combate, running, handball, escalada). Applied BEFORE paging, together with `subCategoria`, so `total`, the cursors and the pages describe the filtered list. Absent or blank lists the default set: without it, the sport products that builders and feeds veto (`EligibilityPolicy`: every sport except running, handball and escalada) stay out, exactly as in `/api/mejores`; with it, that sport comes back whether or not it is vetoed by default. An unknown code is a 400 `solicitud_invalida`. The ranking is the same cached entry for every sport (the key is still `rubro`/`gymrat`/`genero`)."
+          schema:
+            type: string
+            enum: [futbol, snowboard, natacion, hockey, rugby, tenis, basquet, voley, ciclismo, golf, combate, running, handball, escalada]
         - name: capacidad
           in: query
           description: "Optional. A capacity bucket slug from the response's `capacidades` (`1tb`, `500gb`, `16gb`...), applied right after `subCategoria`, before paging. The capacity is read off the product name with the same parser that fills `producto_tech_specs.capacidad_gb`; a product with no capacity never matches. Only `Almacenamiento`, `RAM`, `GPU`, `Fuente` and `Cooler` have buckets (each level declares the number it reads: GB, watts for `Fuente` with slugs `500w`, `650w`, `850w`, `1000w`, or radiator millimetres for `Cooler` with slugs `120mm`, `240mm`, `280mm`, `360mm`): an unknown slug, or any other category, is an empty page with `total` 0, not a 400."
@@ -2231,7 +2237,7 @@ paths:
         "204":
           description: No catalog loaded yet.
         "400":
-          description: "`solicitud_invalida` — `cursor` is malformed."
+          description: "`solicitud_invalida` — `cursor` is malformed, or `deporte` is not a known sport code."
           content:
             application/json:
               schema:

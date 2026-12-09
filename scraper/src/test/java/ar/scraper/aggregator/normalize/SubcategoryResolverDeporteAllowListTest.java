@@ -24,31 +24,57 @@ class SubcategoryResolverDeporteAllowListTest {
     }
 
     @Test
-    void sportGoodsKeepTheSportSub() {
-        assertThat(resolver.resolver("Remera Running Dry Fit", "Remera")).isEqualTo("running");
-        assertThat(resolver.resolver("Short Futbol Titular", "Short")).isEqualTo("fútbol");
-        assertThat(resolver.resolver("Zapatillas Topper Basquet Mujer", "Zapatilla")).isEqualTo("básquet");
+    void sportGearKeepsTheSportSub() {
         assertThat(resolver.resolver("Pelota Handball N2", "Pelota")).isEqualTo("handball");
+        assertThat(resolver.resolver("Pelota Futbol N5", "Pelota")).isEqualTo("fútbol");
         assertThat(resolver.resolver("Paleta Padel Carbono", "Paleta")).isEqualTo("pádel");
         assertThat(resolver.resolver("Pieza Hockey", "Otros")).isEqualTo("hockey");
+    }
+
+    @Test
+    void apparelAndFootwearNeverGetASportSub() {
+        assertThat(resolver.resolver("Remera Running Dry Fit", "Remera")).isNotEqualTo("running");
+        assertThat(resolver.resolver("Short Futbol Titular", "Short")).isNotEqualTo("fútbol");
+        assertThat(resolver.resolver("Zapatillas Topper Basquet Mujer", "Zapatilla")).isEmpty();
+        assertThat(resolver.resolver("Calza Running Termica", "Calza")).isNotEqualTo("running");
+        assertThat(resolver.resolver("Campera Running Rompevientos", "Campera")).isEqualTo("rompevientos");
+        assertThat(resolver.resolver("Campera Running Liviana", "Campera")).isEmpty();
+        assertThat(resolver.resolver("Gorro Natacion Silicona", "Gorro")).isEmpty();
+        assertThat(resolver.resolver("Gorro Ski Nieve", "Gorro")).isEmpty();
+        assertThat(resolver.resolver("Short Natacion Swim", "Short")).isEmpty();
+        assertThat(resolver.resolver("Conjunto Running Mujer", "Conjunto")).isEqualTo("deportivo");
+        assertThat(resolver.resolver("Conjunto Tenis Mujer", "Conjunto")).isEmpty();
+        assertThat(resolver.resolver("Guantes Ciclismo Gel", "Guantes")).isEmpty();
+        assertThat(resolver.resolver("Botas Snowboard Burton", "Botas")).isEmpty();
+    }
+
+    @Test
+    void garmentTypeSubsOfApparelSurvive() {
+        assertThat(resolver.resolver("Remera Manga Larga Running", "Remera")).isEqualTo("manga larga");
+        assertThat(resolver.resolver("Remera Compresion Running", "Remera")).isEqualTo("compresión");
+        assertThat(resolver.resolver("Calza Ciclista Lycra", "Calza")).isEqualTo("ciclista");
+        assertThat(resolver.resolver("Botines Futsal Papi", "Botines")).isEqualTo("futsal");
     }
 
     @Test
     void subsPosiblesOffersSportOnlyWhereTheResolverEmitsIt() {
         assertThat(resolver.subsPosibles("Pintura")).doesNotContain("natación", "fútbol", "running");
         assertThat(resolver.subsPosibles("Juguete")).doesNotContain("fútbol", "básquet");
-        assertThat(resolver.subsPosibles("Remera")).contains("fútbol", "running", "natación");
+        assertThat(resolver.subsPosibles("Remera")).doesNotContain("fútbol", "running", "natación", "tenis", "pádel");
+        assertThat(resolver.subsPosibles("Zapatilla")).isEmpty();
+        assertThat(resolver.subsPosibles("Gorro")).doesNotContain("natación", "ski");
+        assertThat(resolver.subsPosibles("Calza")).doesNotContain("running");
         assertThat(resolver.subsPosibles("Pelota")).contains("fútbol", "básquet");
     }
 
     @Test
-    void everyCategoriaOfTheSportAndApparelGroupsKeepsTheFallback() {
-        List<String> sample = List.of("Remera", "Zapatilla", "Zapatilla Running", "Botines", "Gorro", "Lentes",
-            "Pelota", "Paleta", "Equipamiento Deportivo", "Bicicleta", "Accesorio Deportivo", "Sneaker", "Otros", "Conjunto");
-        for (String categoria : sample) {
+    void onlySportGearAndOtrosKeepTheFallback() {
+        for (String categoria : List.of("Pelota", "Paleta", "Equipamiento Deportivo", "Bicicleta", "Otros")) {
             assertThat(SubcategoryResolver.admiteDeporte(categoria)).as(categoria).isTrue();
         }
-        for (String categoria : List.of("Pintura", "Juguete", "Bazar", "Celular", "Notebook", "Perfume", "Libro")) {
+        for (String categoria : List.of("Remera", "Zapatilla", "Zapatilla Running", "Botines", "Gorro", "Lentes",
+                "Accesorio Deportivo", "Sneaker", "Conjunto", "Pintura", "Juguete", "Bazar", "Celular", "Notebook",
+                "Perfume", "Libro")) {
             assertThat(SubcategoryResolver.admiteDeporte(categoria)).as(categoria).isFalse();
         }
         assertThat(CategoryGroups.esCategoriaOtras("Otros")).isTrue();

@@ -46,6 +46,14 @@ public final class MarcasPicksDtos {
         private List<Pick> picks;
         @JsonInclude(JsonInclude.Include.NON_EMPTY)
         private List<SubCategoriaChip> subCategorias = List.of();
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        private List<DeporteChip> deportes = List.of();
+
+        public MejoresCategoria(String categoria, int count, String rubro, String imgCat, long mediana, List<Pick> picks,
+                                List<SubCategoriaChip> subCategorias) {
+            this(categoria, count, rubro, imgCat, mediana, picks);
+            this.subCategorias = subCategorias;
+        }
 
         public MejoresCategoria(String categoria, int count, String rubro, String imgCat, long mediana, List<Pick> picks) {
             this.categoria = categoria;
@@ -61,6 +69,12 @@ public final class MarcasPicksDtos {
     public static class SubCategoriaChip {
         private String valor;
         private String etiqueta;
+        private int count;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor
+    public static class DeporteChip {
+        private String valor;
         private int count;
     }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { fetchMejores, fmt } from '../api';
 import { SEMANTIC } from '../lib/colors';
 import { CategoryCard } from './ui/category-card';
@@ -58,13 +58,14 @@ function leerRuta(resto) {
   return { rubro: undefined, legado: primero };
 }
 
-function rutaDe(rubro, genero, categoria, sub, capacidad) {
+function rutaDe(rubro, genero, categoria, sub, capacidad, deporte) {
   const partes = ['/picks', rubro === '' ? TODOS : rubro];
   if (rubro === GYMRAT && (genero || categoria)) partes.push(genero || GENEROS[0].key);
   if (categoria) partes.push(slugify(categoria));
   if (categoria && sub && rubro !== GYMRAT) partes.push(slugify(sub));
   if (categoria && sub && capacidad && rubro !== GYMRAT) partes.push(capacidad);
-  return partes.join('/');
+  const ruta = partes.join('/');
+  return categoria && deporte ? `${ruta}?deporte=${encodeURIComponent(deporte)}` : ruta;
 }
 
 const cargarPicks = (key, genero) => {
@@ -277,16 +278,23 @@ const pickFiltersDe = (rubro, genero) => (rubro === GYMRAT
   ? { rubro: '', gymrat: true, genero }
   : { rubro: rubro || '', gymrat: false, genero: '' });
 
-function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, onNavegar, migas, onBack, onProductClick }) {
+function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, deporte, onNavegar, migas, onBack, onProductClick }) {
   const subChips = cat && rubro !== GYMRAT ? subChipsDe(cat) : undefined;
   const chip = subSlug ? chipPorSlug(subChips, subSlug) : undefined;
   const subHuerfano = Boolean(cat && subSlug && !chip);
   const subValor = chip ? (chip.value ?? chip) : '';
   const onSubChange = useCallback((valor, opts) => onNavegar(valor, '', opts), [onNavegar]);
   const onCapacidadChange = useCallback((valor, opts) => onNavegar(subValor, valor, opts), [onNavegar, subValor]);
+  const deportes = cat?.deportes;
+  const deporteHuerfano = Boolean(cat && deporte && !(deportes || []).some(d => d.valor === deporte));
+  const deporteValor = deporte && !deporteHuerfano ? deporte : '';
+  const onDeporteChange = useCallback((valor, opts) => onNavegar(subValor, '', opts, valor), [onNavegar, subValor]);
   useEffect(() => {
     if (subHuerfano) onSubChange('', { replace: true });
   }, [subHuerfano, onSubChange]);
+  useEffect(() => {
+    if (deporteHuerfano) onDeporteChange('', { replace: true });
+  }, [deporteHuerfano, onDeporteChange]);
   if (cat) return (
     <div className="picks-scroll picks-scroll--detalle">
       <CategoryPicksView cat={cat} onBack={onBack} migas={migas}
@@ -296,6 +304,9 @@ function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, onNa
                           onSubChange={onSubChange}
                           capacidad={subValor ? (capSlug || '') : ''}
                           onCapacidadChange={onCapacidadChange}
+                          deportes={deportes}
+                          deporte={deporteValor}
+                          onDeporteChange={onDeporteChange}
                           pickFilters={pickFiltersDe(rubro, genero)}/>
     </div>
   );
@@ -319,6 +330,8 @@ function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, onNa
 export default function PicksPanel({ onProductClick }) {
   const { '*': resto } = useParams();
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const deporte = new URLSearchParams(search).get('deporte') || '';
   const { rubro, genero: generoRuta, catSlug, subSlug, capSlug, legado, renombrado } = leerRuta(resto);
   const genero = generoRuta || GENEROS[0].key;
   const [busq, setBusq] = useState('');
@@ -349,7 +362,8 @@ export default function PicksPanel({ onProductClick }) {
     <DetalleCategoria cat={catActual} buscando={loading} rubro={rubro} genero={genero}
                       subSlug={rubro === GYMRAT ? undefined : subSlug}
                       capSlug={rubro === GYMRAT ? undefined : capSlug}
-                      onNavegar={(sub, cap, opts) => navigate(rutaDe(rubro, generoRuta, catActual?.categoria, sub, cap), opts)}
+                      deporte={deporte}
+                      onNavegar={(sub, cap, opts, dep = deporte) => navigate(rutaDe(rubro, generoRuta, catActual?.categoria, sub, cap, dep), opts)}
                       migas={migasDe(rubro, generoRuta, navigate)}
                       onBack={() => navigate(rutaDe(rubro, generoRuta))} onProductClick={onProductClick}/>
     );

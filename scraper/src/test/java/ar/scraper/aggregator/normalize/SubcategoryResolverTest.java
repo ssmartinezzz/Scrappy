@@ -18,11 +18,10 @@ class SubcategoryResolverTest {
     private final SubcategoryResolver resolver = new SubcategoryResolver();
 
     @Test
-    void resolverSubCategoriaTier1GorroWithNatacionKeywordReturnsNatacion() {
+    void resolverSubCategoriaTier1GorroWithNatacionKeywordReturnsNoSub() {
         Allure.parameter("nombre", "Gorro de Natación Speedo");
         Allure.parameter("categoria", "Gorro");
-        assertThat(resolver.resolver("Gorro de Natación Speedo", "Gorro"))
-                .isEqualTo("natación");
+        assertThat(resolver.resolver("Gorro de Natación Speedo", "Gorro")).isEmpty();
     }
 
     @Test
@@ -42,28 +41,26 @@ class SubcategoryResolverTest {
     }
 
     @Test
-    void resolverSubCategoriaTier2MediasWithHockeyReturnsHockey() {
+    void resolverSubCategoriaTier2MediasWithHockeyReturnsNoSub() {
         Allure.parameter("nombre", "Medias de Hockey Senior");
         Allure.parameter("categoria", "Medias");
-        assertThat(resolver.resolver("Medias de Hockey Senior", "Medias"))
-                .isEqualTo("hockey");
+        assertThat(resolver.resolver("Medias de Hockey Senior", "Medias")).isEmpty();
     }
 
     @Test
-    void resolverSubCategoriaTier2AccentInsensitivePadelReturnsPadel() {
+    void resolverSubCategoriaTier2PadelOnApparelReturnsNoSub() {
         Allure.parameter("nombre", "Remera Padel Club");
         Allure.parameter("categoria", "Remera");
-        assertThat(resolver.resolver("Remera Padel Club", "Remera"))
-                .isEqualTo("pádel");
+        assertThat(resolver.resolver("Remera Padel Club", "Remera")).isEmpty();
     }
 
     @Test
     void resolverSubCategoriaTier2BasquetHandballAndGolf() {
-        assertThat(resolver.resolver("Zapatillas Topper Basquet Mujer", "Zapatilla")).isEqualTo("básquet");
+        assertThat(resolver.resolver("Zapatillas Topper Basquet Mujer", "Zapatilla")).isEmpty();
         assertThat(resolver.resolver("Pelota Handball N2", "Pelota")).isEqualTo("handball");
-        assertThat(resolver.resolver("Zapatillas Handball Mujer", "Zapatilla")).isEqualTo("handball");
-        assertThat(resolver.resolver("Zapatillas Golf Hombre", "Zapatilla")).isEqualTo("golf");
-        assertThat(resolver.resolver("Guante de Golf", "Guantes")).isEqualTo("golf");
+        assertThat(resolver.resolver("Zapatillas Handball Mujer", "Zapatilla")).isEmpty();
+        assertThat(resolver.resolver("Zapatillas Golf Hombre", "Zapatilla")).isEmpty();
+        assertThat(resolver.resolver("Guante de Golf", "Guantes")).isEmpty();
         assertThat(resolver.resolver("Zapatillas Basquetbol", "Zapatilla")).isEqualTo("");
     }
 
@@ -92,11 +89,10 @@ class SubcategoryResolverTest {
     }
 
     @Test
-    @DisplayName("Botas + snowboarding keyword falls through to tier-2 sport match")
+    @DisplayName("Botas + snowboarding keyword gets no sport sub: the sport lives in deporte")
     void resolverSubCategoriaBotasSnowboarding() {
         Allure.parameter("nombre", "Botas Snowboarding Nike");
         Allure.parameter("categoria", "Botas");
-        assertThat(resolver.resolver("Botas Snowboarding Nike", "Botas"))
-                .isEqualTo("snowboarding");
+        assertThat(resolver.resolver("Botas Snowboarding Nike", "Botas")).isEmpty();
     }
 }

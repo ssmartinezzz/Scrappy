@@ -76,7 +76,7 @@ describe('CatalogoFilterBar — Deporte chips', () => {
   it('Limpiar clears the active sport', async () => {
     await renderBar({ deportes: { tenis: 4 } });
 
-    fireEvent.click((await screen.findByText('Tenis')).closest('button'));
+    fireEvent.click((await screen.findByText('Tenis y pádel')).closest('button'));
     await waitFor(() => expect(lastDataCall()).toContain('deporte=tenis'));
 
     fireEvent.click(screen.getByText(/Limpiar/));

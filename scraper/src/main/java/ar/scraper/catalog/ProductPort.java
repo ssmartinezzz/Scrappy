@@ -49,6 +49,8 @@ public interface ProductPort {
 
     Set<String> actualizarNormalizaciones(List<Normalizacion> filas);
 
+    void compactarTrasEscrituraMasiva();
+
     void marcarDescontinuado(String url);
 
     void limpiarProductos();

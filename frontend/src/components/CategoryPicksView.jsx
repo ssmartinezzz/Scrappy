@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { fetchMejoresPicks, fmt } from '../api';
+import { deporteLabel } from '../lib/deportes';
 import PickCard from './PickCard';
 import CategoryPicksCarousel from './CategoryPicksCarousel';
 
@@ -32,18 +33,32 @@ function leerModo() {
   }
 }
 
-export default function CategoryPicksView({ cat, onBack, onProductClick, pickFilters, subChips, migas, sub: subControlado, onSubChange,
-  capacidad: capControlada, onCapacidadChange }) {
-  const [subLocal, setSubLocal] = useState('');
-  const [capLocal, setCapLocal] = useState('');
-  const controlado = onSubChange !== undefined;
-  const sub = controlado ? (subControlado ?? '') : subLocal;
-  const capacidad = sub ? (onCapacidadChange !== undefined ? (capControlada ?? '') : capLocal) : '';
-  const setSub = valor => {
-    if (controlado) onSubChange(valor); else setSubLocal(valor);
-    if (onCapacidadChange === undefined) setCapLocal('');
+function mensajeVacio(capacidad, deporte, sub) {
+  if (capacidad) return 'Sin productos con esta capacidad todavía.';
+  if (deporte) return 'Sin productos para este deporte todavía.';
+  if (sub) return 'Sin productos en esta subcategoría todavía.';
+  return 'Todavía no hay productos para esta categoría.';
+}
+
+function useFiltro(valorControlado, onChange, alCambiar) {
+  const [local, setLocal] = useState('');
+  const controlado = onChange !== undefined;
+  const valor = controlado ? (valorControlado ?? '') : local;
+  const elegir = (nuevo, ...opciones) => {
+    if (controlado) onChange(nuevo, ...opciones); else setLocal(nuevo);
+    alCambiar();
   };
-  const setCapacidad = onCapacidadChange ?? setCapLocal;
+  return [valor, elegir, setLocal];
+}
+
+export default function CategoryPicksView({ cat, onBack, onProductClick, pickFilters, subChips, migas, sub: subControlado, onSubChange,
+  capacidad: capControlada, onCapacidadChange, deportes, deporte: deporteControlado, onDeporteChange }) {
+  const [capElegida, setCapacidad, setCapLocal] = useFiltro(capControlada, onCapacidadChange, () => {});
+  const limpiarCapacidad = () => { if (onCapacidadChange === undefined) setCapLocal(''); };
+  const [sub, setSub, setSubLocal] = useFiltro(subControlado, onSubChange, limpiarCapacidad);
+  const [deporte, setDeporte, setDeporteLocal] = useFiltro(deporteControlado, onDeporteChange, limpiarCapacidad);
+  const capacidad = sub ? capElegida : '';
+  const filtrado = Boolean(sub || deporte);
   const [viewMode, setViewMode] = useState(leerModo);
   const elegirModo = modo => {
     setViewMode(modo);
@@ -52,7 +67,7 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
 
   const filtros = pickFilters || { rubro: '', gymrat: false, genero: '' };
   const filtrosKey = `${filtros.rubro}|${filtros.gymrat}|${filtros.genero}`;
-  const subKey = `${cat.categoria}|${filtrosKey}|${sub}`;
+  const subKey = `${cat.categoria}|${filtrosKey}|${sub}|${deporte}`;
   const listaKey = `${subKey}|${capacidad}`;
   const [lista, setLista] = useState({ key: listaKey, extra: [], cursor: null, fin: false, total: null });
   const vigente = lista.key === listaKey ? lista : { key: listaKey, extra: [], cursor: null, fin: false, total: null };
@@ -62,17 +77,17 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
   const cargando = useRef(null);
   const [sentinel, setSentinel] = useState(null);
 
-  useEffect(() => { setSubLocal(''); setCapLocal(''); }, [cat.categoria, filtrosKey]);
+  useEffect(() => { setSubLocal(''); setCapLocal(''); setDeporteLocal(''); }, [cat.categoria, filtrosKey]);
 
   const cargarMas = useCallback(async () => {
     if (cargando.current === listaKey) return;
     cargando.current = listaKey;
     try {
-      const page = await fetchMejoresPicks(cat.categoria, { ...filtros, subCategoria: sub, ...(capacidad ? { capacidad } : {}), cursor });
+      const page = await fetchMejoresPicks(cat.categoria, { ...filtros, subCategoria: sub, ...(deporte ? { deporte } : {}), ...(capacidad ? { capacidad } : {}), cursor });
       if (sub && Array.isArray(page?.capacidades)) setCubetas({ key: subKey, items: page.capacidades, titulo: page.capacidadTitulo || '' });
       setLista(prev => {
         const base = prev.key === listaKey ? prev : { key: listaKey, extra: [], cursor: null, fin: false, total: null };
-        const vistos = new Set([...(sub ? [] : cat.picks || []), ...base.extra].map(p => p.url));
+        const vistos = new Set([...(filtrado ? [] : cat.picks || []), ...base.extra].map(p => p.url));
         const nextCursor = page?.nextCursor || null;
         return {
           key: listaKey,
@@ -108,7 +123,7 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [capHuerfana]);
 
-  const todos = sub ? extra : [...(cat.picks || []), ...extra];
+  const todos = filtrado ? extra : [...(cat.picks || []), ...extra];
   const firstPick = todos[0];
   const centinela = fin ? null : <div ref={setSentinel} className="picks-sentinel" />;
   const modoBtn = (modo, etiqueta, Icono) => (
@@ -138,7 +153,7 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
         {cat.categoria}
       </h2>
       <p className="picks-catdetail-meta">
-        {productos(sub && total !== null ? total : (cat.count || 0))} · mediana ${fmt(cat.mediana)}
+        {productos(filtrado && total !== null ? total : (cat.count || 0))} · mediana ${fmt(cat.mediana)}
       </p>
       {firstPick && (
         <p className="picks-catdetail-tagline">
@@ -159,6 +174,15 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
             })}
           </fieldset>
         )}
+        {deportes?.length > 0 && (
+          <fieldset className="picks-subchips" aria-label="Deporte">
+            {[{ valor: '' }, ...deportes].map(d => (
+              <button key={d.valor || 'todos'} type="button" onClick={() => setDeporte(d.valor)}
+                className={`picks-rubro-btn${deporte === d.valor ? ' active' : ''}`}
+              >{d.valor ? `${deporteLabel(d.valor)} (${d.count})` : 'Todos los deportes'}</button>
+            ))}
+          </fieldset>
+        )}
         {sub && capacidades.length > 0 && (
           <fieldset className="picks-subchips" aria-label={cubetas.titulo || 'Capacidad'}>
             {[{ slug: '', label: 'Todas' }, ...capacidades].map(c => (
@@ -176,7 +200,7 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
 
       {todos.length === 0 && fin && (
         <div className="picks-empty">
-          {capacidad ? 'Sin productos con esta capacidad todavía.' : sub ? 'Sin productos en esta subcategoría todavía.' : 'Todavía no hay productos para esta categoría.'}
+          {mensajeVacio(capacidad, deporte, sub)}
         </div>
       )}
 
