@@ -987,8 +987,10 @@ body { overflow-x: hidden; }
   width: 100%; margin: 0; padding: 0; border: 0; background: none;
   font: inherit; color: inherit; text-align: inherit; cursor: pointer;
 }
-.fav-row { border-color: var(--bd); transition: border-color .15s; }
-.fav-row:hover { border-color: var(--p2); }
+.fav-row { position: relative; border-color: var(--bd); transition: border-color .15s; }
+.fav-row:hover, .fav-row:has(.fav-row-open:focus-visible) { border-color: var(--p2); }
+.fav-row-open::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
+.fav-row button:not(.fav-row-open) { position: relative; z-index: 1; }
 .group-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,.4); }
 
 /* ===== PROMOS DE PAGO ===== */

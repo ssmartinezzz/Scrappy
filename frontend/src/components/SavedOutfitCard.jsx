@@ -33,6 +33,14 @@ export default function SavedOutfitCard({ outfit, onDelete, onRename, onOpenDeta
   }
 
   const slots = outfit.slots || [];
+  const resumen = (
+    <>
+      <span style={{ fontSize:'.75rem', fontWeight:700, color:'var(--t2)', whiteSpace:'nowrap' }}>
+        ${fmt(outfit.totalEstimado)}
+      </span>
+      <span style={{ fontSize:'.65rem', color:'var(--t4)' }}>{expanded ? '▲' : '▼'}</span>
+    </>
+  );
   const dateStr = outfit.createdAt ? formatFecha(outfit.createdAt) : '';
 
   return (
@@ -41,9 +49,7 @@ export default function SavedOutfitCard({ outfit, onDelete, onRename, onOpenDeta
       border:'1.5px solid var(--bd)',
       display:'flex', flexDirection:'column', gap:8,
     }}>
-      <div
-        onClick={() => !editing && setExpanded(p => !p)}
-        style={{ display:'flex', alignItems:'center', gap:8, cursor: editing ? 'default' : 'pointer' }}>
+      <div style={{ display:'flex', alignItems:'center', gap:8 }}>
         {editing ? (
           <input
             autoFocus
@@ -52,7 +58,6 @@ export default function SavedOutfitCard({ outfit, onDelete, onRename, onOpenDeta
             onBlur={confirmEdit}
             onKeyDown={handleKeyDown}
             className="text-[.82rem]"
-            onClick={e => e.stopPropagation()}
             style={{
               flex:1, fontWeight:700, color:'var(--t1)',
               background:'var(--s3)', border:'1px solid var(--p2)',
@@ -60,20 +65,27 @@ export default function SavedOutfitCard({ outfit, onDelete, onRename, onOpenDeta
             }}
           />
         ) : (
-          <div
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(p => !p)}
             onDoubleClick={startEdit}
             title="Doble clic para renombrar · clic para expandir"
             style={{
+              flex:1, minWidth:0, display:'flex', alignItems:'center', gap:8,
+              background:'none', border:'none', padding:0, cursor:'pointer',
+              font:'inherit', color:'inherit', textAlign:'left',
+            }}>
+            <span style={{
               flex:1, fontSize:'.82rem', fontWeight:700, color:'var(--t1)',
               overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis',
             }}>
-            {outfit.nombre || 'Outfit'}
-          </div>
+              {outfit.nombre || 'Outfit'}
+            </span>
+            {resumen}
+          </button>
         )}
-        <div style={{ fontSize:'.75rem', fontWeight:700, color:'var(--t2)', whiteSpace:'nowrap' }}>
-          ${fmt(outfit.totalEstimado)}
-        </div>
-        <span style={{ fontSize:'.65rem', color:'var(--t4)' }}>{expanded ? '▲' : '▼'}</span>
+        {editing && resumen}
         <button
           onClick={e => { e.stopPropagation(); onDelete?.(outfit.id); }}
           title="Eliminar outfit"

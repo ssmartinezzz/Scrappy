@@ -151,14 +151,26 @@ def test_js_directivas_permitidas(tmp_path, directiva):
     assert _revisar(tmp_path, "a.js", "const a = 1; /* %s */\n" % directiva) == {}
 
 
-def test_main_sale_con_1_si_hay_hallazgos(tmp_path, capsys):
+def test_main_sale_con_1_si_hay_hallazgos(tmp_path, capsys, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     p = tmp_path / "a.py"
     p.write_text("x = 1  # nota\n", encoding="utf-8")
     assert cnc.main([str(p)]) == 1
     assert "a.py:1: # nota" in capsys.readouterr().out
 
 
-def test_main_sale_con_0_si_esta_limpio(tmp_path):
+def test_main_sale_con_0_si_esta_limpio(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     p = tmp_path / "a.py"
     p.write_text("x = 1\n", encoding="utf-8")
     assert cnc.main([str(p)]) == 0
+
+
+def test_main_rechaza_rutas_fuera_del_directorio_actual(tmp_path, monkeypatch):
+    afuera = tmp_path / "afuera.py"
+    afuera.write_text("x = 1  # nota\n", encoding="utf-8")
+    adentro = tmp_path / "repo"
+    adentro.mkdir()
+    monkeypatch.chdir(adentro)
+    with pytest.raises(SystemExit, match="fuera del directorio actual"):
+        cnc.main(["../afuera.py"])

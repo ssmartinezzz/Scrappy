@@ -855,7 +855,7 @@ def main():
               and comp <= 40
               and desc_sig
               and no_es_cosmetica_vs_historial
-              and not (isinstance(ratio, float) and (ratio != ratio)))
+              and not (isinstance(ratio, float) and math.isnan(ratio)))
         scores[pid]['ofertaReal'] = bool(es_oferta_real)
 
         badges = assign_badges(hist, comp, mz, cheap, alta, trend, exp, ratio, desc_pct, es_oferta_real)

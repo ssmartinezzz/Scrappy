@@ -96,7 +96,10 @@ export default function OportunidadesPanel({ onProductClick }) {
       });
       return { total: base.meta?.total || 0, grupos, counts };
     };
-    leer().catch(() => ({ error: true })).then(r => { if (vigente) setRes(r); });
+    leer().then(
+      r => { if (vigente) setRes(r); },
+      () => { if (vigente) setRes({ error: true }); },
+    );
     return () => { vigente = false; };
   }, [rubro]);
 
