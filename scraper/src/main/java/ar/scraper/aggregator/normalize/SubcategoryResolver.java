@@ -19,7 +19,8 @@ public class SubcategoryResolver {
     private final HardwareSubcategoryResolver hardware = new HardwareSubcategoryResolver();
     private static final List<LeadingNounRules> POR_SUSTANTIVO = List.of(ElectroSubcategoryResolver.REGLAS,
         HogarSubcategoryResolver.REGLAS, CamaSubcategoryResolver.REGLAS, HerramientaSubcategoryResolver.REGLAS,
-        BicicletaSubcategoryResolver.REGLAS, GrandesElectroSubcategoryResolver.REGLAS);
+        BicicletaSubcategoryResolver.REGLAS, GrandesElectroSubcategoryResolver.REGLAS, MenajeSubcategoryResolver.REGLAS,
+        CasaYMascotaSubcategoryResolver.REGLAS);
 
     private static final Map<String, List<String[]>> SUBCATEG_TIER1;
     static {
@@ -76,9 +77,6 @@ public class SubcategoryResolver {
             new String[]{"push-up",     "push up", "pushup", "push-up"},
             new String[]{"triangular",  "triangular", "triangulo"},
             new String[]{"bralette",    "bralette"}
-        ));
-        SUBCATEG_TIER1.put("Toalla", Arrays.<String[]>asList(
-            new String[]{"Bata", "bata", "batas"}
         ));
         SUBCATEG_TIER1.put("Medias", Arrays.<String[]>asList(
             new String[]{"invisibles", "invisible", "invisibles"},

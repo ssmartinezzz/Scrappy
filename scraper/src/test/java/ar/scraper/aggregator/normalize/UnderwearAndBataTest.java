@@ -61,6 +61,6 @@ class UnderwearAndBataTest {
     @DisplayName("a bath robe is a Bata under Toalla")
     void bathRobes(String nombre) {
         assertThat(subs.resolver(nombre, "Toalla")).isEqualTo("Bata");
-        assertThat(subs.resolver("Toalla con Rombos", "Toalla")).isEmpty();
+        assertThat(subs.resolver("Toalla con Rombos", "Toalla")).isEqualTo("Toalla de Baño");
     }
 }

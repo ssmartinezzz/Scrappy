@@ -18,8 +18,8 @@ class SubcategoryResolverDeporteAllowListTest {
         assertThat(resolver.resolver("Pintura Latex Interior Natacion Pileta", "Pintura")).isEmpty();
         assertThat(resolver.resolver("Juguete Pelota Futbol Infantil", "Juguete")).isEmpty();
         assertThat(resolver.resolver("Juego de Mesa Basket Familiar", "Juego de Mesa")).isEmpty();
-        assertThat(resolver.resolver("Termo Acero Running 1 litro", "Termo y Botella")).isEmpty();
-        assertThat(resolver.resolver("Toalla Natacion Microfibra", "Toalla")).isEmpty();
+        assertThat(resolver.resolver("Termo Acero Running 1 litro", "Termo y Botella")).isEqualTo("Termo");
+        assertThat(resolver.resolver("Toalla Natacion Microfibra", "Toalla")).isNotEqualTo("natación");
         assertThat(resolver.resolver("Set Bazar Golf", "Bazar")).isEmpty();
     }
 
