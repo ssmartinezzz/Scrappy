@@ -402,7 +402,7 @@ catálogo comparan contra ese grupo, así el percentil y la mediana que se muest
 producto sin `ml_grupo` (todavía no puntuado desde `V170`) cae a `categoria_stats`.
 **Precio contra el segmento (`segmento`, `segmentosStats`, `V173`).** Java manda por producto `segmento`: la lista de slugs
 de su hoja de /picks, de la hoja a la raíz (`["almacenamiento/nvme/1tb", "almacenamiento/nvme", "almacenamiento"]`; vacía
-si `SegmentoResolver` no resuelve nada), y ese mismo camino es el que persiste `productos.segmento_id`. El pipeline cuenta
+si `SegmentoResolver` no resuelve nada), y ese mismo camino es el que persiste `productos.segmento_id`. `ResultAggregator` extrae los atributos antes de llamar al pipeline (la cubeta de capacidad sale de ellos); el camino lo arma `MlEnricher` con el puerto `RutaDeSegmento`, que implementa `SegmentoConfig` (`ml` no puede depender de `segmento`: cerraría un ciclo por `pcs`). El pipeline cuenta
 los productos con precio unitario > 0 de cada nodo (un nodo cuenta a todos los que lo tienen en su camino) y puntúa cada
 producto contra el primer nodo de su camino con al menos `MIN_GROUP` (10) productos: la hoja (1 TB NVMe), si no su sub
 (NVMe), si no su categoría. Esas stats **reemplazan** a las del grupo para percentil, z-score, score compuesto, segmento

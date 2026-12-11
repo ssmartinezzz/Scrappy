@@ -534,7 +534,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
         Map<String, Product.VisualAttrs> visuales = VisualSql.cargar(jdbc, urls);
 
         Map<String, Product> porUrl = new HashMap<>();
-        jdbc.query(ProductRowMapper.COLUMNAS + " p WHERE p.url = ANY(?)",
+        jdbc.query(ProductRowMapper.COLUMNAS + " WHERE url = ANY(?)",
                 ps -> ps.setArray(1, ps.getConnection().createArrayOf("text", urls.toArray())),
                 rs -> {
                     String url = rs.getString("url");

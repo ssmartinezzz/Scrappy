@@ -16,8 +16,9 @@ final class ProductRowMapper {
     static final String COLUMNAS =
             "SELECT url,sitio,nombre,precio,precio_orig,imagen_url," +
             "categoria,genero,ml_score,ml_oferta,ml_tendencia," +
-            "ml_segment,ml_zscore,ml_grupo,(SELECT sg.slug FROM segmento sg WHERE sg.id = ml_segmento_id) AS ml_segmento,rubro,marca,gymrat,cantidad_unidades,sub_categoria,deporte," +
-            "en_stock,visto_en_stock_at,stock_chequeado_at FROM productos";
+            "ml_segment,ml_zscore,ml_grupo,ml_segmento,rubro,marca,gymrat,cantidad_unidades,sub_categoria,deporte," +
+            "en_stock,visto_en_stock_at,stock_chequeado_at FROM (SELECT productos.*, sg.slug AS ml_segmento FROM productos " +
+            "LEFT JOIN segmento sg ON sg.id = productos.ml_segmento_id) productos";
 
     private ProductRowMapper() {
     }
