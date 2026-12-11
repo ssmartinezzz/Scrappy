@@ -177,4 +177,17 @@ describe('contextoCategoria', () => {
     expect(contextoCategoria(null, { categoria: 'Remeras' })).toBeNull();
     expect(contextoCategoria({ Remeras: { n: 4, median: 1, q1: 1, q3: 1 } }, { categoria: 'Remeras' })).toBeNull();
   });
+
+  it('prefiere el grupo de precio con el que se puntuó el producto y lo nombra', () => {
+    const grupo = { etiqueta: 'Remera · Compresión', n: 61, median: 33000, q1: 18900, q3: 42000 };
+    expect(contextoCategoria(distribucion, { categoria: 'Remeras', cantidadUnidades: 1 }, grupo))
+      .toEqual({ nombre: 'Remera · Compresión', n: 61, mediana: 33000, q1: 18900, q3: 42000 });
+  });
+
+  it('un grupo sin etiqueta o con muestra chica cae a la categoría', () => {
+    const chico = { etiqueta: 'Remera · Compresión', n: 4, median: 1, q1: 1, q3: 1 };
+    expect(contextoCategoria(distribucion, { categoria: 'Remeras' }, chico)).toMatchObject({ nombre: 'Remeras', mediana: 15000 });
+    expect(contextoCategoria(distribucion, { categoria: 'Remeras' }, { n: 50, median: 1, q1: 1, q3: 1 })).toMatchObject({ nombre: 'Remeras' });
+    expect(contextoCategoria(distribucion, { categoria: 'Remeras' }, null)).toMatchObject({ nombre: 'Remeras' });
+  });
 });

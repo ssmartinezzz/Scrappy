@@ -169,6 +169,20 @@ describe('PriceHistoryPage', () => {
       expect(screen.getByText('-50%')).toBeInTheDocument();
     });
 
+    it('con grupo de precio compara contra el grupo, no contra la categoría entera', async () => {
+      fetchProductoDetalle.mockResolvedValue({
+        ...conSerie,
+        grupoStats: { etiqueta: 'Remera · Compresión', n: 61, median: 15990, q1: 12000, q3: 20000 },
+      });
+      fetchTendencias.mockResolvedValue(tendencias(32000));
+
+      renderPage();
+
+      expect(await screen.findByText('vs. mediana Remera · Compresión')).toBeInTheDocument();
+      expect(screen.queryByText('vs. mediana Remeras')).not.toBeInTheDocument();
+      expect(screen.getByText('0%')).toBeInTheDocument();
+    });
+
     it('una mediana lejana se avisa en vez de aplastar la serie', async () => {
       fetchProductoDetalle.mockResolvedValue(conSerie);
       fetchTendencias.mockResolvedValue(tendencias(900000));
