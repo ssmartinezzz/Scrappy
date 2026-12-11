@@ -185,12 +185,17 @@ public class ResultAggregator {
 
         persistirProductos(pipeline.enriquecidos(), corrida, resultados);
         mlOutput.guardarMlOutput(pipeline.mlLiviano());
-        if (pipeline.mlLiviano() != null && !pipeline.mlLiviano().path("categoriaStats").isMissingNode())
-            categoriaStats.guardarCategoriaStats(pipeline.mlLiviano().path("categoriaStats"));
-        if (pipeline.mlLiviano() != null && pipeline.mlLiviano().path("gruposStats").isObject())
-            categoriaStats.guardarGruposStats(pipeline.mlLiviano().path("gruposStats"));
+        persistirStatsDePrecio(pipeline.mlLiviano());
 
         return pipeline.enriquecidos();
+    }
+
+    public void persistirStatsDePrecio(com.fasterxml.jackson.databind.JsonNode ml) {
+        if (ml == null) return;
+        if (!ml.path("categoriaStats").isMissingNode())
+            categoriaStats.guardarCategoriaStats(ml.path("categoriaStats"));
+        if (ml.path("gruposStats").isObject())
+            categoriaStats.guardarGruposStats(ml.path("gruposStats"));
     }
 
     private ValidationResult validarYContar(List<ScrapeResult> resultados) {
