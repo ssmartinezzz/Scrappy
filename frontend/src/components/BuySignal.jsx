@@ -51,13 +51,15 @@ export default function BuySignal({ url }) {
   useEffect(() => {
     if (!url) { setLoading(false); return; }
     setLoading(true); setError(false);
+    let montado = true;
     Promise.all([
       fetchRecomendacion(url),
       fetchIndices(),
     ])
-    .then(([rec, idx]) => { setData(rec); setIndices(idx); })
-    .catch(() => setError(true))
-    .finally(() => setLoading(false));
+    .then(([rec, idx]) => { if (montado) { setData(rec); setIndices(idx); } })
+    .catch(() => { if (montado) setError(true); })
+    .finally(() => { if (montado) setLoading(false); });
+    return () => { montado = false; };
   }, [url]);
 
   if (error) return null;

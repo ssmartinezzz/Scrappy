@@ -168,7 +168,7 @@ export default function PriceHistoryPage() {
         </p>
       ) : (
         <GraficoHistorial serie={serie} rango={rango} onRango={setRango}
-                          precioActual={p.precio} categoria={contextoCategoria(distribucion, p)}
+                          precioActual={p.precio} categoria={contextoCategoria(distribucion, p, data.grupoStats)}
                           actual={p} hermanos={hermanos}/>
       )}
     </div>
