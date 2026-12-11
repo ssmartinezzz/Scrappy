@@ -377,6 +377,20 @@ def clave_de_precio(nc, rubro, sub_nc, cat_counts, sub_counts, parents):
     return base, None
 
 
+def ruta_de_segmento(p):
+    ruta = p.get('segmento')
+    if not isinstance(ruta, list):
+        return []
+    return [slug for slug in ruta if isinstance(slug, str) and slug]
+
+
+def elegir_segmento(ruta, precios_por_segmento):
+    for slug in ruta:
+        if len(precios_por_segmento.get(slug, ())) >= MIN_GROUP:
+            return slug
+    return ''
+
+
 def main():
     if len(sys.argv) < 3:
         print("Uso: ml_pipeline.py productos.json ml_output.json [ml_historial.json]",
@@ -509,6 +523,15 @@ def main():
         cat = (p.get('categoria') or '').strip() or 'Otros'
         cats_precios[cat].append(precio_unitario(p))
 
+    segmentos_precios = defaultdict(list)
+    for p in productos:
+        precio_seg = precio_unitario(p)
+        if precio_seg > 0:
+            for slug in ruta_de_segmento(p):
+                segmentos_precios[slug].append(precio_seg)
+    stats_segmentos = {slug: PriceStats(vals) for slug, vals in segmentos_precios.items()
+                       if len(vals) >= MIN_GROUP}
+
     stats_grupos = {key: PriceStats(vals) for key, vals in grupos_precios.items()}
     stats_cats   = {cat:  PriceStats(vals) for cat,  vals in cats_precios.items()}
 
@@ -552,6 +575,7 @@ def main():
     print("[ML] Calculando scores compuestos...", file=sys.stderr)
     scores = {}
     grupos_usados = set()
+    segmentos_usados = set()
 
     for p in productos:
         pid    = p.get('url', '') or p.get('nombre', '')
@@ -572,6 +596,10 @@ def main():
             grupo = ''
         st = stats_grupos.get(grupo) or stats_cats.get(grupo) or PriceStats([precio_unit])
         grupos_usados.add(grupo)
+        segmento = elegir_segmento(ruta_de_segmento(p), segmentos_precios) if precio_unit > 0 else ''
+        if segmento:
+            st = stats_segmentos[segmento]
+            segmentos_usados.add(segmento)
 
         pct          = st.percentile_rank(precio_unit)
         z            = st.z_score(precio_unit)
@@ -634,6 +662,7 @@ def main():
             'statQuality':  stat_quality,
             'statN':        st.n,
             'grupo':        grupo,
+            'segmento':     segmento,
             'badge': '',
             'badges': [],
             'fit':        '',
@@ -1019,6 +1048,7 @@ def main():
         'gruposStats': {g: {**(stats_grupos.get(g) or stats_cats[g]).to_dict(),
                             'etiqueta': etiquetas_grupos.get(g, g)}
                         for g in sorted(grupos_usados) if g},
+        'segmentosStats': {slug: stats_segmentos[slug].to_dict() for slug in sorted(segmentos_usados)},
         'tendencias': {
             'categoriaStats':   cat_stats_output,
             'topProductos':     top_prods_full,
