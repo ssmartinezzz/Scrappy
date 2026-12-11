@@ -44,7 +44,7 @@ BEGIN
 
         INSERT INTO productos (
             url, sitio, nombre, precio, precio_orig, imagen_url, categoria, genero,
-            ml_score, ml_oferta, ml_tendencia, ml_segment, ml_zscore, ml_grupo,
+            ml_score, ml_oferta, ml_tendencia, ml_segment, ml_zscore, ml_grupo, ml_segmento_id,
             rubro, marca, gymrat, cantidad_unidades, sub_categoria, deporte, segmento_id,
             activo, touched_at, created_at,
             en_stock, visto_en_stock_at, stock_chequeado_at
@@ -54,6 +54,8 @@ BEGIN
             COALESCE((r->>'mlScore')::INTEGER, 50), COALESCE((r->>'mlOferta')::boolean, false),
             COALESCE(r->>'mlTendencia', ''), COALESCE(r->>'mlSegment', 'standard'),
             COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0), nullif(r->>'mlGrupo',''),
+            (SELECT t.segmento_id FROM segmento_precio_stats t JOIN segmento sg ON sg.id = t.segmento_id
+             WHERE sg.slug = nullif(r->>'mlSegmento','')),
             COALESCE(r->>'rubro', 'indumentaria'), nullif(r->>'marca',''),
             COALESCE((r->>'gymrat')::boolean, false),
             COALESCE((r->>'cantidadUnidades')::INTEGER, 1), v_sub, nullif(r->>'deporte',''), v_segmento,
@@ -77,6 +79,7 @@ BEGIN
             ml_segment        = EXCLUDED.ml_segment,
             ml_zscore         = EXCLUDED.ml_zscore,
             ml_grupo          = EXCLUDED.ml_grupo,
+            ml_segmento_id    = EXCLUDED.ml_segmento_id,
             rubro             = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.rubro ELSE productos.rubro END,
             marca             = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.marca ELSE productos.marca END,
             gymrat            = EXCLUDED.gymrat,

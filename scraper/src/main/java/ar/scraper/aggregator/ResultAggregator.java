@@ -145,9 +145,12 @@ public class ResultAggregator {
     }
 
     private void persistirProductos(List<Product> enriquecidos, ar.scraper.scrape.CorridaEnCurso corrida,
-                                    List<ScrapeResult> resultados) {
+                                    List<ScrapeResult> resultados, JsonNode mlLiviano) {
         PromosDeCorrida promos = promosDe(resultados);
-        if (promos.esVacio() && enriquecidos.stream().allMatch(p -> p.promos().isEmpty())) {
+        JsonNode segmentosStats = mlLiviano == null ? null : mlLiviano.path("segmentosStats");
+        if (segmentosStats != null && segmentosStats.isObject() && !segmentosStats.isEmpty()) {
+            productos.upsertProductos(enriquecidos, corrida, sitiosParciales(resultados), promos, segmentosStats);
+        } else if (promos.esVacio() && enriquecidos.stream().allMatch(p -> p.promos().isEmpty())) {
             productos.upsertProductos(enriquecidos, corrida, sitiosParciales(resultados));
         } else {
             productos.upsertProductos(enriquecidos, corrida, sitiosParciales(resultados), promos);
@@ -183,7 +186,7 @@ public class ResultAggregator {
 
         persistirCategoriasRefinadas(pipeline.categoriaPrevia(), pipeline.enriquecidos());
 
-        persistirProductos(pipeline.enriquecidos(), corrida, resultados);
+        persistirProductos(pipeline.enriquecidos(), corrida, resultados, pipeline.mlLiviano());
         mlOutput.guardarMlOutput(pipeline.mlLiviano());
         persistirStatsDePrecio(pipeline.mlLiviano());
 

@@ -16,7 +16,7 @@ final class ProductRowMapper {
     static final String COLUMNAS =
             "SELECT url,sitio,nombre,precio,precio_orig,imagen_url," +
             "categoria,genero,ml_score,ml_oferta,ml_tendencia," +
-            "ml_segment,ml_zscore,ml_grupo,rubro,marca,gymrat,cantidad_unidades,sub_categoria,deporte," +
+            "ml_segment,ml_zscore,ml_grupo,(SELECT sg.slug FROM segmento sg WHERE sg.id = ml_segmento_id) AS ml_segmento,rubro,marca,gymrat,cantidad_unidades,sub_categoria,deporte," +
             "en_stock,visto_en_stock_at,stock_chequeado_at FROM productos";
 
     private ProductRowMapper() {
@@ -33,7 +33,8 @@ final class ProductRowMapper {
                 rs.getInt("ml_score"),
                 rs.getDouble("ml_zscore"),
                 rs.getString("ml_segment") != null ? rs.getString("ml_segment") : "standard",
-                rs.getString("ml_grupo")
+                rs.getString("ml_grupo"),
+                rs.getString("ml_segmento")
         );
 
         String marca = rs.getString("marca");

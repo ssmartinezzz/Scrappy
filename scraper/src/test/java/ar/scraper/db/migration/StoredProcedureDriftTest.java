@@ -291,6 +291,22 @@ class StoredProcedureDriftTest {
                     Pattern.compile(Pattern.quote("ml_zscore = EXCLUDED.ml_zscore, ml_grupo = EXCLUDED.ml_grupo,")),
                     "ml_zscore = EXCLUDED.ml_zscore,"));
 
+    private static final List<Substitution> SP_UPSERT_RUN_R_ML_SEGMENTO = List.of(
+            new Substitution(
+                    "INSERT column list: ml_segmento_id",
+                    Pattern.compile(Pattern.quote("ml_zscore, ml_grupo, ml_segmento_id, rubro,")),
+                    "ml_zscore, ml_grupo, rubro,"),
+            new Substitution(
+                    "INSERT VALUES: the node resolved through its stats row",
+                    Pattern.compile(Pattern.quote(
+                            "nullif(r->>'mlGrupo',''), (SELECT t.segmento_id FROM segmento_precio_stats t "
+                                    + "JOIN segmento sg ON sg.id = t.segmento_id WHERE sg.slug = nullif(r->>'mlSegmento','')),")),
+                    "nullif(r->>'mlGrupo',''),"),
+            new Substitution(
+                    "ON CONFLICT SET: ml_segmento_id overwritten like the other ML columns",
+                    Pattern.compile(Pattern.quote("ml_grupo = EXCLUDED.ml_grupo, ml_segmento_id = EXCLUDED.ml_segmento_id,")),
+                    "ml_grupo = EXCLUDED.ml_grupo,"));
+
     private static final List<Substitution> SP_UPSERT_RUN_R_SEGMENTO = List.of(
             new Substitution(
                     "declaration of the segment id",
@@ -326,7 +342,7 @@ class StoredProcedureDriftTest {
             new Hop(SP_SOFT_DELETE_AUSENTES_START, V1, V5, SP_SOFT_DELETE_AUSENTES_V5_CASTS),
 
             new Hop(SP_UPSERT_RUN_START, V22, R_UPSERT,
-                    concat(concat(concat(concat(concat(concat(concat(concat(concat(SP_UPSERT_RUN_R_SEGMENTO, SP_UPSERT_RUN_R_PRODUCTO_VISUAL), List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE)),
+                    concat(concat(concat(concat(concat(concat(concat(concat(concat(concat(SP_UPSERT_RUN_R_ML_SEGMENTO, SP_UPSERT_RUN_R_SEGMENTO), SP_UPSERT_RUN_R_PRODUCTO_VISUAL), List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE)),
                                     SP_UPSERT_RUN_R_REACTIVATION_IS_NOT_NEW),
                             SP_UPSERT_RUN_R_PRICE_DROP_OUTBOX),
                             SP_UPSERT_RUN_R_SAME_DAY_LAST_PRICE),

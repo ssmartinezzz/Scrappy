@@ -61,6 +61,7 @@ ml_output            -- Último output JSON del pipeline
 image_embeddings     -- Cache de embeddings Marqo (url PK, bytea, model_version)
 categoria_stats      -- Stats de precio por categoría, 12 columnas tipadas + FK a categoria (V16)
 grupo_precio_stats   -- Stats del grupo de precio con el que el ML puntuó (categoría, sub o género): clave del pipeline + etiqueta + 12 columnas tipadas, sin FK (V170)
+segmento_precio_stats -- Stats de precio del nodo de segmento contra el que el ML puntuó: PK = FK a `segmento`, 12 columnas tipadas (V173)
 sitios_dinamicos     -- Sitios agregados desde el dashboard
 sitio                -- Identidad de sitio: plataforma, es_premium, rubro_forzado (V18), rubro_por_defecto (V71); leída por SiteRegistry desde V20
 favoritos            -- Productos guardados
@@ -273,6 +274,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V168` | Tres filas de la tabla `deporte` (`running`, `handball`, `escalada`): el deporte sale de `sub_categoria` en indumentaria y calzado y vive solo en `productos.deporte`; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V169` | Subs de `Botines` (3: `campo`, `césped sintético`, `futsal`) y `Ojotas` (4): filas de `sub_categoria` y 7 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Pantalón`, `Short`, `Calza`, `Bermuda`, `Malla`, `Medias`, `Zapatilla*`, `Sneaker`, `Mochila`, `Bolso`, `Gorra`, `Guantes`, `Lentes` y `Accesorio Deportivo` no se siembran (< 80 %) |
 | `V170` | Tabla `grupo_precio_stats` (grupo de precio con el que el ML puntuó: clave del pipeline, etiqueta y las 12 columnas de `categoria_stats`, sin FK) y columna `productos.ml_grupo` (NULL hasta el próximo scoring; el frontend cae a `categoria_stats`) |
+| `V173` | Tabla `segmento_precio_stats` (stats de precio por nodo de `segmento`, las 12 columnas de `grupo_precio_stats`, PK = FK al nodo) y columna `productos.ml_segmento_id` (FK a la fila de stats del nodo contra el que se puntuó; NULL hasta el próximo scoring) |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7731,7 +7733,7 @@ Cada producto tiene **un** segmento: la hoja de /picks `categoría › sub › c
 - `segmento`: un árbol. Nodo de categoría (`sub` y `capacidad` NULL, raíz), nodo de sub (cuelga del de categoría) y nodo de capacidad (cuelga del de sub, o del de categoría cuando el producto no tiene sub). `padre_id` es NULL exactamente en las raíces (`ck_segmento_padre`). `categoria` referencia `categoria(nombre)`; `sub` referencia `sub_categoria(nombre)` con el mismo `ON UPDATE CASCADE` que `productos.sub_categoria`; `(categoria, capacidad)` referencia `segmento_cubeta`. `UNIQUE NULLS NOT DISTINCT (categoria, sub, capacidad)` (PG 15+) hace que NULL cuente como valor: una hoja, una fila. `slug` es único, en minúsculas, sin acentos y separado por `/` (`almacenamiento/nvme/1tb`); `etiqueta` es el camino legible (`Almacenamiento · NVMe · 1 TB`), con la etiqueta del chip de la sub cuando existe.
 - `segmento_cubeta`: el único lugar del lado SQL con los rangos de `pcs/capacidad/*` (RAM, GPU, Almacenamiento, Fuente, Cooler). `max_valor` NULL es "sin tope". Un valor fuera de todas las cubetas no tiene nodo de capacidad. Es seed de la migración, igual que `rol` e `indice`: `truncateAll` no la nombra.
 - `productos.segmento_id`: FK nullable, con índice parcial. En blanco es NULL, nunca un centinela.
-- `segmento_asegurar(categoria, sub, capacidad)` crea los nodos que faltan (categoría → sub → capacidad) y devuelve el id de la hoja. Una capacidad que no es cubeta de la categoría, o un `slug` que choca con otra hoja, no abortan el lote: se emite un `WARNING` y el producto queda en el nodo padre (o sin segmento). `segmento_capacidad_de(url, categoria)` es el gemelo SQL de `CatalogoDeCapacidades.valor` + `cubetaDe`; `segmento_slug` es el de `SegmentoResolver.slugDe`.
+- `segmento_asegurar(categoria, sub, capacidad)` crea los nodos que faltan (categoría → sub → capacidad) y devuelve el id de la hoja. Una capacidad que no es cubeta de la categoría, o un `slug` que choca con otra hoja, no abortan el lote: se emite un `WARNING` y el producto queda en el último nodo ancestro que sí se pudo resolver (sin segmento sólo si choca la raíz). `segmento_capacidad_de(url, categoria)` es el gemelo SQL de `CatalogoDeCapacidades.valor` + `cubetaDe`; `segmento_slug` es el de `SegmentoResolver.slugDe`.
 - `sp_upsert_run` (`R__sp_upsert_run.sql`) recibe `segmentoCapacidad` en el JSON (la calcula `SegmentoResolver` desde los atributos del producto en memoria), toma la categoría y la sub ya validadas contra el vocabulario y asigna `segmento_id` en la misma transacción que la fila; detrás del lock manual, igual que `categoria` y `sub_categoria`.
 - El trigger `trg_productos_segmento` recalcula `segmento_id` cuando cambian `categoria` o `sub_categoria` sin que cambie `segmento_id`: `actualizarCategoria`, `actualizarNormalizaciones`, `aplicarReclasificacionAuditada` y el refinamiento de `/api/ml/aplicar` quedan consistentes sin saber de segmentos. `AtributosSql.guardar` reasigna el segmento de las filas que escribe, en la misma transacción, porque la capacidad sale de esas tablas.
 
@@ -7755,7 +7757,7 @@ DELETE FROM flyway_schema_history WHERE version = '171';
 -- <<< rollback:V171
 ```
 
-Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `segmento_id` ni `segmento_asegurar` (la función falla al ejecutarse sin ellos) y a un `AtributosSql` que no llame a `segmento_asegurar`. En una cadena de rollbacks corre después del de `V172` y antes que el de `V170`.
+Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `segmento_id` ni `segmento_asegurar` (la función falla al ejecutarse sin ellos) y a un `AtributosSql` que no llame a `segmento_asegurar`. En una cadena de rollbacks corre después del de `V173` y del de `V172`, y antes que el de `V170`.
 
 ## `V172` — backfill de `productos.segmento_id`
 
@@ -7770,4 +7772,29 @@ DELETE FROM flyway_schema_history WHERE version = '172';
 -- <<< rollback:V172
 ```
 
-No borra nodos de `segmento`: los borra el rollback de `V171`, que cae después. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V171`.
+No borra nodos de `segmento`: los borra el rollback de `V171`, que cae después. Corre después del de `V173` y antes que el de `V171`.
+
+## `V173` — `segmento_precio_stats` y `productos.ml_segmento_id`
+
+El pipeline ML puntúa el precio de cada producto contra su segmento (`V171`), subiendo por `padre_id` mientras el nodo tenga menos de `MIN_GROUP` (10) productos con precio (`docs/ML_PIPELINE.md`). V173 guarda las stats que usó y el nodo con el que puntuó cada producto.
+
+- `segmento_precio_stats`: una fila por nodo de `segmento`, con las mismas doce columnas que `grupo_precio_stats` (`n`, `mean`, `median`, `mode`, `std`, `cv`, `q1`, `q3`, `iqr`, `mad`, `fence_low`, `fence_high`) y `updated_at`. La PK `segmento_id` es la FK a `segmento(id)`; no hay etiqueta (es `segmento.etiqueta`). 1FN y 3FN: cada columna depende sólo del nodo.
+- `productos.ml_segmento_id`: FK a `segmento_precio_stats(segmento_id)`, no a `segmento`. Un producto no puede nombrar un nodo cuyas stats no existen, y una fila de stats que algún producto referencia no se puede borrar. NULL es "todavía no puntuado contra un segmento" (sin segmento, o puntuado antes de V173). Índice parcial `idx_productos_ml_segmento`.
+- Quién escribe: `ProductRepository`, en **una** transacción, en este orden: (1) upsert de las filas de `segmentosStats` (el slug se traduce a id por `segmento.slug`; un slug que no es un segmento se omite con un log y no aborta), (2) las filas de producto, con `ml_segmento_id` resuelto por slug **a través de la fila de stats** (`sp_upsert_run` lo hace con el `mlSegmento` del JSON; `actualizarMl` con un subselect), así que un nodo sin stats deja NULL en vez de violar la FK, (3) la poda: se borran las stats de nodos que esta corrida no usó **y** que ningún producto referencia (por eso es seguro tras una corrida parcial: lo que sigue referenciado se conserva), y sólo si la corrida trajo stats. Lo hacen el scrape (`ResultAggregator` -> `upsertProductos(..., segmentosStats)`) y `/api/ml/aplicar` (`actualizarMl(productos, segmentosStats)`); si algo falla, rueda todo junto.
+- Un nodo de segmento creado por primera vez en esa misma corrida no tiene fila en `segmento` cuando se escriben las stats (los nodos los crea `sp_upsert_run` al insertar el primer producto): esa corrida omite sus stats y sus productos quedan con `ml_segmento_id` NULL hasta el próximo scoring.
+- Las filas de `segmento_precio_stats` reflejan lo que **esa corrida** puntuó: una corrida parcial arma poblaciones más chicas y pisa las stats de la completa.
+
+`V170` (`grupo_precio_stats`, `ml_grupo`) sigue escribiéndose; F3 mueve a los lectores y lo retira.
+
+### Rollback
+
+```sql
+-- >>> rollback:V173
+SET CONSTRAINTS ALL IMMEDIATE;
+ALTER TABLE productos DROP COLUMN ml_segmento_id;
+DROP TABLE segmento_precio_stats;
+DELETE FROM flyway_schema_history WHERE version = '173';
+-- <<< rollback:V173
+```
+
+Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_segmento_id` ni `segmento_precio_stats` (la función falla al ejecutarse sin ellos). Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V172`, `V171` y `V170`.

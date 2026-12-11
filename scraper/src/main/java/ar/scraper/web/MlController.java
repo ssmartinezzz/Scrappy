@@ -58,7 +58,7 @@ public class MlController {
                         if (orig != null && !p.categoria().equals(orig))
                             try { productos.actualizarCategoria(p.url(), p.categoria()); } catch(Exception ignored){}
                     });
-                    int persistidos = productos.actualizarMl(enriquecidos);
+                    int persistidos = productos.actualizarMl(enriquecidos, mlOut.path("segmentosStats"));
                     LOG.info("[ML/aplicar] ML persistido en {} productos", persistidos);
                     aggregator.persistirStatsDePrecio(mlOut);
                     aggregator.setLastMlOutput(mlOut);

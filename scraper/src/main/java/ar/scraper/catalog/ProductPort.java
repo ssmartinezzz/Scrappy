@@ -38,6 +38,11 @@ public interface ProductPort {
                                 java.util.Set<String> sitiosParciales,
                                 ar.scraper.model.promo.PromosDeCorrida promos);
 
+    UpsertStats upsertProductos(List<Product> productos, ar.scraper.scrape.CorridaEnCurso corrida,
+                                java.util.Set<String> sitiosParciales,
+                                ar.scraper.model.promo.PromosDeCorrida promos,
+                                com.fasterxml.jackson.databind.JsonNode segmentosStats);
+
     UpsertStats upsertParcial(List<Product> productos);
 
     UpsertStats upsertParcial(String sitio, List<Product> productos,
@@ -46,6 +51,8 @@ public interface ProductPort {
     void actualizarCategoria(String url, String nuevaCategoria);
 
     int actualizarMl(List<Product> productos);
+
+    int actualizarMl(List<Product> productos, com.fasterxml.jackson.databind.JsonNode segmentosStats);
 
     Set<String> actualizarNormalizaciones(List<Normalizacion> filas);
 

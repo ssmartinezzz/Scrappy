@@ -152,4 +152,30 @@ class ResultAggregatorMlLivianoTest {
         assertThat(aggregator.getLastMlOutput().path("scores").has(URL_A)).isFalse();
         assertThat(aggregator.getLastMlOutput().path("tendencias")).isEqualTo(salida().path("tendencias"));
     }
+
+    @Test
+    @DisplayName("the segment stats travel with the product upsert, so both are written in one transaction")
+    void segmentStatsGoWithTheUpsert() throws Exception {
+        JsonNode conSegmentos = ((com.fasterxml.jackson.databind.node.ObjectNode) salida().deepCopy())
+                .set("segmentosStats", MAPPER.readTree("{\"remera\":{\"n\":2}}"));
+        when(python.ejecutarEscribiendo(any())).thenReturn(conSegmentos);
+
+        agregar();
+
+        ArgumentCaptor<JsonNode> stats = ArgumentCaptor.forClass(JsonNode.class);
+        verify(productos).upsertProductos(any(), any(), any(), any(), stats.capture());
+        assertThat(stats.getValue()).isEqualTo(conSegmentos.path("segmentosStats"));
+        verify(productos, never()).upsertProductos(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("without segment stats the upsert is the one it always was")
+    void noSegmentStatsKeepsTheOldUpsert() throws Exception {
+        when(python.ejecutarEscribiendo(any())).thenReturn(salida());
+
+        agregar();
+
+        verify(productos).upsertProductos(any(), any(), any());
+        verify(productos, never()).upsertProductos(any(), any(), any(), any(), any());
+    }
 }

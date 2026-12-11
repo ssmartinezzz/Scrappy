@@ -113,8 +113,17 @@ class ProductRepository implements ProductPort {
     public UpsertStats upsertProductos(List<Product> productos,
                                        ar.scraper.scrape.CorridaEnCurso corrida,
                                        Set<String> sitiosParciales, PromosDeCorrida promos) {
+        return upsertProductos(productos, corrida, sitiosParciales, promos, null);
+    }
+
+    @Override
+    public UpsertStats upsertProductos(List<Product> productos,
+                                       ar.scraper.scrape.CorridaEnCurso corrida,
+                                       Set<String> sitiosParciales, PromosDeCorrida promos,
+                                       JsonNode segmentosStats) {
         try {
-            return tx.execute(status -> upsertEnTransaccion(productos, corrida, sitiosParciales, promos, status));
+            return tx.execute(status -> upsertEnTransaccion(productos, corrida, sitiosParciales, promos,
+                    segmentosStats, status));
         } catch (RuntimeException e) {
             LOG.warn("[DB] Upsert sin transacción: {}", e.getMessage());
             return new UpsertStats(0, 0, 0, 0);
@@ -125,11 +134,13 @@ class ProductRepository implements ProductPort {
                                             ar.scraper.scrape.CorridaEnCurso corrida,
                                             Set<String> sitiosParciales,
                                             PromosDeCorrida promos,
+                                            JsonNode segmentosStats,
                                             TransactionStatus status) {
         String now   = LocalDateTime.now().format(DT);
         String today = LocalDate.now().format(DATE);
 
         try {
+            SegmentoPrecioStatsWriter.guardar(jdbc, segmentosStats);
             UpsertStats upsert = upsertEnLotes(productos, now, today, true);
             upsertPromos(productos, promos);
 
@@ -140,6 +151,7 @@ class ProductRepository implements ProductPort {
             int desactivados = softDeleteAusentes(alcance.urls(), now, alcance.sitios());
 
             purgarHistorialViejo();
+            SegmentoPrecioStatsWriter.podar(jdbc, segmentosStats);
 
             LOG.info("[DB] Upsert: {} nuevos / {} precio cambió / {} sin cambio / {} desactivados",
                     upsert.nuevos(), upsert.actualizados(), upsert.sinCambios(), desactivados);
@@ -253,6 +265,7 @@ class ProductRepository implements ProductPort {
         g.writeStringField("mlSegment", ml.segment());
         g.writeNumberField("mlZscore", ml.zscore());
         g.writeStringField("mlGrupo", ml.grupo());
+        g.writeStringField("mlSegmento", ml.segmento());
         g.writeStringField("rubro", p.rubro() != null ? p.rubro() : "indumentaria");
         g.writeStringField("marca", p.marca() != null ? p.marca() : "");
         g.writeBooleanField("gymrat", p.gymrat());
@@ -541,13 +554,21 @@ class ProductRepository implements ProductPort {
 
     @Override
     public int actualizarMl(List<Product> productos) {
+        return actualizarMl(productos, null);
+    }
+
+    @Override
+    public int actualizarMl(List<Product> productos, JsonNode segmentosStats) {
         List<MlColumnas> filas = productos.stream()
                 .filter(p -> StringUtils.isNotBlank(p.url()))
                 .map(MlColumnas::de).toList();
         if (filas.isEmpty()) return 0;
         return tx.execute(status -> {
+            SegmentoPrecioStatsWriter.guardar(jdbc, segmentosStats);
             int[][] actualizados = jdbc.batchUpdate(
-                    "UPDATE productos SET ml_score=?, ml_oferta=?, ml_tendencia=?, ml_segment=?, ml_zscore=?, ml_grupo=? "
+                    "UPDATE productos SET ml_score=?, ml_oferta=?, ml_tendencia=?, ml_segment=?, ml_zscore=?, ml_grupo=?, "
+                            + "ml_segmento_id=(SELECT t.segmento_id FROM segmento_precio_stats t "
+                            + "JOIN segmento sg ON sg.id = t.segmento_id WHERE sg.slug = ?) "
                             + "WHERE url=?",
                     filas, filas.size(), (ps, f) -> {
                         ps.setInt(1, f.score());
@@ -556,7 +577,8 @@ class ProductRepository implements ProductPort {
                         ps.setString(4, f.segment());
                         ps.setDouble(5, f.zscore());
                         ps.setString(6, StringUtils.trimToNull(f.grupo()));
-                        ps.setString(7, f.url());
+                        ps.setString(7, StringUtils.trimToNull(f.segmento()));
+                        ps.setString(8, f.url());
                     });
             jdbc.batchUpdate("DELETE FROM producto_badge WHERE url=?", filas, filas.size(),
                     (ps, f) -> ps.setString(1, f.url()));
@@ -570,12 +592,13 @@ class ProductRepository implements ProductPort {
             }
             jdbc.batchUpdate("INSERT INTO producto_badge (url, posicion, badge) "
                     + "SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM productos WHERE url=?)", badges);
+            SegmentoPrecioStatsWriter.podar(jdbc, segmentosStats);
             return Arrays.stream(actualizados).flatMapToInt(Arrays::stream).map(n -> n > 0 ? 1 : 0).sum();
         });
     }
 
     private record MlColumnas(String url, int score, boolean oferta, String tendencia, String segment,
-                              double zscore, String grupo, List<String> badges) {
+                              double zscore, String grupo, String segmento, List<String> badges) {
         static MlColumnas de(Product p) {
             Product.MlScore ml = p.ml();
             return new MlColumnas(p.url(),
@@ -585,6 +608,7 @@ class ProductRepository implements ProductPort {
                     ml != null && ml.segment() != null ? ml.segment() : "standard",
                     ml != null ? ml.zScore() : 0.0,
                     ml != null ? ml.grupo() : "",
+                    ml != null ? ml.segmento() : "",
                     ml != null && ml.badges() != null ? ml.badges() : List.of());
         }
     }
