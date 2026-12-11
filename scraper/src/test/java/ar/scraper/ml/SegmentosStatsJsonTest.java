@@ -13,6 +13,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SegmentosStatsJsonTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String CATEGORIA = "almacenamiento";
+    private static final String HOJA = "almacenamiento/nvme/1tb";
 
     @Test
     @DisplayName("the twelve stats of each slug are read, with zero for what is missing")
@@ -23,10 +25,10 @@ class SegmentosStatsJsonTest {
                  "almacenamiento": {"n": 12}}
                 """));
 
-        assertThat(stats).containsOnlyKeys("almacenamiento/nvme/1tb", "almacenamiento");
-        assertThat(stats.get("almacenamiento/nvme/1tb")).isEqualTo(
+        assertThat(stats).containsOnlyKeys(HOJA, CATEGORIA);
+        assertThat(stats.get(HOJA)).isEqualTo(
                 new SegmentoStats(51, 340000, 339990, 330000, 40000, 11.8, 310000, 370000, 60000, 25000, 220000, 460000));
-        assertThat(stats.get("almacenamiento")).isEqualTo(new SegmentoStats(12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        assertThat(stats.get(CATEGORIA)).isEqualTo(new SegmentoStats(12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
     }
 
     @Test

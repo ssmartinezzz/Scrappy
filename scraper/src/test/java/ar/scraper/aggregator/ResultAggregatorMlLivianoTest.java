@@ -38,6 +38,7 @@ import static org.mockito.Mockito.when;
 class ResultAggregatorMlLivianoTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String SEGMENTO = "segmento";
     private static final String URL_A = "https://s.com/a";
     private static final String URL_B = "https://s.com/b";
 
@@ -205,8 +206,8 @@ class ResultAggregatorMlLivianoTest {
         var bytes = new java.io.ByteArrayOutputStream();
         enviado.getValue().escribirEn(bytes);
         JsonNode filas = MAPPER.readTree(bytes.toByteArray());
-        assertThat(filas.get(0).path("segmento").get(0).asText()).endsWith("/1tb");
-        assertThat(filas.get(0).path("segmento").get(filas.get(0).path("segmento").size() - 1).asText())
+        assertThat(filas.get(0).path(SEGMENTO).get(0).asText()).endsWith("/1tb");
+        assertThat(filas.get(0).path(SEGMENTO).get(filas.get(0).path(SEGMENTO).size() - 1).asText())
                 .isEqualTo("almacenamiento");
     }
 }
