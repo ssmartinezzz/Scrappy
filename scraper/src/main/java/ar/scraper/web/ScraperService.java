@@ -269,21 +269,33 @@ public class ScraperService implements CatalogSnapshotPort {
 
     public void actualizarProductoEnMemoria(String url, String categoria, String marca,
                                             String genero, String subCategoria, String rubro) {
+        if (url == null) return;
+        Product recargado = recargar(url);
         synchronized (catalogLock) {
-            if (lastResult == null || url == null) return;
-            lastResult = reclasificado(lastResult, url, categoria, marca, genero, subCategoria, rubro);
-            servedResult = reclasificado(servedResult, url, categoria, marca, genero, subCategoria, rubro);
+            if (lastResult == null) return;
+            lastResult = reclasificado(lastResult, url, recargado, categoria, marca, genero, subCategoria, rubro);
+            servedResult = reclasificado(servedResult, url, recargado, categoria, marca, genero, subCategoria, rubro);
         }
         publicarCambio();
     }
 
-    private static AggregatedResult reclasificado(AggregatedResult foto, String url,
+    private Product recargar(String url) {
+        try {
+            List<Product> filas = productos.cargarProductosPorUrl(List.of(url));
+            return filas == null || filas.isEmpty() ? null : filas.get(0);
+        } catch (Exception e) {
+            LOG.warn("[RECLASIFICAR] No se pudo recargar {}: {}", url, e.getMessage());
+            return null;
+        }
+    }
+
+    private static AggregatedResult reclasificado(AggregatedResult foto, String url, Product recargado,
                                                   String categoria, String marca, String genero,
                                                   String subCategoria, String rubro) {
         if (foto == null) return null;
         List<Product> parcheados = foto.productos().stream()
                 .map(p -> url.equals(p.url())
-                        ? p.toBuilder()
+                        ? recargado != null ? recargado : p.toBuilder()
                                 .categoria(noVacio(categoria, p.categoria()))
                                 .genero(noVacio(genero, p.genero()))
                                 .marca(noVacio(marca, p.marca()))

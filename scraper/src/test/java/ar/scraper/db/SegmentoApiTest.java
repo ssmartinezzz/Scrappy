@@ -163,4 +163,20 @@ class SegmentoApiTest extends PostgresTestBase {
         assertThat(leidas.get(SUB).stats().median()).isEqualTo(339990);
         assertThat(stats.paraSegmentos(List.of())).isEmpty();
     }
+
+    @Test
+    @DisplayName("the keyset cursor walks a segmento filter without skipping or repeating rows")
+    void cursorWalksTheSegmentFilter() {
+        java.util.List<String> vistos = new java.util.ArrayList<>();
+        ar.scraper.catalog.CatalogCursor cursor = null;
+        for (int guard = 0; guard < 10; guard++) {
+            var pagina = catalogo.buscarPorCursor(CatalogFilter.todo().conSegmento(SUB), "precio_asc", cursor, 1,
+                    java.util.Optional.empty());
+            pagina.productos().forEach(p -> vistos.add(p.url()));
+            if (pagina.siguiente() == null) break;
+            cursor = pagina.siguiente();
+        }
+
+        assertThat(vistos).containsExactly(URL_1TB, URL_2TB, URL_SIN_CAPACIDAD);
+    }
 }
