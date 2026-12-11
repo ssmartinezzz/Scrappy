@@ -28,6 +28,7 @@ class SegmentoPrecioStatsTest extends PostgresTestBase {
     private static final String CATEGORIA = "almacenamiento";
     private static final String A = "https://stats.test/a";
     private static final String B = "https://stats.test/b";
+    private static final String SELECT_SCORE = "SELECT ml_score FROM productos WHERE url = ?";
     private static final String BOMBA = "stats_test_boom";
 
     private DatabaseService db;
@@ -103,7 +104,7 @@ class SegmentoPrecioStatsTest extends PostgresTestBase {
         assertThat(resultado.nuevos() + resultado.actualizados() + resultado.sinCambios()).isEqualTo(1);
         assertThat(slugsConStats()).containsExactly(SUB);
         assertThat(segmentoDe(A)).isEqualTo(SUB);
-        assertThat(jdbc.queryForObject("SELECT ml_score FROM productos WHERE url = ?", Integer.class, A)).isEqualTo(33);
+        assertThat(jdbc.queryForObject(SELECT_SCORE, Integer.class, A)).isEqualTo(33);
     }
 
     @Test
@@ -115,7 +116,7 @@ class SegmentoPrecioStatsTest extends PostgresTestBase {
         assertThat(slugsConStats()).containsExactly(HOJA);
         assertThat(segmentoDe(A)).isEqualTo(HOJA);
         assertThat(segmentoDe(B)).isNull();
-        assertThat(jdbc.queryForObject("SELECT ml_score FROM productos WHERE url = ?", Integer.class, B)).isEqualTo(12);
+        assertThat(jdbc.queryForObject(SELECT_SCORE, Integer.class, B)).isEqualTo(12);
     }
 
     @Test
@@ -124,6 +125,31 @@ class SegmentoPrecioStatsTest extends PostgresTestBase {
         aplicar(List.of(producto(A, 12, SUB)), stats(Map.of(HOJA, 51)));
 
         assertThat(segmentoDe(A)).isNull();
+    }
+
+    private static Product conSubFueraDelVocabulario(Product p) {
+        return p.toBuilder().subCategoria("NVMe").build();
+    }
+
+    @Test
+    @DisplayName("a sub outside the vocabulary never leaves the product pointing at a node outside its own segment path")
+    void subFueraDelVocabularioNoApuntaFueraDeLaRuta() {
+        Product ajeno = conSubFueraDelVocabulario(producto("https://stats.test/c", 12, SUB));
+
+        db.upsertProductos(List.of(ajeno), null, java.util.Set.of(),
+                ar.scraper.model.promo.PromosDeCorrida.VACIO, stats(Map.of(SUB, 20)));
+        assertThat(segmentoDe("https://stats.test/c")).isNull();
+
+        aplicar(List.of(ajeno), stats(Map.of(SUB, 20)));
+        assertThat(segmentoDe("https://stats.test/c")).isNull();
+    }
+
+    @Test
+    @DisplayName("an ancestor of the product's own segment is kept")
+    void ancestroDeLaRutaSeConserva() {
+        aplicar(List.of(producto(A, 12, CATEGORIA)), stats(Map.of(CATEGORIA, 80)));
+
+        assertThat(segmentoDe(A)).isEqualTo(CATEGORIA);
     }
 
     @Test
@@ -149,7 +175,7 @@ class SegmentoPrecioStatsTest extends PostgresTestBase {
         assertThat(slugsConStats()).containsExactly(SUB);
         assertThat(segmentoDe(A)).isEqualTo(SUB);
         assertThat(segmentoDe(B)).isNull();
-        assertThat(jdbc.queryForObject("SELECT ml_score FROM productos WHERE url = ?", Integer.class, A)).isEqualTo(12);
+        assertThat(jdbc.queryForObject(SELECT_SCORE, Integer.class, A)).isEqualTo(12);
     }
 
     @Test
@@ -165,7 +191,7 @@ class SegmentoPrecioStatsTest extends PostgresTestBase {
         assertThat(resultado.nuevos() + resultado.actualizados() + resultado.sinCambios()).isZero();
         assertThat(slugsConStats()).isEmpty();
         assertThat(segmentoDe(A)).isNull();
-        assertThat(jdbc.queryForObject("SELECT ml_score FROM productos WHERE url = ?", Integer.class, A)).isEqualTo(50);
+        assertThat(jdbc.queryForObject(SELECT_SCORE, Integer.class, A)).isEqualTo(50);
     }
 
     @Test
