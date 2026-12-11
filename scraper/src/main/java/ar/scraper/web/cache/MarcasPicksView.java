@@ -5,6 +5,7 @@ import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.catalog.ProductKey;
 import ar.scraper.catalog.SubChipsSource;
 import ar.scraper.pcs.capacidad.NivelCapacidad;
+import ar.scraper.segmento.SegmentoResolver;
 import ar.scraper.classification.SiteClassification;
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.json.ProductJson;
@@ -298,7 +299,7 @@ final class MarcasPicksView {
     static List<Ranked> filtrarPorSub(List<Ranked> ranking, String sub) {
         String s = StringUtils.trimToNull(sub);
         if (s == null) return ranking;
-        return ranking.stream().filter(r -> s.equals(StringUtils.trimToNull(r.producto().subCategoria()))).toList();
+        return ranking.stream().filter(r -> s.equals(SegmentoResolver.subDe(r.producto()))).toList();
     }
 
     record RankingPicks(List<Ranked> todos, List<Ranked> visibles) {
