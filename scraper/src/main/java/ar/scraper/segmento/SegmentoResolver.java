@@ -31,6 +31,16 @@ public final class SegmentoResolver {
             return String.join("/", partes);
         }
 
+        public List<String> ruta() {
+            List<String> ruta = new ArrayList<>();
+            String categoriaSlug = slugDe(categoria);
+            String base = sub != null ? categoriaSlug + "/" + slugDe(sub) : categoriaSlug;
+            if (capacidad != null) ruta.add(base + "/" + capacidad);
+            if (sub != null) ruta.add(base);
+            ruta.add(categoriaSlug);
+            return List.copyOf(ruta);
+        }
+
         public String etiqueta() {
             return etiqueta(UnaryOperator.identity());
         }

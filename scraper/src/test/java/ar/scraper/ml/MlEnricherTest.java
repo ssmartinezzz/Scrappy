@@ -704,4 +704,42 @@ class MlEnricherTest {
 
         assertThat(new MlEnricher().enriquecer(List.of(p), mlOutput).get(0).ml().grupo()).isEmpty();
     }
+
+    @Test
+    @DisplayName("the products sent to the pipeline carry the segment path, from the leaf to the category")
+    void serializedProductsCarryTheSegmentPath() throws Exception {
+        Product ssd = Product.builder().sitio("Sitio").nombre("SSD NVMe 1 TB").precio(100000.0).url("https://site.com/ssd")
+                .categoria("Almacenamiento").subCategoria("nvme")
+                .atributos(new ar.scraper.model.atributos.AtributosAlmacenamiento(1000,
+                        ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento.NVME)).build();
+        Product remera = Product.builder().sitio("Sitio").nombre("Remera").precio(1000.0).url("https://site.com/remera")
+                .categoria("Remera").build();
+        Product sinCategoria = Product.builder().sitio("Sitio").nombre("Algo").precio(1000.0).url("https://site.com/x").build();
+
+        JsonNode filas = MAPPER.readTree(new MlEnricher().serializarProductos(List.of(ssd, remera, sinCategoria)));
+
+        assertThat(MAPPER.convertValue(filas.get(0).path("segmento"), List.class))
+                .containsExactly("almacenamiento/nvme/1tb", "almacenamiento/nvme", "almacenamiento");
+        assertThat(MAPPER.convertValue(filas.get(1).path("segmento"), List.class)).containsExactly("remera");
+        assertThat(filas.get(2).path("segmento").isArray()).isTrue();
+        assertThat(filas.get(2).path("segmento")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("the segment the score was computed against reaches the product, and a score without one leaves it empty")
+    void theSegmentTheScoreWasComputedAgainstReachesTheProduct() throws Exception {
+        Product p = Product.builder().sitio("Sitio").nombre("SSD").precio(1000.0).url("https://site.com/s")
+                .imagenUrl("").categoria("Almacenamiento").genero("unisex").talles(List.of()).ml(Product.MlScore.EMPTY)
+                .marca("").rubro("tecnologia").gymrat(false).marcaPremium(false)
+                .senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY).cantidadUnidades(1).build();
+        JsonNode con = MAPPER.readTree("""
+                {"scores": {"https://site.com/s": {"composite": 60, "pctil": 40, "segmento": "almacenamiento/nvme"}}}
+                """);
+        JsonNode sin = MAPPER.readTree("""
+                {"scores": {"https://site.com/s": {"composite": 60, "pctil": 40}}}
+                """);
+
+        assertThat(new MlEnricher().enriquecer(List.of(p), con).get(0).ml().segmento()).isEqualTo("almacenamiento/nvme");
+        assertThat(new MlEnricher().enriquecer(List.of(p), sin).get(0).ml().segmento()).isEmpty();
+    }
 }

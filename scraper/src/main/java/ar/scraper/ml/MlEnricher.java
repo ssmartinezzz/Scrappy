@@ -2,6 +2,7 @@ package ar.scraper.ml;
 
 import ar.scraper.classification.CategoriasPartidas;
 import ar.scraper.model.Product;
+import ar.scraper.segmento.SegmentoResolver;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -25,6 +26,7 @@ public class MlEnricher {
     private static final Logger LOG = LoggerFactory.getLogger(MlEnricher.class);
     private static final JsonFactory FACTORY =
             new JsonFactory().disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);
+    private static final SegmentoResolver SEGMENTOS = SegmentoResolver.porDefecto();
 
     public List<Product> enriquecer(List<Product> productos, JsonNode mlOutput) {
         if (mlOutput == null || mlOutput.isNull() || mlOutput.isEmpty()) return productos;
@@ -63,7 +65,8 @@ public class MlEnricher {
                     s.path("pctil").asInt(50),
                     s.path("mzScore").asDouble(0.0),
                     s.path("segment").asText("standard"),
-                    s.path("grupo").asText("")
+                    s.path("grupo").asText(""),
+                    s.path("segmento").asText("")
             );
 
             String catFinal = p.categoria();
@@ -148,6 +151,10 @@ public class MlEnricher {
                 g.writeStringField("sitio",          p.sitio());
                 g.writeStringField("marca",          StringUtils.defaultString(p.marca()));
                 g.writeStringField("img",            StringUtils.defaultString(p.imagenUrl()));
+                g.writeArrayFieldStart("segmento");
+                for (String slug : SEGMENTOS.resolver(p).map(SegmentoResolver.Hoja::ruta).orElse(List.of()))
+                    g.writeString(slug);
+                g.writeEndArray();
                 g.writeEndObject();
             }
             g.writeEndArray();

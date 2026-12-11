@@ -158,4 +158,28 @@ class SegmentoResolverTest {
         esperados.forEach((entrada, slug) -> assertThat(SegmentoResolver.slugDe(entrada)).isEqualTo(slug));
         assertThat(hoja("Accesorio de Celular", "Funda", null).slug()).isEqualTo("accesorio-de-celular/funda");
     }
+
+    @Test
+    @DisplayName("the path runs from the leaf to the category root, and its slugs are the persisted node slugs")
+    void rutaDeLaHojaALaRaiz() {
+        assertThat(hoja("Almacenamiento", "nvme", new AtributosAlmacenamiento(1000, TipoAlmacenamiento.NVME)).ruta())
+                .containsExactly("almacenamiento/nvme/1tb", "almacenamiento/nvme", "almacenamiento");
+        assertThat(hoja("Almacenamiento", "nvme", null).ruta()).containsExactly("almacenamiento/nvme", "almacenamiento");
+        assertThat(hoja("Remera", "", null).ruta()).containsExactly("remera");
+    }
+
+    @Test
+    @DisplayName("a capacity without a sub hangs from the category node, so the path skips the sub level")
+    void rutaConCapacidadSinSub() {
+        assertThat(hoja("RAM", null, new AtributosRam("DDR5", 16, "DIMM", 5600, 1, 16)).ruta())
+                .containsExactly("ram/16gb", "ram");
+    }
+
+    @Test
+    @DisplayName("the first element of the path is the leaf slug")
+    void laRutaEmpiezaEnLaHoja() {
+        Hoja h = hoja("Cooler", "líquida", new AtributosCooler(TipoCooler.LIQUIDO, 240, null, 0, List.of()));
+        assertThat(h.ruta().get(0)).isEqualTo(h.slug());
+        assertThat(h.ruta()).hasSize(3);
+    }
 }
