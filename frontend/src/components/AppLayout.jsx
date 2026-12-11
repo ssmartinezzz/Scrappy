@@ -220,7 +220,7 @@ function reducer(state, action) {
         ...state,
         prods:      capped,
         totalProds: total,
-        meta:       action.payload.meta  || state.meta,
+        meta:       fusionarMeta(state.meta, action.payload.meta),
         gymSubcats,
         pag:        state.pag + 1,
         hasMore:    newProds.length < total,
@@ -230,6 +230,11 @@ function reducer(state, action) {
     case 'CLOSE_DETAIL':  return { ...state, detailProd: null };
     default: return state;
   }
+}
+
+function fusionarMeta(previa, nueva) {
+  if (!nueva) return previa;
+  return { ...nueva, gruposStats: { ...previa?.gruposStats, ...nueva.gruposStats } };
 }
 
 function CatalogoRoute() {

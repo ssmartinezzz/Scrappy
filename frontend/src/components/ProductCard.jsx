@@ -29,15 +29,14 @@ function SenalBadge({ senal, compact }) {
   );
 }
 
-function PackBadge({ product: p, catStats, compact }) {
+function PackBadge({ product: p, st, compact }) {
   if (!p.esPack) return null;
-  const st = catStats?.[p.categoria];
   let ahorro = null;
   if (st?.median > 0 && p.precioUnitario > 0) {
     const pct = Math.round((st.median - p.precioUnitario) / st.median * 100);
     if (pct > 5) ahorro = pct;
   }
-  const ahorroTxt = ahorro ? ` · precio unitario ${ahorro}% más barato que la mediana de ${p.categoria}` : '';
+  const ahorroTxt = ahorro ? ` · precio unitario ${ahorro}% más barato que la mediana de ${st?.etiqueta ?? p.categoria}` : '';
   const title = `Pack x${p.cantidadUnidades}${ahorroTxt}`;
   if (compact) {
     return <span className="badge-compact" title={title}>📦{ahorro ? ` -${ahorro}%` : ''}</span>;
@@ -49,8 +48,7 @@ function PackBadge({ product: p, catStats, compact }) {
   );
 }
 
-function PriceBar({ precio, catStats, categoria }) {
-  const st = catStats?.[categoria];
+function PriceBar({ precio, st }) {
   if (!st) return null;
   if (!st.fence_high || st.fence_high <= 0) return null;
   const pct = Math.min(100, Math.max(0, (precio / st.fence_high) * 100));
@@ -63,7 +61,7 @@ function PriceBar({ precio, catStats, categoria }) {
   );
 }
 
-function BadgeCluster({ p, ml, badge, catStats }) {
+function BadgeCluster({ p, ml, badge, st }) {
   const hasSenal = p.senal?.senal && p.senal.senal !== 'sin_datos' && SEÑAL_CONFIG[p.senal.senal];
 
   let primary = null;
@@ -82,7 +80,7 @@ function BadgeCluster({ p, ml, badge, catStats }) {
     badge && hasSenal && <SenalBadge key="senal" senal={p.senal} compact />,
     gymSubcat(p) && <span key="gym" className="badge-compact" title={gymSubcat(p)}>🏋️</span>,
     p.senalFinanciacion?.senal && <FinanBadge key="finan" finan={p.senalFinanciacion} compact />,
-    p.esPack && <PackBadge key="pack" product={p} catStats={catStats} compact />,
+    p.esPack && <PackBadge key="pack" product={p} st={st} compact />,
   ].filter(Boolean);
 
   if (!primary && secondary.length === 0) return null;
@@ -109,6 +107,7 @@ function BadgeCluster({ p, ml, badge, catStats }) {
 const ProductCard = memo(function ProductCard({
   product: p,
   catStats,
+  grupoStats,
   isInComparar,
   isFavorito,
   onOpenDetail,
@@ -118,6 +117,7 @@ const ProductCard = memo(function ProductCard({
 }) {
   const ml    = p.ml || {};
   const badge = ml.badge && BADGE_LABELS[ml.badge];
+  const st    = grupoStats ?? catStats?.[p.categoria];
 
   function handleCardClick(e) {
     if (e.target.closest('.card-compare-btn') ||
@@ -217,7 +217,7 @@ const ProductCard = memo(function ProductCard({
               ARS ${fmt(p.precioUnitario)} c/u · x{p.cantidadUnidades}
             </div>
           )}
-          <PriceBar precio={p.precioUnitario ?? p.precio} catStats={catStats} categoria={p.categoria} />
+          <PriceBar precio={p.precioUnitario ?? p.precio} st={st} />
         </div>
 
         {p.url && (
@@ -231,7 +231,7 @@ const ProductCard = memo(function ProductCard({
           <span className="badge-sitio">{p.sitio}</span>
           {p.descuento && <span className="badge-oferta">OFERTA</span>}
           <PromoBadge product={p} />
-          <BadgeCluster p={p} ml={ml} badge={badge} catStats={catStats} />
+          <BadgeCluster p={p} ml={ml} badge={badge} st={st} />
           <MediosPago medios={p.medios} />
         </div>
 

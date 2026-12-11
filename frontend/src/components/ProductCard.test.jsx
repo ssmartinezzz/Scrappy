@@ -186,3 +186,41 @@ describe('ProductCard — teclado', () => {
     expect(onOpenDetail).not.toHaveBeenCalled();
   });
 });
+
+describe('ProductCard — la barra y el pack comparan contra el grupo del producto', () => {
+  const grupo = { etiqueta: 'Remera · Compresión', median: 100000, fence_high: 120000 };
+  const categoria = { Remera: { median: 20000, fence_high: 50000 } };
+
+  function renderCon(props, producto = {}) {
+    return render(
+      <ProductCard
+        product={{ ...baseProduct, precio: 60000, ...producto }}
+        isInComparar={false}
+        isFavorito={false}
+        onOpenDetail={vi.fn()}
+        onToggleComparar={vi.fn()}
+        onToggleFavorito={vi.fn()}
+        {...props}
+      />
+    );
+  }
+
+  it('la barra se llena contra el fence del grupo, no el de la categoría', () => {
+    renderCon({ catStats: categoria, grupoStats: grupo });
+
+    expect(document.querySelector('.card-price-bar-fill').style.width).toBe('50%');
+  });
+
+  it('sin grupoStats la barra cae al fence de la categoría', () => {
+    renderCon({ catStats: categoria });
+
+    expect(document.querySelector('.card-price-bar-fill').style.width).toBe('100%');
+  });
+
+  it('el ahorro del pack se mide contra la mediana del grupo y lo nombra', () => {
+    renderCon({ catStats: categoria, grupoStats: grupo },
+      { esPack: true, cantidadUnidades: 3, precioUnitario: 50000 });
+
+    expect(screen.getByTitle(/50% más barato que la mediana de Remera · Compresión/)).toBeInTheDocument();
+  });
+});
