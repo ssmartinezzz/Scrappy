@@ -286,7 +286,9 @@ public abstract class PostgresTestBase {
                     -- reason as `rol`/`indice`: the migration seeds it. The link table
                     -- cascades from promo_financiacion/productos, but is named.
                     promo_financiacion_producto, promo_financiacion,
-                    recomendacion_evento
+                    recomendacion_evento,
+                    -- grupo-precio-stats (V170). Plain table with no FKs, named because this list is hand-maintained.
+                    grupo_precio_stats
                 RESTART IDENTITY CASCADE
                 """);
         }

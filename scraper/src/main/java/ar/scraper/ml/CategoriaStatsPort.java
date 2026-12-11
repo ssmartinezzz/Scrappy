@@ -9,5 +9,7 @@ public interface CategoriaStatsPort {
 
     void guardarCategoriaStats(JsonNode statsNode);
 
+    void guardarGruposStats(JsonNode statsNode);
+
     Map<String, CategoriaStats> cargarCategoriaStats();
 }

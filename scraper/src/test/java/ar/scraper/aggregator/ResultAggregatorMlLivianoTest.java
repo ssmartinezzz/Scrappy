@@ -72,6 +72,7 @@ class ResultAggregatorMlLivianoTest {
                 {"scores":{"%s":{"composite":88,"pctil":80,"badges":["oferta"],"categoriaML":"Buzo","catMLConf":0.95},
                            "%s":{"composite":12,"pctil":10,"badges":[]}},
                  "categoriaStats":{"Remera":{"n":2}},
+                 "gruposStats":{"remera|Hombre":{"etiqueta":"Remera · Hombre","n":2}},
                  "tendencias":{"fecha":"2026-11-24","totalProductos":2}}
                 """.formatted(URL_A, URL_B));
     }
@@ -125,6 +126,7 @@ class ResultAggregatorMlLivianoTest {
         assertThat(guardado.getValue().path("tendencias")).isEqualTo(salida().path("tendencias"));
         assertThat(guardado.getValue().path("scores").has(URL_A)).isFalse();
         verify(categoriaStats).guardarCategoriaStats(salida().path("categoriaStats"));
+        verify(categoriaStats).guardarGruposStats(salida().path("gruposStats"));
     }
 
     @Test
@@ -138,6 +140,7 @@ class ResultAggregatorMlLivianoTest {
         assertThat(aggregator.getLastMlOutput()).isNull();
         verify(mlOutput).guardarMlOutput(null);
         verify(categoriaStats, never()).guardarCategoriaStats(any());
+        verify(categoriaStats, never()).guardarGruposStats(any());
         verify(productos, never()).actualizarCategoria(any(), any());
     }
 

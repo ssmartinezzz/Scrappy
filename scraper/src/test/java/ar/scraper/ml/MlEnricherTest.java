@@ -676,4 +676,32 @@ class MlEnricherTest {
         assertThat(new MlEnricher().enriquecer(List.of(telefono), mlDice("https://site.com/t", "Accesorio de Celular", 0.95)).get(0).categoria())
                 .isEqualTo("Accesorio de Celular");
     }
+
+    @Test
+    void theGroupTheScoreWasComputedAgainstReachesTheProduct() throws Exception {
+        Product p = Product.builder().sitio("Sitio").nombre("Remera").precio(1000.0).url("https://site.com/r")
+                .imagenUrl("").categoria("Remera").genero("unisex").talles(List.of()).ml(Product.MlScore.EMPTY)
+                .marca("").rubro("indumentaria").gymrat(false).marcaPremium(false)
+                .senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY).cantidadUnidades(1).build();
+        JsonNode mlOutput = MAPPER.readTree("""
+                {"scores": {"https://site.com/r": {"composite": 60, "pctil": 40, "grupo": "remera|compresion"}}}
+                """);
+
+        List<Product> result = new MlEnricher().enriquecer(List.of(p), mlOutput);
+
+        assertThat(result.get(0).ml().grupo()).isEqualTo("remera|compresion");
+    }
+
+    @Test
+    void aScoreWithoutGroupLeavesItEmpty() throws Exception {
+        Product p = Product.builder().sitio("Sitio").nombre("Remera").precio(1000.0).url("https://site.com/r")
+                .imagenUrl("").categoria("Remera").genero("unisex").talles(List.of()).ml(Product.MlScore.EMPTY)
+                .marca("").rubro("indumentaria").gymrat(false).marcaPremium(false)
+                .senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY).cantidadUnidades(1).build();
+        JsonNode mlOutput = MAPPER.readTree("""
+                {"scores": {"https://site.com/r": {"composite": 60, "pctil": 40}}}
+                """);
+
+        assertThat(new MlEnricher().enriquecer(List.of(p), mlOutput).get(0).ml().grupo()).isEmpty();
+    }
 }

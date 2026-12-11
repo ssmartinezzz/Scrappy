@@ -250,6 +250,7 @@ class ProductRepository implements ProductPort {
         g.writeStringField("mlTendencia", ml.tendencia());
         g.writeStringField("mlSegment", ml.segment());
         g.writeNumberField("mlZscore", ml.zscore());
+        g.writeStringField("mlGrupo", ml.grupo());
         g.writeStringField("rubro", p.rubro() != null ? p.rubro() : "indumentaria");
         g.writeStringField("marca", p.marca() != null ? p.marca() : "");
         g.writeBooleanField("gymrat", p.gymrat());
@@ -543,7 +544,7 @@ class ProductRepository implements ProductPort {
         if (filas.isEmpty()) return 0;
         return tx.execute(status -> {
             int[][] actualizados = jdbc.batchUpdate(
-                    "UPDATE productos SET ml_score=?, ml_oferta=?, ml_tendencia=?, ml_segment=?, ml_zscore=? "
+                    "UPDATE productos SET ml_score=?, ml_oferta=?, ml_tendencia=?, ml_segment=?, ml_zscore=?, ml_grupo=? "
                             + "WHERE url=?",
                     filas, filas.size(), (ps, f) -> {
                         ps.setInt(1, f.score());
@@ -551,7 +552,8 @@ class ProductRepository implements ProductPort {
                         ps.setString(3, f.tendencia());
                         ps.setString(4, f.segment());
                         ps.setDouble(5, f.zscore());
-                        ps.setString(6, f.url());
+                        ps.setString(6, StringUtils.trimToNull(f.grupo()));
+                        ps.setString(7, f.url());
                     });
             jdbc.batchUpdate("DELETE FROM producto_badge WHERE url=?", filas, filas.size(),
                     (ps, f) -> ps.setString(1, f.url()));
@@ -570,7 +572,7 @@ class ProductRepository implements ProductPort {
     }
 
     private record MlColumnas(String url, int score, boolean oferta, String tendencia, String segment,
-                              double zscore, List<String> badges) {
+                              double zscore, String grupo, List<String> badges) {
         static MlColumnas de(Product p) {
             Product.MlScore ml = p.ml();
             return new MlColumnas(p.url(),
@@ -579,6 +581,7 @@ class ProductRepository implements ProductPort {
                     ml != null && ml.tendencia() != null ? ml.tendencia() : "",
                     ml != null && ml.segment() != null ? ml.segment() : "standard",
                     ml != null ? ml.zScore() : 0.0,
+                    ml != null ? ml.grupo() : "",
                     ml != null && ml.badges() != null ? ml.badges() : List.of());
         }
     }

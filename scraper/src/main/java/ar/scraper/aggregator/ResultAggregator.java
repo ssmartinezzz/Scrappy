@@ -187,6 +187,8 @@ public class ResultAggregator {
         mlOutput.guardarMlOutput(pipeline.mlLiviano());
         if (pipeline.mlLiviano() != null && !pipeline.mlLiviano().path("categoriaStats").isMissingNode())
             categoriaStats.guardarCategoriaStats(pipeline.mlLiviano().path("categoriaStats"));
+        if (pipeline.mlLiviano() != null && pipeline.mlLiviano().path("gruposStats").isObject())
+            categoriaStats.guardarGruposStats(pipeline.mlLiviano().path("gruposStats"));
 
         return pipeline.enriquecidos();
     }
