@@ -37,7 +37,8 @@ public record Product(
         Instant stockChequeadoAt,
         List<PromoFinanciacion> promos,
         boolean nombreProvisional,
-        Atributos atributos
+        Atributos atributos,
+        SegmentoRef segmento
 ) implements Comparable<Product> {
 
     public Product {
@@ -45,6 +46,19 @@ public record Product(
         Validate.notBlank(nombre, "nombre must not be blank");
         promos = promos == null ? List.of() : List.copyOf(promos);
         atributos = atributos == null ? SinAtributos.INSTANCIA : atributos;
+    }
+
+    public Product(String sitio, String nombre, double precio, Double precioOriginal, String url,
+                   String imagenUrl, String categoria, String genero, List<String> talles, MlScore ml,
+                   String marca, String rubro, boolean gymrat, boolean marcaPremium, SenalCompra senal,
+                   SenalFinanciacion finan, int cantidadUnidades, String subCategoria, String deporte,
+                   VisualAttrs visual, Integer sitioCategoriaOrigenId, Boolean enStock,
+                   Instant vistoEnStockAt, Instant stockChequeadoAt, List<PromoFinanciacion> promos,
+                   boolean nombreProvisional, Atributos atributos) {
+        this(sitio, nombre, precio, precioOriginal, url, imagenUrl, categoria, genero, talles, ml, marca,
+             rubro, gymrat, marcaPremium, senal, finan, cantidadUnidades, subCategoria, deporte, visual,
+             sitioCategoriaOrigenId, enStock, vistoEnStockAt, stockChequeadoAt, promos, nombreProvisional,
+             atributos, null);
     }
 
     public Product(String sitio, String nombre, double precio, Double precioOriginal, String url,

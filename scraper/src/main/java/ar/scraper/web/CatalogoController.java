@@ -12,8 +12,10 @@ import ar.scraper.catalog.CatalogQueryPort;
 import ar.scraper.catalog.CatalogResumen;
 import ar.scraper.catalog.Facets;
 import ar.scraper.catalog.GrupoStatsPort;
+import ar.scraper.catalog.SegmentoStatsPort;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.json.GrupoStatsJson;
+import ar.scraper.json.SegmentoJson;
 import ar.scraper.json.HistorialJson;
 import ar.scraper.json.ProductJson;
 import ar.scraper.catalog.ProductPort;
@@ -58,6 +60,7 @@ public class CatalogoController {
     private final PoliticaStock politicaStock;
     private final ar.scraper.catalog.PromoQueryPort promos;
     private final GrupoStatsPort gruposStats;
+    private final SegmentoStatsPort segmentosStats;
 
     public CatalogoController(ScraperService service,
                       ar.scraper.financiacion.PresetPort presets,
@@ -91,7 +94,7 @@ public class CatalogoController {
                       PoliticaStock politicaStock,
                       ar.scraper.catalog.PromoQueryPort promos) {
         this(service, presets, historial, catalogQuery, productos, config, indiceService, politicaStock, promos,
-                GrupoStatsPort.VACIO);
+                GrupoStatsPort.VACIO, SegmentoStatsPort.VACIO);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -104,8 +107,10 @@ public class CatalogoController {
                       IndiceService indiceService,
                       PoliticaStock politicaStock,
                       ar.scraper.catalog.PromoQueryPort promos,
-                      GrupoStatsPort gruposStats) {
+                      GrupoStatsPort gruposStats,
+                      SegmentoStatsPort segmentosStats) {
         this.gruposStats = gruposStats;
+        this.segmentosStats = segmentosStats;
         this.politicaStock = politicaStock;
         this.promos = promos;
         this.service = service;
@@ -157,6 +162,16 @@ public class CatalogoController {
                 cursor, null);
     }
 
+    public ResponseEntity<ApiResponse<CatalogoDtos.Catalogo>> data(int page, int size, List<String> talle, String genero,
+            List<String> categoria, String q, String sitio, List<String> marca, String badge, String segment,
+            String rubro, Boolean gymrat, String orden, Boolean pack, Double precioMin, Double precioMax,
+            List<String> subCategoria, String fit, String estampado, String escote, String colorDominante,
+            List<String> excluirCategoria, String deporte, String cursor, String stock) {
+        return data(page, size, talle, genero, categoria, q, sitio, marca, badge, segment, rubro, gymrat, orden, pack,
+                precioMin, precioMax, subCategoria, fit, estampado, escote, colorDominante, excluirCategoria, deporte,
+                cursor, stock, null);
+    }
+
     @GetMapping("/data")
     public ResponseEntity<ApiResponse<CatalogoDtos.Catalogo>> data(@RequestParam(defaultValue = "0")   int page,
             @RequestParam(defaultValue = "24")  int size,
@@ -182,12 +197,13 @@ public class CatalogoController {
             @RequestParam(required = false)     List<String> excluirCategoria,
             @RequestParam(required = false)     String deporte,
             @RequestParam(required = false)     String cursor,
-            @RequestParam(required = false)     String stock) {
+            @RequestParam(required = false)     String stock,
+            @RequestParam(required = false)     String segmento) {
         CatalogFilter filtro = new CatalogFilter(
                 talle, genero, categoria, q, sitio, marca, badge, segment, rubro,
                 gymrat, pack, precioMin, precioMax, subCategoria,
                 fit, estampado, escote, colorDominante, excluirCategoria, deporteConocido(deporte));
-        filtro = conStock(filtro, stock);
+        filtro = conStock(filtro, stock).conSegmento(StringUtils.trimToNull(StringUtils.lowerCase(segmento, Locale.ROOT)));
         if (cursor != null) return dataPorCursor(filtro, size, cursor, orden);
 
         java.util.Optional<java.time.Instant> cota = service.cotaDeLectura();
@@ -258,7 +274,7 @@ public class CatalogoController {
                 resumen.minPrecio(), resumen.maxPrecio(),
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
                 CatalogoDtos.FacetsDto.of(facets, resumen.rubros(), resumen.gymrat(), resumen.packs()),
-                resumen.porSitio(), errores, gruposDeLaPagina(pagina));
+                resumen.porSitio(), errores, gruposDeLaPagina(pagina), segmentosDeLaPagina(pagina));
         Map<String, List<PromoVigente>> promosPorUrl = promos.paraProductos(
                 pagina.stream().map(p -> new ProductoRef(p.url(), p.sitio())).toList());
         List<CatalogoDtos.ProductoRow> filas = pagina.stream()
@@ -276,6 +292,17 @@ public class CatalogoController {
         if (claves.isEmpty()) return null;
         Map<String, ObjectNode> out = new java.util.LinkedHashMap<>();
         gruposStats.paraGrupos(claves).forEach((k, v) -> out.put(k, GrupoStatsJson.de(v)));
+        return out.isEmpty() ? null : out;
+    }
+
+    private Map<String, ObjectNode> segmentosDeLaPagina(List<Product> pagina) {
+        java.util.Set<String> slugs = new java.util.LinkedHashSet<>();
+        for (Product p : pagina) {
+            if (p.ml() != null && StringUtils.isNotBlank(p.ml().segmento())) slugs.add(p.ml().segmento());
+        }
+        if (slugs.isEmpty()) return null;
+        Map<String, ObjectNode> out = new java.util.LinkedHashMap<>();
+        segmentosStats.paraSegmentos(slugs).forEach((k, v) -> out.put(k, SegmentoJson.stats(v)));
         return out.isEmpty() ? null : out;
     }
 
@@ -298,6 +325,8 @@ public class CatalogoController {
                 prod, HistorialJson.construir(historial.cargarHistorial(url)), promosDelProducto);
         Map<String, ObjectNode> grupo = gruposDeLaPagina(List.of(encontrado.get()));
         if (grupo != null) detalle.setGrupoStats(grupo.values().iterator().next());
+        Map<String, ObjectNode> segmento = segmentosDeLaPagina(List.of(encontrado.get()));
+        if (segmento != null) detalle.setSegmentoStats(segmento.values().iterator().next());
         return ResponseEntity.ok(ApiResponse.ok(detalle));
     }
 

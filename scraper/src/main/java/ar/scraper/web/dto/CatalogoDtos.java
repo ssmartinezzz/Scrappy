@@ -3,6 +3,7 @@ package ar.scraper.web.dto;
 import ar.scraper.catalog.Facets;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.json.ProductJson;
+import ar.scraper.json.SegmentoJson;
 import ar.scraper.catalog.ProductKey;
 import ar.scraper.model.Product;
 import ar.scraper.model.promo.PromoVigente;
@@ -49,10 +50,12 @@ public final class CatalogoDtos {
         private Map<String, String> errores;
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private Map<String, ObjectNode> gruposStats;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private Map<String, ObjectNode> segmentosStats;
 
         public Meta(String moneda, double precioMin, double precioMax, double rangMin, double rangMax, String fecha,
                     FacetsDto facets, Map<String, Long> marcas, Map<String, String> errores) {
-            this(moneda, precioMin, precioMax, rangMin, rangMax, fecha, facets, marcas, errores, null);
+            this(moneda, precioMin, precioMax, rangMin, rangMax, fecha, facets, marcas, errores, null, null);
         }
     }
 
@@ -119,6 +122,8 @@ public final class CatalogoDtos {
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private PromoDtos.Mejor mejorPromo;
         private List<String> medios = List.of();
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private ObjectNode segmento;
 
         public static ProductoRow of(Product p, String presetActivoLabel) {
             return of(p, presetActivoLabel, PoliticaStock.porDefecto());
@@ -164,8 +169,9 @@ public final class CatalogoDtos {
                         m.tendencia() != null ? m.tendencia() : "estable",
                         m.pctilCategoria(), m.zScore(),
                         m.segment() != null ? m.segment() : "standard",
-                        m.grupo());
+                        m.grupo(), m.segmento());
             }
+            if (p.segmento() != null) r.segmento = SegmentoJson.de(p.segmento());
             Product.SenalCompra s = p.senal() != null ? p.senal() : Product.SenalCompra.EMPTY;
             r.senal = new Senal(s.senal(), s.scoreCompra(), s.confianzaDeflactor().name().toLowerCase());
             Product.SenalFinanciacion f = p.finan() != null ? p.finan() : Product.SenalFinanciacion.EMPTY;
@@ -189,10 +195,12 @@ public final class CatalogoDtos {
         private String segment;
         @JsonInclude(JsonInclude.Include.NON_EMPTY)
         private String grupo;
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        private String segmento;
 
         public Ml(String badge, List<String> badges, int scoreP, boolean ofertaReal, String tendencia, int pctil,
                   double zScore, String segment) {
-            this(badge, badges, scoreP, ofertaReal, tendencia, pctil, zScore, segment, "");
+            this(badge, badges, scoreP, ofertaReal, tendencia, pctil, zScore, segment, "", "");
         }
     }
 
@@ -218,6 +226,8 @@ public final class CatalogoDtos {
         private List<PromoDtos.Promo> promos = List.of();
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private ObjectNode grupoStats;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private ObjectNode segmentoStats;
 
         public ProductoDetalle(ObjectNode producto, JsonNode historial) {
             this.producto = producto;
@@ -225,7 +235,7 @@ public final class CatalogoDtos {
         }
 
         public ProductoDetalle(ObjectNode producto, JsonNode historial, List<PromoDtos.Promo> promos) {
-            this(producto, historial, promos, null);
+            this(producto, historial, promos, null, null);
         }
     }
 }

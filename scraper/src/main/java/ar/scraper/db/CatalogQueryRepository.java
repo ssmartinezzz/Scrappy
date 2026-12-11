@@ -409,6 +409,10 @@ class CatalogQueryRepository implements CatalogQueryPort {
             cond.add("p.deporte = ?");
             params.add(f.deporte().trim());
         }
+        if (noVacio(f.segmento())) {
+            cond.add("p.segmento_id = ANY(?)");
+            params.add(new IntArray(nodosDesde(f.segmento().trim())));
+        }
         if (Boolean.TRUE.equals(f.pack())) {
             cond.add("p.cantidad_unidades > 1");
         }
@@ -565,11 +569,24 @@ class CatalogQueryRepository implements CatalogQueryPort {
     private record TextArray(List<String> valores) {
     }
 
+    private record IntArray(List<Integer> valores) {
+    }
+
+    private List<Integer> nodosDesde(String slug) {
+        return jdbc.queryForList(SQL_NODOS_DESDE, Integer.class, slug);
+    }
+
+    private static final String SQL_NODOS_DESDE =
+            "WITH RECURSIVE bajo(id) AS (SELECT s.id FROM segmento s WHERE s.slug = ? "
+                    + "UNION ALL SELECT h.id FROM segmento h JOIN bajo ON h.padre_id = bajo.id) SELECT id FROM bajo";
+
     private int bind(PreparedStatement ps, List<Object> params) throws SQLException {
         int i = 1;
         for (Object p : params) {
             if (p instanceof TextArray arr) {
                 ps.setArray(i++, ps.getConnection().createArrayOf("text", arr.valores().toArray()));
+            } else if (p instanceof IntArray arr) {
+                ps.setArray(i++, ps.getConnection().createArrayOf("integer", arr.valores().toArray()));
             } else {
                 ps.setObject(i++, p);
             }

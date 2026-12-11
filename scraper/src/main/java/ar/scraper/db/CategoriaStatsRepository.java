@@ -5,6 +5,9 @@ import ar.scraper.classification.CategoryGroups;
 import ar.scraper.catalog.CategoriaStats;
 import ar.scraper.catalog.GrupoStats;
 import ar.scraper.catalog.GrupoStatsPort;
+import ar.scraper.catalog.SegmentoConStats;
+import ar.scraper.catalog.SegmentoStats;
+import ar.scraper.catalog.SegmentoStatsPort;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +23,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Repository
-class CategoriaStatsRepository implements CategoriaStatsPort, GrupoStatsPort {
+class CategoriaStatsRepository implements CategoriaStatsPort, GrupoStatsPort, SegmentoStatsPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(CategoriaStatsRepository.class);
 
@@ -138,6 +141,28 @@ class CategoriaStatsRepository implements CategoriaStatsPort, GrupoStatsPort {
                 });
         } catch (Exception e) {
             LOG.warn("[DB] Error cargando grupo_precio_stats: {}", e.getMessage());
+        }
+        return result;
+    }
+
+    @Override
+    public Map<String, SegmentoConStats> paraSegmentos(Collection<String> slugs) {
+        Map<String, SegmentoConStats> result = new LinkedHashMap<>();
+        if (slugs == null || slugs.isEmpty()) return result;
+        try {
+            jdbc.query(
+                "SELECT s.slug, s.etiqueta, t.n, t.mean, t.median, t.mode, t.std, t.cv, t.q1, t.q3, t.iqr, t.mad, " +
+                "t.fence_low, t.fence_high FROM segmento_precio_stats t JOIN segmento s ON s.id = t.segmento_id " +
+                "WHERE s.slug = ANY(?) ORDER BY s.slug",
+                ps -> ps.setArray(1, ps.getConnection().createArrayOf("text", slugs.toArray())),
+                rs -> {
+                    result.put(rs.getString("slug"), new SegmentoConStats(rs.getString("etiqueta"), new SegmentoStats(
+                            rs.getInt("n"), rs.getLong("mean"), rs.getLong("median"), rs.getLong("mode"),
+                            rs.getLong("std"), rs.getDouble("cv"), rs.getLong("q1"), rs.getLong("q3"),
+                            rs.getLong("iqr"), rs.getLong("mad"), rs.getLong("fence_low"), rs.getLong("fence_high"))));
+                });
+        } catch (Exception e) {
+            LOG.warn("[DB] Error cargando segmento_precio_stats: {}", e.getMessage());
         }
         return result;
     }

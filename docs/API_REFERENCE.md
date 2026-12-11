@@ -708,6 +708,20 @@ dejan afuera, igual que a las `infantil`. `GET /api/facets` (y `meta.facets` de
 `/api/data`) trae `deportes`: `{codigo: conteo}` sobre filas activas, sin las que no
 tienen deporte; es lo que alimenta los chips del catálogo.
 
+`segmento` (un slug) deja sólo los productos de ese nodo del árbol de segmentos y de todos sus descendientes
+(`almacenamiento` trae todo almacenamiento, `almacenamiento/nvme` los NVMe, `almacenamiento/nvme/1tb` sólo esa hoja).
+Los descendientes salen de `segmento.padre_id`; el slug se recorta y no distingue mayúsculas. Ausente o vacío no filtra;
+un slug que no es un segmento da una página vacía con `total` 0, no un 400.
+
+**Segmento de la fila (`segmento`, `ml.segmento`, `meta.segmentosStats`).** Cada fila trae `segmento`
+`{ slug, etiqueta, ruta: [{ slug, etiqueta }] }`: el segmento guardado del producto (`productos.segmento_id`, ver
+[`DATABASE.md`](./DATABASE.md)) y su camino de la raíz a la hoja, ambos inclusive (`Almacenamiento`,
+`Almacenamiento · NVMe`, `Almacenamiento · NVMe · 1 TB`); ausente si el producto no tiene categoría. `ml.segmento` es el
+slug del segmento contra el que el ML puntuó el precio (`productos.ml_segmento_id`), que puede ser un ancestro de
+`segmento` cuando la hoja tiene menos de 10 productos; ausente si todavía no se puntuó. `meta.segmentosStats` es
+`{slug: { etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low, fence_high }}` sólo para los segmentos
+puntuados de las filas de esa página (acotado, no el mapa entero); ausente si ninguna fila tiene uno.
+
 **Stats por grupo (`meta.gruposStats`).** Cada fila trae `ml.grupo` (la clave del grupo de precio con el que se puntuó,
 `""` si todavía no tiene). `meta.gruposStats` es `{grupo: { etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad,
 fence_low, fence_high }}` sólo para los grupos de las filas de esa página (acotado, no el mapa entero); ausente si
@@ -871,6 +885,12 @@ cuando su historial es interesante.
 **`data.promos`.** Las promos de pago vigentes del producto: las propias (`alcance: producto`) más las de su sitio
 (`alcance: sitio`), de la más útil a la menos (descuentos por `pct`, cuotas sin interés por `cuotas`, recargos al final),
 con la forma de [`GET /promos`](#get-promos). `[]` si no tiene.
+
+**`data.segmentoStats`.** Las stats del segmento contra el que el ML puntuó al producto (`productos.ml_segmento_id`, ver
+[`ML_PIPELINE.md`](./ML_PIPELINE.md)): `{ etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low,
+fence_high }`, con la `etiqueta` del segmento (`Almacenamiento · NVMe`). Ausente cuando el producto todavía no se puntuó
+contra un segmento. `data.producto.segmento` es el segmento del producto con su ruta y `data.producto.ml.segmento` el
+slug del segmento puntuado.
 
 **`data.grupoStats`.** Las stats del grupo de precio con el que el ML puntuó al producto (`productos.ml_grupo`, ver
 [`ML_PIPELINE.md`](./ML_PIPELINE.md)): `{ etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low,

@@ -39,6 +39,7 @@ class CatalogoProductoDetalleTest {
     private CatalogoController controller;
     private TendenciasController tendencias;
     private ar.scraper.catalog.GrupoStatsPort grupos;
+    private ar.scraper.catalog.SegmentoStatsPort segmentos;
 
     @BeforeEach
     void setUp() {
@@ -46,10 +47,11 @@ class CatalogoProductoDetalleTest {
         historial = mock(HistorialPort.class);
         productos = mock(ProductPort.class);
         grupos = mock(ar.scraper.catalog.GrupoStatsPort.class);
+        segmentos = mock(ar.scraper.catalog.SegmentoStatsPort.class);
         controller = new CatalogoController(service, mock(ar.scraper.financiacion.PresetPort.class), historial,
                 mock(ar.scraper.catalog.CatalogQueryPort.class), productos,
                 mock(ScraperConfig.class), mock(IndiceService.class), ar.scraper.catalog.PoliticaStock.porDefecto(),
-                ar.scraper.catalog.PromoQueryPort.VACIO, grupos);
+                ar.scraper.catalog.PromoQueryPort.VACIO, grupos, segmentos);
         tendencias = new TendenciasController(service, mock(ar.scraper.ml.CategoriaStatsPort.class), historial, mock(ResultAggregator.class));
     }
 
@@ -207,5 +209,68 @@ class CatalogoProductoDetalleTest {
         when(productos.obtenerProductoPorKey(KEY)).thenReturn(Optional.of(productoConGrupo("remera")));
         when(grupos.paraGrupos(anyCollection())).thenReturn(Map.of());
         assertThat(Wire.data(controller.productoDetalle(KEY)).has("grupoStats")).isFalse();
+    }
+
+    private static final String SLUG_HOJA = "almacenamiento/nvme/1tb";
+
+    private Product productoConSegmento() {
+        var ruta = List.of(
+                new ar.scraper.model.SegmentoRef.Nodo("almacenamiento", "Almacenamiento"),
+                new ar.scraper.model.SegmentoRef.Nodo("almacenamiento/nvme", "Almacenamiento · NVMe"),
+                new ar.scraper.model.SegmentoRef.Nodo(SLUG_HOJA, "Almacenamiento · NVMe · 1 TB"));
+        return producto().toBuilder()
+                .ml(new Product.MlScore(60, List.of(), false, "estable", 30, -0.4, "standard", "", "almacenamiento/nvme"))
+                .segmento(new ar.scraper.model.SegmentoRef(SLUG_HOJA, "Almacenamiento · NVMe · 1 TB", "1tb", ruta))
+                .build();
+    }
+
+    @Test
+    @Story("el detalle trae el segmento del producto con su ruta de raiz a hoja")
+    void theDetailCarriesTheProductSegmentAndItsPath() {
+        when(productos.obtenerProductoPorKey(KEY)).thenReturn(Optional.of(productoConSegmento()));
+        when(historial.cargarHistorial(URL)).thenReturn(List.of());
+
+        JsonNode segmento = Wire.data(controller.productoDetalle(KEY)).path("producto").path("segmento");
+
+        assertThat(segmento.path("slug").asText()).isEqualTo(SLUG_HOJA);
+        assertThat(segmento.path("etiqueta").asText()).isEqualTo("Almacenamiento · NVMe · 1 TB");
+        assertThat(segmento.path("ruta")).hasSize(3);
+        assertThat(segmento.path("ruta").get(0).path("slug").asText()).isEqualTo("almacenamiento");
+        assertThat(segmento.path("ruta").get(2).path("slug").asText()).isEqualTo(SLUG_HOJA);
+    }
+
+    @Test
+    @Story("el detalle trae las stats del segmento contra el que se puntuo el producto")
+    void theDetailCarriesTheStatsOfTheScoredSegment() {
+        when(productos.obtenerProductoPorKey(KEY)).thenReturn(Optional.of(productoConSegmento()));
+        when(historial.cargarHistorial(URL)).thenReturn(List.of());
+        when(segmentos.paraSegmentos(anyCollection())).thenReturn(Map.of("almacenamiento/nvme",
+                new ar.scraper.catalog.SegmentoConStats("Almacenamiento · NVMe", new ar.scraper.catalog.SegmentoStats(
+                        51, 340000, 339990, 330000, 90000, 26.54, 280000, 410000, 130000, 60000, 85000, 605000))));
+
+        JsonNode body = Wire.data(controller.productoDetalle(KEY));
+
+        assertThat(body.path("producto").path("ml").path("segmento").asText()).isEqualTo("almacenamiento/nvme");
+        JsonNode stats = body.path("segmentoStats");
+        assertThat(stats.path("etiqueta").asText()).isEqualTo("Almacenamiento · NVMe");
+        assertThat(stats.path("n").asInt()).isEqualTo(51);
+        assertThat(stats.path("median").asLong()).isEqualTo(339990);
+        assertThat(stats.path("cv").asDouble()).isEqualTo(26.5);
+        assertThat(stats.path("fence_high").asLong()).isEqualTo(605000);
+    }
+
+    @Test
+    @Story("sin segmento, o con un segmento sin stats, los campos no aparecen")
+    void withoutASegmentTheFieldsAreAbsent() {
+        when(historial.cargarHistorial(URL)).thenReturn(List.of());
+        when(productos.obtenerProductoPorKey(KEY)).thenReturn(Optional.of(producto()));
+        JsonNode sinSegmento = Wire.data(controller.productoDetalle(KEY));
+        assertThat(sinSegmento.has("segmentoStats")).isFalse();
+        assertThat(sinSegmento.path("producto").has("segmento")).isFalse();
+        verify(segmentos, never()).paraSegmentos(anyCollection());
+
+        when(productos.obtenerProductoPorKey(KEY)).thenReturn(Optional.of(productoConSegmento()));
+        when(segmentos.paraSegmentos(anyCollection())).thenReturn(Map.of());
+        assertThat(Wire.data(controller.productoDetalle(KEY)).has("segmentoStats")).isFalse();
     }
 }
