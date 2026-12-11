@@ -11,7 +11,9 @@ import ar.scraper.catalog.CatalogPage;
 import ar.scraper.catalog.CatalogQueryPort;
 import ar.scraper.catalog.CatalogResumen;
 import ar.scraper.catalog.Facets;
+import ar.scraper.catalog.GrupoStatsPort;
 import ar.scraper.catalog.PoliticaStock;
+import ar.scraper.json.GrupoStatsJson;
 import ar.scraper.json.HistorialJson;
 import ar.scraper.json.ProductJson;
 import ar.scraper.catalog.ProductPort;
@@ -55,6 +57,7 @@ public class CatalogoController {
     private final ar.scraper.ml.FinanciacionEnricher financiacionEnricher;
     private final PoliticaStock politicaStock;
     private final ar.scraper.catalog.PromoQueryPort promos;
+    private final GrupoStatsPort gruposStats;
 
     public CatalogoController(ScraperService service,
                       ar.scraper.financiacion.PresetPort presets,
@@ -78,7 +81,6 @@ public class CatalogoController {
                 ar.scraper.catalog.PromoQueryPort.VACIO);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public CatalogoController(ScraperService service,
                       ar.scraper.financiacion.PresetPort presets,
                       ar.scraper.catalog.HistorialPort historial,
@@ -88,6 +90,22 @@ public class CatalogoController {
                       IndiceService indiceService,
                       PoliticaStock politicaStock,
                       ar.scraper.catalog.PromoQueryPort promos) {
+        this(service, presets, historial, catalogQuery, productos, config, indiceService, politicaStock, promos,
+                GrupoStatsPort.VACIO);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CatalogoController(ScraperService service,
+                      ar.scraper.financiacion.PresetPort presets,
+                      ar.scraper.catalog.HistorialPort historial,
+                      CatalogQueryPort catalogQuery,
+                      ProductPort productos,
+                      ScraperConfig config,
+                      IndiceService indiceService,
+                      PoliticaStock politicaStock,
+                      ar.scraper.catalog.PromoQueryPort promos,
+                      GrupoStatsPort gruposStats) {
+        this.gruposStats = gruposStats;
         this.politicaStock = politicaStock;
         this.promos = promos;
         this.service = service;
@@ -240,7 +258,7 @@ public class CatalogoController {
                 resumen.minPrecio(), resumen.maxPrecio(),
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
                 CatalogoDtos.FacetsDto.of(facets, resumen.rubros(), resumen.gymrat(), resumen.packs()),
-                resumen.porSitio(), errores);
+                resumen.porSitio(), errores, gruposDeLaPagina(pagina));
         Map<String, List<PromoVigente>> promosPorUrl = promos.paraProductos(
                 pagina.stream().map(p -> new ProductoRef(p.url(), p.sitio())).toList());
         List<CatalogoDtos.ProductoRow> filas = pagina.stream()
@@ -248,6 +266,17 @@ public class CatalogoController {
                         promosPorUrl.getOrDefault(p.url(), List.of()))).toList();
 
         return ResponseEntity.ok(new ApiResponse<>(new CatalogoDtos.Catalogo(meta, filas, siguiente), page));
+    }
+
+    private Map<String, ObjectNode> gruposDeLaPagina(List<Product> pagina) {
+        java.util.Set<String> claves = new java.util.LinkedHashSet<>();
+        for (Product p : pagina) {
+            if (p.ml() != null && StringUtils.isNotBlank(p.ml().grupo())) claves.add(p.ml().grupo());
+        }
+        if (claves.isEmpty()) return null;
+        Map<String, ObjectNode> out = new java.util.LinkedHashMap<>();
+        gruposStats.paraGrupos(claves).forEach((k, v) -> out.put(k, GrupoStatsJson.de(v)));
+        return out.isEmpty() ? null : out;
     }
 
     @GetMapping("/producto/{key}")
@@ -265,8 +294,11 @@ public class CatalogoController {
         List<PromoDtos.Promo> promosDelProducto = ResumenDePromos.ordenar(
                 promos.paraProductos(List.of(new ProductoRef(url, encontrado.get().sitio()))).getOrDefault(url, List.of()))
                 .stream().map(PromoDtos.Promo::of).toList();
-        return ResponseEntity.ok(ApiResponse.ok(new CatalogoDtos.ProductoDetalle(
-                prod, HistorialJson.construir(historial.cargarHistorial(url)), promosDelProducto)));
+        var detalle = new CatalogoDtos.ProductoDetalle(
+                prod, HistorialJson.construir(historial.cargarHistorial(url)), promosDelProducto);
+        Map<String, ObjectNode> grupo = gruposDeLaPagina(List.of(encontrado.get()));
+        if (grupo != null) detalle.setGrupoStats(grupo.values().iterator().next());
+        return ResponseEntity.ok(ApiResponse.ok(detalle));
     }
 
     @GetMapping("/facets")

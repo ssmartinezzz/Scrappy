@@ -41,6 +41,15 @@ class DtoMappingTest {
     }
 
     @Test
+    void theScoringGroupIsOnTheWireOnlyWhenThereIsOne() {
+        Product con = base().ml(new Product.MlScore(70, List.of(), false, "baja", 20, 2.5, "premium", "remera|Hombre")).build();
+        Product sin = base().ml(Product.MlScore.EMPTY).build();
+
+        assertThat(row(con).path("ml").path("grupo").asText()).isEqualTo("remera|Hombre");
+        assertThat(row(sin).path("ml").has("grupo")).isFalse();
+    }
+
+    @Test
     void rowWireFormatPinsEveryFieldName() {
         Product p = base().precioOriginal(1500.0).imagenUrl("https://img.test/a.jpg").categoria("Remera")
                 .genero("hombre").marca("Nike").rubro("deportes").deporte("running").gymrat(true)

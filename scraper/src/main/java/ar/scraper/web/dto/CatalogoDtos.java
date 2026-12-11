@@ -47,6 +47,13 @@ public final class CatalogoDtos {
         private Map<String, Long> marcas;
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private Map<String, String> errores;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private Map<String, ObjectNode> gruposStats;
+
+        public Meta(String moneda, double precioMin, double precioMax, double rangMin, double rangMax, String fecha,
+                    FacetsDto facets, Map<String, Long> marcas, Map<String, String> errores) {
+            this(moneda, precioMin, precioMax, rangMin, rangMax, fecha, facets, marcas, errores, null);
+        }
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
@@ -156,7 +163,8 @@ public final class CatalogoDtos {
                         m.scoreP(), m.ofertaReal(),
                         m.tendencia() != null ? m.tendencia() : "estable",
                         m.pctilCategoria(), m.zScore(),
-                        m.segment() != null ? m.segment() : "standard");
+                        m.segment() != null ? m.segment() : "standard",
+                        m.grupo());
             }
             Product.SenalCompra s = p.senal() != null ? p.senal() : Product.SenalCompra.EMPTY;
             r.senal = new Senal(s.senal(), s.scoreCompra(), s.confianzaDeflactor().name().toLowerCase());
@@ -179,6 +187,13 @@ public final class CatalogoDtos {
         @JsonProperty("zScore")
         private double zScore;
         private String segment;
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        private String grupo;
+
+        public Ml(String badge, List<String> badges, int scoreP, boolean ofertaReal, String tendencia, int pctil,
+                  double zScore, String segment) {
+            this(badge, badges, scoreP, ofertaReal, tendencia, pctil, zScore, segment, "");
+        }
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
@@ -201,10 +216,16 @@ public final class CatalogoDtos {
         private ObjectNode producto;
         private JsonNode historial;
         private List<PromoDtos.Promo> promos = List.of();
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private ObjectNode grupoStats;
 
         public ProductoDetalle(ObjectNode producto, JsonNode historial) {
             this.producto = producto;
             this.historial = historial;
+        }
+
+        public ProductoDetalle(ObjectNode producto, JsonNode historial, List<PromoDtos.Promo> promos) {
+            this(producto, historial, promos, null);
         }
     }
 }
