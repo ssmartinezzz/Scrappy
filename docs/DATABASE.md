@@ -7722,4 +7722,52 @@ DELETE FROM flyway_schema_history WHERE version = '170';
 -- <<< rollback:V170
 ```
 
-`SET CONSTRAINTS ALL IMMEDIATE` va primero porque Postgres rechaza un `ALTER TABLE productos` dentro de una transacción con eventos de FK diferidos pendientes (la cadena de rollbacks de los tests corre este bloque después de insertar filas). Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_grupo` (la función falla al ejecutarse sin la columna). Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V169`.
+`SET CONSTRAINTS ALL IMMEDIATE` va primero porque Postgres rechaza un `ALTER TABLE productos` dentro de una transacción con eventos de FK diferidos pendientes (la cadena de rollbacks de los tests corre este bloque después de insertar filas). Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_grupo` (la función falla al ejecutarse sin la columna). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V172` y del de `V171`, y antes que el de `V169`.
+
+## `V171` — `segmento`, `segmento_cubeta` y `productos.segmento_id`
+
+Cada producto tiene **un** segmento: la hoja de /picks `categoría › sub › capacidad`. Hasta acá /picks la recortaba en Java en cada request (sub por igualdad exacta, capacidad por cubeta sobre `producto_attr_*`) y el pipeline ML armaba su propia clave en Python, así que las tres vistas de "los mismos productos" no coincidían. `SegmentoResolver` (Java, `ar.scraper.segmento`) es la única definición de la hoja; V171 es el esquema donde se escribe.
+
+- `segmento`: un árbol. Nodo de categoría (`sub` y `capacidad` NULL, raíz), nodo de sub (cuelga del de categoría) y nodo de capacidad (cuelga del de sub, o del de categoría cuando el producto no tiene sub). `padre_id` es NULL exactamente en las raíces (`ck_segmento_padre`). `categoria` referencia `categoria(nombre)`; `sub` referencia `sub_categoria(nombre)` con el mismo `ON UPDATE CASCADE` que `productos.sub_categoria`; `(categoria, capacidad)` referencia `segmento_cubeta`. `UNIQUE NULLS NOT DISTINCT (categoria, sub, capacidad)` (PG 15+) hace que NULL cuente como valor: una hoja, una fila. `slug` es único, en minúsculas, sin acentos y separado por `/` (`almacenamiento/nvme/1tb`); `etiqueta` es el camino legible (`Almacenamiento · NVMe · 1 TB`), con la etiqueta del chip de la sub cuando existe.
+- `segmento_cubeta`: el único lugar del lado SQL con los rangos de `pcs/capacidad/*` (RAM, GPU, Almacenamiento, Fuente, Cooler). `max_valor` NULL es "sin tope". Un valor fuera de todas las cubetas no tiene nodo de capacidad. Es seed de la migración, igual que `rol` e `indice`: `truncateAll` no la nombra.
+- `productos.segmento_id`: FK nullable, con índice parcial. En blanco es NULL, nunca un centinela.
+- `segmento_asegurar(categoria, sub, capacidad)` crea los nodos que faltan (categoría → sub → capacidad) y devuelve el id de la hoja. Una capacidad que no es cubeta de la categoría, o un `slug` que choca con otra hoja, no abortan el lote: se emite un `WARNING` y el producto queda en el nodo padre (o sin segmento). `segmento_capacidad_de(url, categoria)` es el gemelo SQL de `CatalogoDeCapacidades.valor` + `cubetaDe`; `segmento_slug` es el de `SegmentoResolver.slugDe`.
+- `sp_upsert_run` (`R__sp_upsert_run.sql`) recibe `segmentoCapacidad` en el JSON (la calcula `SegmentoResolver` desde los atributos del producto en memoria), toma la categoría y la sub ya validadas contra el vocabulario y asigna `segmento_id` en la misma transacción que la fila; detrás del lock manual, igual que `categoria` y `sub_categoria`.
+- El trigger `trg_productos_segmento` recalcula `segmento_id` cuando cambian `categoria` o `sub_categoria` sin que cambie `segmento_id`: `actualizarCategoria`, `actualizarNormalizaciones`, `aplicarReclasificacionAuditada` y el refinamiento de `/api/ml/aplicar` quedan consistentes sin saber de segmentos. `AtributosSql.guardar` reasigna el segmento de las filas que escribe, en la misma transacción, porque la capacidad sale de esas tablas.
+
+Un `INSERT` directo en `productos` (fuera de `sp_upsert_run`) deja `segmento_id` NULL; y si el vocabulario de una sub se renombra (`ON UPDATE CASCADE`), el nodo viejo se renombra con ella pero su `slug` y su `etiqueta` quedan con el nombre anterior.
+
+### Rollback
+
+```sql
+-- >>> rollback:V171
+SET CONSTRAINTS ALL IMMEDIATE;
+DROP TRIGGER trg_productos_segmento ON productos;
+DROP FUNCTION productos_segmento_sincronizar();
+ALTER TABLE productos DROP COLUMN segmento_id;
+DROP FUNCTION segmento_asegurar(text, text, text);
+DROP FUNCTION segmento_nodo(text, text, text, integer, text, text);
+DROP FUNCTION segmento_capacidad_de(text, text);
+DROP FUNCTION segmento_slug(text);
+DROP TABLE segmento;
+DROP TABLE segmento_cubeta;
+DELETE FROM flyway_schema_history WHERE version = '171';
+-- <<< rollback:V171
+```
+
+Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `segmento_id` ni `segmento_asegurar` (la función falla al ejecutarse sin ellos) y a un `AtributosSql` que no llame a `segmento_asegurar`. En una cadena de rollbacks corre después del de `V172` y antes que el de `V170`.
+
+## `V172` — backfill de `productos.segmento_id`
+
+Asigna `segmento_id` a las filas anteriores a V171 con el gemelo SQL de `SegmentoResolver`: la categoría y la sub guardadas, más la cubeta de capacidad de la fila `producto_attr_*` del producto (RAM, GPU y Almacenamiento por `capacidad_gb`, Fuente por `watts`, Cooler por `radiador_mm`). Una fila sin categoría queda NULL. Es idempotente: una segunda corrida encuentra cada fila ya apuntando a su hoja y no actualiza nada. Va separada de V171 porque es un paso de datos (con ~200 mil productos tarda del orden de 100 s) y para que su rollback sea independiente. `V172SegmentoAgreementTest` verifica que SQL y `SegmentoResolver` asignan la misma hoja, incluyendo todos los bordes de cada cubeta.
+
+### Rollback
+
+```sql
+-- >>> rollback:V172
+UPDATE productos SET segmento_id = NULL WHERE segmento_id IS NOT NULL;
+DELETE FROM flyway_schema_history WHERE version = '172';
+-- <<< rollback:V172
+```
+
+No borra nodos de `segmento`: los borra el rollback de `V171`, que cae después. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V171`.

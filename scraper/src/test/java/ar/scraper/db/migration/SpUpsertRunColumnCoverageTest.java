@@ -32,7 +32,7 @@ class SpUpsertRunColumnCoverageTest extends PostgresTestBase {
             "en_stock", "visto_en_stock_at", "stock_chequeado_at");
 
     private static final Set<String> LOCKED = Set.of(
-            "categoria", "sub_categoria", "marca", "genero", "rubro", "deporte");
+            "categoria", "sub_categoria", "marca", "genero", "rubro", "deporte", "segmento_id");
 
     private static final Set<String> LOCKED_METADATA = Set.of(
             "bloqueado_por", "bloqueado_at");

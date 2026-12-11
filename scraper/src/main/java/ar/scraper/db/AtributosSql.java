@@ -55,6 +55,12 @@ import static ar.scraper.db.ColumnaDeAtributo.texto;
 
 final class AtributosSql {
 
+    private static final String SQL_REASIGNAR_SEGMENTOS =
+            "UPDATE productos p SET segmento_id = h.id "
+                    + "FROM (SELECT url, segmento_asegurar(categoria, sub_categoria, segmento_capacidad_de(url, categoria)) AS id "
+                    + "      FROM productos WHERE url = ANY(?) AND categoria IS NOT NULL) h "
+                    + "WHERE p.url = h.url AND p.segmento_id IS DISTINCT FROM h.id";
+
     private static final String SOCKETS_DEL_COOLER =
             "SELECT cs.url, s.nombre FROM producto_attr_cooler_socket cs JOIN socket s ON s.id = cs.socket_id";
 
@@ -230,7 +236,13 @@ final class AtributosSql {
             escritas += guardarFamilia(jdbc, e.getKey(), e.getValue());
         }
         for (FamiliaDeAtributosSql<? extends Atributos> f : FAMILIAS) jdbc.update(f.sqlLimpiarOtrasCategorias());
+        if (escritas > 0) reasignarSegmentos(jdbc, filas);
         return escritas;
+    }
+
+    private static void reasignarSegmentos(JdbcTemplate jdbc, List<AtributosDeProducto> filas) {
+        String[] urls = filas.stream().map(AtributosDeProducto::url).toArray(String[]::new);
+        jdbc.update(SQL_REASIGNAR_SEGMENTOS, ps -> ps.setArray(1, ps.getConnection().createArrayOf("text", urls)));
     }
 
     private static int guardarFamilia(JdbcTemplate jdbc, FamiliaDeAtributosSql<? extends Atributos> familia,

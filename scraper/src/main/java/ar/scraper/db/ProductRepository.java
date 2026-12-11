@@ -14,6 +14,7 @@ import ar.scraper.model.Product;
 import ar.scraper.model.atributos.Atributos;
 import ar.scraper.model.atributos.SinAtributos;
 import ar.scraper.promos.FilasDePromo;
+import ar.scraper.segmento.SegmentoResolver;
 import ar.scraper.model.promo.PromoFinanciacion;
 import ar.scraper.model.promo.PromosDeCorrida;
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -51,6 +52,7 @@ import org.apache.commons.lang3.StringUtils;
 class ProductRepository implements ProductPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProductRepository.class);
+    private static final SegmentoResolver SEGMENTOS = SegmentoResolver.porDefecto();
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int MAX_HIST_DAYS = 90;
     static final int FILAS_POR_LOTE = 2000;
@@ -258,6 +260,7 @@ class ProductRepository implements ProductPort {
         g.writeNumberField("cantidadUnidades", p.cantidadUnidades());
         g.writeStringField("subCategoria", p.subCategoria() != null ? p.subCategoria() : "");
         g.writeStringField("deporte", p.deporte() != null ? p.deporte() : "");
+        g.writeStringField("segmentoCapacidad", SEGMENTOS.resolver(p).map(SegmentoResolver.Hoja::capacidad).orElse(""));
         if (p.sitioCategoriaOrigenId() != null) g.writeNumberField("sitioCategoriaOrigenId", p.sitioCategoriaOrigenId());
         if (p.enStock() != null) g.writeBooleanField("enStock", p.enStock());
         else g.writeNullField("enStock");

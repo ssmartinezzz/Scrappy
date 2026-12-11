@@ -288,7 +288,9 @@ public abstract class PostgresTestBase {
                     promo_financiacion_producto, promo_financiacion,
                     recomendacion_evento,
                     -- grupo-precio-stats (V170). Plain table with no FKs, named because this list is hand-maintained.
-                    grupo_precio_stats
+                    grupo_precio_stats,
+                    -- segmento (V171). `segmento_cubeta` is deliberately absent: the migration seeds it, like `rol`/`indice`.
+                    segmento
                 RESTART IDENTITY CASCADE
                 """);
         }
