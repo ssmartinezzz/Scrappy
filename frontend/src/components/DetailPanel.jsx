@@ -303,8 +303,9 @@ function zScoreItem(ml) {
 
 function cvItem(st, p) {
   if (st?.cv === undefined) return null;
+  const sujeto = st.etiqueta ? 'El grupo ' + st.etiqueta : 'La categoría ' + (p.categoria || '');
   if (st.cv > 80)
-    return { icon:'ℹ️', color:'var(--t4)', text: `${st.etiqueta ? `El grupo ${st.etiqueta}` : `La categoría ${p.categoria||''}`} tiene alta variabilidad (CV=${st.cv}%) — los precios varían mucho, comparar individualmente` };
+    return { icon:'ℹ️', color:'var(--t4)', text: `${sujeto} tiene alta variabilidad (CV=${st.cv}%) — los precios varían mucho, comparar individualmente` };
   if (st.cv < 30)
     return { icon:'📌', color:'var(--t4)', text: `${st.etiqueta ? 'Grupo homogéneo' : 'Categoría homogénea'} (CV=${st.cv}%) — los precios son consistentes, esta comparación es muy confiable` };
   return null;
