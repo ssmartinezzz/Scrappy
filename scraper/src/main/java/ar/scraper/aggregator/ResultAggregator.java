@@ -199,8 +199,6 @@ public class ResultAggregator {
         if (ml == null) return;
         if (!ml.path("categoriaStats").isMissingNode())
             categoriaStats.guardarCategoriaStats(ml.path("categoriaStats"));
-        if (ml.path("gruposStats").isObject())
-            categoriaStats.guardarGruposStats(ml.path("gruposStats"));
     }
 
     private ValidationResult validarYContar(List<ScrapeResult> resultados) {

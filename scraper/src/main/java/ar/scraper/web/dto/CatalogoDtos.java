@@ -49,13 +49,11 @@ public final class CatalogoDtos {
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private Map<String, String> errores;
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        private Map<String, ObjectNode> gruposStats;
-        @JsonInclude(JsonInclude.Include.NON_NULL)
         private Map<String, ObjectNode> segmentosStats;
 
         public Meta(String moneda, double precioMin, double precioMax, double rangMin, double rangMax, String fecha,
                     FacetsDto facets, Map<String, Long> marcas, Map<String, String> errores) {
-            this(moneda, precioMin, precioMax, rangMin, rangMax, fecha, facets, marcas, errores, null, null);
+            this(moneda, precioMin, precioMax, rangMin, rangMax, fecha, facets, marcas, errores, null);
         }
     }
 
@@ -169,7 +167,7 @@ public final class CatalogoDtos {
                         m.tendencia() != null ? m.tendencia() : "estable",
                         m.pctilCategoria(), m.zScore(),
                         m.segment() != null ? m.segment() : "standard",
-                        m.grupo(), m.segmento());
+                        m.segmento());
             }
             if (p.segmento() != null) r.segmento = SegmentoJson.de(p.segmento());
             Product.SenalCompra s = p.senal() != null ? p.senal() : Product.SenalCompra.EMPTY;
@@ -194,13 +192,11 @@ public final class CatalogoDtos {
         private double zScore;
         private String segment;
         @JsonInclude(JsonInclude.Include.NON_EMPTY)
-        private String grupo;
-        @JsonInclude(JsonInclude.Include.NON_EMPTY)
         private String segmento;
 
         public Ml(String badge, List<String> badges, int scoreP, boolean ofertaReal, String tendencia, int pctil,
                   double zScore, String segment) {
-            this(badge, badges, scoreP, ofertaReal, tendencia, pctil, zScore, segment, "", "");
+            this(badge, badges, scoreP, ofertaReal, tendencia, pctil, zScore, segment, "");
         }
     }
 
@@ -225,8 +221,6 @@ public final class CatalogoDtos {
         private JsonNode historial;
         private List<PromoDtos.Promo> promos = List.of();
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        private ObjectNode grupoStats;
-        @JsonInclude(JsonInclude.Include.NON_NULL)
         private ObjectNode segmentoStats;
 
         public ProductoDetalle(ObjectNode producto, JsonNode historial) {
@@ -235,7 +229,7 @@ public final class CatalogoDtos {
         }
 
         public ProductoDetalle(ObjectNode producto, JsonNode historial, List<PromoDtos.Promo> promos) {
-            this(producto, historial, promos, null, null);
+            this(producto, historial, promos, null);
         }
     }
 }

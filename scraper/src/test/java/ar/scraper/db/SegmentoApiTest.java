@@ -151,7 +151,7 @@ class SegmentoApiTest extends PostgresTestBase {
     @DisplayName("stats are read by segment slug with the segment label, and unknown slugs are skipped")
     void statsAreReadBySlug() {
         db.productos().actualizarMl(List.of(ssd(URL_1TB, 1000, 100000).toBuilder()
-                .ml(new Product.MlScore(50, List.of(), false, "estable", 50, 0.0, "standard", "", SUB)).build()),
+                .ml(new Product.MlScore(50, List.of(), false, "estable", 50, 0.0, "standard", SUB)).build()),
                 Map.of(SUB, new SegmentoStats(51, 340000, 339990, 330000, 40000, 11.8, 310000, 370000, 60000, 25000,
                         220000, 460000)));
 

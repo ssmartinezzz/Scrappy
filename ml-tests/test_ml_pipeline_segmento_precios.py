@@ -108,7 +108,8 @@ def test_sin_segmento_se_puntua_como_siempre(tmp_path, monkeypatch):
         puntaje = _puntaje(salida, prefijo, 0)
         assert puntaje['segmento'] == ''
         assert puntaje['statN'] == 24
-        assert puntaje['grupo'] != ''
+        assert 'grupo' not in puntaje
+    assert 'gruposStats' not in salida
 
 
 def test_el_percentil_de_una_hoja_difiere_del_de_la_mezcla(tmp_path, monkeypatch):

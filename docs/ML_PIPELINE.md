@@ -376,47 +376,30 @@ z-score modificado + 25% distancia a mediana/IQR → `price_segment`
 (budget/standard/premium/luxury). **Todo el scoring usa precio unitario**
 (`precio/cantidadUnidades`); display, descuento e historial usan precio de góndola.
 
-**Sub-categoría en la clave de precios.** Un producto con `sub_categoria` se puntúa contra su
-(categoría, sub) cuando ese grupo tiene al menos `MIN_GROUP` (10) filas; si no, contra la categoría
-(con su cadena de padres). Todo producto sigue aportando a la distribución de su categoría, así que
-quien no tiene sub conserva exactamente su puntaje. Mezclar subs miente: Cooler líquida (mediana
-$222k) y pasta ($16,8k), CPU am5 ($637k) y am4 ($276k). Las etiquetas de deporte de
-`SubcategoryResolver` (tier 2: `running`, `hockey`, `tenis`...) se ponen por coincidencia de nombre
-sobre cualquier categoría, no son un tipo de producto, y **no** parten la distribución, salvo en
-`CATEGORIAS_DONDE_EL_DEPORTE_ES_TIPO` (Pelota, Paleta, Repuesto de
-Bicicleta; Zapatilla, Botas y Botines salieron con `V168`: ya no llevan deporte en la sub). Java manda `subCategoria` en `MlEnricher.productosParaMl`. Medido sobre las 82.653
-filas activas (2026-11-19): 0 filas sin sub cambian, 9.729 filas con sub sí (tecnología 57 %, el resto
-< 9 % salvo libros 24 % y deporte 16 %). `categoria_stats` sigue siendo por categoría (panel de tendencias).
-Nota: `MlEnricher` no manda `rubro` ni `cantidadUnidades`, así que la rama `tech|` y el precio
-unitario por pack no corren en producción; no se tocó.
+**Qué población puntúa a un producto.** La de su segmento (ver abajo). Lo que no tiene segmento con masa suficiente cae a
+las stats de su categoría (`categoria_stats`, que también alimentan el panel de tendencias); la clave `base|sub|género` y la
+cadena de categorías padre (`CAT_PARENTS`) que existían antes de `V173` se retiraron con `V174`. Mezclar subs miente: Cooler
+líquida (mediana $222k) y pasta ($16,8k), CPU am5 ($637k) y am4 ($276k), y por eso el segmento parte por sub y por capacidad.
+Las etiquetas de deporte de `SubcategoryResolver` (tier 2: `running`, `hockey`, `tenis`...) se ponen por coincidencia de nombre
+sobre cualquier categoría y no son un tipo de producto: no forman parte del camino del segmento. Todo el scoring usa precio
+unitario; `MlEnricher` no manda `cantidadUnidades`, así que el precio unitario por pack no corre en producción.
 
-**Qué grupo usó cada score (`grupo`, `gruposStats`).** El grupo con el que se puntúa un producto es, en orden, la clave
-`clave_de_precio` de su sub (con género si el grupo tiene al menos 20 filas), la de su categoría (o categoría padre de
-`CAT_PARENTS`) y las stats por categoría. Cada score trae `grupo` con la clave de las stats que realmente usó (vacío si
-cayó al singleton) y la salida trae `gruposStats`: `{grupo: {n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low,
-fence_high, etiqueta}}` para cada grupo que algún score referencia, no el mapa entero. `etiqueta` es la población en
-palabras, armada con los nombres de pantalla del primer producto del grupo: `Remera · Compresión · Hombre`, `Celular ·
-Smartphone`, o el nombre de la categoría padre (`Indumentaria`) cuando la base cayó a un padre. Java guarda `grupo` en
-`productos.ml_grupo` y `gruposStats` en `grupo_precio_stats` (`V170`); el detalle del producto y las tarjetas del
-catálogo comparan contra ese grupo, así el percentil y la mediana que se muestran describen la misma población. Un
-producto sin `ml_grupo` (todavía no puntuado desde `V170`) cae a `categoria_stats`.
 **Precio contra el segmento (`segmento`, `segmentosStats`, `V173`).** Java manda por producto `segmento`: la lista de slugs
 de su hoja de /picks, de la hoja a la raíz (`["almacenamiento/nvme/1tb", "almacenamiento/nvme", "almacenamiento"]`; vacía
 si `SegmentoResolver` no resuelve nada), y ese mismo camino es el que persiste `productos.segmento_id`. `ResultAggregator` extrae los atributos antes de llamar al pipeline (la cubeta de capacidad sale de ellos); el camino lo arma `MlEnricher` con el puerto `RutaDeSegmento`, que implementa `SegmentoConfig` (`ml` no puede depender de `segmento`: cerraría un ciclo por `pcs`). El pipeline cuenta
 los productos con precio unitario > 0 de cada nodo (un nodo cuenta a todos los que lo tienen en su camino) y puntúa cada
 producto contra el primer nodo de su camino con al menos `MIN_GROUP` (10) productos: la hoja (1 TB NVMe), si no su sub
 (NVMe), si no su categoría. Esas stats **reemplazan** a las del grupo para percentil, z-score, score compuesto, segmento
-de precio, outliers, `statQuality` y `statN`; un producto sin camino (o sin ningún nodo con masa suficiente) se puntúa con
-el camino de siempre (grupo, categoría padre, categoría). El género no es parte del segmento: sigue siendo un filtro.
+de precio, outliers, `statQuality` y `statN`; un producto sin camino (o sin ningún nodo con masa suficiente) se puntúa contra las stats de su categoría
+(`categoria_stats`; `Otros` si no tiene). `V174` retiró el grupo `base|género` que hacía de intermedio, así que el pipeline ya no emite `grupo` ni `gruposStats`. El género no es parte del segmento: sigue siendo un filtro.
 Cada score trae `segmento` (el slug elegido, `''` si ninguno) y la salida trae `segmentosStats`: `{slug: {n, mean, median,
 mode, std, cv, q1, q3, iqr, mad, fence_low, fence_high}}` sólo de los nodos que algún score usó. Java los guarda en
 `segmento_precio_stats` y el nodo elegido en `productos.ml_segmento_id`, en la misma transacción que las filas de producto
-(`ProductRepository`: stats, productos, poda). `grupo` y `gruposStats` se siguen emitiendo y guardando sin cambios hasta
-que F3 mueva a los lectores y retire `V170`: mientras tanto el detalle compara contra el grupo viejo y el percentil sale del
-segmento. Las stats de un nodo describen lo que **esa corrida** puntuó: una corrida parcial arma poblaciones más chicas y
+(`ProductRepository`: stats, productos, poda). El detalle, las tarjetas y el gráfico de historial comparan contra ese mismo
+segmento (`segmentoStats`, `meta.segmentosStats`). Las stats de un nodo describen lo que **esa corrida** puntuó: una corrida parcial arma poblaciones más chicas y
 sobreescribe las de la corrida completa.
 
-`Red` pasó a llamarse `Networking` en `V141`; sus subs son las de `NetworkingReglas` (Title Case), y `norm_cat` las normaliza como a cualquier otra. Un modelo de texto entrenado antes de `V141` sigue prediciendo `Red`: `predict_category` lo traduce con `ETIQUETAS_RENOMBRADAS` hasta el próximo reentrenamiento. Lo mismo pasa con `Mousepad` y `Mat Escritorio`, que `V142` unió en `Mousepad y Mat`: `ETIQUETAS_RENOMBRADAS` los traduce igual. La clave `tech|categoría` no cambia nada para los pads: `MlEnricher` no manda el `rubro` y esa rama no corre en producción.
+`Red` pasó a llamarse `Networking` en `V141`; sus subs son las de `NetworkingReglas` (Title Case). Un modelo de texto entrenado antes de `V141` sigue prediciendo `Red`: `predict_category` lo traduce con `ETIQUETAS_RENOMBRADAS` hasta el próximo reentrenamiento. Lo mismo pasa con `Mousepad` y `Mat Escritorio`, que `V142` unió en `Mousepad y Mat`: `ETIQUETAS_RENOMBRADAS` los traduce igual.
 
 **Categorías partidas (`V161`).** `Celular`, `Impresión`, `Reloj`, `Cooler`, `Pequeño Electrodoméstico` y `TV y Audio` mezclaban cosas distintas; `CorteDeCategoria` (después de calcular la sub, en `NormalizerService`) manda las filas a `Accesorio de Celular`, `Insumo de Impresión`, `Correa de Reloj`, `Pasta Térmica`, `Repuesto de Electrodoméstico` y `Soporte TV`. El modelo de texto se entrenó con las madres como etiqueta, así que un accesorio con confianza >= 0,80 volvía a `Celular`: no alcanza con `ETIQUETAS_RENOMBRADAS` (una etiqueta madre es de dos categorías), por eso `MlEnricher` no acepta una `categoriaML` que sea la madre de la categoría que la fila ya tiene (`CategoriasPartidas.volveriaAlOrigen`). El reentrenamiento aprende las seis etiquetas nuevas con las filas ya renormalizadas. Detalle y medición en `docs/DATABASE.md` (`V161`).
 

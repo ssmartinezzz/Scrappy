@@ -277,36 +277,22 @@ class StoredProcedureDriftTest {
                             + "color_dominante = COALESCE(NULLIF(EXCLUDED.color_dominante, ''), productos.color_dominante), "
                             + "activo = true,"));
 
-    private static final List<Substitution> SP_UPSERT_RUN_R_ML_GRUPO = List.of(
-            new Substitution(
-                    "INSERT column list: ml_grupo",
-                    Pattern.compile(Pattern.quote("ml_zscore, ml_grupo, rubro,")),
-                    "ml_zscore, rubro,"),
-            new Substitution(
-                    "INSERT VALUES: NULLIF(mlGrupo, '')",
-                    Pattern.compile(Pattern.quote("COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0), nullif(r->>'mlGrupo',''),")),
-                    "COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0),"),
-            new Substitution(
-                    "ON CONFLICT SET: ml_grupo overwritten like the other ML columns",
-                    Pattern.compile(Pattern.quote("ml_zscore = EXCLUDED.ml_zscore, ml_grupo = EXCLUDED.ml_grupo,")),
-                    "ml_zscore = EXCLUDED.ml_zscore,"));
-
     private static final List<Substitution> SP_UPSERT_RUN_R_ML_SEGMENTO = List.of(
             new Substitution(
                     "INSERT column list: ml_segmento_id",
-                    Pattern.compile(Pattern.quote("ml_zscore, ml_grupo, ml_segmento_id, rubro,")),
-                    "ml_zscore, ml_grupo, rubro,"),
+                    Pattern.compile(Pattern.quote("ml_zscore, ml_segmento_id, rubro,")),
+                    "ml_zscore, rubro,"),
             new Substitution(
                     "INSERT VALUES: the node resolved through its stats row",
-                    Pattern.compile(Pattern.quote(
-                            "nullif(r->>'mlGrupo',''), (SELECT t.segmento_id FROM segmento_precio_stats t "
+                    Pattern.compile(" " + Pattern.quote(
+                            "(SELECT t.segmento_id FROM segmento_precio_stats t "
                                     + "JOIN segmento sg ON sg.id = t.segmento_id WHERE sg.slug = nullif(r->>'mlSegmento','')")
                             + "\\s+AND t\\.segmento_id IN \\(WITH RECURSIVE ruta\\(id\\) AS \\(.*?SELECT id FROM ruta\\)\\),"),
-                    "nullif(r->>'mlGrupo',''),"),
+                    ""),
             new Substitution(
                     "ON CONFLICT SET: ml_segmento_id overwritten like the other ML columns",
-                    Pattern.compile(Pattern.quote("ml_grupo = EXCLUDED.ml_grupo, ml_segmento_id = EXCLUDED.ml_segmento_id,")),
-                    "ml_grupo = EXCLUDED.ml_grupo,"));
+                    Pattern.compile(Pattern.quote("ml_zscore = EXCLUDED.ml_zscore, ml_segmento_id = EXCLUDED.ml_segmento_id,")),
+                    "ml_zscore = EXCLUDED.ml_zscore,"));
 
     private static final List<Substitution> SP_UPSERT_RUN_R_SEGMENTO = List.of(
             new Substitution(
@@ -343,14 +329,13 @@ class StoredProcedureDriftTest {
             new Hop(SP_SOFT_DELETE_AUSENTES_START, V1, V5, SP_SOFT_DELETE_AUSENTES_V5_CASTS),
 
             new Hop(SP_UPSERT_RUN_START, V22, R_UPSERT,
-                    concat(concat(concat(concat(concat(concat(concat(concat(concat(concat(SP_UPSERT_RUN_R_ML_SEGMENTO, SP_UPSERT_RUN_R_SEGMENTO), SP_UPSERT_RUN_R_PRODUCTO_VISUAL), List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE)),
+                    concat(concat(concat(concat(concat(concat(concat(concat(concat(SP_UPSERT_RUN_R_ML_SEGMENTO, SP_UPSERT_RUN_R_SEGMENTO), SP_UPSERT_RUN_R_PRODUCTO_VISUAL), List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE)),
                                     SP_UPSERT_RUN_R_REACTIVATION_IS_NOT_NEW),
                             SP_UPSERT_RUN_R_PRICE_DROP_OUTBOX),
                             SP_UPSERT_RUN_R_SAME_DAY_LAST_PRICE),
                     SP_UPSERT_RUN_R_SUB_VOCABULARY),
                     SP_UPSERT_RUN_R_DEPORTE),
-                    SP_UPSERT_RUN_R_STOCK),
-                    SP_UPSERT_RUN_R_ML_GRUPO)),
+                    SP_UPSERT_RUN_R_STOCK)),
             new Hop(SP_SOFT_DELETE_AUSENTES_START, V5, R_SOFT_DELETE,
                     SP_SOFT_DELETE_AUSENTES_R_SITE_SCOPE)
     );

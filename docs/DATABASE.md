@@ -60,7 +60,6 @@ precio_historico     -- Cambios de precio por fecha (UNIQUE url+fecha). Único d
 ml_output            -- Último output JSON del pipeline
 image_embeddings     -- Cache de embeddings Marqo (url PK, bytea, model_version)
 categoria_stats      -- Stats de precio por categoría, 12 columnas tipadas + FK a categoria (V16)
-grupo_precio_stats   -- Stats del grupo de precio con el que el ML puntuó (categoría, sub o género): clave del pipeline + etiqueta + 12 columnas tipadas, sin FK (V170)
 segmento_precio_stats -- Stats de precio del nodo de segmento contra el que el ML puntuó: PK = FK a `segmento`, 12 columnas tipadas (V173)
 sitios_dinamicos     -- Sitios agregados desde el dashboard
 sitio                -- Identidad de sitio: plataforma, es_premium, rubro_forzado (V18), rubro_por_defecto (V71); leída por SiteRegistry desde V20
@@ -274,7 +273,8 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V168` | Tres filas de la tabla `deporte` (`running`, `handball`, `escalada`): el deporte sale de `sub_categoria` en indumentaria y calzado y vive solo en `productos.deporte`; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V169` | Subs de `Botines` (3: `campo`, `césped sintético`, `futsal`) y `Ojotas` (4): filas de `sub_categoria` y 7 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Pantalón`, `Short`, `Calza`, `Bermuda`, `Malla`, `Medias`, `Zapatilla*`, `Sneaker`, `Mochila`, `Bolso`, `Gorra`, `Guantes`, `Lentes` y `Accesorio Deportivo` no se siembran (< 80 %) |
 | `V170` | Tabla `grupo_precio_stats` (grupo de precio con el que el ML puntuó: clave del pipeline, etiqueta y las 12 columnas de `categoria_stats`, sin FK) y columna `productos.ml_grupo` (NULL hasta el próximo scoring; el frontend cae a `categoria_stats`) |
-| `V173` | Tabla `segmento_precio_stats` (stats de precio por nodo de `segmento`, las 12 columnas de `grupo_precio_stats`, PK = FK al nodo) y columna `productos.ml_segmento_id` (FK a la fila de stats del nodo contra el que se puntuó; NULL hasta el próximo scoring) |
+| `V173` | Tabla `segmento_precio_stats` (stats de precio por nodo de `segmento`, las 12 columnas de `categoria_stats`, PK = FK al nodo) y columna `productos.ml_segmento_id` (FK a la fila de stats del nodo contra el que se puntuó; NULL hasta el próximo scoring) |
+| `V174` | Retira `V170`: borra la tabla `grupo_precio_stats` y la columna `productos.ml_grupo`; el segmento (`V171`, `V173`) es la única población de precio que se persiste |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7711,7 +7711,7 @@ El pipeline ML puntúa cada producto (`pctil`, `zScore`) contra su grupo de prec
 - `grupo_precio_stats`: una fila por clave de grupo (`remera|compresion|Hombre`, `tech|celular|smartphone`), con `etiqueta` legible (`Remera · Compresión · Hombre`) y las mismas 12 columnas y tipos que `categoria_stats`. La clave es la normalizada del pipeline, no un nombre de `categoria`, por eso no hay FK. Cumple 1FN/3FN: cada columna depende solo de la clave.
 - `productos.ml_grupo`: la clave con la que se puntuó el producto. `NULL` es "todavía no puntuado desde V170" y el lector cae a `categoria_stats`. Un grupo vacío del pipeline se guarda como `NULL`, no como centinela.
 
-`sp_upsert_run` (`R__sp_upsert_run.sql`) escribe `ml_grupo` junto con el resto de las columnas ML, y `ProductRepository.actualizarMl` también. La tabla se guarda desde `ResultAggregator` después del upsert, igual que `categoria_stats`, y se lee acotada por clave (`GET /api/producto/{key}` y `meta.gruposStats` de `GET /api/data`).
+Retirada por `V174`: `sp_upsert_run` y `ProductRepository.actualizarMl` dejaron de escribir `ml_grupo`, y nadie lee ya `grupo_precio_stats` (el detalle y `meta` usan `segmento_precio_stats`).
 
 ### Rollback
 
@@ -7724,7 +7724,7 @@ DELETE FROM flyway_schema_history WHERE version = '170';
 -- <<< rollback:V170
 ```
 
-`SET CONSTRAINTS ALL IMMEDIATE` va primero porque Postgres rechaza un `ALTER TABLE productos` dentro de una transacción con eventos de FK diferidos pendientes (la cadena de rollbacks de los tests corre este bloque después de insertar filas). Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_grupo` (la función falla al ejecutarse sin la columna). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V172` y del de `V171`, y antes que el de `V169`.
+`SET CONSTRAINTS ALL IMMEDIATE` va primero porque Postgres rechaza un `ALTER TABLE productos` dentro de una transacción con eventos de FK diferidos pendientes (la cadena de rollbacks de los tests corre este bloque después de insertar filas). Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_grupo` (la función falla al ejecutarse sin la columna). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después de los de `V174`, `V173`, `V172` y `V171`, y antes que el de `V169`. El rollback de `V174` vuelve a crear la tabla y la columna que este bloque borra, así que la cadena sigue corriendo de arriba abajo.
 
 ## `V171` — `segmento`, `segmento_cubeta` y `productos.segmento_id`
 
@@ -7784,7 +7784,7 @@ El pipeline ML puntúa el precio de cada producto contra su segmento (`V171`), s
 - Un nodo de segmento creado por primera vez en esa misma corrida no tiene fila en `segmento` cuando se escriben las stats (los nodos los crea `sp_upsert_run` al insertar el primer producto): esa corrida omite sus stats y sus productos quedan con `ml_segmento_id` NULL hasta el próximo scoring.
 - Las filas de `segmento_precio_stats` reflejan lo que **esa corrida** puntuó: una corrida parcial arma poblaciones más chicas y pisa las stats de la completa.
 
-`V170` (`grupo_precio_stats`, `ml_grupo`) sigue escribiéndose; F3 mueve a los lectores y lo retira.
+`V174` retiró `V170` (`grupo_precio_stats`, `ml_grupo`): los lectores usan `segmento_precio_stats`.
 
 ### Rollback
 
@@ -7797,4 +7797,39 @@ DELETE FROM flyway_schema_history WHERE version = '173';
 -- <<< rollback:V173
 ```
 
-Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_segmento_id` ni `segmento_precio_stats` (la función falla al ejecutarse sin ellos). Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V172`, `V171` y `V170`.
+Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_segmento_id` ni `segmento_precio_stats` (la función falla al ejecutarse sin ellos). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V174`, y antes que los de `V172`, `V171` y `V170`.
+
+## `V174` — retiro de `grupo_precio_stats` y `productos.ml_grupo`
+
+`V170` persistía el grupo de precio con el que el ML puntuó (clave de texto armada por el pipeline, sin FK). `V173` lo reemplazó por `segmento_precio_stats` + `productos.ml_segmento_id`, con la población ligada por FK al nodo de `segmento` y escrita en la misma transacción que los productos que la referencian. F3 movió a todos los lectores (filas, detalle, tarjetas, gráfico de historial) al segmento, el pipeline dejó de emitir `grupo`/`gruposStats` y `sp_upsert_run` dejó de escribir `ml_grupo`, así que la migración borra lo que quedó sin lector: la tabla `grupo_precio_stats` (sólo tenía su PK; ninguna función ni vista la usa) y la columna `productos.ml_grupo`.
+
+`R__sp_upsert_run.sql` se editó en su archivo repetible (sin `ml_grupo` ni en el INSERT ni en el `ON CONFLICT`). Las filas sin segmento se puntúan contra `categoria_stats` (la categoría de la fila, `Otros` si no tiene) en vez de contra el grupo `base|género`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V174
+SET CONSTRAINTS ALL IMMEDIATE;
+CREATE TABLE grupo_precio_stats (
+    grupo      TEXT             PRIMARY KEY,
+    etiqueta   TEXT             NOT NULL,
+    n          INTEGER          NOT NULL DEFAULT 0,
+    mean       BIGINT           NOT NULL DEFAULT 0,
+    median     BIGINT           NOT NULL DEFAULT 0,
+    mode       BIGINT           NOT NULL DEFAULT 0,
+    std        BIGINT           NOT NULL DEFAULT 0,
+    cv         DOUBLE PRECISION NOT NULL DEFAULT 0,
+    q1         BIGINT           NOT NULL DEFAULT 0,
+    q3         BIGINT           NOT NULL DEFAULT 0,
+    iqr        BIGINT           NOT NULL DEFAULT 0,
+    mad        BIGINT           NOT NULL DEFAULT 0,
+    fence_low  BIGINT           NOT NULL DEFAULT 0,
+    fence_high BIGINT           NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ      NOT NULL DEFAULT now()
+);
+ALTER TABLE productos ADD COLUMN ml_grupo TEXT;
+DELETE FROM flyway_schema_history WHERE version = '174';
+-- <<< rollback:V174
+```
+
+El rollback devuelve la tabla vacía y la columna en `NULL`: los datos de grupo no se recuperan. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V173`, `V172`, `V171` y `V170`, y el de `V170` vuelve a encontrar la tabla y la columna que borra.

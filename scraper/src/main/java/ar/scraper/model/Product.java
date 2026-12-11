@@ -131,20 +131,13 @@ public record Product(
             int          pctilCategoria,
             double       zScore,
             String       segment,
-            String       grupo,
             String       segmento
     ) {
         public static final MlScore EMPTY =
             new MlScore(50, List.of(), false, "estable", 50, 0.0, "standard");
 
         public MlScore {
-            grupo = grupo == null ? "" : grupo;
             segmento = segmento == null ? "" : segmento;
-        }
-
-        public MlScore(int scoreP, List<String> badges, boolean ofertaReal, String tendencia,
-                       int pctilCategoria, double zScore, String segment, String grupo) {
-            this(scoreP, badges, ofertaReal, tendencia, pctilCategoria, zScore, segment, grupo, "");
         }
 
         public MlScore(int scoreP, List<String> badges, boolean ofertaReal,

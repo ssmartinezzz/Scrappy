@@ -38,7 +38,6 @@ class CatalogoProductoDetalleTest {
     private ProductPort productos;
     private CatalogoController controller;
     private TendenciasController tendencias;
-    private ar.scraper.catalog.GrupoStatsPort grupos;
     private ar.scraper.catalog.SegmentoStatsPort segmentos;
 
     @BeforeEach
@@ -46,12 +45,11 @@ class CatalogoProductoDetalleTest {
         service   = mock(ScraperService.class);
         historial = mock(HistorialPort.class);
         productos = mock(ProductPort.class);
-        grupos = mock(ar.scraper.catalog.GrupoStatsPort.class);
         segmentos = mock(ar.scraper.catalog.SegmentoStatsPort.class);
         controller = new CatalogoController(service, mock(ar.scraper.financiacion.PresetPort.class), historial,
                 mock(ar.scraper.catalog.CatalogQueryPort.class), productos,
                 mock(ScraperConfig.class), mock(IndiceService.class), ar.scraper.catalog.PoliticaStock.porDefecto(),
-                ar.scraper.catalog.PromoQueryPort.VACIO, grupos, segmentos);
+                ar.scraper.catalog.PromoQueryPort.VACIO, segmentos);
         tendencias = new TendenciasController(service, mock(ar.scraper.ml.CategoriaStatsPort.class), historial, mock(ResultAggregator.class));
     }
 
@@ -174,43 +172,6 @@ class CatalogoProductoDetalleTest {
         assertThat(body.path("deltaPct").asDouble()).isEqualTo(-20.0);
     }
 
-    private Product productoConGrupo(String grupo) {
-        return producto().toBuilder()
-                .ml(new Product.MlScore(60, List.of(), false, "estable", 30, -0.4, "standard", grupo)).build();
-    }
-
-    @Test
-    @Story("el detalle trae las stats del grupo con el que se puntuó el producto")
-    void theDetailCarriesTheStatsOfItsGroup() {
-        when(productos.obtenerProductoPorKey(KEY)).thenReturn(Optional.of(productoConGrupo("remera|compresion|Hombre")));
-        when(historial.cargarHistorial(URL)).thenReturn(List.of());
-        when(grupos.paraGrupos(anyCollection())).thenReturn(Map.of("remera|compresion|Hombre",
-                new ar.scraper.catalog.GrupoStats("Remera · Compresión · Hombre", 25, 52000, 51000, 50000, 9000,
-                        17.3, 45000, 58000, 13000, 6000, 25500, 77500)));
-
-        JsonNode body = Wire.data(controller.productoDetalle(KEY));
-
-        assertThat(body.path("producto").path("ml").path("grupo").asText()).isEqualTo("remera|compresion|Hombre");
-        JsonNode g = body.path("grupoStats");
-        assertThat(g.path("etiqueta").asText()).isEqualTo("Remera · Compresión · Hombre");
-        assertThat(g.path("n").asInt()).isEqualTo(25);
-        assertThat(g.path("median").asLong()).isEqualTo(51000);
-        assertThat(g.path("fence_high").asLong()).isEqualTo(77500);
-    }
-
-    @Test
-    @Story("sin grupo, o con un grupo sin fila, grupoStats no aparece")
-    void withoutAGroupRowTheFieldIsAbsent() {
-        when(historial.cargarHistorial(URL)).thenReturn(List.of());
-        when(productos.obtenerProductoPorKey(KEY)).thenReturn(Optional.of(producto()));
-        assertThat(Wire.data(controller.productoDetalle(KEY)).has("grupoStats")).isFalse();
-        verify(grupos, never()).paraGrupos(anyCollection());
-
-        when(productos.obtenerProductoPorKey(KEY)).thenReturn(Optional.of(productoConGrupo("remera")));
-        when(grupos.paraGrupos(anyCollection())).thenReturn(Map.of());
-        assertThat(Wire.data(controller.productoDetalle(KEY)).has("grupoStats")).isFalse();
-    }
-
     private static final String SLUG_HOJA = "almacenamiento/nvme/1tb";
 
     private Product productoConSegmento() {
@@ -219,7 +180,7 @@ class CatalogoProductoDetalleTest {
                 new ar.scraper.model.SegmentoRef.Nodo("almacenamiento/nvme", "Almacenamiento · NVMe"),
                 new ar.scraper.model.SegmentoRef.Nodo(SLUG_HOJA, "Almacenamiento · NVMe · 1 TB"));
         return producto().toBuilder()
-                .ml(new Product.MlScore(60, List.of(), false, "estable", 30, -0.4, "standard", "", "almacenamiento/nvme"))
+                .ml(new Product.MlScore(60, List.of(), false, "estable", 30, -0.4, "standard", "almacenamiento/nvme"))
                 .segmento(new ar.scraper.model.SegmentoRef(SLUG_HOJA, "Almacenamiento · NVMe · 1 TB", "1tb", ruta))
                 .build();
     }

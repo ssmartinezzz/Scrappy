@@ -54,7 +54,7 @@ class CatalogoSegmentoTest extends ar.scraper.db.support.PostgresTestBase {
         db = TestDatabaseServices.create(dataSource());
         controller = new CatalogoController(service, db.presets(), db.historial(), db.catalogQuery(), db.productos(),
                 config, indices, ar.scraper.catalog.PoliticaStock.porDefecto(), ar.scraper.catalog.PromoQueryPort.VACIO,
-                ar.scraper.catalog.GrupoStatsPort.VACIO, stats);
+                stats);
         List<Product> productos = List.of(ssd(URL_1TB, 1000, SUB), ssd(URL_2TB, 2000, ""), remera());
         db.upsertProductos(productos);
         db.productos().actualizarMl(productos, Map.of(SUB,
@@ -64,7 +64,7 @@ class CatalogoSegmentoTest extends ar.scraper.db.support.PostgresTestBase {
     private static Product ssd(String url, int gb, String segmentoPuntuado) {
         return Product.builder().sitio("Sitio").nombre("SSD " + url).precio(gb * 100.0).url(url).imagenUrl("img")
                 .categoria("Almacenamiento").subCategoria("nvme").genero("unisex").talles(List.of())
-                .ml(new Product.MlScore(50, List.of(), false, "estable", 50, 0.0, "standard", "", segmentoPuntuado))
+                .ml(new Product.MlScore(50, List.of(), false, "estable", 50, 0.0, "standard", segmentoPuntuado))
                 .rubro("tecnologia").senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY)
                 .atributos(new AtributosAlmacenamiento(gb, TipoAlmacenamiento.NVME)).build();
     }

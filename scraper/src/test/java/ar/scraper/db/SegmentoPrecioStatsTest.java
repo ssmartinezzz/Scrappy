@@ -49,7 +49,7 @@ class SegmentoPrecioStatsTest extends PostgresTestBase {
     }
 
     private static Product producto(String url, int score, String segmento) {
-        Product.MlScore ml = new Product.MlScore(score, List.of(), false, "estable", score, 0.0, "standard", "", segmento);
+        Product.MlScore ml = new Product.MlScore(score, List.of(), false, "estable", score, 0.0, "standard", segmento);
         return Product.builder().sitio("Sitio").nombre("SSD " + url).precio(100000.0).url(url)
                 .imagenUrl("http://img.example/x.jpg").categoria("Almacenamiento").subCategoria("nvme").genero("unisex")
                 .talles(List.of()).ml(ml).rubro("tecnologia")

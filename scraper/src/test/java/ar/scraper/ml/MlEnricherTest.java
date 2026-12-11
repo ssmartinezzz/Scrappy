@@ -681,34 +681,6 @@ class MlEnricherTest {
     }
 
     @Test
-    void theGroupTheScoreWasComputedAgainstReachesTheProduct() throws Exception {
-        Product p = Product.builder().sitio(SITIO).nombre("Remera").precio(1000.0).url("https://site.com/r")
-                .imagenUrl("").categoria("Remera").genero("unisex").talles(List.of()).ml(Product.MlScore.EMPTY)
-                .marca("").rubro("indumentaria").gymrat(false).marcaPremium(false)
-                .senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY).cantidadUnidades(1).build();
-        JsonNode mlOutput = MAPPER.readTree("""
-                {"scores": {"https://site.com/r": {"composite": 60, "pctil": 40, "grupo": "remera|compresion"}}}
-                """);
-
-        List<Product> result = new MlEnricher().enriquecer(List.of(p), mlOutput);
-
-        assertThat(result.get(0).ml().grupo()).isEqualTo("remera|compresion");
-    }
-
-    @Test
-    void aScoreWithoutGroupLeavesItEmpty() throws Exception {
-        Product p = Product.builder().sitio(SITIO).nombre("Remera").precio(1000.0).url("https://site.com/r")
-                .imagenUrl("").categoria("Remera").genero("unisex").talles(List.of()).ml(Product.MlScore.EMPTY)
-                .marca("").rubro("indumentaria").gymrat(false).marcaPremium(false)
-                .senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY).cantidadUnidades(1).build();
-        JsonNode mlOutput = MAPPER.readTree("""
-                {"scores": {"https://site.com/r": {"composite": 60, "pctil": 40}}}
-                """);
-
-        assertThat(new MlEnricher().enriquecer(List.of(p), mlOutput).get(0).ml().grupo()).isEmpty();
-    }
-
-    @Test
     @DisplayName("the products sent to the pipeline carry the segment path, from the leaf to the category")
     void serializedProductsCarryTheSegmentPath() throws Exception {
         Product ssd = Product.builder().sitio(SITIO).nombre("SSD NVMe 1 TB").precio(100000.0).url("https://site.com/ssd")
