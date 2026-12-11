@@ -2228,7 +2228,7 @@ paths:
             enum: [futbol, snowboard, natacion, hockey, rugby, tenis, basquet, voley, ciclismo, golf, combate, running, handball, escalada]
         - name: capacidad
           in: query
-          description: "Optional. A capacity bucket slug from the response's `capacidades` (`1tb`, `500gb`, `16gb`...), applied right after `subCategoria`, before paging. The capacity is read off the product name with the same parser that fills `producto_tech_specs.capacidad_gb`; a product with no capacity never matches. Only `Almacenamiento`, `RAM`, `GPU`, `Fuente` and `Cooler` have buckets (each level declares the number it reads: GB, watts for `Fuente` with slugs `500w`, `650w`, `850w`, `1000w`, or radiator millimetres for `Cooler` with slugs `120mm`, `240mm`, `280mm`, `360mm`): an unknown slug, or any other category, is an empty page with `total` 0, not a 400."
+          description: "Optional. A capacity bucket slug from the response's `capacidades` (`1tb`, `500gb`, `16gb`...), applied right after `subCategoria`, before paging. The capacity is the product's persisted segment leaf (`productos.segmento_id`, the same one `segmento.slug` exposes; it is not recomputed from the name or the attributes); a product with no capacity leaf never matches. Only `Almacenamiento`, `RAM`, `GPU`, `Fuente` and `Cooler` have buckets (each level declares the number it reads: GB, watts for `Fuente` with slugs `500w`, `650w`, `850w`, `1000w`, or radiator millimetres for `Cooler` with slugs `120mm`, `240mm`, `280mm`, `360mm`): an unknown slug, or any other category, is an empty page with `total` 0, not a 400."
           schema: { type: string }
         - name: cursor
           in: query
