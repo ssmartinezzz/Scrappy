@@ -162,9 +162,11 @@ class ResultAggregatorMlLivianoTest {
 
         agregar();
 
-        ArgumentCaptor<JsonNode> stats = ArgumentCaptor.forClass(JsonNode.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, ar.scraper.catalog.SegmentoStats>> stats = ArgumentCaptor.forClass(Map.class);
         verify(productos).upsertProductos(any(), any(), any(), any(), stats.capture());
-        assertThat(stats.getValue()).isEqualTo(conSegmentos.path("segmentosStats"));
+        assertThat(stats.getValue()).containsOnlyKeys("remera");
+        assertThat(stats.getValue().get("remera").n()).isEqualTo(2);
         verify(productos, never()).upsertProductos(any(), any(), any());
     }
 
@@ -177,5 +179,34 @@ class ResultAggregatorMlLivianoTest {
 
         verify(productos).upsertProductos(any(), any(), any());
         verify(productos, never()).upsertProductos(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("the pipeline input already carries the attributes, so the segment path reaches the capacity leaf")
+    void pipelineInputCarriesTheCapacityLeaf() throws Exception {
+        var resolver = ar.scraper.segmento.SegmentoResolver.porDefecto();
+        var historial = mock(HistorialPort.class);
+        when(historial.getHistorialPrecios(anyList())).thenReturn(Map.of());
+        var indices = mock(ar.scraper.indices.IndiceService.class);
+        var conRuta = new ResultAggregator(NormalizerServiceTestFactory.create(), python,
+                new MlEnricher(p -> resolver.resolver(p).map(ar.scraper.segmento.SegmentoResolver.Hoja::ruta).orElse(List.of())),
+                new SenalEnricher(historial, indices),
+                new FinanciacionEnricher(mock(ar.scraper.financiacion.PresetPort.class), indices),
+                mlOutput, categoriaStats, productos, new ar.scraper.catalog.RegistroDeExtractoresDeAtributos(
+                        List.of(new ar.scraper.pcs.ExtractorDeAtributosTecnologia())));
+        ArgumentCaptor<ar.scraper.ml.ProductosParaMl> enviado = ArgumentCaptor.forClass(ar.scraper.ml.ProductosParaMl.class);
+        when(python.ejecutarEscribiendo(enviado.capture())).thenReturn(null);
+
+        conRuta.agregar(List.of(new ScrapeResult("Sitio", List.of(
+                Product.builder().sitio("Sitio").nombre("Disco SSD NVMe M.2 Kingston NV3 1TB").precio(100000).url("https://s.com/ssd")
+                        .imagenUrl("").categoria("Almacenamiento").genero("").talles(List.of()).rubro("tecnologia").build()), null, 1)),
+                false);
+
+        var bytes = new java.io.ByteArrayOutputStream();
+        enviado.getValue().escribirEn(bytes);
+        JsonNode filas = MAPPER.readTree(bytes.toByteArray());
+        assertThat(filas.get(0).path("segmento").get(0).asText()).endsWith("/1tb");
+        assertThat(filas.get(0).path("segmento").get(filas.get(0).path("segmento").size() - 1).asText())
+                .isEqualTo("almacenamiento");
     }
 }

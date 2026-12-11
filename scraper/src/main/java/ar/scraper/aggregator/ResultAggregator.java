@@ -6,9 +6,11 @@ import ar.scraper.catalog.IndexadorDeAtributos;
 import ar.scraper.catalog.Normalizacion;
 import ar.scraper.catalog.ProductPort;
 import ar.scraper.catalog.RegistroDeExtractoresDeAtributos;
+import ar.scraper.catalog.SegmentoStats;
 import ar.scraper.ml.CategoriaStatsPort;
 import ar.scraper.ml.MlOutputLiviano;
 import ar.scraper.ml.MlOutputPort;
+import ar.scraper.ml.SegmentosStatsJson;
 import ar.scraper.ml.FinanciacionEnricher;
 import ar.scraper.ml.MlEnricher;
 import ar.scraper.ml.PythonRunner;
@@ -147,8 +149,8 @@ public class ResultAggregator {
     private void persistirProductos(List<Product> enriquecidos, ar.scraper.scrape.CorridaEnCurso corrida,
                                     List<ScrapeResult> resultados, JsonNode mlLiviano) {
         PromosDeCorrida promos = promosDe(resultados);
-        JsonNode segmentosStats = mlLiviano == null ? null : mlLiviano.path("segmentosStats");
-        if (segmentosStats != null && segmentosStats.isObject() && !segmentosStats.isEmpty()) {
+        Map<String, SegmentoStats> segmentosStats = SegmentosStatsJson.de(mlLiviano == null ? null : mlLiviano.path("segmentosStats"));
+        if (!segmentosStats.isEmpty()) {
             productos.upsertProductos(enriquecidos, corrida, sitiosParciales(resultados), promos, segmentosStats);
         } else if (promos.esVacio() && enriquecidos.stream().allMatch(p -> p.promos().isEmpty())) {
             productos.upsertProductos(enriquecidos, corrida, sitiosParciales(resultados));
@@ -245,7 +247,7 @@ public class ResultAggregator {
         List<Product> normalizados = normalizarYBloquear(resultados, bloqueos);
 
         LOG.info("[AGG] Ejecutando pipeline ML (esto puede tomar hasta 2 minutos)...");
-        JsonNode mlOut  = pythonRunner.ejecutarEscribiendo(mlEnricher.productosParaMl(normalizados));
+        JsonNode mlOut  = pythonRunner.ejecutarEscribiendo(mlEnricher.productosParaMl(conAtributos(normalizados)));
         LOG.info("[AGG] Pipeline ML completado.");
         JsonNode mlLiviano = MlOutputLiviano.aligerar(mlOut);
         lastMlOutput = mlLiviano;

@@ -4,6 +4,7 @@ import ar.scraper.api.ApiException;
 import ar.scraper.api.ApiResponse;
 import ar.scraper.catalog.ProductPort;
 import ar.scraper.ml.MlOutputPort;
+import ar.scraper.ml.SegmentosStatsJson;
 import ar.scraper.ml.PythonRunner;
 import ar.scraper.web.dto.MlDtos;
 import org.springframework.http.HttpStatus;
@@ -58,7 +59,7 @@ public class MlController {
                         if (orig != null && !p.categoria().equals(orig))
                             try { productos.actualizarCategoria(p.url(), p.categoria()); } catch(Exception ignored){}
                     });
-                    int persistidos = productos.actualizarMl(enriquecidos, mlOut.path("segmentosStats"));
+                    int persistidos = productos.actualizarMl(enriquecidos, SegmentosStatsJson.de(mlOut.path("segmentosStats")));
                     LOG.info("[ML/aplicar] ML persistido en {} productos", persistidos);
                     aggregator.persistirStatsDePrecio(mlOut);
                     aggregator.setLastMlOutput(mlOut);

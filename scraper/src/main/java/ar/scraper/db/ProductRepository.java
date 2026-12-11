@@ -7,6 +7,7 @@ import ar.scraper.catalog.ClasificacionBloqueada;
 import ar.scraper.catalog.FavoritosProtegidosException;
 import ar.scraper.catalog.Normalizacion;
 import ar.scraper.catalog.ProductPort;
+import ar.scraper.catalog.SegmentoStats;
 import ar.scraper.catalog.SitioCategoriaPort;
 import ar.scraper.model.SitioCategoriaNodo;
 import ar.scraper.catalog.UpsertStats;
@@ -120,7 +121,7 @@ class ProductRepository implements ProductPort {
     public UpsertStats upsertProductos(List<Product> productos,
                                        ar.scraper.scrape.CorridaEnCurso corrida,
                                        Set<String> sitiosParciales, PromosDeCorrida promos,
-                                       JsonNode segmentosStats) {
+                                       Map<String, SegmentoStats> segmentosStats) {
         try {
             return tx.execute(status -> upsertEnTransaccion(productos, corrida, sitiosParciales, promos,
                     segmentosStats, status));
@@ -134,7 +135,7 @@ class ProductRepository implements ProductPort {
                                             ar.scraper.scrape.CorridaEnCurso corrida,
                                             Set<String> sitiosParciales,
                                             PromosDeCorrida promos,
-                                            JsonNode segmentosStats,
+                                            Map<String, SegmentoStats> segmentosStats,
                                             TransactionStatus status) {
         String now   = LocalDateTime.now().format(DT);
         String today = LocalDate.now().format(DATE);
@@ -558,7 +559,7 @@ class ProductRepository implements ProductPort {
     }
 
     @Override
-    public int actualizarMl(List<Product> productos, JsonNode segmentosStats) {
+    public int actualizarMl(List<Product> productos, Map<String, SegmentoStats> segmentosStats) {
         List<MlColumnas> filas = productos.stream()
                 .filter(p -> StringUtils.isNotBlank(p.url()))
                 .map(MlColumnas::de).toList();

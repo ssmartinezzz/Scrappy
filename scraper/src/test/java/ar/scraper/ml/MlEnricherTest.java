@@ -716,7 +716,10 @@ class MlEnricherTest {
                 .categoria("Remera").build();
         Product sinCategoria = Product.builder().sitio("Sitio").nombre("Algo").precio(1000.0).url("https://site.com/x").build();
 
-        JsonNode filas = MAPPER.readTree(new MlEnricher().serializarProductos(List.of(ssd, remera, sinCategoria)));
+        var resolver = ar.scraper.segmento.SegmentoResolver.porDefecto();
+        MlEnricher conRuta = new MlEnricher(p -> resolver.resolver(p).map(ar.scraper.segmento.SegmentoResolver.Hoja::ruta).orElse(List.of()));
+
+        JsonNode filas = MAPPER.readTree(conRuta.serializarProductos(List.of(ssd, remera, sinCategoria)));
 
         assertThat(MAPPER.convertValue(filas.get(0).path("segmento"), List.class))
                 .containsExactly("almacenamiento/nvme/1tb", "almacenamiento/nvme", "almacenamiento");

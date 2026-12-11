@@ -2,8 +2,7 @@ package ar.scraper.db;
 
 import ar.scraper.db.support.PostgresTestBase;
 import ar.scraper.model.Product;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import ar.scraper.catalog.SegmentoStats;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import org.junit.jupiter.api.AfterEach;
@@ -24,7 +23,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("segmento_precio_stats — the stats and the products that point at them are written together")
 class SegmentoPrecioStatsTest extends PostgresTestBase {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final String HOJA = "almacenamiento/nvme/1tb";
     private static final String SUB = "almacenamiento/nvme";
     private static final String CATEGORIA = "almacenamiento";
@@ -61,16 +59,14 @@ class SegmentoPrecioStatsTest extends PostgresTestBase {
                 .build();
     }
 
-    private static ObjectNode stats(Map<String, Integer> nPorSlug) {
-        ObjectNode raiz = MAPPER.createObjectNode();
-        nPorSlug.forEach((slug, n) -> raiz.putObject(slug)
-                .put("n", n).put("mean", 340000).put("median", 339990).put("mode", 330000).put("std", 40000)
-                .put("cv", 11.8).put("q1", 310000).put("q3", 370000).put("iqr", 60000).put("mad", 25000)
-                .put("fence_low", 220000).put("fence_high", 460000));
-        return raiz;
+    private static Map<String, SegmentoStats> stats(Map<String, Integer> nPorSlug) {
+        Map<String, SegmentoStats> out = new java.util.LinkedHashMap<>();
+        nPorSlug.forEach((slug, n) -> out.put(slug,
+                new SegmentoStats(n, 340000, 339990, 330000, 40000, 11.8, 310000, 370000, 60000, 25000, 220000, 460000)));
+        return out;
     }
 
-    private void aplicar(List<Product> productos, ObjectNode stats) {
+    private void aplicar(List<Product> productos, Map<String, SegmentoStats> stats) {
         db.productos().actualizarMl(productos, stats);
     }
 
@@ -195,7 +191,7 @@ class SegmentoPrecioStatsTest extends PostgresTestBase {
         aplicar(List.of(producto(B, 12, "")), stats(Map.of(CATEGORIA, 40)));
         assertThat(slugsConStats()).containsExactly(CATEGORIA);
 
-        db.productos().actualizarMl(List.of(producto(B, 12, "")), MAPPER.createObjectNode());
+        db.productos().actualizarMl(List.of(producto(B, 12, "")), Map.of());
         db.productos().actualizarMl(List.of(producto(B, 12, "")), null);
         db.productos().actualizarMl(List.of(producto(B, 12, "")));
 

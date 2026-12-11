@@ -1,6 +1,6 @@
 package ar.scraper.db;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import ar.scraper.catalog.SegmentoStats;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -31,24 +31,24 @@ final class SegmentoPrecioStatsWriter {
     private SegmentoPrecioStatsWriter() {
     }
 
-    static int guardar(JdbcTemplate jdbc, JsonNode statsPorSlug) {
-        if (statsPorSlug == null || !statsPorSlug.isObject() || statsPorSlug.isEmpty()) return 0;
+    static int guardar(JdbcTemplate jdbc, Map<String, SegmentoStats> statsPorSlug) {
+        if (statsPorSlug == null || statsPorSlug.isEmpty()) return 0;
         OffsetDateTime now = Timestamps.now();
-        List<Map.Entry<String, JsonNode>> filas = new ArrayList<>(statsPorSlug.properties());
+        List<Map.Entry<String, SegmentoStats>> filas = new ArrayList<>(statsPorSlug.entrySet());
         int[][] escritas = jdbc.batchUpdate(UPSERT, filas, filas.size(), (ps, fila) -> {
-            JsonNode v = fila.getValue();
-            ps.setInt(1, v.path("n").asInt(0));
-            ps.setLong(2, v.path("mean").asLong(0));
-            ps.setLong(3, v.path("median").asLong(0));
-            ps.setLong(4, v.path("mode").asLong(0));
-            ps.setLong(5, v.path("std").asLong(0));
-            ps.setDouble(6, v.path("cv").asDouble(0));
-            ps.setLong(7, v.path("q1").asLong(0));
-            ps.setLong(8, v.path("q3").asLong(0));
-            ps.setLong(9, v.path("iqr").asLong(0));
-            ps.setLong(10, v.path("mad").asLong(0));
-            ps.setLong(11, v.path("fence_low").asLong(0));
-            ps.setLong(12, v.path("fence_high").asLong(0));
+            SegmentoStats v = fila.getValue();
+            ps.setInt(1, v.n());
+            ps.setLong(2, v.mean());
+            ps.setLong(3, v.median());
+            ps.setLong(4, v.mode());
+            ps.setLong(5, v.std());
+            ps.setDouble(6, v.cv());
+            ps.setLong(7, v.q1());
+            ps.setLong(8, v.q3());
+            ps.setLong(9, v.iqr());
+            ps.setLong(10, v.mad());
+            ps.setLong(11, v.fenceLow());
+            ps.setLong(12, v.fenceHigh());
             ps.setObject(13, now);
             ps.setString(14, fila.getKey());
         });
@@ -64,11 +64,9 @@ final class SegmentoPrecioStatsWriter {
         return guardadas;
     }
 
-    static int podar(JdbcTemplate jdbc, JsonNode statsPorSlug) {
-        if (statsPorSlug == null || !statsPorSlug.isObject() || statsPorSlug.isEmpty()) return 0;
-        List<String> slugs = new ArrayList<>();
-        statsPorSlug.fieldNames().forEachRemaining(slugs::add);
-        String[] vigentes = slugs.toArray(new String[0]);
+    static int podar(JdbcTemplate jdbc, Map<String, SegmentoStats> statsPorSlug) {
+        if (statsPorSlug == null || statsPorSlug.isEmpty()) return 0;
+        String[] vigentes = statsPorSlug.keySet().toArray(new String[0]);
         return jdbc.update(PODAR, ps -> ps.setArray(1, ps.getConnection().createArrayOf("text", vigentes)));
     }
 }

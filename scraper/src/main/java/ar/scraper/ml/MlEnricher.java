@@ -2,12 +2,13 @@ package ar.scraper.ml;
 
 import ar.scraper.classification.CategoriasPartidas;
 import ar.scraper.model.Product;
-import ar.scraper.segmento.SegmentoResolver;
+import ar.scraper.catalog.RutaDeSegmento;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayOutputStream;
@@ -26,7 +27,17 @@ public class MlEnricher {
     private static final Logger LOG = LoggerFactory.getLogger(MlEnricher.class);
     private static final JsonFactory FACTORY =
             new JsonFactory().disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);
-    private static final SegmentoResolver SEGMENTOS = SegmentoResolver.porDefecto();
+
+    private final RutaDeSegmento rutaDeSegmento;
+
+    public MlEnricher() {
+        this(RutaDeSegmento.NINGUNA);
+    }
+
+    @Autowired
+    public MlEnricher(RutaDeSegmento rutaDeSegmento) {
+        this.rutaDeSegmento = rutaDeSegmento;
+    }
 
     public List<Product> enriquecer(List<Product> productos, JsonNode mlOutput) {
         if (mlOutput == null || mlOutput.isNull() || mlOutput.isEmpty()) return productos;
@@ -118,13 +129,13 @@ public class MlEnricher {
     }
 
     public ProductosParaMl productosParaMl(List<Product> productos) {
-        return out -> escribirProductos(productos, out);
+        return out -> escribirProductos(productos, out, rutaDeSegmento);
     }
 
     public String serializarProductos(List<Product> productos) {
         try {
             var bytes = new ByteArrayOutputStream();
-            escribirProductos(productos, bytes);
+            escribirProductos(productos, bytes, rutaDeSegmento);
             return bytes.toString(StandardCharsets.UTF_8);
         } catch (Exception e) {
             LOG.warn("[ML] Error serializando: {}", e.getMessage());
@@ -132,7 +143,8 @@ public class MlEnricher {
         }
     }
 
-    private static void escribirProductos(List<Product> productos, OutputStream out) throws IOException {
+    private static void escribirProductos(List<Product> productos, OutputStream out, RutaDeSegmento rutaDeSegmento)
+            throws IOException {
         var codificador = StandardCharsets.UTF_8.newEncoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT);
@@ -152,8 +164,7 @@ public class MlEnricher {
                 g.writeStringField("marca",          StringUtils.defaultString(p.marca()));
                 g.writeStringField("img",            StringUtils.defaultString(p.imagenUrl()));
                 g.writeArrayFieldStart("segmento");
-                for (String slug : SEGMENTOS.resolver(p).map(SegmentoResolver.Hoja::ruta).orElse(List.of()))
-                    g.writeString(slug);
+                for (String slug : rutaDeSegmento.de(p)) g.writeString(slug);
                 g.writeEndArray();
                 g.writeEndObject();
             }

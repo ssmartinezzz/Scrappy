@@ -233,7 +233,7 @@ public class DatabaseService {
                                        ar.scraper.scrape.CorridaEnCurso corrida,
                                        java.util.Set<String> sitiosParciales,
                                        ar.scraper.model.promo.PromosDeCorrida promos,
-                                       com.fasterxml.jackson.databind.JsonNode segmentosStats) {
+                                       java.util.Map<String, ar.scraper.catalog.SegmentoStats> segmentosStats) {
         return productPort.upsertProductos(productos, corrida, sitiosParciales, promos, segmentosStats);
     }
 
