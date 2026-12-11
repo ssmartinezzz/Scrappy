@@ -480,13 +480,29 @@ def main():
         precio   = p.get('precio', 0)
         return precio / unidades if unidades > 1 else precio
 
+    def etiqueta_de(p, clave, con_sub):
+        cat = (p.get('categoria') or 'General').strip() or 'General'
+        nc = norm_cat(cat)
+        base = clave.split('|', 2)[1] if clave.startswith('tech|') else clave.split('|', 1)[0]
+        partes = [cat if base == nc else base.capitalize()]
+        sub = (p.get('subCategoria') or '').strip()
+        if con_sub and sub:
+            partes.append(sub[:1].upper() + sub[1:])
+        genero = (p.get('genero') or '').strip()
+        if genero and clave.endswith('|' + genero):
+            partes.append(genero)
+        return ' · '.join(partes)
+
     grupos_precios = defaultdict(list)
+    etiquetas_grupos = {}
     for p in productos:
         rubro = (p.get('rubro') or 'indumentaria').strip()
         clave_cat, clave_sub = claves(p, rubro)
         grupos_precios[clave_cat].append(precio_unitario(p))
+        etiquetas_grupos.setdefault(clave_cat, etiqueta_de(p, clave_cat, False))
         if clave_sub:
             grupos_precios[clave_sub].append(precio_unitario(p))
+            etiquetas_grupos.setdefault(clave_sub, etiqueta_de(p, clave_sub, True))
 
     cats_precios = defaultdict(list)
     for p in productos:
@@ -535,6 +551,7 @@ def main():
 
     print("[ML] Calculando scores compuestos...", file=sys.stderr)
     scores = {}
+    grupos_usados = set()
 
     for p in productos:
         pid    = p.get('url', '') or p.get('nombre', '')
@@ -545,10 +562,16 @@ def main():
 
         cat_nc = norm_cat(cat)
         clave_cat, clave_sub = claves(p, rubro)
-        st = ((clave_sub and stats_grupos.get(clave_sub))
-              or stats_grupos.get(clave_cat)
-              or stats_cats.get(cat_nc)
-              or PriceStats([precio_unit]))
+        if clave_sub and clave_sub in stats_grupos:
+            grupo = clave_sub
+        elif clave_cat in stats_grupos:
+            grupo = clave_cat
+        elif cat_nc in stats_cats:
+            grupo = cat_nc
+        else:
+            grupo = ''
+        st = stats_grupos.get(grupo) or stats_cats.get(grupo) or PriceStats([precio_unit])
+        grupos_usados.add(grupo)
 
         pct          = st.percentile_rank(precio_unit)
         z            = st.z_score(precio_unit)
@@ -610,6 +633,7 @@ def main():
             'rubro':        rubro,
             'statQuality':  stat_quality,
             'statN':        st.n,
+            'grupo':        grupo,
             'badge': '',
             'badges': [],
             'fit':        '',
@@ -992,6 +1016,9 @@ def main():
         'globalStats': global_stats,
         'categoriaStats': {cat: stats_cats[cat].to_dict()
                            for cat in list(cats_precios.keys())[:20]},
+        'gruposStats': {g: {**(stats_grupos.get(g) or stats_cats[g]).to_dict(),
+                            'etiqueta': etiquetas_grupos.get(g, g)}
+                        for g in sorted(grupos_usados) if g},
         'tendencias': {
             'categoriaStats':   cat_stats_output,
             'topProductos':     top_prods_full,
