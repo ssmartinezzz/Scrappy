@@ -66,6 +66,20 @@ public class MlEnricher {
                 if (!badgeFallback.isBlank()) badges.add(badgeFallback);
             }
 
+            String catFinal = p.categoria();
+            String catML    = s.path("categoriaML").asText("");
+            double catConf  = s.path("catMLConf").asDouble(0.0);
+            if (!catML.isBlank() && catConf >= 0.80 && !CategoriasPartidas.volveriaAlOrigen(catFinal, catML)) {
+                catFinal = catML;
+                catRefinadas++;
+            }
+
+            String segmentoElegido = s.path("segmento").asText("");
+            if (!segmentoElegido.isEmpty()
+                    && !rutaDeSegmento.de(p.toBuilder().categoria(catFinal).build()).contains(segmentoElegido)) {
+                segmentoElegido = "";
+            }
+
             Product.MlScore ml = new Product.MlScore(
                     s.path("composite").asInt(s.path("pctil").asInt(50)),
                     badges,
@@ -77,16 +91,8 @@ public class MlEnricher {
                     s.path("mzScore").asDouble(0.0),
                     s.path("segment").asText("standard"),
                     s.path("grupo").asText(""),
-                    s.path("segmento").asText("")
+                    segmentoElegido
             );
-
-            String catFinal = p.categoria();
-            String catML    = s.path("categoriaML").asText("");
-            double catConf  = s.path("catMLConf").asDouble(0.0);
-            if (!catML.isBlank() && catConf >= 0.80 && !CategoriasPartidas.volveriaAlOrigen(catFinal, catML)) {
-                catFinal = catML;
-                catRefinadas++;
-            }
 
             String generoFinal = p.genero();
             if (StringUtils.isBlank(generoFinal)) {

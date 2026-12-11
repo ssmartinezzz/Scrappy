@@ -300,7 +300,8 @@ class StoredProcedureDriftTest {
                     "INSERT VALUES: the node resolved through its stats row",
                     Pattern.compile(Pattern.quote(
                             "nullif(r->>'mlGrupo',''), (SELECT t.segmento_id FROM segmento_precio_stats t "
-                                    + "JOIN segmento sg ON sg.id = t.segmento_id WHERE sg.slug = nullif(r->>'mlSegmento','')),")),
+                                    + "JOIN segmento sg ON sg.id = t.segmento_id WHERE sg.slug = nullif(r->>'mlSegmento','')")
+                            + "\\s+AND t\\.segmento_id IN \\(WITH RECURSIVE ruta\\(id\\) AS \\(.*?SELECT id FROM ruta\\)\\),"),
                     "nullif(r->>'mlGrupo',''),"),
             new Substitution(
                     "ON CONFLICT SET: ml_segmento_id overwritten like the other ML columns",

@@ -18,6 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MlEnricherTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String SITIO = "Sitio";
+    private static final String SEGMENTO = "segmento";
+    private static final String NVME = "almacenamiento/nvme";
 
     @Test
     void packProductPreservesCantidadUnidadesAfterEnrichment() throws Exception {
@@ -679,7 +682,7 @@ class MlEnricherTest {
 
     @Test
     void theGroupTheScoreWasComputedAgainstReachesTheProduct() throws Exception {
-        Product p = Product.builder().sitio("Sitio").nombre("Remera").precio(1000.0).url("https://site.com/r")
+        Product p = Product.builder().sitio(SITIO).nombre("Remera").precio(1000.0).url("https://site.com/r")
                 .imagenUrl("").categoria("Remera").genero("unisex").talles(List.of()).ml(Product.MlScore.EMPTY)
                 .marca("").rubro("indumentaria").gymrat(false).marcaPremium(false)
                 .senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY).cantidadUnidades(1).build();
@@ -694,7 +697,7 @@ class MlEnricherTest {
 
     @Test
     void aScoreWithoutGroupLeavesItEmpty() throws Exception {
-        Product p = Product.builder().sitio("Sitio").nombre("Remera").precio(1000.0).url("https://site.com/r")
+        Product p = Product.builder().sitio(SITIO).nombre("Remera").precio(1000.0).url("https://site.com/r")
                 .imagenUrl("").categoria("Remera").genero("unisex").talles(List.of()).ml(Product.MlScore.EMPTY)
                 .marca("").rubro("indumentaria").gymrat(false).marcaPremium(false)
                 .senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY).cantidadUnidades(1).build();
@@ -708,31 +711,31 @@ class MlEnricherTest {
     @Test
     @DisplayName("the products sent to the pipeline carry the segment path, from the leaf to the category")
     void serializedProductsCarryTheSegmentPath() throws Exception {
-        Product ssd = Product.builder().sitio("Sitio").nombre("SSD NVMe 1 TB").precio(100000.0).url("https://site.com/ssd")
+        Product ssd = Product.builder().sitio(SITIO).nombre("SSD NVMe 1 TB").precio(100000.0).url("https://site.com/ssd")
                 .categoria("Almacenamiento").subCategoria("nvme")
                 .atributos(new ar.scraper.model.atributos.AtributosAlmacenamiento(1000,
                         ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento.NVME)).build();
-        Product remera = Product.builder().sitio("Sitio").nombre("Remera").precio(1000.0).url("https://site.com/remera")
+        Product remera = Product.builder().sitio(SITIO).nombre("Remera").precio(1000.0).url("https://site.com/remera")
                 .categoria("Remera").build();
-        Product sinCategoria = Product.builder().sitio("Sitio").nombre("Algo").precio(1000.0).url("https://site.com/x").build();
+        Product sinCategoria = Product.builder().sitio(SITIO).nombre("Algo").precio(1000.0).url("https://site.com/x").build();
 
         var resolver = ar.scraper.segmento.SegmentoResolver.porDefecto();
         MlEnricher conRuta = new MlEnricher(p -> resolver.resolver(p).map(ar.scraper.segmento.SegmentoResolver.Hoja::ruta).orElse(List.of()));
 
         JsonNode filas = MAPPER.readTree(conRuta.serializarProductos(List.of(ssd, remera, sinCategoria)));
 
-        assertThat(MAPPER.convertValue(filas.get(0).path("segmento"), List.class))
-                .containsExactly("almacenamiento/nvme/1tb", "almacenamiento/nvme", "almacenamiento");
-        assertThat(MAPPER.convertValue(filas.get(1).path("segmento"), List.class)).containsExactly("remera");
-        assertThat(filas.get(2).path("segmento").isArray()).isTrue();
-        assertThat(filas.get(2).path("segmento")).isEmpty();
+        assertThat(MAPPER.convertValue(filas.get(0).path(SEGMENTO), List.class))
+                .containsExactly("almacenamiento/nvme/1tb", NVME, "almacenamiento");
+        assertThat(MAPPER.convertValue(filas.get(1).path(SEGMENTO), List.class)).containsExactly("remera");
+        assertThat(filas.get(2).path(SEGMENTO).isArray()).isTrue();
+        assertThat(filas.get(2).path(SEGMENTO)).isEmpty();
     }
 
     @Test
     @DisplayName("the segment the score was computed against reaches the product, and a score without one leaves it empty")
     void theSegmentTheScoreWasComputedAgainstReachesTheProduct() throws Exception {
-        Product p = Product.builder().sitio("Sitio").nombre("SSD").precio(1000.0).url("https://site.com/s")
-                .imagenUrl("").categoria("Almacenamiento").genero("unisex").talles(List.of()).ml(Product.MlScore.EMPTY)
+        Product p = Product.builder().sitio(SITIO).nombre("SSD").precio(1000.0).url("https://site.com/s")
+                .imagenUrl("").categoria("Almacenamiento").subCategoria("nvme").genero("unisex").talles(List.of()).ml(Product.MlScore.EMPTY)
                 .marca("").rubro("tecnologia").gymrat(false).marcaPremium(false)
                 .senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY).cantidadUnidades(1).build();
         JsonNode con = MAPPER.readTree("""
@@ -742,7 +745,65 @@ class MlEnricherTest {
                 {"scores": {"https://site.com/s": {"composite": 60, "pctil": 40}}}
                 """);
 
-        assertThat(new MlEnricher().enriquecer(List.of(p), con).get(0).ml().segmento()).isEqualTo("almacenamiento/nvme");
-        assertThat(new MlEnricher().enriquecer(List.of(p), sin).get(0).ml().segmento()).isEmpty();
+        assertThat(conRuta().enriquecer(List.of(p), con).get(0).ml().segmento()).isEqualTo(NVME);
+        assertThat(conRuta().enriquecer(List.of(p), sin).get(0).ml().segmento()).isEmpty();
+    }
+
+    private static MlEnricher conRuta() {
+        var resolver = ar.scraper.segmento.SegmentoResolver.porDefecto();
+        return new MlEnricher(p -> resolver.resolver(p).map(ar.scraper.segmento.SegmentoResolver.Hoja::ruta).orElse(List.of()));
+    }
+
+    private static Product almacenamiento(String url) {
+        return Product.builder().sitio(SITIO).nombre("SSD NVMe 1 TB").precio(1000.0).url(url)
+                .imagenUrl("").categoria("Almacenamiento").subCategoria("nvme").genero("unisex").talles(List.of())
+                .ml(Product.MlScore.EMPTY).marca("").rubro("tecnologia").gymrat(false).marcaPremium(false)
+                .senal(Product.SenalCompra.EMPTY).finan(Product.SenalFinanciacion.EMPTY).cantidadUnidades(1)
+                .atributos(new ar.scraper.model.atributos.AtributosAlmacenamiento(1000,
+                        ar.scraper.model.atributos.tecnologia.TipoAlmacenamiento.NVME)).build();
+    }
+
+    @Test
+    @DisplayName("a refined category moves the product out of the node it was scored against, so the segment is cleared and the score stays")
+    void refinedCategoryClearsASegmentOutsideTheFinalPath() throws Exception {
+        JsonNode mlOutput = MAPPER.readTree("""
+                {"scores": {"https://site.com/a1": {"composite": 61, "pctil": 40, "segmento": "almacenamiento/nvme/1tb",
+                  "categoriaML": "Memoria RAM", "catMLConf": 0.9}}}
+                """);
+
+        Product result = conRuta().enriquecer(List.of(almacenamiento("https://site.com/a1")), mlOutput).get(0);
+
+        assertThat(result.categoria()).isEqualTo("Memoria RAM");
+        assertThat(result.ml().segmento()).isEmpty();
+        assertThat(result.ml().scoreP()).isEqualTo(61);
+    }
+
+    @Test
+    @DisplayName("a category the model does not change keeps the segment the score was computed against")
+    void keptCategoryKeepsTheSegment() throws Exception {
+        JsonNode mlOutput = MAPPER.readTree("""
+                {"scores": {"https://site.com/a2": {"composite": 61, "pctil": 40, "segmento": "almacenamiento/nvme/1tb",
+                  "categoriaML": "Almacenamiento", "catMLConf": 0.9}}}
+                """);
+
+        Product result = conRuta().enriquecer(List.of(almacenamiento("https://site.com/a2")), mlOutput).get(0);
+
+        assertThat(result.ml().segmento()).isEqualTo("almacenamiento/nvme/1tb");
+    }
+
+    @Test
+    @DisplayName("a segment that is an ancestor of the final path is kept, one that is not on it is cleared")
+    void ancestorOfTheFinalPathIsKept() throws Exception {
+        JsonNode ancestro = MAPPER.readTree("""
+                {"scores": {"https://site.com/a3": {"composite": 61, "pctil": 40, "segmento": "almacenamiento"}}}
+                """);
+        JsonNode ajeno = MAPPER.readTree("""
+                {"scores": {"https://site.com/a3": {"composite": 61, "pctil": 40, "segmento": "almacenamiento/ssd"}}}
+                """);
+
+        assertThat(conRuta().enriquecer(List.of(almacenamiento("https://site.com/a3")), ancestro).get(0).ml().segmento())
+                .isEqualTo("almacenamiento");
+        assertThat(conRuta().enriquecer(List.of(almacenamiento("https://site.com/a3")), ajeno).get(0).ml().segmento())
+                .isEmpty();
     }
 }

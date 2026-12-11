@@ -569,7 +569,10 @@ class ProductRepository implements ProductPort {
             int[][] actualizados = jdbc.batchUpdate(
                     "UPDATE productos SET ml_score=?, ml_oferta=?, ml_tendencia=?, ml_segment=?, ml_zscore=?, ml_grupo=?, "
                             + "ml_segmento_id=(SELECT t.segmento_id FROM segmento_precio_stats t "
-                            + "JOIN segmento sg ON sg.id = t.segmento_id WHERE sg.slug = ?) "
+                            + "JOIN segmento sg ON sg.id = t.segmento_id WHERE sg.slug = ? "
+                            + "AND t.segmento_id IN (WITH RECURSIVE ruta(id) AS (SELECT productos.segmento_id "
+                            + "UNION ALL SELECT sp.padre_id FROM segmento sp JOIN ruta ON sp.id = ruta.id "
+                            + "WHERE sp.padre_id IS NOT NULL) SELECT id FROM ruta)) "
                             + "WHERE url=?",
                     filas, filas.size(), (ps, f) -> {
                         ps.setInt(1, f.score());

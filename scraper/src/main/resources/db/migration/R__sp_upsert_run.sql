@@ -55,7 +55,12 @@ BEGIN
             COALESCE(r->>'mlTendencia', ''), COALESCE(r->>'mlSegment', 'standard'),
             COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0), nullif(r->>'mlGrupo',''),
             (SELECT t.segmento_id FROM segmento_precio_stats t JOIN segmento sg ON sg.id = t.segmento_id
-             WHERE sg.slug = nullif(r->>'mlSegmento','')),
+             WHERE sg.slug = nullif(r->>'mlSegmento','')
+               AND t.segmento_id IN (WITH RECURSIVE ruta(id) AS (
+                       SELECT v_segmento
+                       UNION ALL
+                       SELECT sp.padre_id FROM segmento sp JOIN ruta ON sp.id = ruta.id WHERE sp.padre_id IS NOT NULL)
+                   SELECT id FROM ruta)),
             COALESCE(r->>'rubro', 'indumentaria'), nullif(r->>'marca',''),
             COALESCE((r->>'gymrat')::boolean, false),
             COALESCE((r->>'cantidadUnidades')::INTEGER, 1), v_sub, nullif(r->>'deporte',''), v_segmento,
