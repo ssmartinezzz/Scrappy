@@ -133,6 +133,7 @@ DECLARE
     v_slug_sub  TEXT;
     v_slug      TEXT;
     v_id        INTEGER;
+    v_nodo      INTEGER;
     v_etiqueta  TEXT;
     v_cubeta    TEXT;
 BEGIN
@@ -158,18 +159,29 @@ BEGIN
     END IF;
 
     v_id := segmento_nodo(v_categoria, NULL, NULL, NULL, v_slug_cat, v_categoria);
-    IF v_sub IS NOT NULL AND v_id IS NOT NULL THEN
+    IF v_id IS NULL THEN
+        RAISE WARNING 'segmento_asegurar: slug % collides with another leaf, the product keeps no segment', v_slug_cat;
+        RETURN NULL;
+    END IF;
+    IF v_sub IS NOT NULL THEN
         SELECT coalesce(c.etiqueta, v_sub) INTO v_etiqueta
         FROM (SELECT 1) AS fila
         LEFT JOIN sub_categoria_chip c ON c.categoria = v_categoria AND c.sub_categoria = v_sub;
-        v_id := segmento_nodo(v_categoria, v_sub, NULL, v_id, v_slug_sub, v_categoria || ' · ' || v_etiqueta);
+        v_nodo := segmento_nodo(v_categoria, v_sub, NULL, v_id, v_slug_sub, v_categoria || ' · ' || v_etiqueta);
+        IF v_nodo IS NULL THEN
+            RAISE WARNING 'segmento_asegurar: slug % collides with another leaf, the product keeps its parent node', v_slug_sub;
+            RETURN v_id;
+        END IF;
+        v_id := v_nodo;
     END IF;
-    IF v_capacidad IS NOT NULL AND v_id IS NOT NULL THEN
+    IF v_capacidad IS NOT NULL THEN
         SELECT etiqueta || ' · ' || v_cubeta INTO v_etiqueta FROM segmento WHERE id = v_id;
-        v_id := segmento_nodo(v_categoria, v_sub, v_capacidad, v_id, v_slug, v_etiqueta);
-    END IF;
-    IF v_id IS NULL THEN
-        RAISE WARNING 'segmento_asegurar: slug % collides with another leaf, the product keeps no segment', v_slug;
+        v_nodo := segmento_nodo(v_categoria, v_sub, v_capacidad, v_id, v_slug, v_etiqueta);
+        IF v_nodo IS NULL THEN
+            RAISE WARNING 'segmento_asegurar: slug % collides with another leaf, the product keeps its parent node', v_slug;
+            RETURN v_id;
+        END IF;
+        v_id := v_nodo;
     END IF;
     RETURN v_id;
 END;

@@ -186,4 +186,29 @@ class SegmentoPersistenciaTest extends PostgresTestBase {
         assertThat(b).isEqualTo(a);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM segmento", Integer.class)).isEqualTo(3);
     }
+
+    @Test
+    @DisplayName("a sub whose slug collides with another sub keeps the product on the category node, not on no segment")
+    void colisionDeSlugConservaElPadre() {
+        Integer raiz = jdbc.queryForObject("SELECT segmento_asegurar('RAM', NULL, NULL)", Integer.class);
+        Integer primera = jdbc.queryForObject("SELECT segmento_asegurar('RAM', 'Gamer', '16gb')", Integer.class);
+        assertThat(jdbc.queryForObject("SELECT slug FROM segmento WHERE id = ?", String.class, primera)).isEqualTo("ram/gamer/16gb");
+
+        Integer colisionada = jdbc.queryForObject("SELECT segmento_asegurar('RAM', 'gamer', '16gb')", Integer.class);
+
+        assertThat(colisionada).isNotNull().isEqualTo(raiz);
+    }
+
+    @Test
+    @DisplayName("a capacity slug that collides keeps the product on its sub node")
+    void colisionDeCapacidadConservaLaSub() {
+        Integer sub = jdbc.queryForObject("SELECT segmento_asegurar('RAM', 'ddr5', NULL)", Integer.class);
+        jdbc.update("INSERT INTO segmento (categoria, sub, capacidad, padre_id, slug, etiqueta) "
+                + "VALUES ('RAM', NULL, '16gb', ?, 'ram/ddr5/16gb', 'ocupa el slug')", jdbc.queryForObject(
+                "SELECT id FROM segmento WHERE slug = 'ram'", Integer.class));
+
+        Integer id = jdbc.queryForObject("SELECT segmento_asegurar('RAM', 'ddr5', '16gb')", Integer.class);
+
+        assertThat(id).isNotNull().isEqualTo(sub);
+    }
 }
