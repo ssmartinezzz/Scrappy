@@ -247,19 +247,19 @@ function PreciosExternos({ product }) {
 }
 
 
-const cat = p => p.categoria || 'su categoría';
+const cat = (p, st) => st?.etiqueta || p.categoria || 'su categoría';
 
-function percentilItem(ml, p) {
+function percentilItem(ml, p, st) {
   if (ml.pctil === undefined) return null;
   const pct = ml.pctil;
   if (pct <= 10)
-    return { icon:'🏆', color: SEMANTIC.positive, text: `Está en el ${pct}° percentil — uno de los más baratos de su categoría` };
+    return { icon:'🏆', color: SEMANTIC.positive, text: `Está en el ${pct}° percentil — uno de los más baratos de ${st?.etiqueta || 'su categoría'}` };
   if (pct <= 25)
     return { icon:'💚', color: SEMANTIC.positive, text: `Precio en el cuartil inferior — más barato que el ${100-pct}% del mercado` };
   if (pct <= 50)
-    return { icon:'◉', color:'var(--p2)', text: `Por debajo de la mediana — más barato que la mitad del catálogo en ${cat(p)}` };
+    return { icon:'◉', color:'var(--p2)', text: `Por debajo de la mediana — más barato que la mitad del catálogo en ${cat(p, st)}` };
   if (pct <= 75)
-    return { icon:'⚠️', color: SEMANTIC.warn, text: `Precio por encima de la mediana (percentil ${pct}°) en ${cat(p)}` };
+    return { icon:'⚠️', color: SEMANTIC.warn, text: `Precio por encima de la mediana (percentil ${pct}°) en ${cat(p, st)}` };
   return { icon:'📈', color: SEMANTIC.negative, text: `Precio alto — percentil ${pct}°, más caro que el ${pct}% del mercado` };
 }
 
@@ -271,9 +271,9 @@ function mediaItem(st, precioComp, p) {
   const diffPct = Number(diffTxt);
   const mediaTxt = Math.round(st.mean).toLocaleString('es-AR');
   if (diffPct < -15)
-    return { icon:'💰', color: SEMANTIC.positive, text: `${Math.abs(diffPct)}% más barato que la media de ${cat(p)} ($${mediaTxt})` };
+    return { icon:'💰', color: SEMANTIC.positive, text: `${Math.abs(diffPct)}% más barato que la media de ${cat(p, st)} ($${mediaTxt})` };
   if (diffPct < 0)
-    return { icon:'◎', color:'var(--t3)', text: `Ligeramente por debajo de la media ($${mediaTxt}) de ${cat(p)}` };
+    return { icon:'◎', color:'var(--t3)', text: `Ligeramente por debajo de la media ($${mediaTxt}) de ${cat(p, st)}` };
   if (diffPct > 15)
     return { icon:'💎', color: SEMANTIC.warn, text: `${diffTxt}% más caro que la media — podría ser premium o tener características especiales` };
   return null;
@@ -286,7 +286,7 @@ function medianaItem(st, precioComp, p) {
   const dir = diffMed < 0 ? 'por debajo' : 'por encima';
   const col = diffMed < 0 ? SEMANTIC.positive : SEMANTIC.warn;
   return { icon: diffMed < 0 ? '📉' : '📊', color: col,
-    text: `${Math.abs(diffMed)}% ${dir} de la mediana ($${Math.round(st.median).toLocaleString('es-AR')}) de ${cat(p)}` };
+    text: `${Math.abs(diffMed)}% ${dir} de la mediana ($${Math.round(st.median).toLocaleString('es-AR')}) de ${cat(p, st)}` };
 }
 
 function zScoreItem(ml) {
@@ -303,10 +303,11 @@ function zScoreItem(ml) {
 
 function cvItem(st, p) {
   if (st?.cv === undefined) return null;
+  const sujeto = st.etiqueta ? 'El grupo ' + st.etiqueta : 'La categoría ' + (p.categoria || '');
   if (st.cv > 80)
-    return { icon:'ℹ️', color:'var(--t4)', text: `La categoría ${p.categoria||''} tiene alta variabilidad (CV=${st.cv}%) — los precios varían mucho, comparar individualmente` };
+    return { icon:'ℹ️', color:'var(--t4)', text: `${sujeto} tiene alta variabilidad (CV=${st.cv}%) — los precios varían mucho, comparar individualmente` };
   if (st.cv < 30)
-    return { icon:'📌', color:'var(--t4)', text: `Categoría homogénea (CV=${st.cv}%) — los precios son consistentes, esta comparación es muy confiable` };
+    return { icon:'📌', color:'var(--t4)', text: `${st.etiqueta ? 'Grupo homogéneo' : 'Categoría homogénea'} (CV=${st.cv}%) — los precios son consistentes, esta comparación es muy confiable` };
   return null;
 }
 
@@ -322,7 +323,7 @@ function PriceContext({ product: p, st }) {
   const ml  = p.ml || {};
   const precioComp = p.precioUnitario ?? p.precio;
   const items = [
-    percentilItem(ml, p),
+    percentilItem(ml, p, st),
     mediaItem(st, precioComp, p),
     medianaItem(st, precioComp, p),
     zScoreItem(ml),
@@ -357,9 +358,11 @@ export default function DetailPanel({
 
   const [vivo, setVivo] = useState(null);
   const [promos, setPromos] = useState([]);
+  const [grupoStats, setGrupoStats] = useState(null);
   useEffect(() => {
     setVivo(null);
     setPromos([]);
+    setGrupoStats(null);
     if (!product.key) return;
     let montado = true;
     fetchProductoDetalle(product.key)
@@ -367,6 +370,7 @@ export default function DetailPanel({
         if (!montado) return;
         if (!product.ml && d?.producto) setVivo(d.producto);
         if (Array.isArray(d?.promos)) setPromos(d.promos);
+        if (d?.grupoStats) setGrupoStats(d.grupoStats);
       })
       .catch(() => {});
     return () => { montado = false; };
@@ -378,7 +382,7 @@ export default function DetailPanel({
   let badgeList = [];
   if (ml.badges?.length) badgeList = ml.badges;
   else if (ml.badge) badgeList = [ml.badge];
-  const st  = catStats?.[p.categoria];
+  const st  = grupoStats ?? catStats?.[p.categoria];
 
   useEffect(() => {
     if (product.url) fetchHistorial(product.url).then(setHist).catch(() => setHist(null));
@@ -504,7 +508,7 @@ export default function DetailPanel({
             </div>
             <div className="detail-stat">
               <div className="detail-stat-val">{ml.pctil !== undefined ? `${ml.pctil}°` : '—'}</div>
-              <div className="detail-stat-lbl">Percentil cat.</div>
+              <div className="detail-stat-lbl">{st?.etiqueta ? 'Percentil grupo' : 'Percentil cat.'}</div>
             </div>
             <div className="detail-stat">
               <div className="detail-stat-val">
@@ -516,7 +520,7 @@ export default function DetailPanel({
 
           {st && (
             <div>
-              <div className="detail-section-title">Distribución en {p.categoria || '—'}</div>
+              <div className="detail-section-title">Distribución en {st.etiqueta || p.categoria || '—'}</div>
               <BoxPlot precio={p.precio} st={st} />
               <div className="mt-1 flex flex-wrap gap-2">
                 {[['Mediana',fmt(st.median)],['Media',fmt(st.mean)],

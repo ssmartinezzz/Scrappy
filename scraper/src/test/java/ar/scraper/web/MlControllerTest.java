@@ -270,6 +270,7 @@ class MlControllerTest {
         controller.mlAplicar();
 
         verify(productPort, timeout(2000)).actualizarMl(List.of(enriquecido));
+        verify(aggregator, timeout(2000)).persistirStatsDePrecio(mlOut);
     }
 
     @Test

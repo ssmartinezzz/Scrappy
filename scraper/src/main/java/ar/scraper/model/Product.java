@@ -116,10 +116,20 @@ public record Product(
             String       tendencia,
             int          pctilCategoria,
             double       zScore,
-            String       segment
+            String       segment,
+            String       grupo
     ) {
         public static final MlScore EMPTY =
             new MlScore(50, List.of(), false, "estable", 50, 0.0, "standard");
+
+        public MlScore {
+            grupo = grupo == null ? "" : grupo;
+        }
+
+        public MlScore(int scoreP, List<String> badges, boolean ofertaReal,
+                       String tendencia, int pctilCategoria, double zScore, String segment) {
+            this(scoreP, badges, ofertaReal, tendencia, pctilCategoria, zScore, segment, "");
+        }
 
         public String badge() { return badges.isEmpty() ? "" : badges.get(0); }
 

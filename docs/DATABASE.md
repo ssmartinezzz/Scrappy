@@ -60,6 +60,7 @@ precio_historico     -- Cambios de precio por fecha (UNIQUE url+fecha). Único d
 ml_output            -- Último output JSON del pipeline
 image_embeddings     -- Cache de embeddings Marqo (url PK, bytea, model_version)
 categoria_stats      -- Stats de precio por categoría, 12 columnas tipadas + FK a categoria (V16)
+grupo_precio_stats   -- Stats del grupo de precio con el que el ML puntuó (categoría, sub o género): clave del pipeline + etiqueta + 12 columnas tipadas, sin FK (V170)
 sitios_dinamicos     -- Sitios agregados desde el dashboard
 sitio                -- Identidad de sitio: plataforma, es_premium, rubro_forzado (V18), rubro_por_defecto (V71); leída por SiteRegistry desde V20
 favoritos            -- Productos guardados
@@ -271,6 +272,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V167` | Subs de `Aspiradora` (6), `Ventilador` (6) y `Aire Acondicionado` (3), y subs agregadas a las que ya tenían `Cámara` (4) y `Cable` (4): filas de `sub_categoria` y 23 chips (los de las dos categorías que ya tenían chips se agregan después de los suyos); no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Organización`, `Libro`, `Monitor` y `Gabinete` no se siembran (< 80 %) |
 | `V168` | Tres filas de la tabla `deporte` (`running`, `handball`, `escalada`): el deporte sale de `sub_categoria` en indumentaria y calzado y vive solo en `productos.deporte`; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V169` | Subs de `Botines` (3: `campo`, `césped sintético`, `futsal`) y `Ojotas` (4): filas de `sub_categoria` y 7 chips; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar`. `Pantalón`, `Short`, `Calza`, `Bermuda`, `Malla`, `Medias`, `Zapatilla*`, `Sneaker`, `Mochila`, `Bolso`, `Gorra`, `Guantes`, `Lentes` y `Accesorio Deportivo` no se siembran (< 80 %) |
+| `V170` | Tabla `grupo_precio_stats` (grupo de precio con el que el ML puntuó: clave del pipeline, etiqueta y las 12 columnas de `categoria_stats`, sin FK) y columna `productos.ml_grupo` (NULL hasta el próximo scoring; el frontend cae a `categoria_stats`) |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7697,5 +7699,27 @@ DELETE FROM flyway_schema_history WHERE version = '169';
 -- <<< rollback:V169
 ```
 
-Vacía las subs que el normalizador escribió con esas filas (salvo `campo` y `futsal` de `Botines`, que la regla vieja ya escribía), borra sus chips y las filas de `sub_categoria` que ya nadie usa, salvo `campo` y `futsal`, que ya existían. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V168`.
+Vacía las subs que el normalizador escribió con esas filas (salvo `campo` y `futsal` de `Botines`, que la regla vieja ya escribía), borra sus chips y las filas de `sub_categoria` que ya nadie usa, salvo `campo` y `futsal`, que ya existían. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V170` y antes que el de `V168`.
 
+
+## `V170` — `grupo_precio_stats` y `productos.ml_grupo`
+
+El pipeline ML puntúa cada producto (`pctil`, `zScore`) contra su grupo de precio: la subcategoría (con género) cuando tiene al menos `MIN_GROUP` filas, si no la categoría (con género), si no la categoría padre. Pero solo se persistían las stats por categoría (`categoria_stats`, máximo 20), así que el panel de detalle comparaba contra "la mediana de Remera" a un producto cuyo percentil se calculó contra "remeras de compresión". La migración persiste la población que el pipeline realmente usó:
+
+- `grupo_precio_stats`: una fila por clave de grupo (`remera|compresion|Hombre`, `tech|celular|smartphone`), con `etiqueta` legible (`Remera · Compresión · Hombre`) y las mismas 12 columnas y tipos que `categoria_stats`. La clave es la normalizada del pipeline, no un nombre de `categoria`, por eso no hay FK. Cumple 1FN/3FN: cada columna depende solo de la clave.
+- `productos.ml_grupo`: la clave con la que se puntuó el producto. `NULL` es "todavía no puntuado desde V170" y el lector cae a `categoria_stats`. Un grupo vacío del pipeline se guarda como `NULL`, no como centinela.
+
+`sp_upsert_run` (`R__sp_upsert_run.sql`) escribe `ml_grupo` junto con el resto de las columnas ML, y `ProductRepository.actualizarMl` también. La tabla se guarda desde `ResultAggregator` después del upsert, igual que `categoria_stats`, y se lee acotada por clave (`GET /api/producto/{key}` y `meta.gruposStats` de `GET /api/data`).
+
+### Rollback
+
+```sql
+-- >>> rollback:V170
+SET CONSTRAINTS ALL IMMEDIATE;
+ALTER TABLE productos DROP COLUMN ml_grupo;
+DROP TABLE grupo_precio_stats;
+DELETE FROM flyway_schema_history WHERE version = '170';
+-- <<< rollback:V170
+```
+
+`SET CONSTRAINTS ALL IMMEDIATE` va primero porque Postgres rechaza un `ALTER TABLE productos` dentro de una transacción con eventos de FK diferidos pendientes (la cadena de rollbacks de los tests corre este bloque después de insertar filas). Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_grupo` (la función falla al ejecutarse sin la columna). Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V169`.

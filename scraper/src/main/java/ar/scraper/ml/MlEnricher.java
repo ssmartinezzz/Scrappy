@@ -62,7 +62,8 @@ public class MlEnricher {
                     s.path("tendenciaPrecio").asText("estable"),
                     s.path("pctil").asInt(50),
                     s.path("mzScore").asDouble(0.0),
-                    s.path("segment").asText("standard")
+                    s.path("segment").asText("standard"),
+                    s.path("grupo").asText("")
             );
 
             String catFinal = p.categoria();

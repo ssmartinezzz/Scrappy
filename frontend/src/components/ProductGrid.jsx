@@ -129,6 +129,7 @@ export default function ProductGrid({
             key={p.url || p.nombre}
             product={p}
             catStats={catStats || meta?.catStats}
+            grupoStats={meta?.gruposStats?.[p.ml?.grupo]}
             isInComparar={comparaUrls.has(p.url)}
             isFavorito={favoritoUrls.has(p.url)}
             onOpenDetail={onOpenDetail}

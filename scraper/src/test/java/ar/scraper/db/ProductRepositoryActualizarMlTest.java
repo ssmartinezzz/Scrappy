@@ -51,6 +51,28 @@ class ProductRepositoryActualizarMlTest extends PostgresTestBase {
     }
 
     @Test
+    @DisplayName("the group a product was scored with is stored by the upsert and by a re-applied ML run")
+    void storesTheScoringGroup() {
+        var stats = db.upsertProductos(List.of(conGrupo("https://s.com/g", "remera|compresion|Hombre")));
+        assertThat(stats.nuevos()).isEqualTo(1);
+        assertThat(db.productos().obtenerProducto("https://s.com/g").orElseThrow().ml().grupo())
+                .isEqualTo("remera|compresion|Hombre");
+
+        db.productos().actualizarMl(List.of(conGrupo("https://s.com/g", "remera|Hombre")));
+        assertThat(db.productos().obtenerProducto("https://s.com/g").orElseThrow().ml().grupo())
+                .isEqualTo("remera|Hombre");
+
+        db.productos().actualizarMl(List.of(conGrupo("https://s.com/g", "")));
+        assertThat(db.productos().obtenerProducto("https://s.com/g").orElseThrow().ml().grupo()).isEmpty();
+        assertThat(db.productos().obtenerProducto("https://s.com/a").orElseThrow().ml().grupo()).isEmpty();
+    }
+
+    private Product conGrupo(String url, String grupo) {
+        return producto(url, 50, List.of(), false, "estable", "standard", 0.0).toBuilder()
+                .ml(new Product.MlScore(50, List.of(), false, "estable", 50, 0.0, "standard", grupo)).build();
+    }
+
+    @Test
     @DisplayName("an empty badge set clears the stored badges")
     void emptyBadgesClear() {
         db.productos().actualizarMl(List.of(

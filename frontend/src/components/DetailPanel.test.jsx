@@ -244,3 +244,56 @@ describe('DetailPanel — acciones de favorito y comparador', () => {
     expect(screen.queryByRole('button', { name: 'Comparar' })).not.toBeInTheDocument();
   });
 });
+
+describe('DetailPanel — compara contra el grupo con el que se puntuó', () => {
+  const producto = {
+    key: 'abc1234567890def',
+    url: 'https://tienda.test/p/compresion',
+    nombre: 'Remera Compresion',
+    sitio: 'Gymrat',
+    precio: 60000,
+    categoria: 'Remera',
+    talles: [],
+    cantidadUnidades: 1,
+    ml: { pctil: 70, zScore: 0.4, badges: [] },
+  };
+  const catStats = { Remera: { q1: 8000, median: 10000, q3: 12000, mean: 10500, mode: 9000, cv: 25, fence_low: 0, fence_high: 20000 } };
+  const grupoStats = {
+    etiqueta: 'Remera · Compresión · Hombre',
+    q1: 45000, median: 50000, q3: 58000, mean: 52000, mode: 50000, cv: 17.3, fence_low: 25500, fence_high: 77500,
+  };
+
+  beforeEach(() => {
+    fetchHistorial.mockResolvedValue(null);
+  });
+
+  it('usa grupoStats del detalle: título, mediana y textos nombran el grupo, no la categoría', async () => {
+    fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [], grupoStats });
+
+    renderPanel(producto, catStats);
+
+    expect(await screen.findByText('Distribución en Remera · Compresión · Hombre')).toBeInTheDocument();
+    expect(screen.queryByText('Distribución en Remera')).not.toBeInTheDocument();
+    expect(document.body.textContent).toContain('de la mediana ($50.000) de Remera · Compresión · Hombre');
+    expect(screen.getByText('Percentil grupo')).toBeInTheDocument();
+  });
+
+  it('antes de que llegue el detalle, y si el detalle no trae grupo, usa la categoría', async () => {
+    fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [] });
+
+    renderPanel(producto, catStats);
+
+    expect(screen.getByText('Distribución en Remera')).toBeInTheDocument();
+    await waitFor(() => expect(fetchProductoDetalle).toHaveBeenCalled());
+    expect(screen.getByText('Distribución en Remera')).toBeInTheDocument();
+    expect(screen.getByText('Percentil cat.')).toBeInTheDocument();
+  });
+
+  it('sin catStats pero con grupoStats igual dibuja la distribución del grupo', async () => {
+    fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [], grupoStats });
+
+    renderPanel(producto, {});
+
+    expect(await screen.findByText('Distribución en Remera · Compresión · Hombre')).toBeInTheDocument();
+  });
+});

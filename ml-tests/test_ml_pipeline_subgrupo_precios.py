@@ -134,3 +134,64 @@ def test_quien_no_tiene_sub_conserva_el_puntaje_de_siempre(tmp_path, monkeypatch
         assert scores[f['url']]['pctil'] == todos.percentile_rank(f['precio'])
     assert scores['http://c/0']['pctil'] < 10
     assert scores['http://c/100']['pctil'] < 10
+
+
+def _correr(tmp_path, monkeypatch, filas):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'p.json').write_text(json.dumps(filas))
+    monkeypatch.setattr('sys.argv', ['ml_pipeline.py', 'p.json', 'o.json'])
+    ml_pipeline.main()
+    return json.loads((tmp_path / 'o.json').read_text())
+
+
+def _remeras(n, sub, genero, base, prefijo):
+    return [{'url': f'http://{prefijo}/{i}', 'nombre': f'Remera {prefijo} {i}', 'precio': base + i * 1000,
+             'categoria': 'Remera', 'subCategoria': sub, 'rubro': 'indumentaria', 'sitio': 'S',
+             'genero': genero, 'marca': ''} for i in range(n)]
+
+
+def test_cada_score_nombra_el_grupo_con_el_que_se_puntuo(tmp_path, monkeypatch):
+    filas = _remeras(25, 'Compresión', 'Hombre', 40000, 'c') + _remeras(5, '', 'Hombre', 10000, 'l')
+    salida = _correr(tmp_path, monkeypatch, filas)
+    scores, grupos = salida['scores'], salida['gruposStats']
+    assert scores['http://c/0']['grupo'] == 'remera|compresion|Hombre'
+    assert scores['http://l/0']['grupo'] == 'remera|Hombre'
+    assert grupos['remera|compresion|Hombre']['etiqueta'] == 'Remera · Compresión · Hombre'
+    assert grupos['remera|compresion|Hombre']['n'] == 25
+    assert grupos['remera|Hombre']['etiqueta'] == 'Remera · Hombre'
+    assert grupos['remera|Hombre']['n'] == 30
+
+
+def test_gruposstats_solo_trae_los_grupos_que_algun_score_referencia(tmp_path, monkeypatch):
+    filas = _remeras(25, 'Compresión', 'Hombre', 40000, 'c')
+    salida = _correr(tmp_path, monkeypatch, filas)
+    usados = {s['grupo'] for s in salida['scores'].values() if s['grupo']}
+    assert set(salida['gruposStats']) == usados
+
+
+def test_una_sub_chica_cae_al_grupo_de_la_categoria(tmp_path, monkeypatch):
+    filas = _remeras(25, '', '', 20000, 'a') + _remeras(3, 'Raro', '', 90000, 'r')
+    salida = _correr(tmp_path, monkeypatch, filas)
+    assert salida['scores']['http://r/0']['grupo'] == 'remera'
+    assert salida['gruposStats']['remera']['etiqueta'] == 'Remera'
+
+
+def test_la_categoria_hija_se_etiqueta_con_el_padre(tmp_path, monkeypatch):
+    filas = _remeras(12, '', '', 20000, 'a') + [
+        {'url': f'http://b/{i}', 'nombre': f'Buzo {i}', 'precio': 50000 + i, 'categoria': 'Buzo',
+         'subCategoria': '', 'rubro': 'indumentaria', 'sitio': 'S', 'genero': '', 'marca': ''}
+        for i in range(3)]
+    salida = _correr(tmp_path, monkeypatch, filas)
+    assert salida['scores']['http://b/0']['grupo'] == 'buzo'
+    padre = 'indumentaria'
+    assert padre not in salida['gruposStats'] or salida['gruposStats'][padre]['etiqueta'] == 'Indumentaria'
+
+
+def test_la_sub_de_tecnologia_se_etiqueta_con_su_categoria(tmp_path, monkeypatch):
+    filas = [{'url': f'http://t/{i}', 'nombre': f'Celular {i}', 'precio': 400000 + i * 70000,
+              'categoria': 'Celular', 'subCategoria': 'smartphone', 'rubro': 'tecnologia', 'sitio': 'S',
+              'genero': '', 'marca': ''} for i in range(12)]
+    salida = _correr(tmp_path, monkeypatch, filas)
+    assert salida['scores']['http://t/0']['grupo'] == 'tech|celular|smartphone'
+    assert salida['gruposStats']['tech|celular|smartphone']['etiqueta'] == 'Celular · Smartphone'
+

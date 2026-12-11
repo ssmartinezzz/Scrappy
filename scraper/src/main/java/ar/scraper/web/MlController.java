@@ -60,6 +60,7 @@ public class MlController {
                     });
                     int persistidos = productos.actualizarMl(enriquecidos);
                     LOG.info("[ML/aplicar] ML persistido en {} productos", persistidos);
+                    aggregator.persistirStatsDePrecio(mlOut);
                     aggregator.setLastMlOutput(mlOut);
                     mlOutput.guardarMlOutput(mlOut);
                     LOG.info("[ML/aplicar] Pipeline re-aplicado: {} productos refinados", enriquecidos.size());

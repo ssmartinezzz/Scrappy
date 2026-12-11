@@ -386,9 +386,20 @@ sobre cualquier categoría, no son un tipo de producto, y **no** parten la distr
 `CATEGORIAS_DONDE_EL_DEPORTE_ES_TIPO` (Pelota, Paleta, Repuesto de
 Bicicleta; Zapatilla, Botas y Botines salieron con `V168`: ya no llevan deporte en la sub). Java manda `subCategoria` en `MlEnricher.productosParaMl`. Medido sobre las 82.653
 filas activas (2026-11-19): 0 filas sin sub cambian, 9.729 filas con sub sí (tecnología 57 %, el resto
-< 9 % salvo libros 24 % y deporte 16 %). `categoria_stats` sigue siendo por categoría (display).
+< 9 % salvo libros 24 % y deporte 16 %). `categoria_stats` sigue siendo por categoría (panel de tendencias).
 Nota: `MlEnricher` no manda `rubro` ni `cantidadUnidades`, así que la rama `tech|` y el precio
 unitario por pack no corren en producción; no se tocó.
+
+**Qué grupo usó cada score (`grupo`, `gruposStats`).** El grupo con el que se puntúa un producto es, en orden, la clave
+`clave_de_precio` de su sub (con género si el grupo tiene al menos 20 filas), la de su categoría (o categoría padre de
+`CAT_PARENTS`) y las stats por categoría. Cada score trae `grupo` con la clave de las stats que realmente usó (vacío si
+cayó al singleton) y la salida trae `gruposStats`: `{grupo: {n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low,
+fence_high, etiqueta}}` para cada grupo que algún score referencia, no el mapa entero. `etiqueta` es la población en
+palabras, armada con los nombres de pantalla del primer producto del grupo: `Remera · Compresión · Hombre`, `Celular ·
+Smartphone`, o el nombre de la categoría padre (`Indumentaria`) cuando la base cayó a un padre. Java guarda `grupo` en
+`productos.ml_grupo` y `gruposStats` en `grupo_precio_stats` (`V170`); el detalle del producto y las tarjetas del
+catálogo comparan contra ese grupo, así el percentil y la mediana que se muestran describen la misma población. Un
+producto sin `ml_grupo` (todavía no puntuado desde `V170`) cae a `categoria_stats`.
 `Red` pasó a llamarse `Networking` en `V141`; sus subs son las de `NetworkingReglas` (Title Case), y `norm_cat` las normaliza como a cualquier otra. Un modelo de texto entrenado antes de `V141` sigue prediciendo `Red`: `predict_category` lo traduce con `ETIQUETAS_RENOMBRADAS` hasta el próximo reentrenamiento. Lo mismo pasa con `Mousepad` y `Mat Escritorio`, que `V142` unió en `Mousepad y Mat`: `ETIQUETAS_RENOMBRADAS` los traduce igual. La clave `tech|categoría` no cambia nada para los pads: `MlEnricher` no manda el `rubro` y esa rama no corre en producción.
 
 **Categorías partidas (`V161`).** `Celular`, `Impresión`, `Reloj`, `Cooler`, `Pequeño Electrodoméstico` y `TV y Audio` mezclaban cosas distintas; `CorteDeCategoria` (después de calcular la sub, en `NormalizerService`) manda las filas a `Accesorio de Celular`, `Insumo de Impresión`, `Correa de Reloj`, `Pasta Térmica`, `Repuesto de Electrodoméstico` y `Soporte TV`. El modelo de texto se entrenó con las madres como etiqueta, así que un accesorio con confianza >= 0,80 volvía a `Celular`: no alcanza con `ETIQUETAS_RENOMBRADAS` (una etiqueta madre es de dos categorías), por eso `MlEnricher` no acepta una `categoriaML` que sea la madre de la categoría que la fila ya tiene (`CategoriasPartidas.volveriaAlOrigen`). El reentrenamiento aprende las seis etiquetas nuevas con las filas ya renormalizadas. Detalle y medición en `docs/DATABASE.md` (`V161`).

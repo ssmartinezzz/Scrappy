@@ -708,6 +708,12 @@ dejan afuera, igual que a las `infantil`. `GET /api/facets` (y `meta.facets` de
 `/api/data`) trae `deportes`: `{codigo: conteo}` sobre filas activas, sin las que no
 tienen deporte; es lo que alimenta los chips del catálogo.
 
+**Stats por grupo (`meta.gruposStats`).** Cada fila trae `ml.grupo` (la clave del grupo de precio con el que se puntuó,
+`""` si todavía no tiene). `meta.gruposStats` es `{grupo: { etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad,
+fence_low, fence_high }}` sólo para los grupos de las filas de esa página (acotado, no el mapa entero); ausente si
+ninguna fila tiene grupo. Con eso la barra de precio y el badge de pack de cada tarjeta comparan contra la misma población
+que el percentil.
+
 **Stock (`stock`).** Cada fila (y cada oferta de `/grupos`, pick de `/mejores`, fila de `/recomendados`,
 `/favoritos` y `/producto/{key}`) trae `stock` — `en_stock` | `sin_stock` | `desconocido` —, `vistoEnStockAt`
 (la última corrida que lo vio en stock) y `stockChequeadoAt` (la última que supo su stock, sea cual sea), ambos
@@ -865,6 +871,12 @@ cuando su historial es interesante.
 **`data.promos`.** Las promos de pago vigentes del producto: las propias (`alcance: producto`) más las de su sitio
 (`alcance: sitio`), de la más útil a la menos (descuentos por `pct`, cuotas sin interés por `cuotas`, recargos al final),
 con la forma de [`GET /promos`](#get-promos). `[]` si no tiene.
+
+**`data.grupoStats`.** Las stats del grupo de precio con el que el ML puntuó al producto (`productos.ml_grupo`, ver
+[`ML_PIPELINE.md`](./ML_PIPELINE.md)): `{ etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low,
+fence_high }`, con la `etiqueta` de la población (`Remera · Compresión · Hombre`). Ausente cuando el producto no tiene
+grupo todavía o la fila del grupo no existe; el cliente cae entonces a `distribucionCategorias` de `/tendencias`.
+`data.producto.ml.grupo` es la clave.
 
 - **`404`** — el producto no existe.
 - **`200` con `puntos: []`** — el producto existe pero todavía no tiene serie.
