@@ -354,6 +354,10 @@ public class ResultAggregator {
         return normalizer.normalizar(conNombreGuardado(productos));
     }
 
+    public List<Product> normalizarParaUpsertParcial(List<Product> productos) {
+        return conAtributos(normalizarSolo(productos));
+    }
+
     private List<Product> conHojaDelSitio(List<Product> cargados) {
         Map<String, Integer> origenes = productos.origenDeCategoriaDelSitioPorUrl();
         if (origenes == null || origenes.isEmpty()) return cargados;
