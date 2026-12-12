@@ -10,6 +10,7 @@ DECLARE
     v_sin_cambios  INTEGER := 0;
     v_segmento     INTEGER;
     v_sub          TEXT;
+    v_sub_crudo    TEXT;
     v_subs_ajenas  TEXT[] := '{}';
     c_umbral_baja  CONSTANT DOUBLE PRECISION := 0.95;
     c_piso_baja    CONSTANT DOUBLE PRECISION := 0.10;
@@ -28,9 +29,10 @@ BEGIN
         v_prev_existe := FOUND;
         v_new_precio := (r->>'precio')::DOUBLE PRECISION;
 
-        SELECT s.nombre INTO v_sub FROM sub_categoria s WHERE s.nombre = nullif(btrim(r->>'subCategoria'), '');
-        IF v_sub IS NULL AND nullif(btrim(r->>'subCategoria'), '') IS NOT NULL THEN
-            v_subs_ajenas := array_append(v_subs_ajenas, (r->>'categoria') || '/' || (r->>'subCategoria'));
+        v_sub_crudo := r->>'subCategoria';
+        SELECT s.nombre INTO v_sub FROM sub_categoria s WHERE s.nombre = nullif(btrim(v_sub_crudo), '');
+        IF v_sub IS NULL AND nullif(btrim(v_sub_crudo), '') IS NOT NULL THEN
+            v_subs_ajenas := array_append(v_subs_ajenas, (r->>'categoria') || '/' || v_sub_crudo);
         END IF;
 
         v_segmento := segmento_asegurar(r->>'categoria', v_sub, nullif(r->>'segmentoCapacidad', ''));

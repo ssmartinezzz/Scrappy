@@ -27,39 +27,13 @@ CREATE TABLE segmento_cubeta (
 );
 
 INSERT INTO segmento_cubeta (categoria, slug, etiqueta, orden, min_valor, max_valor)
-SELECT v.categoria, v.slug, v.etiqueta, v.orden, v.min_valor, v.max_valor
-FROM (VALUES
-    ('Almacenamiento', '128gb',  '128 GB o menos', 1,    1,    128),
-    ('Almacenamiento', '250gb',  '250 GB',         2,  200,    300),
-    ('Almacenamiento', '500gb',  '500 GB',         3,  400,    600),
-    ('Almacenamiento', '1tb',    '1 TB',           4,  900,   1100),
-    ('Almacenamiento', '2tb',    '2 TB',           5, 1800,   2200),
-    ('Almacenamiento', '4tb',    '4 TB',           6, 3600,   4400),
-    ('Almacenamiento', '6tb',    '5 o 6 TB',       7, 5000,   6500),
-    ('Almacenamiento', '8tb',    '8 TB o más',     8, 7000, NULL),
-    ('RAM',            '4gb',    '4 GB o menos',   1,    1,      4),
-    ('RAM',            '8gb',    '8 GB',           2,    6,     11),
-    ('RAM',            '16gb',   '16 GB',          3,   12,     23),
-    ('RAM',            '32gb',   '32 GB',          4,   24,     47),
-    ('RAM',            '64gb',   '64 GB o más',    5,   48, NULL),
-    ('GPU',            '2gb',    '2 GB o menos',   1,    1,      2),
-    ('GPU',            '4gb',    '4 GB',           2,    3,      4),
-    ('GPU',            '6gb',    '6 GB',           3,    5,      6),
-    ('GPU',            '8gb',    '8 GB',           4,    7,      8),
-    ('GPU',            '10gb',   '10 GB',          5,    9,     10),
-    ('GPU',            '12gb',   '12 GB',          6,   11,     12),
-    ('GPU',            '16gb',   '16 GB',          7,   13,     16),
-    ('GPU',            '20gb',   '20 GB',          8,   17,     20),
-    ('GPU',            '24gb',   '24 GB o más',    9,   21, NULL),
-    ('Fuente',         '500w',   'Hasta 500 W',    1,    1,    540),
-    ('Fuente',         '650w',   '550–650 W',      2,  541,    675),
-    ('Fuente',         '850w',   '700–850 W',      3,  676,    950),
-    ('Fuente',         '1000w',  '1000 W o más',   4,  951, NULL),
-    ('Cooler',         '120mm',  '120 / 140 mm',   1,    1,    200),
-    ('Cooler',         '240mm',  '240 mm',         2,  201,    260),
-    ('Cooler',         '280mm',  '280 mm',         3,  261,    320),
-    ('Cooler',         '360mm',  '360 mm o más',   4,  321, NULL)
-) AS v (categoria, slug, etiqueta, orden, min_valor, max_valor);
+SELECT split_part(f, '|', 1),
+       split_part(f, '|', 2),
+       split_part(f, '|', 3),
+       split_part(f, '|', 4)::SMALLINT,
+       split_part(f, '|', 5)::INTEGER,
+       nullif(split_part(f, '|', 6), '')::INTEGER
+FROM unnest(string_to_array('Almacenamiento|128gb|128 GB o menos|1|1|128;Almacenamiento|250gb|250 GB|2|200|300;Almacenamiento|500gb|500 GB|3|400|600;Almacenamiento|1tb|1 TB|4|900|1100;Almacenamiento|2tb|2 TB|5|1800|2200;Almacenamiento|4tb|4 TB|6|3600|4400;Almacenamiento|6tb|5 o 6 TB|7|5000|6500;Almacenamiento|8tb|8 TB o más|8|7000|;RAM|4gb|4 GB o menos|1|1|4;RAM|8gb|8 GB|2|6|11;RAM|16gb|16 GB|3|12|23;RAM|32gb|32 GB|4|24|47;RAM|64gb|64 GB o más|5|48|;GPU|2gb|2 GB o menos|1|1|2;GPU|4gb|4 GB|2|3|4;GPU|6gb|6 GB|3|5|6;GPU|8gb|8 GB|4|7|8;GPU|10gb|10 GB|5|9|10;GPU|12gb|12 GB|6|11|12;GPU|16gb|16 GB|7|13|16;GPU|20gb|20 GB|8|17|20;GPU|24gb|24 GB o más|9|21|;Fuente|500w|Hasta 500 W|1|1|540;Fuente|650w|550–650 W|2|541|675;Fuente|850w|700–850 W|3|676|950;Fuente|1000w|1000 W o más|4|951|;Cooler|120mm|120 / 140 mm|1|1|200;Cooler|240mm|240 mm|2|201|260;Cooler|280mm|280 mm|3|261|320;Cooler|360mm|360 mm o más|4|321|', ';')) AS f;
 
 CREATE TABLE segmento (
     id        INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

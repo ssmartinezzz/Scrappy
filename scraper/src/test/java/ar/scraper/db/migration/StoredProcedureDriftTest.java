@@ -190,12 +190,12 @@ class StoredProcedureDriftTest {
 
     private static final List<Substitution> SP_UPSERT_RUN_R_SUB_VOCABULARY = List.of(
             new Substitution(
-                    "declarations of the resolved sub and the out-of-vocabulary accumulator",
-                    Pattern.compile(Pattern.quote("v_sub TEXT; v_subs_ajenas TEXT[] := '{}'; ")),
+                    "declarations of the raw and resolved sub and the out-of-vocabulary accumulator",
+                    Pattern.compile(Pattern.quote("v_sub TEXT; v_sub_crudo TEXT; v_subs_ajenas TEXT[] := '{}'; ")),
                     ""),
             new Substitution(
                     "lookup of the sub in the vocabulary and the accumulation of the unknown ones",
-                    Pattern.compile("SELECT s\\.nombre INTO v_sub .*?END IF; "),
+                    Pattern.compile("v_sub_crudo := r->>'subCategoria'; SELECT s\\.nombre INTO v_sub .*?END IF; "),
                     ""),
             new Substitution(
                     "INSERT VALUES: the resolved sub instead of the raw one",
