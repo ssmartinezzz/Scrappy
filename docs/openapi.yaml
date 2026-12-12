@@ -875,7 +875,7 @@ paths:
       x-access: AUTHENTICATED
       responses:
         "200":
-          description: "`data`: same shape as `/api/data`'s `meta.facets` (maps of value to count over active rows: `talles`, `generos`, `categorias`, `marcas`, `badges`, `subCategorias`, `fits`, `estampados`, `escotes`, `colorDominantes`, `deportes`); empty maps on an empty catalog."
+          description: "`data`: same shape as `/api/data`'s `meta.facets` (maps of value to count over active rows: `talles`, `generos`, `categorias`, `marcas`, `badges`, `subCategorias`, `fits`, `estampados`, `escotes`, `colorDominantes`, `deportes`); empty maps on an empty catalog. Unlike `meta.facets`, it also carries `segmentos`: `[{ slug, etiqueta, padre, n }]`, the segment tree (slugs valid for the `segmento` parameter of `/api/data` and `/api/grupos`), parents before children and the biggest sibling first; `padre` is the parent slug (`null` for categories) and `n` counts the active products of the node and all its descendants; nodes without active products are omitted."
           content:
             application/json:
               schema:
@@ -1221,9 +1221,10 @@ paths:
           in: query
           schema: { type: integer, default: 20 }
         - $ref: "#/components/parameters/Stock"
+        - $ref: "#/components/parameters/Segmento"
       responses:
         "200":
-          description: Grouped products.
+          description: "Grouped products. With `segmento`, each group is rebuilt with the offers whose segment is that node or a descendant, and a group left with fewer sites than `minSitios` is dropped. Each entry of `precios[]` carries `segmento` `{ slug, etiqueta }` (absent when the product has none) and each group carries `segmento`, the deepest node shared by all its offers (the leaf when they agree, their parent when they differ; absent when they share none)."
           content:
             application/json:
               schema:

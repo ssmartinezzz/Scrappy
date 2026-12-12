@@ -713,6 +713,21 @@ tienen deporte; es lo que alimenta los chips del catálogo.
 Los descendientes salen de `segmento.padre_id`; el slug se recorta y no distingue mayúsculas. Ausente o vacío no filtra;
 un slug que no es un segmento da una página vacía con `total` 0, no un 400.
 
+**Árbol de segmentos (`GET /api/facets` → `segmentos`).** `[{ slug, etiqueta, padre, n }]`: cada nodo del árbol con al menos un
+producto activo en su subárbol, padres antes que hijos y, entre hermanos, el de más productos primero. `padre` es el slug del
+padre (`null` en las categorías, que son la raíz) y `n` cuenta los productos activos del nodo **y de todos sus descendientes**, el
+mismo conjunto que devuelve `?segmento=<slug>` de `/data` y `/grupos`; así un cliente descubre qué slugs existen y cuántos
+resultados da cada uno. Sólo viene en `/api/facets`: el `meta.facets` de `/api/data` no lo trae, para no sumar el árbol entero
+a cada página. Sale del mismo barrido de `productos` que el resto de las facetas y se cachea con ellas (misma versión del catálogo).
+
+**Segmento en `/api/grupos`.** `segmento` (un slug, mismo criterio que en `/data`: subárbol, recortado, sin distinguir mayúsculas)
+reconstruye cada grupo con las ofertas cuyo segmento cae en ese nodo, y un grupo que queda con menos sitios que `minSitios`
+desaparece (igual que `stock=excluir_sin_stock`); un slug desconocido da una página vacía, no un 400. Como el agrupado no
+mira la capacidad, un grupo puede juntar hojas distintas (1 TB con 2 TB): filtrar por la hoja deja sólo las ofertas
+comparables. Cada oferta de `precios[]` trae `segmento` `{ slug, etiqueta }` (ausente si el producto no tiene) y cada grupo trae
+`segmento` con el nodo más profundo que comparten todas sus ofertas (la hoja si coinciden, el padre si no; ausente si no
+comparten ninguno).
+
 **Segmento de la fila (`segmento`, `ml.segmento`, `meta.segmentosStats`).** Cada fila trae `segmento`
 `{ slug, etiqueta, ruta: [{ slug, etiqueta }] }`: el segmento guardado del producto (`productos.segmento_id`, ver
 [`DATABASE.md`](./DATABASE.md)) y su camino de la raíz a la hoja, ambos inclusive (`Almacenamiento`,
