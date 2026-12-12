@@ -169,10 +169,10 @@ describe('PriceHistoryPage', () => {
       expect(screen.getByText('-50%')).toBeInTheDocument();
     });
 
-    it('con grupo de precio compara contra el grupo, no contra la categoría entera', async () => {
+    it('con segmento compara contra el segmento, no contra la categoría entera', async () => {
       fetchProductoDetalle.mockResolvedValue({
         ...conSerie,
-        grupoStats: { etiqueta: 'Remera · Compresión', n: 61, median: 15990, q1: 12000, q3: 20000 },
+        segmentoStats: { etiqueta: 'Remera · Compresión', n: 61, median: 15990, q1: 12000, q3: 20000 },
       });
       fetchTendencias.mockResolvedValue(tendencias(32000));
 

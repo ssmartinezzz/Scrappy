@@ -1,8 +1,10 @@
 package ar.scraper.web.dto;
 
 import ar.scraper.catalog.Facets;
+import ar.scraper.catalog.SegmentoFaceta;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.json.ProductJson;
+import ar.scraper.json.SegmentoJson;
 import ar.scraper.catalog.ProductKey;
 import ar.scraper.model.Product;
 import ar.scraper.model.promo.PromoVigente;
@@ -48,7 +50,7 @@ public final class CatalogoDtos {
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private Map<String, String> errores;
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        private Map<String, ObjectNode> gruposStats;
+        private Map<String, ObjectNode> segmentosStats;
 
         public Meta(String moneda, double precioMin, double precioMax, double rangMin, double rangMax, String fecha,
                     FacetsDto facets, Map<String, Long> marcas, Map<String, String> errores) {
@@ -73,16 +75,22 @@ public final class CatalogoDtos {
         private Map<String, Long> rubros;
         private long gymratCount;
         private long packCount;
+        private List<SegmentoFaceta> segmentos;
 
         public static FacetsDto vacio() {
             Map<String, Long> m = Map.of();
-            return new FacetsDto(m, m, m, m, m, m, m, m, m, m, m, null, 0, 0);
+            return new FacetsDto(m, m, m, m, m, m, m, m, m, m, m, null, 0, 0, null);
+        }
+
+        public FacetsDto conSegmentos(List<SegmentoFaceta> arbol) {
+            segmentos = arbol;
+            return this;
         }
 
         public static FacetsDto of(Facets f, Map<String, Long> rubros, long gymrat, long packs) {
             return new FacetsDto(f.talles(), f.generos(), f.categorias(), f.marcas(), f.badges(),
                     f.subCategorias(), f.fits(), f.estampados(), f.escotes(), f.colorDominantes(), f.deportes(),
-                    rubros, gymrat, packs);
+                    rubros, gymrat, packs, null);
         }
     }
 
@@ -119,6 +127,8 @@ public final class CatalogoDtos {
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private PromoDtos.Mejor mejorPromo;
         private List<String> medios = List.of();
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private ObjectNode segmento;
 
         public static ProductoRow of(Product p, String presetActivoLabel) {
             return of(p, presetActivoLabel, PoliticaStock.porDefecto());
@@ -164,8 +174,9 @@ public final class CatalogoDtos {
                         m.tendencia() != null ? m.tendencia() : "estable",
                         m.pctilCategoria(), m.zScore(),
                         m.segment() != null ? m.segment() : "standard",
-                        m.grupo());
+                        m.segmento());
             }
+            if (p.segmento() != null) r.segmento = SegmentoJson.de(p.segmento());
             Product.SenalCompra s = p.senal() != null ? p.senal() : Product.SenalCompra.EMPTY;
             r.senal = new Senal(s.senal(), s.scoreCompra(), s.confianzaDeflactor().name().toLowerCase());
             Product.SenalFinanciacion f = p.finan() != null ? p.finan() : Product.SenalFinanciacion.EMPTY;
@@ -188,7 +199,7 @@ public final class CatalogoDtos {
         private double zScore;
         private String segment;
         @JsonInclude(JsonInclude.Include.NON_EMPTY)
-        private String grupo;
+        private String segmento;
 
         public Ml(String badge, List<String> badges, int scoreP, boolean ofertaReal, String tendencia, int pctil,
                   double zScore, String segment) {
@@ -217,7 +228,7 @@ public final class CatalogoDtos {
         private JsonNode historial;
         private List<PromoDtos.Promo> promos = List.of();
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        private ObjectNode grupoStats;
+        private ObjectNode segmentoStats;
 
         public ProductoDetalle(ObjectNode producto, JsonNode historial) {
             this.producto = producto;

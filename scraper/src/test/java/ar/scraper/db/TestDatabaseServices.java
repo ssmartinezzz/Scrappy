@@ -43,6 +43,10 @@ public final class TestDatabaseServices {
                 new SitioCategoriaRepository(dataSource)), tm);
     }
 
+    public static ar.scraper.catalog.AtributosPort atributos(DataSource raw) {
+        return new AtributosRepository(TestTransactions.aware(raw), TestTransactions.manager(raw));
+    }
+
     public static ar.scraper.catalog.PromoQueryPort promoQuery(DataSource raw) {
         return new PromoQueryRepository(TestTransactions.aware(raw));
     }

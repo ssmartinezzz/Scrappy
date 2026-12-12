@@ -25,14 +25,14 @@ class SpUpsertRunColumnCoverageTest extends PostgresTestBase {
 
     private static final Set<String> OVERWRITTEN = Set.of(
             "sitio", "nombre", "precio", "precio_orig", "imagen_url",
-            "ml_score", "ml_oferta", "ml_tendencia", "ml_segment", "ml_zscore", "ml_grupo",
+            "ml_score", "ml_oferta", "ml_tendencia", "ml_segment", "ml_zscore", "ml_segmento_id",
             "gymrat", "cantidad_unidades", "activo", "touched_at");
 
     private static final Set<String> FILL_ONLY = Set.of(
             "en_stock", "visto_en_stock_at", "stock_chequeado_at");
 
     private static final Set<String> LOCKED = Set.of(
-            "categoria", "sub_categoria", "marca", "genero", "rubro", "deporte");
+            "categoria", "sub_categoria", "marca", "genero", "rubro", "deporte", "segmento_id");
 
     private static final Set<String> LOCKED_METADATA = Set.of(
             "bloqueado_por", "bloqueado_at");

@@ -1,7 +1,6 @@
 package ar.scraper.catalog;
 
-public record GrupoStats(
-        String etiqueta,
+public record SegmentoStats(
         int n,
         long mean,
         long median,

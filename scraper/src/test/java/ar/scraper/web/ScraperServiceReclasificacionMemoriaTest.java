@@ -50,6 +50,10 @@ class ScraperServiceReclasificacionMemoriaTest {
     }
 
     private ScraperService serviceCon(Product... productos) {
+        return serviceCon(Mockito.mock(ar.scraper.catalog.ProductPort.class), productos);
+    }
+
+    private ScraperService serviceCon(ar.scraper.catalog.ProductPort port, Product... productos) {
         ScraperConfig config = Mockito.mock(ScraperConfig.class);
         ResultAggregator aggregator = Mockito.mock(ResultAggregator.class);
         DatabaseService db = Mockito.mock(DatabaseService.class);
@@ -58,7 +62,7 @@ class ScraperServiceReclasificacionMemoriaTest {
                 Mockito.mock(ar.scraper.classification.SitiosPort.class),
                 Mockito.mock(ar.scraper.ml.MlOutputPort.class),
                 Mockito.mock(ar.scraper.classification.SiteRegistry.class),
-                Mockito.mock(ar.scraper.catalog.ProductPort.class),
+                port,
                 Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
         List<Product> lista = List.of(productos);
         service.setLastResultParaTest(new AggregatedResult(
@@ -80,6 +84,36 @@ class ScraperServiceReclasificacionMemoriaTest {
         assertThat(patched.marca()).isEqualTo("Monkyforce");
         assertThat(patched.genero()).isEqualTo("hombre");
         assertThat(patched.subCategoria()).isEqualTo("Entrenamiento");
+    }
+
+    @Test
+    @DisplayName("takes the row reloaded from the database, so the segment the trigger recomputed reaches memory")
+    void takesTheReloadedRow() {
+        var port = Mockito.mock(ar.scraper.catalog.ProductPort.class);
+        Product viejo = producto(URL, "Camisa", "Genérica", "unisex", "Casual").toBuilder()
+                .segmento(new ar.scraper.model.SegmentoRef("camisa", "Camisa", "", List.of())).build();
+        Product recargado = producto(URL, "Remera", "Monkyforce", "hombre", "Entrenamiento").toBuilder()
+                .segmento(new ar.scraper.model.SegmentoRef("remera/entrenamiento", "Remera · Entrenamiento", "",
+                        List.of())).build();
+        Mockito.when(port.cargarProductosPorUrl(List.of(URL))).thenReturn(List.of(recargado));
+        ScraperService service = serviceCon(port, viejo);
+
+        service.actualizarProductoEnMemoria(URL, "Remera", "Monkyforce", "hombre", "Entrenamiento", "indumentaria");
+
+        assertThat(service.getLastResult().productos().get(0).segmento().slug()).isEqualTo("remera/entrenamiento");
+        assertThat(service.getLastResult().productos().get(0).categoria()).isEqualTo("Remera");
+    }
+
+    @Test
+    @DisplayName("keeps the patched fields when the reload finds nothing or fails")
+    void fallsBackToThePatchWhenTheReloadFails() {
+        var port = Mockito.mock(ar.scraper.catalog.ProductPort.class);
+        Mockito.when(port.cargarProductosPorUrl(List.of(URL))).thenThrow(new IllegalStateException("db down"));
+        ScraperService service = serviceCon(port, producto(URL, "Camisa", "Genérica", "unisex", "Casual"));
+
+        service.actualizarProductoEnMemoria(URL, "Remera", "Monkyforce", "hombre", "Entrenamiento", "indumentaria");
+
+        assertThat(service.getLastResult().productos().get(0).categoria()).isEqualTo("Remera");
     }
 
     @Test

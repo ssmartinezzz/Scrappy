@@ -3,12 +3,17 @@ package ar.scraper.db;
 import ar.scraper.classification.SiteClassification;
 import ar.scraper.classification.SiteRegistry;
 import ar.scraper.model.Product;
+import ar.scraper.model.SegmentoRef;
 import ar.scraper.model.atributos.Atributos;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.apache.commons.lang3.StringUtils;
 
 final class ProductRowMapper {
@@ -16,8 +21,16 @@ final class ProductRowMapper {
     static final String COLUMNAS =
             "SELECT url,sitio,nombre,precio,precio_orig,imagen_url," +
             "categoria,genero,ml_score,ml_oferta,ml_tendencia," +
-            "ml_segment,ml_zscore,ml_grupo,rubro,marca,gymrat,cantidad_unidades,sub_categoria,deporte," +
-            "en_stock,visto_en_stock_at,stock_chequeado_at FROM productos";
+            "ml_segment,ml_zscore,ml_segmento,rubro,marca,gymrat,cantidad_unidades,sub_categoria,deporte," +
+            "en_stock,visto_en_stock_at,stock_chequeado_at," +
+            "seg_slug,seg_etiqueta,seg_capacidad,seg1_slug,seg1_etiqueta,seg2_slug,seg2_etiqueta " +
+            "FROM (SELECT productos.*, sg.slug AS ml_segmento, sp.slug AS seg_slug, sp.etiqueta AS seg_etiqueta, " +
+            "sp.capacidad AS seg_capacidad, sp1.slug AS seg1_slug, sp1.etiqueta AS seg1_etiqueta, " +
+            "sp2.slug AS seg2_slug, sp2.etiqueta AS seg2_etiqueta FROM productos " +
+            "LEFT JOIN segmento sg ON sg.id = productos.ml_segmento_id " +
+            "LEFT JOIN segmento sp ON sp.id = productos.segmento_id " +
+            "LEFT JOIN segmento sp1 ON sp1.id = sp.padre_id " +
+            "LEFT JOIN segmento sp2 ON sp2.id = sp1.padre_id) productos";
 
     private ProductRowMapper() {
     }
@@ -33,7 +46,7 @@ final class ProductRowMapper {
                 rs.getInt("ml_score"),
                 rs.getDouble("ml_zscore"),
                 rs.getString("ml_segment") != null ? rs.getString("ml_segment") : "standard",
-                rs.getString("ml_grupo")
+                rs.getString("ml_segmento")
         );
 
         String marca = rs.getString("marca");
@@ -77,6 +90,26 @@ final class ProductRowMapper {
                 .vistoEnStockAt(visto != null ? visto.toInstant() : null)
                 .stockChequeadoAt(chequeado != null ? chequeado.toInstant() : null)
                 .atributos(atributos)
+                .segmento(segmento(rs))
                 .build();
+    }
+
+    private static final Map<List<String>, SegmentoRef> SEGMENTOS = new ConcurrentHashMap<>();
+
+    private static SegmentoRef segmento(ResultSet rs) throws SQLException {
+        String slug = rs.getString("seg_slug");
+        if (slug == null) return null;
+        List<String> clave = Arrays.asList(slug, rs.getString("seg_etiqueta"), rs.getString("seg_capacidad"),
+                rs.getString("seg1_slug"), rs.getString("seg1_etiqueta"),
+                rs.getString("seg2_slug"), rs.getString("seg2_etiqueta"));
+        SegmentoRef cacheado = SEGMENTOS.get(clave);
+        if (cacheado != null) return cacheado;
+        List<SegmentoRef.Nodo> ruta = new ArrayList<>();
+        if (clave.get(5) != null) ruta.add(new SegmentoRef.Nodo(clave.get(5), clave.get(6)));
+        if (clave.get(3) != null) ruta.add(new SegmentoRef.Nodo(clave.get(3), clave.get(4)));
+        ruta.add(new SegmentoRef.Nodo(slug, clave.get(1)));
+        SegmentoRef nuevo = new SegmentoRef(slug, clave.get(1), clave.get(2), ruta);
+        SEGMENTOS.putIfAbsent(clave, nuevo);
+        return nuevo;
     }
 }

@@ -708,11 +708,34 @@ dejan afuera, igual que a las `infantil`. `GET /api/facets` (y `meta.facets` de
 `/api/data`) trae `deportes`: `{codigo: conteo}` sobre filas activas, sin las que no
 tienen deporte; es lo que alimenta los chips del catálogo.
 
-**Stats por grupo (`meta.gruposStats`).** Cada fila trae `ml.grupo` (la clave del grupo de precio con el que se puntuó,
-`""` si todavía no tiene). `meta.gruposStats` es `{grupo: { etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad,
-fence_low, fence_high }}` sólo para los grupos de las filas de esa página (acotado, no el mapa entero); ausente si
-ninguna fila tiene grupo. Con eso la barra de precio y el badge de pack de cada tarjeta comparan contra la misma población
-que el percentil.
+`segmento` (un slug) deja sólo los productos de ese nodo del árbol de segmentos y de todos sus descendientes
+(`almacenamiento` trae todo almacenamiento, `almacenamiento/nvme` los NVMe, `almacenamiento/nvme/1tb` sólo esa hoja).
+Los descendientes salen de `segmento.padre_id`; el slug se recorta y no distingue mayúsculas. Ausente o vacío no filtra;
+un slug que no es un segmento da una página vacía con `total` 0, no un 400.
+
+**Árbol de segmentos (`GET /api/facets` → `segmentos`).** `[{ slug, etiqueta, padre, n }]`: cada nodo del árbol con al menos un
+producto activo en su subárbol, padres antes que hijos y, entre hermanos, el de más productos primero. `padre` es el slug del
+padre (`null` en las categorías, que son la raíz) y `n` cuenta los productos activos del nodo **y de todos sus descendientes**, el
+mismo conjunto que devuelve `?segmento=<slug>` de `/data` y `/grupos`; así un cliente descubre qué slugs existen y cuántos
+resultados da cada uno. Sólo viene en `/api/facets`: el `meta.facets` de `/api/data` no lo trae, para no sumar el árbol entero
+a cada página. Sale del mismo barrido de `productos` que el resto de las facetas y se cachea con ellas (misma versión del catálogo).
+
+**Segmento en `/api/grupos`.** `segmento` (un slug, mismo criterio que en `/data`: subárbol, recortado, sin distinguir mayúsculas)
+reconstruye cada grupo con las ofertas cuyo segmento cae en ese nodo, y un grupo que queda con menos sitios que `minSitios`
+desaparece (igual que `stock=excluir_sin_stock`); un slug desconocido da una página vacía, no un 400. Como el agrupado no
+mira la capacidad, un grupo puede juntar hojas distintas (1 TB con 2 TB): filtrar por la hoja deja sólo las ofertas
+comparables. Cada oferta de `precios[]` trae `segmento` `{ slug, etiqueta }` (ausente si el producto no tiene) y cada grupo trae
+`segmento` con el nodo más profundo que comparten todas sus ofertas (la hoja si coinciden, el padre si no; ausente si no
+comparten ninguno).
+
+**Segmento de la fila (`segmento`, `ml.segmento`, `meta.segmentosStats`).** Cada fila trae `segmento`
+`{ slug, etiqueta, ruta: [{ slug, etiqueta }] }`: el segmento guardado del producto (`productos.segmento_id`, ver
+[`DATABASE.md`](./DATABASE.md)) y su camino de la raíz a la hoja, ambos inclusive (`Almacenamiento`,
+`Almacenamiento · NVMe`, `Almacenamiento · NVMe · 1 TB`); ausente si el producto no tiene categoría. `ml.segmento` es el
+slug del segmento contra el que el ML puntuó el precio (`productos.ml_segmento_id`), que puede ser un ancestro de
+`segmento` cuando la hoja tiene menos de 10 productos; ausente si todavía no se puntuó. `meta.segmentosStats` es
+`{slug: { etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low, fence_high }}` sólo para los segmentos
+puntuados de las filas de esa página (acotado, no el mapa entero); ausente si ninguna fila tiene uno.
 
 **Stock (`stock`).** Cada fila (y cada oferta de `/grupos`, pick de `/mejores`, fila de `/recomendados`,
 `/favoritos` y `/producto/{key}`) trae `stock` — `en_stock` | `sin_stock` | `desconocido` —, `vistoEnStockAt`
@@ -798,7 +821,7 @@ las páginas describan el mismo conjunto que el resumen hay que mandar los mismo
 anterior), `limit` (24 por defecto, entre 1 y 100) y `subCategoria` (opcional: el valor guardado en `sub_categoria`, exacto
 con trim, minúsculas y acentos tal cual: `inalámbrico`, `80 plus`). La sub filtra el ranking **antes** de paginar, así que
 `total`, `nextCursor` y las páginas son los de la lista filtrada; vacía o ausente no filtra y una sub desconocida es una página
-vacía con `total` 0, no un 400. `deporte` (opcional) es un código de `/api/facets` (`futbol`, `running`, `tenis`..., sin distinguir mayúsculas; uno desconocido es 400 `solicitud_invalida`, como en `/data`) y se aplica junto con la sub, también antes de paginar. Sin `deporte` la lista es la de siempre: los productos con un deporte que el veto de armadores y feeds saca (`EligibilityPolicy`: todos menos `running`, `handball` y `escalada`) quedan afuera, igual que en `/mejores`; con `deporte=futbol` vuelven, vetados o no. El ranking cacheado es el mismo para todos los deportes (la clave sigue siendo `rubro`/`gymrat`/`genero`): el deporte es un filtro de lectura, no una entrada de cache nueva. `capacidad` (opcional) es un slug de `capacidades` (`1tb`, `500gb`, `16gb`...) y se aplica justo después de la sub, también antes de paginar; la capacidad sale del nombre con el mismo parser que llena `producto_tech_specs.capacidad_gb` (`TechSpecsParser`, sin leer la base), y un producto sin capacidad nunca coincide. Sólo `Almacenamiento`, `RAM`, `GPU`, `Fuente` y `Cooler` tienen cubetas (`pcs.capacidad.NivelCapacidad`, una clase por categoría; una categoría nueva es una clase nueva, y cada nivel declara qué número lee: GB, o vatios en `Fuente`: `500w`, `650w`, `850w`, `1000w`; milímetros de radiador en `Cooler`: `120mm`, `240mm`, `280mm`, `360mm`): un slug desconocido, o una categoría sin cubetas, es una página vacía con `total` 0. La respuesta suma `capacidades[]` (`{ slug, label, count }`, de menor a mayor): las cubetas con al menos un producto de la lista ya filtrada por sub, **antes** del filtro de capacidad, contadas sobre la misma lista de la que sale la página (mismo snapshot, nada de queries aparte); lo que no tiene capacidad no se cuenta. El filtro es un pase O(n) sobre una sola categoría por request (no se memoiza; ver `MarcasPicksSubFiltroCostoTest`). El orden es el de `/mejores` (`scoreP`, 999 si no tiene) con `url`
+vacía con `total` 0, no un 400. `deporte` (opcional) es un código de `/api/facets` (`futbol`, `running`, `tenis`..., sin distinguir mayúsculas; uno desconocido es 400 `solicitud_invalida`, como en `/data`) y se aplica junto con la sub, también antes de paginar. Sin `deporte` la lista es la de siempre: los productos con un deporte que el veto de armadores y feeds saca (`EligibilityPolicy`: todos menos `running`, `handball` y `escalada`) quedan afuera, igual que en `/mejores`; con `deporte=futbol` vuelven, vetados o no. El ranking cacheado es el mismo para todos los deportes (la clave sigue siendo `rubro`/`gymrat`/`genero`): el deporte es un filtro de lectura, no una entrada de cache nueva. `capacidad` (opcional) es un slug de `capacidades` (`1tb`, `500gb`, `16gb`...) y se aplica justo después de la sub, también antes de paginar; la capacidad es la hoja de segmento persistida del producto (`productos.segmento_id`, la misma que expone `segmento.slug`; no se vuelve a calcular desde el nombre ni desde los atributos), y un producto sin hoja de capacidad nunca coincide. Sólo `Almacenamiento`, `RAM`, `GPU`, `Fuente` y `Cooler` tienen cubetas (`pcs.capacidad.NivelCapacidad`, una clase por categoría; una categoría nueva es una clase nueva, y cada nivel declara qué número lee: GB, o vatios en `Fuente`: `500w`, `650w`, `850w`, `1000w`; milímetros de radiador en `Cooler`: `120mm`, `240mm`, `280mm`, `360mm`): un slug desconocido, o una categoría sin cubetas, es una página vacía con `total` 0. La respuesta suma `capacidades[]` (`{ slug, label, count }`, de menor a mayor): las cubetas con al menos un producto de la lista ya filtrada por sub, **antes** del filtro de capacidad, contadas sobre la misma lista de la que sale la página (mismo snapshot, nada de queries aparte); lo que no tiene capacidad no se cuenta. El filtro es un pase O(n) sobre una sola categoría por request (no se memoiza; ver `MarcasPicksSubFiltroCostoTest`). El orden es el de `/mejores` (`scoreP`, 999 si no tiene) con `url`
 de desempate, o sea un orden total y estable. `data` es `{ picks[], nextCursor, total, capacidades[], capacidadTitulo }` (`capacidadTitulo`: cómo se llama la fila de cubetas, `Capacidad`, `Potencia` o `Radiador`; vacío sin cubetas); `nextCursor` es `null` en la
 última página. El cursor es base64url de `clave|url` y la página siguiente arranca estrictamente después de él con una
 búsqueda binaria sobre el ranking, cacheado por snapshot con la misma clave que `mejores`: una página cuesta
@@ -872,11 +895,11 @@ cuando su historial es interesante.
 (`alcance: sitio`), de la más útil a la menos (descuentos por `pct`, cuotas sin interés por `cuotas`, recargos al final),
 con la forma de [`GET /promos`](#get-promos). `[]` si no tiene.
 
-**`data.grupoStats`.** Las stats del grupo de precio con el que el ML puntuó al producto (`productos.ml_grupo`, ver
+**`data.segmentoStats`.** Las stats del segmento contra el que el ML puntuó al producto (`productos.ml_segmento_id`, ver
 [`ML_PIPELINE.md`](./ML_PIPELINE.md)): `{ etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low,
-fence_high }`, con la `etiqueta` de la población (`Remera · Compresión · Hombre`). Ausente cuando el producto no tiene
-grupo todavía o la fila del grupo no existe; el cliente cae entonces a `distribucionCategorias` de `/tendencias`.
-`data.producto.ml.grupo` es la clave.
+fence_high }`, con la `etiqueta` del segmento (`Almacenamiento · NVMe`). Ausente cuando el producto todavía no se puntuó
+contra un segmento. `data.producto.segmento` es el segmento del producto con su ruta y `data.producto.ml.segmento` el
+slug del segmento puntuado.
 
 - **`404`** — el producto no existe.
 - **`200` con `puntos: []`** — el producto existe pero todavía no tiene serie.

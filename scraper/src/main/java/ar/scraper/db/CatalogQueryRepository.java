@@ -9,7 +9,9 @@ import ar.scraper.catalog.CatalogQueryPort;
 import ar.scraper.catalog.CatalogResumen;
 import ar.scraper.catalog.EstadoStock;
 import ar.scraper.catalog.PoliticaStock;
+import ar.scraper.catalog.ArbolDeSegmentos;
 import ar.scraper.catalog.Facets;
+import ar.scraper.catalog.SegmentoFaceta;
 import ar.scraper.model.Product;
 import ar.scraper.model.atributos.SinAtributos;
 import org.slf4j.Logger;
@@ -169,13 +171,22 @@ class CatalogQueryRepository implements CatalogQueryPort {
 
             return new Facets(
                     talles, generos, categorias, marcas, badges, subCategorias,
-                    fits, estampados, escotes, colores, filas.get(8));
+                    fits, estampados, escotes, colores, filas.get(8), segmentos(filas.get(9)));
         } catch (Exception e) {
             LOG.error("[DB] Error calculando facetas: {}", e.getMessage(), e);
             return new Facets(
                     Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-                    Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+                    Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of());
         }
+    }
+
+    private List<SegmentoFaceta> segmentos(Map<String, Long> porId) {
+        Map<Integer, Long> directos = new HashMap<>();
+        porId.forEach((id, n) -> directos.put(Integer.valueOf(id), n));
+        List<ArbolDeSegmentos.Nodo> nodos = jdbc.query("SELECT id, padre_id, slug, etiqueta FROM segmento",
+                (rs, i) -> new ArbolDeSegmentos.Nodo(rs.getInt(1), (Integer) rs.getObject(2),
+                        rs.getString(3), rs.getString(4)));
+        return ArbolDeSegmentos.armar(nodos, directos);
     }
 
     private List<Map<String, Long>> contarProductosPorFaceta(Cota cota) {
@@ -249,6 +260,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
             "btrim(ls.nombre)",
             "btrim(lc.nombre)",
             "btrim(deporte)",
+            "productos.segmento_id",
     };
 
     @Override
@@ -409,6 +421,10 @@ class CatalogQueryRepository implements CatalogQueryPort {
             cond.add("p.deporte = ?");
             params.add(f.deporte().trim());
         }
+        if (noVacio(f.segmento())) {
+            cond.add("p.segmento_id = ANY(?)");
+            params.add(new IntArray(nodosDesde(f.segmento().trim())));
+        }
         if (Boolean.TRUE.equals(f.pack())) {
             cond.add("p.cantidad_unidades > 1");
         }
@@ -534,7 +550,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
         Map<String, Product.VisualAttrs> visuales = VisualSql.cargar(jdbc, urls);
 
         Map<String, Product> porUrl = new HashMap<>();
-        jdbc.query(ProductRowMapper.COLUMNAS + " p WHERE p.url = ANY(?)",
+        jdbc.query(ProductRowMapper.COLUMNAS + " WHERE url = ANY(?)",
                 ps -> ps.setArray(1, ps.getConnection().createArrayOf("text", urls.toArray())),
                 rs -> {
                     String url = rs.getString("url");
@@ -565,11 +581,24 @@ class CatalogQueryRepository implements CatalogQueryPort {
     private record TextArray(List<String> valores) {
     }
 
+    private record IntArray(List<Integer> valores) {
+    }
+
+    private List<Integer> nodosDesde(String slug) {
+        return jdbc.queryForList(SQL_NODOS_DESDE, Integer.class, slug);
+    }
+
+    private static final String SQL_NODOS_DESDE =
+            "WITH RECURSIVE bajo(id) AS (SELECT s.id FROM segmento s WHERE s.slug = ? "
+                    + "UNION ALL SELECT h.id FROM segmento h JOIN bajo ON h.padre_id = bajo.id) SELECT id FROM bajo";
+
     private int bind(PreparedStatement ps, List<Object> params) throws SQLException {
         int i = 1;
         for (Object p : params) {
             if (p instanceof TextArray arr) {
                 ps.setArray(i++, ps.getConnection().createArrayOf("text", arr.valores().toArray()));
+            } else if (p instanceof IntArray arr) {
+                ps.setArray(i++, ps.getConnection().createArrayOf("integer", arr.valores().toArray()));
             } else {
                 ps.setObject(i++, p);
             }

@@ -7,6 +7,7 @@ import ar.scraper.catalog.ClasificacionBloqueada;
 import ar.scraper.catalog.FavoritosProtegidosException;
 import ar.scraper.catalog.Normalizacion;
 import ar.scraper.catalog.ProductPort;
+import ar.scraper.catalog.SegmentoStats;
 import ar.scraper.catalog.SitioCategoriaPort;
 import ar.scraper.model.SitioCategoriaNodo;
 import ar.scraper.catalog.UpsertStats;
@@ -14,6 +15,7 @@ import ar.scraper.model.Product;
 import ar.scraper.model.atributos.Atributos;
 import ar.scraper.model.atributos.SinAtributos;
 import ar.scraper.promos.FilasDePromo;
+import ar.scraper.segmento.SegmentoResolver;
 import ar.scraper.model.promo.PromoFinanciacion;
 import ar.scraper.model.promo.PromosDeCorrida;
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -51,6 +53,7 @@ import org.apache.commons.lang3.StringUtils;
 class ProductRepository implements ProductPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProductRepository.class);
+    private static final SegmentoResolver SEGMENTOS = SegmentoResolver.porDefecto();
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int MAX_HIST_DAYS = 90;
     static final int FILAS_POR_LOTE = 2000;
@@ -111,8 +114,17 @@ class ProductRepository implements ProductPort {
     public UpsertStats upsertProductos(List<Product> productos,
                                        ar.scraper.scrape.CorridaEnCurso corrida,
                                        Set<String> sitiosParciales, PromosDeCorrida promos) {
+        return upsertProductos(productos, corrida, sitiosParciales, promos, null);
+    }
+
+    @Override
+    public UpsertStats upsertProductos(List<Product> productos,
+                                       ar.scraper.scrape.CorridaEnCurso corrida,
+                                       Set<String> sitiosParciales, PromosDeCorrida promos,
+                                       Map<String, SegmentoStats> segmentosStats) {
         try {
-            return tx.execute(status -> upsertEnTransaccion(productos, corrida, sitiosParciales, promos, status));
+            return tx.execute(status -> upsertEnTransaccion(productos, corrida, sitiosParciales, promos,
+                    segmentosStats, status));
         } catch (RuntimeException e) {
             LOG.warn("[DB] Upsert sin transacción: {}", e.getMessage());
             return new UpsertStats(0, 0, 0, 0);
@@ -123,11 +135,13 @@ class ProductRepository implements ProductPort {
                                             ar.scraper.scrape.CorridaEnCurso corrida,
                                             Set<String> sitiosParciales,
                                             PromosDeCorrida promos,
+                                            Map<String, SegmentoStats> segmentosStats,
                                             TransactionStatus status) {
         String now   = LocalDateTime.now().format(DT);
         String today = LocalDate.now().format(DATE);
 
         try {
+            SegmentoPrecioStatsWriter.guardar(jdbc, segmentosStats);
             UpsertStats upsert = upsertEnLotes(productos, now, today, true);
             upsertPromos(productos, promos);
 
@@ -138,6 +152,7 @@ class ProductRepository implements ProductPort {
             int desactivados = softDeleteAusentes(alcance.urls(), now, alcance.sitios());
 
             purgarHistorialViejo();
+            SegmentoPrecioStatsWriter.podar(jdbc, segmentosStats);
 
             LOG.info("[DB] Upsert: {} nuevos / {} precio cambió / {} sin cambio / {} desactivados",
                     upsert.nuevos(), upsert.actualizados(), upsert.sinCambios(), desactivados);
@@ -250,7 +265,7 @@ class ProductRepository implements ProductPort {
         g.writeStringField("mlTendencia", ml.tendencia());
         g.writeStringField("mlSegment", ml.segment());
         g.writeNumberField("mlZscore", ml.zscore());
-        g.writeStringField("mlGrupo", ml.grupo());
+        g.writeStringField("mlSegmento", ml.segmento());
         g.writeStringField("rubro", p.rubro() != null ? p.rubro() : "indumentaria");
         g.writeStringField("marca", p.marca() != null ? p.marca() : "");
         g.writeBooleanField("gymrat", p.gymrat());
@@ -258,6 +273,7 @@ class ProductRepository implements ProductPort {
         g.writeNumberField("cantidadUnidades", p.cantidadUnidades());
         g.writeStringField("subCategoria", p.subCategoria() != null ? p.subCategoria() : "");
         g.writeStringField("deporte", p.deporte() != null ? p.deporte() : "");
+        g.writeStringField("segmentoCapacidad", SEGMENTOS.resolver(p).map(SegmentoResolver.Hoja::capacidad).orElse(""));
         if (p.sitioCategoriaOrigenId() != null) g.writeNumberField("sitioCategoriaOrigenId", p.sitioCategoriaOrigenId());
         if (p.enStock() != null) g.writeBooleanField("enStock", p.enStock());
         else g.writeNullField("enStock");
@@ -538,13 +554,24 @@ class ProductRepository implements ProductPort {
 
     @Override
     public int actualizarMl(List<Product> productos) {
+        return actualizarMl(productos, null);
+    }
+
+    @Override
+    public int actualizarMl(List<Product> productos, Map<String, SegmentoStats> segmentosStats) {
         List<MlColumnas> filas = productos.stream()
                 .filter(p -> StringUtils.isNotBlank(p.url()))
                 .map(MlColumnas::de).toList();
         if (filas.isEmpty()) return 0;
         return tx.execute(status -> {
+            SegmentoPrecioStatsWriter.guardar(jdbc, segmentosStats);
             int[][] actualizados = jdbc.batchUpdate(
-                    "UPDATE productos SET ml_score=?, ml_oferta=?, ml_tendencia=?, ml_segment=?, ml_zscore=?, ml_grupo=? "
+                    "UPDATE productos SET ml_score=?, ml_oferta=?, ml_tendencia=?, ml_segment=?, ml_zscore=?, "
+                            + "ml_segmento_id=(SELECT t.segmento_id FROM segmento_precio_stats t "
+                            + "JOIN segmento sg ON sg.id = t.segmento_id WHERE sg.slug = ? "
+                            + "AND t.segmento_id IN (WITH RECURSIVE ruta(id) AS (SELECT productos.segmento_id "
+                            + "UNION ALL SELECT sp.padre_id FROM segmento sp JOIN ruta ON sp.id = ruta.id "
+                            + "WHERE sp.padre_id IS NOT NULL) SELECT id FROM ruta)) "
                             + "WHERE url=?",
                     filas, filas.size(), (ps, f) -> {
                         ps.setInt(1, f.score());
@@ -552,7 +579,7 @@ class ProductRepository implements ProductPort {
                         ps.setString(3, f.tendencia());
                         ps.setString(4, f.segment());
                         ps.setDouble(5, f.zscore());
-                        ps.setString(6, StringUtils.trimToNull(f.grupo()));
+                        ps.setString(6, StringUtils.trimToNull(f.segmento()));
                         ps.setString(7, f.url());
                     });
             jdbc.batchUpdate("DELETE FROM producto_badge WHERE url=?", filas, filas.size(),
@@ -567,12 +594,13 @@ class ProductRepository implements ProductPort {
             }
             jdbc.batchUpdate("INSERT INTO producto_badge (url, posicion, badge) "
                     + "SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM productos WHERE url=?)", badges);
+            SegmentoPrecioStatsWriter.podar(jdbc, segmentosStats);
             return Arrays.stream(actualizados).flatMapToInt(Arrays::stream).map(n -> n > 0 ? 1 : 0).sum();
         });
     }
 
     private record MlColumnas(String url, int score, boolean oferta, String tendencia, String segment,
-                              double zscore, String grupo, List<String> badges) {
+                              double zscore, String segmento, List<String> badges) {
         static MlColumnas de(Product p) {
             Product.MlScore ml = p.ml();
             return new MlColumnas(p.url(),
@@ -581,7 +609,7 @@ class ProductRepository implements ProductPort {
                     ml != null && ml.tendencia() != null ? ml.tendencia() : "",
                     ml != null && ml.segment() != null ? ml.segment() : "standard",
                     ml != null ? ml.zScore() : 0.0,
-                    ml != null ? ml.grupo() : "",
+                    ml != null ? ml.segmento() : "",
                     ml != null && ml.badges() != null ? ml.badges() : List.of());
         }
     }

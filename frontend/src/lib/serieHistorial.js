@@ -134,12 +134,12 @@ export function ticksTiempo(desde, hasta) {
   return ticks;
 }
 
-export function contextoCategoria(distribucion, producto, grupo) {
-  const delGrupo = grupo?.etiqueta && grupo.n >= 5;
-  const s = delGrupo ? grupo : distribucion?.[producto?.categoria];
+export function contextoCategoria(distribucion, producto, segmento) {
+  const delSegmento = segmento?.etiqueta && segmento.n >= 5;
+  const s = delSegmento ? segmento : distribucion?.[producto?.categoria];
   if (!s || s.n < 5) return null;
   const u = Math.max(1, producto.cantidadUnidades || 1);
-  const nombre = delGrupo ? grupo.etiqueta : producto.categoria;
+  const nombre = delSegmento ? segmento.etiqueta : producto.categoria;
   return { nombre, n: s.n, mediana: s.median * u, q1: s.q1 * u, q3: s.q3 * u };
 }
 

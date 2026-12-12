@@ -234,7 +234,7 @@ function reducer(state, action) {
 
 function fusionarMeta(previa, nueva) {
   if (!nueva) return previa;
-  return { ...nueva, gruposStats: { ...previa?.gruposStats, ...nueva.gruposStats } };
+  return { ...nueva, segmentosStats: { ...previa?.segmentosStats, ...nueva.segmentosStats } };
 }
 
 function CatalogoRoute() {

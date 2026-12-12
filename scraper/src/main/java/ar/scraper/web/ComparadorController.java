@@ -3,6 +3,8 @@ package ar.scraper.web;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.aggregator.grouping.ProductGroup;
 import ar.scraper.json.ProductJson;
+import ar.scraper.model.Product;
+import ar.scraper.model.SegmentoRef;
 import ar.scraper.web.cache.CatalogoDerivadoCache;
 import ar.scraper.web.cache.CatalogoDerivadoCache.GruposKey;
 import org.apache.commons.lang3.StringUtils;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 @RestController
 @RequestMapping("/api")
@@ -73,6 +76,11 @@ public class ComparadorController {
         return grupos(q, sitio, categoria, rubro, minSitios, page, size, null);
     }
 
+    public ResponseEntity<ApiResponse<List<ComparadorDtos.Grupo>>> grupos(String q, String sitio, String categoria,
+            String rubro, int minSitios, int page, int size, String stock) {
+        return grupos(q, sitio, categoria, rubro, minSitios, page, size, stock, null);
+    }
+
     @GetMapping("/grupos")
     public ResponseEntity<ApiResponse<List<ComparadorDtos.Grupo>>> grupos(@RequestParam(required = false) String q,
             @RequestParam(required = false) String sitio,
@@ -81,17 +89,21 @@ public class ComparadorController {
             @RequestParam(defaultValue = "2") int minSitios,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) String stock) {
+            @RequestParam(required = false) String stock,
+            @RequestParam(required = false) String segmento) {
         if (service.getLastResult() == null) return ResponseEntity.noContent().build();
 
         var grupos = derivados.grupos(GruposKey.de(service.snapshotVersion(), q, categoria, rubro, minSitios >= 2));
 
+        int sitiosMinimos = minSitios >= 2 ? 2 : 1;
         if (excluirSinStock(stock)) {
-            int sitiosMinimos = minSitios >= 2 ? 2 : 1;
-            grupos = grupos.stream()
-                .map(g -> new ProductGroup(politicaStock.candidatos(g.getProductos(), false)))
-                .filter(g -> g.sitiosDistintos() >= sitiosMinimos)
-                .collect(java.util.stream.Collectors.toList());
+            grupos = restringir(grupos, miembros -> politicaStock.candidatos(miembros, false), sitiosMinimos);
+        }
+
+        String slug = SegmentoRef.normalizar(segmento);
+        if (slug != null) {
+            grupos = restringir(grupos, miembros -> miembros.stream()
+                    .filter(p -> p.segmento() != null && p.segmento().contiene(slug)).toList(), sitiosMinimos);
         }
 
         if (StringUtils.isNotBlank(sitio)) {
@@ -114,13 +126,28 @@ public class ComparadorController {
                         safe(p.imagenUrl()), p.precioOriginal(),
                         p.ml() != null && !p.ml().badge().isBlank() ? p.ml().badge() : null,
                         politicaStock.estado(p).wire(), ProductJson.iso(p.vistoEnStockAt()),
-                        ProductJson.iso(p.stockChequeadoAt())));
+                        ProductJson.iso(p.stockChequeadoAt()), ComparadorDtos.SegmentoCompacto.de(p.segmento())));
             }
             items.add(new ComparadorDtos.Grupo(grupo.getNombre(), grupo.getCategoria(), grupo.getImg(),
                     grupo.sitiosDistintos(), grupo.precioMinimo(), grupo.precioMaximo(),
-                    Math.round(grupo.ahorroPct() * 10.0) / 10.0, precios));
+                    Math.round(grupo.ahorroPct() * 10.0) / 10.0, precios, segmentoComun(grupo)));
         }
         return ResponseEntity.ok(ApiResponse.page(items, PageMeta.of(page, size, total)));
+    }
+
+    private static ComparadorDtos.SegmentoCompacto segmentoComun(ProductGroup grupo) {
+        return SegmentoRef.ancestroComun(grupo.getProductos().stream().map(Product::segmento).toList())
+                .map(ComparadorDtos.SegmentoCompacto::de).orElse(null);
+    }
+
+    private static List<ProductGroup> restringir(List<ProductGroup> grupos,
+            UnaryOperator<List<Product>> filtroDeMiembros, int sitiosMinimos) {
+        return grupos.stream()
+                .map(g -> filtroDeMiembros.apply(g.getProductos()))
+                .filter(miembros -> !miembros.isEmpty())
+                .map(ProductGroup::new)
+                .filter(g -> g.sitiosDistintos() >= sitiosMinimos)
+                .collect(java.util.stream.Collectors.toList());
     }
 
     private static boolean excluirSinStock(String stock) {

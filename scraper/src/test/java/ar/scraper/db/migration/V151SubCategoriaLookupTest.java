@@ -121,7 +121,7 @@ class V151SubCategoriaLookupTest extends PostgresTestBase {
             st.execute("INSERT INTO productos (url, sitio, nombre, precio, categoria, sub_categoria) VALUES ('con', 'V151 Base', 'P', 1, 'Buzo', 'hoodie')");
             st.execute("INSERT INTO productos (url, sitio, nombre, precio, categoria) VALUES ('sin', 'V151 Base', 'P', 1, 'Buzo')");
 
-            st.execute(DocumentedRollback.sqlFor("V151"));
+            st.execute(DocumentedRollback.sqlWithNewer("V151"));
 
             assertThat(text(st, "SELECT sub_categoria FROM productos WHERE url = 'sin'")).isEmpty();
             assertThat(text(st, "SELECT sub_categoria FROM productos WHERE url = 'con'")).isEqualTo("hoodie");

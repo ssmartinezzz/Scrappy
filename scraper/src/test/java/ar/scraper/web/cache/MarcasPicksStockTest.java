@@ -66,7 +66,7 @@ class MarcasPicksStockTest {
                         ssd("SSD Agotado", false, AHORA.minusSeconds(60)),
                         ssd("SSD Viejo", false, AHORA.minus(Duration.ofDays(30))),
                         ssd("SSD Disponible", true, AHORA.minusSeconds(60))),
-                "tecnologia", false, "", p -> 0, politica).get("Almacenamiento");
+                "tecnologia", false, "", politica).get("Almacenamiento");
 
         assertThat(ranking).extracting(r -> r.producto().nombre())
                 .containsExactlyInAnyOrder("SSD Viejo", "SSD Disponible");

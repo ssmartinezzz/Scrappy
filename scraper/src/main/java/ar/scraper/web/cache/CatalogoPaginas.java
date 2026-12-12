@@ -63,7 +63,8 @@ public class CatalogoPaginas {
         var porSub = MarcasPicksView.filtrarPorSub(base, subCategoria);
         var nivel = capacidades.de(categoria);
         var lista = StringUtils.isBlank(capacidad) ? porSub
-                : nivel.map(n -> MarcasPicksView.filtrarPorCapacidad(porSub, n, capacidad)).orElse(List.of());
+                : nivel.isPresent() ? MarcasPicksView.filtrarPorCapacidad(porSub, capacidad)
+                : List.<MarcasPicksView.Ranked>of();
         var pagina = MarcasPicksView.pagina(lista, cursor, limite, politicaStock);
         pagina.setCapacidades(nivel.map(n -> MarcasPicksView.cubetas(porSub, n)).orElse(List.of()));
         pagina.setCapacidadTitulo(nivel.map(NivelCapacidad::titulo).orElse(""));

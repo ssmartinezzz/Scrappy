@@ -229,6 +229,14 @@ public class DatabaseService {
         return productPort.upsertProductos(productos, corrida, sitiosParciales, promos);
     }
 
+    public UpsertStats upsertProductos(List<Product> productos,
+                                       ar.scraper.scrape.CorridaEnCurso corrida,
+                                       java.util.Set<String> sitiosParciales,
+                                       ar.scraper.model.promo.PromosDeCorrida promos,
+                                       java.util.Map<String, ar.scraper.catalog.SegmentoStats> segmentosStats) {
+        return productPort.upsertProductos(productos, corrida, sitiosParciales, promos, segmentosStats);
+    }
+
     public UpsertStats upsertParcial(List<Product> productos) {
         return productPort.upsertParcial(productos);
     }

@@ -245,7 +245,7 @@ describe('DetailPanel — acciones de favorito y comparador', () => {
   });
 });
 
-describe('DetailPanel — compara contra el grupo con el que se puntuó', () => {
+describe('DetailPanel — compara contra el segmento con el que se puntuó', () => {
   const producto = {
     key: 'abc1234567890def',
     url: 'https://tienda.test/p/compresion',
@@ -258,8 +258,8 @@ describe('DetailPanel — compara contra el grupo con el que se puntuó', () => 
     ml: { pctil: 70, zScore: 0.4, badges: [] },
   };
   const catStats = { Remera: { q1: 8000, median: 10000, q3: 12000, mean: 10500, mode: 9000, cv: 25, fence_low: 0, fence_high: 20000 } };
-  const grupoStats = {
-    etiqueta: 'Remera · Compresión · Hombre',
+  const segmentoStats = {
+    etiqueta: 'Remera · Compresión',
     q1: 45000, median: 50000, q3: 58000, mean: 52000, mode: 50000, cv: 17.3, fence_low: 25500, fence_high: 77500,
   };
 
@@ -267,18 +267,18 @@ describe('DetailPanel — compara contra el grupo con el que se puntuó', () => 
     fetchHistorial.mockResolvedValue(null);
   });
 
-  it('usa grupoStats del detalle: título, mediana y textos nombran el grupo, no la categoría', async () => {
-    fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [], grupoStats });
+  it('usa segmentoStats del detalle: título, mediana y textos nombran el segmento, no la categoría', async () => {
+    fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [], segmentoStats });
 
     renderPanel(producto, catStats);
 
-    expect(await screen.findByText('Distribución en Remera · Compresión · Hombre')).toBeInTheDocument();
+    expect(await screen.findByText('Distribución en Remera · Compresión')).toBeInTheDocument();
     expect(screen.queryByText('Distribución en Remera')).not.toBeInTheDocument();
-    expect(document.body.textContent).toContain('de la mediana ($50.000) de Remera · Compresión · Hombre');
-    expect(screen.getByText('Percentil grupo')).toBeInTheDocument();
+    expect(document.body.textContent).toContain('de la mediana ($50.000) de Remera · Compresión');
+    expect(screen.getByText('Percentil segmento')).toBeInTheDocument();
   });
 
-  it('antes de que llegue el detalle, y si el detalle no trae grupo, usa la categoría', async () => {
+  it('antes de que llegue el detalle, y si el detalle no trae segmento, usa la categoría', async () => {
     fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [] });
 
     renderPanel(producto, catStats);
@@ -289,11 +289,35 @@ describe('DetailPanel — compara contra el grupo con el que se puntuó', () => 
     expect(screen.getByText('Percentil cat.')).toBeInTheDocument();
   });
 
-  it('sin catStats pero con grupoStats igual dibuja la distribución del grupo', async () => {
-    fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [], grupoStats });
+  it('muestra la etiqueta del segmento del producto con su ruta de raíz a hoja', async () => {
+    fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [] });
+    const segmento = {
+      slug: 'remera/compresion',
+      etiqueta: 'Remera · Compresión',
+      ruta: [{ slug: 'remera', etiqueta: 'Remera' }, { slug: 'remera/compresion', etiqueta: 'Remera · Compresión' }],
+    };
+
+    renderPanel({ ...producto, segmento }, catStats);
+
+    const linea = screen.getByText('Remera · Compresión', { selector: 'div[title]' });
+    expect(linea).toHaveAttribute('title', 'Remera › Remera · Compresión');
+    await waitFor(() => expect(fetchProductoDetalle).toHaveBeenCalled());
+  });
+
+  it('sin segmento no dibuja la línea del segmento', async () => {
+    fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [] });
+
+    renderPanel(producto, catStats);
+
+    expect(document.querySelector('div[title*="›"]')).toBeNull();
+    await waitFor(() => expect(fetchProductoDetalle).toHaveBeenCalled());
+  });
+
+  it('sin catStats pero con segmentoStats igual dibuja la distribución del segmento', async () => {
+    fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [], segmentoStats });
 
     renderPanel(producto, {});
 
-    expect(await screen.findByText('Distribución en Remera · Compresión · Hombre')).toBeInTheDocument();
+    expect(await screen.findByText('Distribución en Remera · Compresión')).toBeInTheDocument();
   });
 });

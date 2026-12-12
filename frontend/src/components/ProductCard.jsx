@@ -107,7 +107,7 @@ function BadgeCluster({ p, ml, badge, st }) {
 const ProductCard = memo(function ProductCard({
   product: p,
   catStats,
-  grupoStats,
+  segmentoStats,
   isInComparar,
   isFavorito,
   onOpenDetail,
@@ -117,7 +117,7 @@ const ProductCard = memo(function ProductCard({
 }) {
   const ml    = p.ml || {};
   const badge = ml.badge && BADGE_LABELS[ml.badge];
-  const st    = grupoStats ?? catStats?.[p.categoria];
+  const st    = segmentoStats ?? catStats?.[p.categoria];
 
   function handleCardClick(e) {
     if (e.target.closest('.card-compare-btn') ||

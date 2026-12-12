@@ -31,7 +31,7 @@ class MarcasPicksRankingPicksTest {
         String[] deportes = {null, null, "running", "futbol", "tenis"};
         for (int i = 0; i < 60; i++) ps.add(p(i, subs[i % 3], deportes[i % 5]));
         var r = new AggregatedResult(ps, Map.of("Sitio", ps.size()), Map.of(), ResultAggregator.calcularFacets(ps), 0, 0);
-        return MarcasPicksView.rankingPicks(r, null, false, "", x -> 0, PoliticaStock.porDefecto()).get("Remera");
+        return MarcasPicksView.rankingPicks(r, null, false, "", PoliticaStock.porDefecto()).get("Remera");
     }
 
     private static List<String> urls(List<Ranked> l) {

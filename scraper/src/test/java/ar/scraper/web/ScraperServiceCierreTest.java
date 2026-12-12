@@ -70,7 +70,7 @@ class ScraperServiceCierreTest {
                 new ScraperConfig.SiteConfig("Lleno", "http://lleno", "indumentaria"),
                 new ScraperConfig.SiteConfig("Vacio", "http://vacio", "indumentaria"),
                 new ScraperConfig.SiteConfig("Roto", "http://roto", "indumentaria")));
-        when(aggregator.normalizarSolo(anyList())).thenAnswer(i -> i.getArgument(0));
+        when(aggregator.normalizarParaUpsertParcial(anyList())).thenAnswer(i -> i.getArgument(0));
         when(productos.upsertParcial(anyString(), anyList(), any())).thenReturn(UpsertStats.CERO);
         when(scrapeRun.ultimoRendimientoPositivo(org.mockito.ArgumentMatchers.anyLong()))
                 .thenReturn(Map.of("vacio", 40));
