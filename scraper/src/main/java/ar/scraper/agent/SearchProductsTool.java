@@ -5,6 +5,8 @@ import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.classification.CategoryGroups;
 import ar.scraper.aggregator.text.AccentStripper;
 import ar.scraper.model.Product;
+import ar.scraper.model.SegmentoRef;
+import org.apache.commons.lang3.StringUtils;
 import ar.scraper.aggregator.CatalogSnapshotPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.function.Predicate;
@@ -28,12 +31,13 @@ public class SearchProductsTool implements CatalogTool {
     private static final Pattern NUMERO_UNIDAD = Pattern.compile("(\\d) +(?=[a-z])");
 
     static final int MAX_TERMINOS = 16;
+    static final int MAX_SUGERENCIAS_SEGMENTO = 40;
     private static final double COBERTURA_MINIMA = 0.5;
     static final Set<String> PALABRAS_OFERTA = Set.of(
             "descuento", "oferta", "rebaja", "rebajado", "promo", "promocion");
 
     private static final List<String> ARGUMENTOS = List.of(
-            "query", "categoria", "genero", "excluir", "precioMin", "precioMax", "enOferta", "limit");
+            "query", "categoria", "segmento", "genero", "excluir", "precioMin", "precioMax", "enOferta", "limit");
 
     private final CatalogSnapshotPort catalogo;
     private final PoliticaStock politicaStock;
@@ -62,6 +66,8 @@ public class SearchProductsTool implements CatalogTool {
         ArrayNode cats = categoria.putArray("enum");
         CategoryGroups.canonicalCategories().stream().sorted().forEach(cats::add);
 
+        props.putObject("segmento").put("type", "string");
+
         ObjectNode genero = props.putObject("genero");
         genero.put("type", "string");
         ArrayNode gens = genero.putArray("enum");
@@ -85,6 +91,11 @@ public class SearchProductsTool implements CatalogTool {
                         + "'categoria' filtra por la categoría CLASIFICADA del producto (incluye su familia: "
                         + "'Zapatilla' abarca 'Zapatilla Running') y es la forma correcta de pedir un tipo de "
                         + "prenda — el nombre puede no contener esa palabra; "
+                        + "'segmento' filtra por el segmento del producto, su hoja en el árbol "
+                        + "categoría/sub/capacidad en minúsculas ('almacenamiento/nvme/1tb', 'ram/ddr5', "
+                        + "'gpu'): un nodo incluye a todos sus descendientes, y es la forma correcta de "
+                        + "pedir una capacidad exacta ('1tb' dentro de 'query' también trae otros tamaños). "
+                        + "Un slug que no existe devuelve error con los slugs válidos de esa categoría; "
                         + "'genero' filtra por género; 'excluir' descarta los productos cuyo nombre "
                         + "contenga alguno de esos términos; 'precioMin'/'precioMax' acotan el precio en "
                         + "pesos; 'enOferta'=true deja solo los productos con descuento (precio original "
@@ -97,7 +108,7 @@ public class SearchProductsTool implements CatalogTool {
                         + "decírselo al usuario. Todo sin distinguir mayúsculas ni acentos. Hace falta al menos un "
                         + "criterio además de 'excluir'. Devuelve hasta 'limit' coincidencias reales "
                         + "(url, nombre, sitio, categoria, subCategoria, marca, genero, precio, relevancia y, cuando "
-                        + "hay descuento, precioOrig y descuentoPct) — nunca datos inventados.",
+                        + "hay descuento, precioOrig y descuentoPct; segmento cuando el producto lo tiene) — nunca datos inventados.",
                 schema);
     }
 
@@ -114,6 +125,7 @@ public class SearchProductsTool implements CatalogTool {
         String query     = text(args, "query");
         String categoria = text(args, "categoria");
         String genero    = text(args, "genero");
+        String segmento  = StringUtils.defaultString(SegmentoRef.normalizar(text(args, "segmento")));
         List<String> excluir = strings(args, "excluir");
         Double precioMin = number(args, "precioMin");
         Double precioMax = number(args, "precioMax");
@@ -123,17 +135,17 @@ public class SearchProductsTool implements CatalogTool {
         if (enOferta) tokens.removeIf(t -> PALABRAS_OFERTA.contains(t.stem()));
         if (tokens.size() > MAX_TERMINOS) tokens = tokens.subList(0, MAX_TERMINOS);
 
-        boolean hayCriterio = !tokens.isEmpty() || !categoria.isBlank() || !genero.isBlank()
+        boolean hayCriterio = !tokens.isEmpty() || !categoria.isBlank() || !genero.isBlank() || !segmento.isBlank()
                 || precioMin != null || precioMax != null;
         if (!hayCriterio) {
             if (!query.isBlank()) {
                 return ToolResult.error("",
                         "La 'query' solo tenía palabras vacías (artículos, muletillas" + (enOferta ? ", 'descuento'" : "")
                                 + "): no queda nada para buscar. Pasá palabras del producto (tipo, marca, modelo, "
-                                + "capacidad) o usá 'categoria', 'genero', 'precioMin' o 'precioMax'.");
+                                + "capacidad) o usá 'categoria', 'segmento', 'genero', 'precioMin' o 'precioMax'.");
             }
             return ToolResult.error("",
-                    "Hace falta al menos un criterio de búsqueda: 'query', 'categoria', 'genero', "
+                    "Hace falta al menos un criterio de búsqueda: 'query', 'categoria', 'segmento', 'genero', "
                             + "'precioMin' o 'precioMax'. 'excluir' y 'enOferta' por sí solos no alcanzan.");
         }
 
@@ -153,7 +165,10 @@ public class SearchProductsTool implements CatalogTool {
         }
 
         List<Product> productos = result.productos();
-        Predicate<Product> filtro = filtroDuro(categoria, genero, excluir, precioMin, precioMax, enOferta);
+        if (!segmento.isBlank() && productos.stream().noneMatch(p -> enSegmento(p, segmento))) {
+            return ToolResult.error("", segmentoDesconocido(segmento, productos));
+        }
+        Predicate<Product> filtro = filtroDuro(categoria, segmento, genero, excluir, precioMin, precioMax, enOferta);
         List<Integer> candidatos = new ArrayList<>();
         for (int i = 0; i < productos.size(); i++) {
             if (filtro.test(productos.get(i))) candidatos.add(i);
@@ -203,6 +218,7 @@ public class SearchProductsTool implements CatalogTool {
             n.put("sitio", p.sitio());
             n.put("categoria", p.categoria());
             n.put("subCategoria", p.subCategoria());
+            if (p.segmento() != null) n.put("segmento", p.segmento().slug());
             n.put("marca", p.marca());
             n.put("genero", p.genero());
             n.put("precio", p.precio());
@@ -225,7 +241,23 @@ public class SearchProductsTool implements CatalogTool {
         return ToolResult.ok("", arr.toString());
     }
 
-    private static Predicate<Product> filtroDuro(String categoria, String genero,
+    private static boolean enSegmento(Product p, String slug) {
+        return p.segmento() != null && p.segmento().contiene(slug);
+    }
+
+    private static String segmentoDesconocido(String segmento, List<Product> productos) {
+        String raiz = StringUtils.substringBefore(segmento, "/");
+        List<String> conocidos = productos.stream().map(Product::segmento).filter(Objects::nonNull)
+                .flatMap(s -> s.ruta().stream()).map(SegmentoRef.Nodo::slug).distinct().sorted().toList();
+        List<String> misma = conocidos.stream().filter(s -> s.equals(raiz) || s.startsWith(raiz + "/")).toList();
+        List<String> sugeridos = misma.isEmpty()
+                ? conocidos.stream().filter(s -> !s.contains("/")).toList() : misma;
+        return "No hay productos en el segmento '" + segmento + "'. Los segmentos son 'categoria/sub/capacidad' en "
+                + "minúsculas; " + (misma.isEmpty() ? "las categorías son: " : "los de esa categoría son: ")
+                + String.join(", ", sugeridos.subList(0, Math.min(sugeridos.size(), MAX_SUGERENCIAS_SEGMENTO))) + ".";
+    }
+
+    private static Predicate<Product> filtroDuro(String categoria, String segmento, String genero,
                                                  List<String> excluir, Double precioMin, Double precioMax,
                                                  boolean enOferta) {
         List<String> vetos = excluir.stream().map(SearchProductsTool::normalize)
@@ -234,6 +266,7 @@ public class SearchProductsTool implements CatalogTool {
         return p -> {
             if (enOferta && !enDescuento(p)) return false;
             if (!categoria.isBlank() && !enFamilia(categoria, nullToEmpty(p.categoria()))) return false;
+            if (!segmento.isBlank() && !enSegmento(p, segmento)) return false;
             if (!genero.isBlank() && !genero.equalsIgnoreCase(nullToEmpty(p.genero()))) return false;
             if (precioMin != null && p.precio() < precioMin) return false;
             if (precioMax != null && p.precio() > precioMax) return false;
