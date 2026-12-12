@@ -39,6 +39,7 @@ class MlProductosParaMlTest {
             n.put("sitio",          p.sitio());
             n.put("marca",          p.marca()          != null ? p.marca()          : "");
             n.put("img",            p.imagenUrl()      != null ? p.imagenUrl()      : "");
+            n.putArray("segmento");
             arr.add(n);
         }
         return MAPPER.writeValueAsString(arr);

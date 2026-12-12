@@ -62,8 +62,9 @@ public final class ProductJson {
             ml.put("pctil",      p.ml().pctilCategoria());
             ml.put("zScore",     p.ml().zScore());
             ml.put("segment",    p.ml().segment() != null ? p.ml().segment() : "standard");
-            if (!p.ml().grupo().isEmpty()) ml.put("grupo", p.ml().grupo());
+            if (!p.ml().segmento().isEmpty()) ml.put("segmento", p.ml().segmento());
         }
+        if (p.segmento() != null) n.set("segmento", SegmentoJson.de(p.segmento()));
         Product.SenalCompra senal = p.senal() != null ? p.senal() : Product.SenalCompra.EMPTY;
         ObjectNode senalNode = n.putObject("senal");
         senalNode.put("senal",       senal.senal());

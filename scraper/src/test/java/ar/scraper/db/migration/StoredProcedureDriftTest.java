@@ -277,19 +277,47 @@ class StoredProcedureDriftTest {
                             + "color_dominante = COALESCE(NULLIF(EXCLUDED.color_dominante, ''), productos.color_dominante), "
                             + "activo = true,"));
 
-    private static final List<Substitution> SP_UPSERT_RUN_R_ML_GRUPO = List.of(
+    private static final List<Substitution> SP_UPSERT_RUN_R_ML_SEGMENTO = List.of(
             new Substitution(
-                    "INSERT column list: ml_grupo",
-                    Pattern.compile(Pattern.quote("ml_zscore, ml_grupo, rubro,")),
+                    "INSERT column list: ml_segmento_id",
+                    Pattern.compile(Pattern.quote("ml_zscore, ml_segmento_id, rubro,")),
                     "ml_zscore, rubro,"),
             new Substitution(
-                    "INSERT VALUES: NULLIF(mlGrupo, '')",
-                    Pattern.compile(Pattern.quote("COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0), nullif(r->>'mlGrupo',''),")),
-                    "COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0),"),
+                    "INSERT VALUES: the node resolved through its stats row",
+                    Pattern.compile(" " + Pattern.quote(
+                            "(SELECT t.segmento_id FROM segmento_precio_stats t "
+                                    + "JOIN segmento sg ON sg.id = t.segmento_id WHERE sg.slug = nullif(r->>'mlSegmento','')")
+                            + "\\s+AND t\\.segmento_id IN \\(WITH RECURSIVE ruta\\(id\\) AS \\(.*?SELECT id FROM ruta\\)\\),"),
+                    ""),
             new Substitution(
-                    "ON CONFLICT SET: ml_grupo overwritten like the other ML columns",
-                    Pattern.compile(Pattern.quote("ml_zscore = EXCLUDED.ml_zscore, ml_grupo = EXCLUDED.ml_grupo,")),
+                    "ON CONFLICT SET: ml_segmento_id overwritten like the other ML columns",
+                    Pattern.compile(Pattern.quote("ml_zscore = EXCLUDED.ml_zscore, ml_segmento_id = EXCLUDED.ml_segmento_id,")),
                     "ml_zscore = EXCLUDED.ml_zscore,"));
+
+    private static final List<Substitution> SP_UPSERT_RUN_R_SEGMENTO = List.of(
+            new Substitution(
+                    "declaration of the segment id",
+                    Pattern.compile(Pattern.quote("v_segmento INTEGER; ")),
+                    ""),
+            new Substitution(
+                    "get-or-create of the segment nodes before the INSERT of the product",
+                    Pattern.compile(Pattern.quote(
+                            "v_segmento := segmento_asegurar(r->>'categoria', v_sub, nullif(r->>'segmentoCapacidad', '')); ")),
+                    ""),
+            new Substitution(
+                    "INSERT column list: segmento_id",
+                    Pattern.compile(Pattern.quote("sub_categoria, deporte, segmento_id, activo,")),
+                    "sub_categoria, deporte, activo,"),
+            new Substitution(
+                    "INSERT VALUES: the resolved segment",
+                    Pattern.compile(Pattern.quote("nullif(r->>'deporte',''), v_segmento, true,")),
+                    "nullif(r->>'deporte',''), true,"),
+            new Substitution(
+                    "ON CONFLICT SET: segmento_id behind the manual lock",
+                    Pattern.compile(Pattern.quote(
+                            "segmento_id = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.segmento_id "
+                                    + "ELSE productos.segmento_id END, ")),
+                    ""));
 
     private static final List<Hop> CHAIN = List.of(
             new Hop(SP_UPSERT_RUN_START, V1, V3, List.of(UNGUARD_LOCKED_COLUMNS)),
@@ -301,14 +329,13 @@ class StoredProcedureDriftTest {
             new Hop(SP_SOFT_DELETE_AUSENTES_START, V1, V5, SP_SOFT_DELETE_AUSENTES_V5_CASTS),
 
             new Hop(SP_UPSERT_RUN_START, V22, R_UPSERT,
-                    concat(concat(concat(concat(concat(concat(concat(concat(SP_UPSERT_RUN_R_PRODUCTO_VISUAL, List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE)),
+                    concat(concat(concat(concat(concat(concat(concat(concat(concat(SP_UPSERT_RUN_R_ML_SEGMENTO, SP_UPSERT_RUN_R_SEGMENTO), SP_UPSERT_RUN_R_PRODUCTO_VISUAL), List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE)),
                                     SP_UPSERT_RUN_R_REACTIVATION_IS_NOT_NEW),
                             SP_UPSERT_RUN_R_PRICE_DROP_OUTBOX),
                             SP_UPSERT_RUN_R_SAME_DAY_LAST_PRICE),
                     SP_UPSERT_RUN_R_SUB_VOCABULARY),
                     SP_UPSERT_RUN_R_DEPORTE),
-                    SP_UPSERT_RUN_R_STOCK),
-                    SP_UPSERT_RUN_R_ML_GRUPO)),
+                    SP_UPSERT_RUN_R_STOCK)),
             new Hop(SP_SOFT_DELETE_AUSENTES_START, V5, R_SOFT_DELETE,
                     SP_SOFT_DELETE_AUSENTES_R_SITE_SCOPE)
     );

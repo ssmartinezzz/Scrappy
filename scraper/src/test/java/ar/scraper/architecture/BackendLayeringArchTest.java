@@ -36,7 +36,8 @@ class BackendLayeringArchTest {
                                    "ar.scraper.favoritos..", "ar.scraper.financiacion..",
                                    "ar.scraper.feedback..", "ar.scraper.outfits..",
                                    "ar.scraper.indices..", "ar.scraper.pcs..",
-                                   "ar.scraper.notificaciones..", "ar.scraper.atributos..")
+                                   "ar.scraper.notificaciones..", "ar.scraper.atributos..",
+                                   "ar.scraper.segmento..")
         .should().dependOnClassesThat(
             JavaClass.Predicates.resideInAnyPackage("ar.scraper.db..",
                                                     "ar.scraper.aggregator..",
@@ -65,7 +66,8 @@ class BackendLayeringArchTest {
                                    "ar.scraper.feedback..", "ar.scraper.outfits..",
                                    "ar.scraper.indices..", "ar.scraper.pcs..",
                                    "ar.scraper.model..", "ar.scraper.health..",
-                                   "ar.scraper.atributos..", "ar.scraper.medidas..")
+                                   "ar.scraper.atributos..", "ar.scraper.medidas..",
+                                   "ar.scraper.segmento..")
         .should().dependOnClassesThat().resideInAnyPackage(
             "org.springframework..", "com.fasterxml.jackson..", "java.sql..", "javax.sql..",
             "com.microsoft.playwright..", "jakarta.servlet..", "ch.qos.logback..");

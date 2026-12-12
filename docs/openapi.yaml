@@ -228,6 +228,16 @@ components:
         blank applies no filter; an unknown code is a 400 `solicitud_invalida`. Each product row carries `deporte`
         (`""` when it has none); the catalog lists sport rows by default, only
         the builders and feeds leave them out.
+    Segmento:
+      name: segmento
+      in: query
+      schema:
+        type: string
+      description: >-
+        Only products whose segment is this node or any descendant of it (slug as in `producto.segmento.slug`:
+        `almacenamiento`, `almacenamiento/nvme`, `almacenamiento/nvme/1tb`; trimmed, case-insensitive). The descendants
+        are resolved through `segmento.padre_id`. Absent or blank applies no filter; a slug that is not a segment is an
+        empty page, not a 400.
     Stock:
       name: stock
       in: query
@@ -822,6 +832,7 @@ paths:
         - $ref: "#/components/parameters/ColorDominante"
         - $ref: "#/components/parameters/ExcluirCategoria"
         - $ref: "#/components/parameters/Deporte"
+        - $ref: "#/components/parameters/Segmento"
         - $ref: "#/components/parameters/Stock"
         - name: cursor
           in: query
@@ -829,7 +840,7 @@ paths:
           schema: { type: string }
       responses:
         "200":
-          description: "`data`: `{ meta, productos[], nextCursor? }` plus `page`. `meta.gruposStats` is `{ grupo: { etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low, fence_high } }` for the price groups (`productos[].ml.grupo`) present on that page only; absent when no row has a group. Each row carries `medios` (canonical medios its site's and its own current promos accept: Mercado Pago, Transferencia, Santander first, then alphabetical; `[]` when none) and, only when there is one, `mejorPromo` `{ medio, red, tipo, cuotas, pct }` (the best non-surcharge promo: a discount beats installments). `nextCursor` is absent on the last page and for orders without a keyset. An empty catalog answers 200 with empty items and `page.total = 0`, never 204."
+          description: "`data`: `{ meta, productos[], nextCursor? }` plus `page`. Every row carries `segmento` `{ slug, etiqueta, ruta: [{ slug, etiqueta }] }` (the product's persisted segment and its path from the root to its leaf; absent when it has none) and `ml.segmento` (slug of the segment the ML scored its price against, absent when not scored). `meta.segmentosStats` is `{ slug: { etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low, fence_high } }` for the scored segments (`productos[].ml.segmento`) present on that page only; absent when no row has one. Each row carries `medios` (canonical medios its site's and its own current promos accept: Mercado Pago, Transferencia, Santander first, then alphabetical; `[]` when none) and, only when there is one, `mejorPromo` `{ medio, red, tipo, cuotas, pct }` (the best non-surcharge promo: a discount beats installments). `nextCursor` is absent on the last page and for orders without a keyset. An empty catalog answers 200 with empty items and `page.total = 0`, never 204."
           content:
             application/json:
               schema:
@@ -864,7 +875,7 @@ paths:
       x-access: AUTHENTICATED
       responses:
         "200":
-          description: "`data`: same shape as `/api/data`'s `meta.facets` (maps of value to count over active rows: `talles`, `generos`, `categorias`, `marcas`, `badges`, `subCategorias`, `fits`, `estampados`, `escotes`, `colorDominantes`, `deportes`); empty maps on an empty catalog."
+          description: "`data`: same shape as `/api/data`'s `meta.facets` (maps of value to count over active rows: `talles`, `generos`, `categorias`, `marcas`, `badges`, `subCategorias`, `fits`, `estampados`, `escotes`, `colorDominantes`, `deportes`); empty maps on an empty catalog. Unlike `meta.facets`, it also carries `segmentos`: `[{ slug, etiqueta, padre, n }]`, the segment tree (slugs valid for the `segmento` parameter of `/api/data` and `/api/grupos`), parents before children and the biggest sibling first; `padre` is the parent slug (`null` for categories) and `n` counts the active products of the node and all its descendants; nodes without active products are omitted."
           content:
             application/json:
               schema:
@@ -892,7 +903,7 @@ paths:
           description: 16-hex `producto_key`, not the raw URL.
       responses:
         "200":
-          description: "`data`: `{ producto, historial, promos[], grupoStats? }`. `grupoStats` is the price group the ML scored the product against (`producto.ml.grupo`): `{ etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low, fence_high }`; absent when the product has no group yet. `promos` are the product's own current payment promos plus its site's, most useful first (discounts by `pct`, then interest-free installments by `cuotas`, surcharges last); `[]` when there are none. Each promo is `{ sitio, medio: {nombre, tipo}, red: {nombre} | null, tipo, cuotas, pct, alcance, vigenciaDesde, vigenciaHasta, textoFuente, vistoAt }`, the same shape as `/api/promos`."
+          description: "`data`: `{ producto, historial, promos[], segmentoStats? }`. `producto.segmento` is `{ slug, etiqueta, ruta: [{ slug, etiqueta }] }` (absent when the product has no segment) and `producto.ml.segmento` the slug of the segment its price was scored against; `segmentoStats` is that segment's `{ etiqueta, n, mean, median, mode, std, cv, q1, q3, iqr, mad, fence_low, fence_high }`, absent when the product was not scored against one. `promos` are the product's own current payment promos plus its site's, most useful first (discounts by `pct`, then interest-free installments by `cuotas`, surcharges last); `[]` when there are none. Each promo is `{ sitio, medio: {nombre, tipo}, red: {nombre} | null, tipo, cuotas, pct, alcance, vigenciaDesde, vigenciaHasta, textoFuente, vistoAt }`, the same shape as `/api/promos`."
           content:
             application/json:
               schema:
@@ -1210,9 +1221,10 @@ paths:
           in: query
           schema: { type: integer, default: 20 }
         - $ref: "#/components/parameters/Stock"
+        - $ref: "#/components/parameters/Segmento"
       responses:
         "200":
-          description: Grouped products.
+          description: "Grouped products. With `segmento`, each group is rebuilt with the offers whose segment is that node or a descendant, and a group left with fewer sites than `minSitios` is dropped. Each entry of `precios[]` carries `segmento` `{ slug, etiqueta }` (absent when the product has none) and each group carries `segmento`, the deepest node shared by all its offers (the leaf when they agree, their parent when they differ; absent when they share none)."
           content:
             application/json:
               schema:
@@ -2217,7 +2229,7 @@ paths:
             enum: [futbol, snowboard, natacion, hockey, rugby, tenis, basquet, voley, ciclismo, golf, combate, running, handball, escalada]
         - name: capacidad
           in: query
-          description: "Optional. A capacity bucket slug from the response's `capacidades` (`1tb`, `500gb`, `16gb`...), applied right after `subCategoria`, before paging. The capacity is read off the product name with the same parser that fills `producto_tech_specs.capacidad_gb`; a product with no capacity never matches. Only `Almacenamiento`, `RAM`, `GPU`, `Fuente` and `Cooler` have buckets (each level declares the number it reads: GB, watts for `Fuente` with slugs `500w`, `650w`, `850w`, `1000w`, or radiator millimetres for `Cooler` with slugs `120mm`, `240mm`, `280mm`, `360mm`): an unknown slug, or any other category, is an empty page with `total` 0, not a 400."
+          description: "Optional. A capacity bucket slug from the response's `capacidades` (`1tb`, `500gb`, `16gb`...), applied right after `subCategoria`, before paging. The capacity is the product's persisted segment leaf (`productos.segmento_id`, the same one `segmento.slug` exposes; it is not recomputed from the name or the attributes); a product with no capacity leaf never matches. Only `Almacenamiento`, `RAM`, `GPU`, `Fuente` and `Cooler` have buckets (each level declares the number it reads: GB, watts for `Fuente` with slugs `500w`, `650w`, `850w`, `1000w`, or radiator millimetres for `Cooler` with slugs `120mm`, `240mm`, `280mm`, `360mm`): an unknown slug, or any other category, is an empty page with `total` 0, not a 400."
           schema: { type: string }
         - name: cursor
           in: query

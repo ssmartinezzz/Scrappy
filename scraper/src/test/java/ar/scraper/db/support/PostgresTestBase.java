@@ -287,8 +287,10 @@ public abstract class PostgresTestBase {
                     -- cascades from promo_financiacion/productos, but is named.
                     promo_financiacion_producto, promo_financiacion,
                     recomendacion_evento,
-                    -- grupo-precio-stats (V170). Plain table with no FKs, named because this list is hand-maintained.
-                    grupo_precio_stats
+                    -- segmento (V171). `segmento_cubeta` is deliberately absent: the migration seeds it, like `rol`/`indice`.
+                    segmento,
+                    -- segmento-precio-stats (V173). References segmento, so CASCADE would reach it; named because the list is hand-maintained.
+                    segmento_precio_stats
                 RESTART IDENTITY CASCADE
                 """);
         }

@@ -187,8 +187,8 @@ describe('ProductCard — teclado', () => {
   });
 });
 
-describe('ProductCard — la barra y el pack comparan contra el grupo del producto', () => {
-  const grupo = { etiqueta: 'Remera · Compresión', median: 100000, fence_high: 120000 };
+describe('ProductCard — la barra y el pack comparan contra el segmento del producto', () => {
+  const segmento = { etiqueta: 'Remera · Compresión', median: 100000, fence_high: 120000 };
   const categoria = { Remera: { median: 20000, fence_high: 50000 } };
 
   function renderCon(props, producto = {}) {
@@ -205,20 +205,20 @@ describe('ProductCard — la barra y el pack comparan contra el grupo del produc
     );
   }
 
-  it('la barra se llena contra el fence del grupo, no el de la categoría', () => {
-    renderCon({ catStats: categoria, grupoStats: grupo });
+  it('la barra se llena contra el fence del segmento, no el de la categoría', () => {
+    renderCon({ catStats: categoria, segmentoStats: segmento });
 
     expect(document.querySelector('.card-price-bar-fill').style.width).toBe('50%');
   });
 
-  it('sin grupoStats la barra cae al fence de la categoría', () => {
+  it('sin segmentoStats la barra cae al fence de la categoría', () => {
     renderCon({ catStats: categoria });
 
     expect(document.querySelector('.card-price-bar-fill').style.width).toBe('100%');
   });
 
-  it('el ahorro del pack se mide contra la mediana del grupo y lo nombra', () => {
-    renderCon({ catStats: categoria, grupoStats: grupo },
+  it('el ahorro del pack se mide contra la mediana del segmento y lo nombra', () => {
+    renderCon({ catStats: categoria, segmentoStats: segmento },
       { esPack: true, cantidadUnidades: 3, precioUnitario: 50000 });
 
     expect(screen.getByTitle(/50% más barato que la mediana de Remera · Compresión/)).toBeInTheDocument();

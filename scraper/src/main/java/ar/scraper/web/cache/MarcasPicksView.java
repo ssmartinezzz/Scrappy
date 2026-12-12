@@ -5,6 +5,7 @@ import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.catalog.ProductKey;
 import ar.scraper.catalog.SubChipsSource;
 import ar.scraper.pcs.capacidad.NivelCapacidad;
+import ar.scraper.segmento.SegmentoResolver;
 import ar.scraper.classification.SiteClassification;
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.json.ProductJson;
@@ -263,28 +264,25 @@ final class MarcasPicksView {
         return ar.scraper.outfits.EligibilityPolicy.elegibleEnFeed(p);
     }
 
-    record Ranked(int clave, String url, Product producto, int valor) {
-        Ranked(int clave, String url, Product producto) {
-            this(clave, url, producto, 0);
-        }
+    record Ranked(int clave, String url, Product producto) {
     }
 
     private static final java.util.Comparator<Ranked> ORDEN_RANKING =
         java.util.Comparator.comparingInt(Ranked::clave).thenComparing(Ranked::url);
 
     static Map<String, List<Ranked>> ranking(AggregatedResult r, String rubro, boolean gymrat, String genero) {
-        return ranking(r, rubro, gymrat, genero, p -> 0, PoliticaStock.porDefecto());
+        return ranking(r, rubro, gymrat, genero, PoliticaStock.porDefecto());
     }
 
     static Map<String, List<Ranked>> ranking(AggregatedResult r, String rubro, boolean gymrat, String genero,
-            java.util.function.ToIntFunction<Product> valor, PoliticaStock politica) {
+            PoliticaStock politica) {
         Map<String, Map<String, Ranked>> porCategoria = new java.util.HashMap<>();
         elegibles(r, rubro, gymrat, genero, politica).forEach(p -> {
             String url = StringUtils.defaultString(p.url());
             if (url.isBlank()) return;
             int clave = p.ml() != null ? clave(p) : 999;
             porCategoria.computeIfAbsent(etiquetaDeCategoria(p, gymrat), k -> new java.util.HashMap<>())
-                .merge(url, new Ranked(clave, url, p, valor.applyAsInt(p)), (a, b) -> ORDEN_RANKING.compare(b, a) < 0 ? b : a);
+                .merge(url, new Ranked(clave, url, p), (a, b) -> ORDEN_RANKING.compare(b, a) < 0 ? b : a);
         });
         Map<String, List<Ranked>> out = new java.util.HashMap<>();
         porCategoria.forEach((cat, porUrl) -> {
@@ -298,7 +296,7 @@ final class MarcasPicksView {
     static List<Ranked> filtrarPorSub(List<Ranked> ranking, String sub) {
         String s = StringUtils.trimToNull(sub);
         if (s == null) return ranking;
-        return ranking.stream().filter(r -> s.equals(StringUtils.trimToNull(r.producto().subCategoria()))).toList();
+        return ranking.stream().filter(r -> s.equals(SegmentoResolver.subDe(r.producto()))).toList();
     }
 
     record RankingPicks(List<Ranked> todos, List<Ranked> visibles) {
@@ -315,24 +313,27 @@ final class MarcasPicksView {
     }
 
     static Map<String, RankingPicks> rankingPicks(AggregatedResult r, String rubro, boolean gymrat, String genero,
-            java.util.function.ToIntFunction<Product> valor, PoliticaStock politica) {
+            PoliticaStock politica) {
         Map<String, RankingPicks> out = new java.util.HashMap<>();
-        ranking(r, rubro, gymrat, genero, valor, politica).forEach((cat, lista) -> out.put(cat, RankingPicks.de(lista)));
+        ranking(r, rubro, gymrat, genero, politica).forEach((cat, lista) -> out.put(cat, RankingPicks.de(lista)));
         return Map.copyOf(out);
     }
 
-    static List<Ranked> filtrarPorCapacidad(List<Ranked> ranking, NivelCapacidad nivel, String slug) {
+    static List<Ranked> filtrarPorCapacidad(List<Ranked> ranking, String slug) {
         String s = StringUtils.trimToNull(slug);
         if (s == null) return ranking;
-        return ranking.stream()
-            .filter(r -> nivel.cubetaDe(r.valor()).map(NivelCapacidad.Cubeta::slug).filter(s::equals).isPresent())
-            .toList();
+        return ranking.stream().filter(r -> s.equals(capacidadDe(r.producto()))).toList();
+    }
+
+    static String capacidadDe(Product p) {
+        return p.segmento() == null ? "" : p.segmento().capacidad();
     }
 
     static List<MarcasPicksDtos.Capacidad> cubetas(List<Ranked> ranking, NivelCapacidad nivel) {
         Map<String, Integer> cuenta = new java.util.HashMap<>();
         for (Ranked r : ranking) {
-            nivel.cubetaDe(r.valor()).ifPresent(c -> cuenta.merge(c.slug(), 1, Integer::sum));
+            String capacidad = capacidadDe(r.producto());
+            if (!capacidad.isEmpty()) cuenta.merge(capacidad, 1, Integer::sum);
         }
         return nivel.cubetas().stream().filter(c -> cuenta.containsKey(c.slug()))
             .map(c -> new MarcasPicksDtos.Capacidad(c.slug(), c.label(), cuenta.get(c.slug()))).toList();

@@ -8,6 +8,7 @@ DECLARE
     v_nuevos       INTEGER := 0;
     v_actualizados INTEGER := 0;
     v_sin_cambios  INTEGER := 0;
+    v_segmento     INTEGER;
     v_sub          TEXT;
     v_subs_ajenas  TEXT[] := '{}';
     c_umbral_baja  CONSTANT DOUBLE PRECISION := 0.95;
@@ -32,6 +33,8 @@ BEGIN
             v_subs_ajenas := array_append(v_subs_ajenas, (r->>'categoria') || '/' || (r->>'subCategoria'));
         END IF;
 
+        v_segmento := segmento_asegurar(r->>'categoria', v_sub, nullif(r->>'segmentoCapacidad', ''));
+
         INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen)
         SELECT r->>'sitio',
                lower(regexp_replace(r->>'sitio', '[^a-zA-Z0-9]', '', 'g')),
@@ -41,8 +44,8 @@ BEGIN
 
         INSERT INTO productos (
             url, sitio, nombre, precio, precio_orig, imagen_url, categoria, genero,
-            ml_score, ml_oferta, ml_tendencia, ml_segment, ml_zscore, ml_grupo,
-            rubro, marca, gymrat, cantidad_unidades, sub_categoria, deporte,
+            ml_score, ml_oferta, ml_tendencia, ml_segment, ml_zscore, ml_segmento_id,
+            rubro, marca, gymrat, cantidad_unidades, sub_categoria, deporte, segmento_id,
             activo, touched_at, created_at,
             en_stock, visto_en_stock_at, stock_chequeado_at
         ) VALUES (
@@ -50,10 +53,17 @@ BEGIN
             r->>'categoria', r->>'genero',
             COALESCE((r->>'mlScore')::INTEGER, 50), COALESCE((r->>'mlOferta')::boolean, false),
             COALESCE(r->>'mlTendencia', ''), COALESCE(r->>'mlSegment', 'standard'),
-            COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0), nullif(r->>'mlGrupo',''),
+            COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0),
+            (SELECT t.segmento_id FROM segmento_precio_stats t JOIN segmento sg ON sg.id = t.segmento_id
+             WHERE sg.slug = nullif(r->>'mlSegmento','')
+               AND t.segmento_id IN (WITH RECURSIVE ruta(id) AS (
+                       SELECT v_segmento
+                       UNION ALL
+                       SELECT sp.padre_id FROM segmento sp JOIN ruta ON sp.id = ruta.id WHERE sp.padre_id IS NOT NULL)
+                   SELECT id FROM ruta)),
             COALESCE(r->>'rubro', 'indumentaria'), nullif(r->>'marca',''),
             COALESCE((r->>'gymrat')::boolean, false),
-            COALESCE((r->>'cantidadUnidades')::INTEGER, 1), v_sub, nullif(r->>'deporte',''),
+            COALESCE((r->>'cantidadUnidades')::INTEGER, 1), v_sub, nullif(r->>'deporte',''), v_segmento,
             true,
             (r->>'now')::timestamptz, (r->>'now')::timestamptz,
             (r->>'enStock')::boolean,
@@ -73,13 +83,14 @@ BEGIN
             ml_tendencia      = EXCLUDED.ml_tendencia,
             ml_segment        = EXCLUDED.ml_segment,
             ml_zscore         = EXCLUDED.ml_zscore,
-            ml_grupo          = EXCLUDED.ml_grupo,
+            ml_segmento_id    = EXCLUDED.ml_segmento_id,
             rubro             = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.rubro ELSE productos.rubro END,
             marca             = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.marca ELSE productos.marca END,
             gymrat            = EXCLUDED.gymrat,
             cantidad_unidades = EXCLUDED.cantidad_unidades,
             sub_categoria     = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.sub_categoria ELSE productos.sub_categoria END,
             deporte           = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.deporte ELSE productos.deporte END,
+            segmento_id       = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.segmento_id ELSE productos.segmento_id END,
             activo            = true,
             touched_at        = EXCLUDED.touched_at,
             en_stock           = COALESCE(EXCLUDED.en_stock, productos.en_stock),

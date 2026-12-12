@@ -350,31 +350,18 @@ def assign_badges(hist, comp, mz, cheap, alta, trend, exp, ratio, desc_pct, es_o
 
 MIN_GROUP = 10
 
-SUBS_DE_DEPORTE = frozenset({'natacion', 'hockey', 'futbol', 'padel', 'tenis', 'running', 'voley', 'basquet',
-                             'ciclismo', 'escalada', 'snowboarding'})
-CATEGORIAS_DONDE_EL_DEPORTE_ES_TIPO = frozenset({'pelota', 'paleta', 'repuesto de bicicleta'})
+def ruta_de_segmento(p):
+    ruta = p.get('segmento')
+    if not isinstance(ruta, list):
+        return []
+    return [slug for slug in ruta if isinstance(slug, str) and slug]
 
 
-def sub_que_parte(nc, sub_nc):
-    if not sub_nc or sub_nc == 'general':
-        return ''
-    if sub_nc in SUBS_DE_DEPORTE and nc not in CATEGORIAS_DONDE_EL_DEPORTE_ES_TIPO:
-        return ''
-    return sub_nc
-
-
-def clave_de_precio(nc, rubro, sub_nc, cat_counts, sub_counts, parents):
-    if rubro == 'tecnologia':
-        base = f"tech|{nc}"
-    elif cat_counts.get(nc, 0) >= MIN_GROUP:
-        base = nc
-    else:
-        parent = parents.get(nc)
-        base = parent if parent and cat_counts.get(parent, 0) >= MIN_GROUP else nc
-    sub = sub_que_parte(nc, sub_nc)
-    if sub and sub_counts.get((nc, sub), 0) >= MIN_GROUP:
-        return base, f"{base}|{sub}"
-    return base, None
+def elegir_segmento(ruta, precios_por_segmento):
+    for slug in ruta:
+        if len(precios_por_segmento.get(slug, ())) >= MIN_GROUP:
+            return slug
+    return ''
 
 
 def main():
@@ -393,123 +380,29 @@ def main():
 
     today = datetime.now().strftime('%Y-%m-%d')
 
-    print("[ML] Calculando estadísticas por categoría+género...", file=sys.stderr)
+    print("[ML] Calculando estadísticas por categoría y segmento...", file=sys.stderr)
     text_model, label_enc = load_trained_models()
     ml_refinements = 0
-
-    def norm_cat(raw):
-        if not raw: return 'general'
-        s = str(raw).lower().strip()
-        for a, b in [('á','a'),('é','e'),('í','i'),('ó','o'),('ú','u'),('ü','u'),('ñ','n')]:
-            s = s.replace(a, b)
-        return s.strip()
-
-    CAT_PARENTS = {
-        **dict.fromkeys(ZAPATILLA_SUBTIPOS, 'zapatilla'),
-        'sneaker': 'zapatilla',
-        'jean': 'pantalon', 'jogging': 'pantalon', 'baggy': 'pantalon',
-        'short': 'pantalon', 'calza': 'pantalon', 'pollera': 'pantalon',
-        'remera': 'indumentaria', 'buzo': 'indumentaria', 'sweater': 'indumentaria',
-        'campera': 'indumentaria', 'puffer': 'indumentaria', 'musculosa': 'indumentaria',
-        'camisa': 'indumentaria', 'ropa training': 'indumentaria',
-        'botas': 'calzado', 'botines': 'calzado', 'ojotas': 'calzado',
-        'mochila': 'accesorio', 'gorra': 'accesorio', 'medias': 'accesorio',
-        'borcego':      'calzado',
-        'sandalia':     'calzado',
-        'mocasin':      'calzado',
-        'zapato':       'calzado',
-        'pantufla':     'calzado',
-        'chomba':       'indumentaria',
-        'casaca':       'indumentaria',
-        'chaleco':      'indumentaria',
-        'saco':         'indumentaria',
-        'traje':        'indumentaria',
-        'piloto':       'indumentaria',
-        'vestido':      'indumentaria',
-        'enterito':     'indumentaria',
-        'bermuda':      'pantalon',
-        'malla':        'indumentaria',
-        'calzoncillos': 'indumentaria',
-        'corpino':      'indumentaria',
-        'rinonera':     'accesorio',
-        'riñonera':     'accesorio',
-        'billetera':    'accesorio',
-        'cinturon':     'accesorio',
-        'cinturón':     'accesorio',
-        'gorro':        'accesorio',
-        'bufanda':      'accesorio',
-        'guantes':      'accesorio',
-        'lentes':       'accesorio',
-        'bolso':        'accesorio',
-        'tarjetero':    'accesorio',
-        'notebook':     'tecnologia',
-        'monitor':      'tecnologia',
-        'teclado':      'tecnologia',
-        'mouse':        'tecnologia',
-        'gpu':          'tecnologia',
-        'ram':          'tecnologia',
-        'cpu':          'tecnologia',
-        'gabinete':     'tecnologia',
-        'auricular':    'tecnologia',
-        'perfume':      'nutricion',
-    }
-
-    cat_counts = defaultdict(int)
-    sub_counts = defaultdict(int)
-    for p in productos:
-        nc = norm_cat(p.get('categoria'))
-        cat_counts[nc] += 1
-        sub = sub_que_parte(nc, norm_cat(p.get('subCategoria')) if p.get('subCategoria') else '')
-        if sub:
-            sub_counts[(nc, sub)] += 1
-
-    def claves(p, rubro):
-        cat    = (p.get('categoria') or 'General').strip() or 'General'
-        genero = (p.get('genero') or '').strip()
-        nc     = norm_cat(cat)
-        sub_nc = norm_cat(p.get('subCategoria')) if p.get('subCategoria') else ''
-        base, clave_sub = clave_de_precio(nc, rubro, sub_nc, cat_counts, sub_counts, CAT_PARENTS)
-        con_genero = rubro != 'tecnologia' and genero
-        clave_cat = f"{base}|{genero}" if con_genero and cat_counts.get(nc, 0) >= 20 else base
-        if clave_sub and con_genero and sub_counts.get((nc, sub_que_parte(nc, sub_nc)), 0) >= 20:
-            clave_sub = f"{clave_sub}|{genero}"
-        return clave_cat, clave_sub
 
     def precio_unitario(p):
         unidades = max(1, int(p.get('cantidadUnidades', 1) or 1))
         precio   = p.get('precio', 0)
         return precio / unidades if unidades > 1 else precio
 
-    def etiqueta_de(p, clave, con_sub):
-        cat = (p.get('categoria') or 'General').strip() or 'General'
-        nc = norm_cat(cat)
-        base = clave.split('|', 2)[1] if clave.startswith('tech|') else clave.split('|', 1)[0]
-        partes = [cat if base == nc else base.capitalize()]
-        sub = (p.get('subCategoria') or '').strip()
-        if con_sub and sub:
-            partes.append(sub[:1].upper() + sub[1:])
-        genero = (p.get('genero') or '').strip()
-        if genero and clave.endswith('|' + genero):
-            partes.append(genero)
-        return ' · '.join(partes)
-
-    grupos_precios = defaultdict(list)
-    etiquetas_grupos = {}
-    for p in productos:
-        rubro = (p.get('rubro') or 'indumentaria').strip()
-        clave_cat, clave_sub = claves(p, rubro)
-        grupos_precios[clave_cat].append(precio_unitario(p))
-        etiquetas_grupos.setdefault(clave_cat, etiqueta_de(p, clave_cat, False))
-        if clave_sub:
-            grupos_precios[clave_sub].append(precio_unitario(p))
-            etiquetas_grupos.setdefault(clave_sub, etiqueta_de(p, clave_sub, True))
-
     cats_precios = defaultdict(list)
     for p in productos:
         cat = (p.get('categoria') or '').strip() or 'Otros'
         cats_precios[cat].append(precio_unitario(p))
 
-    stats_grupos = {key: PriceStats(vals) for key, vals in grupos_precios.items()}
+    segmentos_precios = defaultdict(list)
+    for p in productos:
+        precio_seg = precio_unitario(p)
+        if precio_seg > 0:
+            for slug in ruta_de_segmento(p):
+                segmentos_precios[slug].append(precio_seg)
+    stats_segmentos = {slug: PriceStats(vals) for slug, vals in segmentos_precios.items()
+                       if len(vals) >= MIN_GROUP}
+
     stats_cats   = {cat:  PriceStats(vals) for cat,  vals in cats_precios.items()}
 
     for cat, st in sorted(stats_cats.items(), key=lambda x: -x[1].n)[:8]:
@@ -551,7 +444,7 @@ def main():
 
     print("[ML] Calculando scores compuestos...", file=sys.stderr)
     scores = {}
-    grupos_usados = set()
+    segmentos_usados = set()
 
     for p in productos:
         pid    = p.get('url', '') or p.get('nombre', '')
@@ -560,18 +453,11 @@ def main():
         precio_unit = precio_unitario(p)
         cat    = (p.get('categoria') or 'General').strip() or 'General'
 
-        cat_nc = norm_cat(cat)
-        clave_cat, clave_sub = claves(p, rubro)
-        if clave_sub and clave_sub in stats_grupos:
-            grupo = clave_sub
-        elif clave_cat in stats_grupos:
-            grupo = clave_cat
-        elif cat_nc in stats_cats:
-            grupo = cat_nc
-        else:
-            grupo = ''
-        st = stats_grupos.get(grupo) or stats_cats.get(grupo) or PriceStats([precio_unit])
-        grupos_usados.add(grupo)
+        st = stats_cats.get((p.get('categoria') or '').strip() or 'Otros') or PriceStats([precio_unit])
+        segmento = elegir_segmento(ruta_de_segmento(p), segmentos_precios) if precio_unit > 0 else ''
+        if segmento:
+            st = stats_segmentos[segmento]
+            segmentos_usados.add(segmento)
 
         pct          = st.percentile_rank(precio_unit)
         z            = st.z_score(precio_unit)
@@ -633,7 +519,7 @@ def main():
             'rubro':        rubro,
             'statQuality':  stat_quality,
             'statN':        st.n,
-            'grupo':        grupo,
+            'segmento':     segmento,
             'badge': '',
             'badges': [],
             'fit':        '',
@@ -1016,9 +902,7 @@ def main():
         'globalStats': global_stats,
         'categoriaStats': {cat: stats_cats[cat].to_dict()
                            for cat in list(cats_precios.keys())[:20]},
-        'gruposStats': {g: {**(stats_grupos.get(g) or stats_cats[g]).to_dict(),
-                            'etiqueta': etiquetas_grupos.get(g, g)}
-                        for g in sorted(grupos_usados) if g},
+        'segmentosStats': {slug: stats_segmentos[slug].to_dict() for slug in sorted(segmentos_usados)},
         'tendencias': {
             'categoriaStats':   cat_stats_output,
             'topProductos':     top_prods_full,

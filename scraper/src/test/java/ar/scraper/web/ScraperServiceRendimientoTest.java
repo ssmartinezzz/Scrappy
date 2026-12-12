@@ -58,7 +58,7 @@ class ScraperServiceRendimientoTest {
         snapshot = new AggregatedResult(List.of(enCatalogo), Map.of("Venex", 2779), Map.of(),
                 ResultAggregator.calcularFacets(List.of(enCatalogo)), 0, 0);
         when(config.getThreadsParalelos()).thenReturn(1);
-        when(aggregator.normalizarSolo(anyList())).thenAnswer(i -> i.getArgument(0));
+        when(aggregator.normalizarParaUpsertParcial(anyList())).thenAnswer(i -> i.getArgument(0));
         when(aggregator.fromDB(anyList())).thenReturn(snapshot);
         when(aggregator.fusionarRefrescados(any(), anySet(), anyList())).thenReturn(snapshot);
         when(aggregator.agregar(anyList(), anyBoolean(), any())).thenReturn(snapshot);

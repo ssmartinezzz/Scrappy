@@ -1,0 +1,85 @@
+Almacenamiento	nvme	SSD Kingston NV2 500GB M.2 NVMe PCIe 4.0
+Almacenamiento	nvme	SSD WD Black SN770 1TB NVMe M.2
+Almacenamiento	nvme	Disco Sólido Samsung 980 Pro 2TB NVMe M.2
+Almacenamiento	nvme	SSD Crucial P3 Plus 4TB NVMe
+Almacenamiento	nvme	SSD Adata Legend 710 256GB NVMe M.2
+Almacenamiento	nvme	SSD Lexar NM620 1TB NVMe
+Almacenamiento	nvme	SSD Kingston NV2 250GB NVMe
+Almacenamiento	ssd	SSD Kingston A400 480GB SATA 2.5
+Almacenamiento	ssd	SSD Western Digital Green 240GB SATA
+Almacenamiento	ssd	SSD Crucial BX500 1TB SATA
+Almacenamiento	ssd	SSD Kingston A400 960GB
+Almacenamiento	ssd	SSD Adata SU650 120GB
+Almacenamiento	ssd	Disco Solido Gigabyte 512GB SATA
+Almacenamiento	ssd	SSD Samsung 870 EVO 2TB SATA
+Almacenamiento	hdd	Disco Rígido Seagate Barracuda 1TB 7200rpm
+Almacenamiento	hdd	Disco Rígido WD Blue 2TB 3.5
+Almacenamiento	hdd	Disco Duro Toshiba P300 4TB
+Almacenamiento	hdd	Disco Rígido Seagate Skyhawk 8TB
+Almacenamiento	hdd	Disco Rígido Western Digital Purple 6TB
+Almacenamiento	hdd	Disco Rigido WD Blue 500GB 2.5 notebook
+Almacenamiento	hdd	Disco Externo Seagate Expansion 5TB
+Almacenamiento	pendrive	Pendrive Kingston DataTraveler 64GB USB 3.0
+Almacenamiento	pendrive	Pendrive Sandisk Cruzer Blade 128GB
+Almacenamiento	pendrive	Pendrive HP 32GB
+Almacenamiento	pendrive	Pendrive Kingston 256GB USB 3.2
+Almacenamiento	microsd	Memoria MicroSD Sandisk Ultra 128GB
+Almacenamiento	microsd	Tarjeta MicroSD Kingston 64GB Clase 10
+Almacenamiento	microsd	MicroSD Samsung EVO Plus 256GB
+Almacenamiento	microsd	MicroSD Kingston Canvas 512GB
+Almacenamiento		Unidad de estado sólido genérica 1TB
+Almacenamiento		Disco 750GB
+Almacenamiento		Unidad sin capacidad en el nombre
+RAM	ddr5	Memoria RAM Kingston Fury Beast 16GB DDR5 5600MHz
+RAM	ddr5	Memoria RAM Corsair Vengeance 32GB (2x16GB) DDR5 6000
+RAM	ddr5	Memoria RAM Adata XPG 8GB DDR5 4800
+RAM	ddr5	Memoria RAM Kingston Fury 64GB (2x32GB) DDR5 6400
+RAM	ddr4	Memoria RAM Kingston Fury Beast 8GB DDR4 3200MHz
+RAM	ddr4	Memoria RAM Corsair Vengeance LPX 16GB DDR4 3200
+RAM	ddr4	Memoria RAM Crucial 4GB DDR4 2666
+RAM	ddr4	Memoria RAM Patriot Viper 32GB DDR4 3600
+RAM	ddr4	Memoria RAM HyperX 128GB DDR4
+RAM	notebook	Memoria RAM SODIMM 8GB DDR4 3200 Notebook
+RAM	notebook	Memoria RAM Kingston 16GB DDR5 SODIMM 4800 Notebook
+RAM	notebook	Memoria SODIMM 4GB DDR3L 1600
+RAM		Memoria RAM 12GB
+GPU	nvidia	Placa de Video Gigabyte GeForce RTX 4060 8GB GDDR6
+GPU	nvidia	Placa de Video MSI GeForce RTX 4070 Ti Super 16GB
+GPU	nvidia	Placa de Video ASUS Dual GeForce RTX 3050 6GB
+GPU	nvidia	Placa de Video Zotac GeForce GTX 1650 4GB
+GPU	nvidia	Placa de Video PNY GeForce RTX 4090 24GB
+GPU	nvidia	Placa de Video Palit GeForce RTX 3060 12GB
+GPU	nvidia	Placa de Video GeForce GT 710 2GB
+GPU	amd	Placa de Video Sapphire Pulse Radeon RX 7800 XT 16GB
+GPU	amd	Placa de Video XFX Radeon RX 6600 8GB
+GPU	amd	Placa de Video PowerColor Radeon RX 7900 XTX 24GB
+GPU	amd	Placa de Video ASRock Radeon RX 580 8GB
+GPU	intel	Placa de Video Intel Arc A750 8GB
+GPU	intel	Placa de Video ASRock Intel Arc A380 6GB
+GPU		Placa de Video integrada
+Fuente	80 plus	Fuente Corsair CV550 550W 80 Plus Bronze
+Fuente	80 plus	Fuente Thermaltake Smart 500W 80 Plus White
+Fuente	80 plus	Fuente Gigabyte P650B 650W 80 Plus Bronze
+Fuente	80 plus	Fuente Cooler Master MWE 750W 80 Plus Bronze
+Fuente	80 plus	Fuente EVGA 850W 80 Plus Gold
+Fuente	80 plus	Fuente Seasonic Focus 1000W 80 Plus Gold
+Fuente	80 plus	Fuente Corsair RM1200x 1200W 80 Plus Gold
+Fuente	modular	Fuente Corsair RM850x 850W Modular 80 Plus Gold
+Fuente	modular	Fuente MSI MAG A750GL 750W Full Modular
+Fuente	modular	Fuente Aerocool 400W
+Fuente	modular	Fuente Gamemax 700W Semi Modular
+Fuente		Fuente sin potencia declarada
+Cooler	líquida	Water Cooler Corsair H100i 240mm RGB
+Cooler	líquida	Refrigeración Líquida NZXT Kraken 360mm
+Cooler	líquida	Water Cooler Cooler Master MasterLiquid 120L
+Cooler	líquida	Water Cooler DeepCool LS520 240mm
+Cooler	líquida	Cooler Líquido Arctic Liquid Freezer II 280mm
+Cooler	líquida	Water Cooler Corsair iCUE H150i Elite 360mm
+Cooler	Cooler de aire	Cooler CPU Cooler Master Hyper 212 Black 120mm
+Cooler	Cooler de aire	Cooler para CPU DeepCool AK400
+Cooler	Cooler de aire	Disipador Noctua NH-D15 140mm
+Cooler	Ventilador	Ventilador Gabinete Corsair LL120 120mm RGB
+Cooler	Ventilador	Cooler Fan Aerocool 140mm
+Remera	compresión	Remera Under Armour Compresión Manga Corta
+Zapatilla Running	running	Zapatilla Nike Pegasus 40 Running
+Heladera	Cava	Cava de vino Bosch 24 botellas

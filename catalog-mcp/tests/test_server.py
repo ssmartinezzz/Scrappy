@@ -279,3 +279,102 @@ async def test_mejores_without_category_is_a_summary_not_every_pick(server, back
 
     row = json.loads(text)["data"][0]
     assert row == {"categoria": "Remera", "count": 4242, "rubro": "indumentaria", "mediana": 48999}
+
+
+SEGMENT_TREE = [
+    {"slug": "almacenamiento", "etiqueta": "Almacenamiento", "padre": None, "n": 10},
+    {"slug": "almacenamiento/nvme", "etiqueta": "Almacenamiento · NVMe", "padre": "almacenamiento", "n": 8},
+    {"slug": "almacenamiento/nvme/1tb", "etiqueta": "Almacenamiento · NVMe · 1 TB", "padre": "almacenamiento/nvme", "n": 5},
+    {"slug": "almacenamiento/nvme/2tb", "etiqueta": "Almacenamiento · NVMe · 2 TB", "padre": "almacenamiento/nvme", "n": 3},
+    {"slug": "almacenamiento/ssd", "etiqueta": "Almacenamiento · SSD", "padre": "almacenamiento", "n": 2},
+    {"slug": "ram", "etiqueta": "RAM", "padre": None, "n": 4},
+    {"slug": "ram/ddr5", "etiqueta": "RAM · DDR5", "padre": "ram", "n": 4},
+]
+
+
+def slugs(text):
+    return [s["slug"] for s in json.loads(text)["data"]["segmentos"]]
+
+
+async def test_buscar_productos_forwards_the_segment(server, backend):
+    await call(server, "buscar_productos", {"segmento": "almacenamiento/nvme/1tb"})
+
+    assert dict(sent(backend).url.params)["segmento"] == "almacenamiento/nvme/1tb"
+
+
+async def test_buscar_productos_omits_the_segment_when_not_asked(server, backend):
+    await call(server, "buscar_productos", {"q": "ssd"})
+
+    assert "segmento" not in dict(sent(backend).url.params)
+
+
+async def test_buscar_productos_compact_rows_keep_a_compact_segment(server, backend):
+    backend.reply = {"data": {"productos": [{
+        "key": "k", "nombre": "SSD", "precio": 1.0,
+        "segmento": {"slug": "almacenamiento/nvme/1tb", "etiqueta": "Almacenamiento · NVMe · 1 TB",
+                     "ruta": [{"slug": "almacenamiento", "etiqueta": "Almacenamiento"}]}}]}, "page": {}}
+
+    _, text = await call(server, "buscar_productos", {"q": "ssd"})
+
+    assert json.loads(text)["productos"][0]["segmento"] == {
+        "slug": "almacenamiento/nvme/1tb", "etiqueta": "Almacenamiento · NVMe · 1 TB"}
+
+
+async def test_buscar_productos_completo_keeps_the_whole_segment(server, backend):
+    ruta = [{"slug": "almacenamiento", "etiqueta": "Almacenamiento"}]
+    backend.reply = {"data": {"productos": [{"key": "k", "segmento": {"slug": "a", "etiqueta": "A", "ruta": ruta}}]},
+                     "page": {}}
+
+    _, text = await call(server, "buscar_productos", {"completo": True})
+
+    assert json.loads(text)["productos"][0]["segmento"]["ruta"] == ruta
+
+
+async def test_comparar_entre_sitios_forwards_the_segment(server, backend):
+    await call(server, "comparar_entre_sitios", {"segmento": "almacenamiento/nvme/1tb"})
+
+    req = sent(backend)
+    assert req.url.path == "/api/grupos"
+    assert dict(req.url.params)["segmento"] == "almacenamiento/nvme/1tb"
+
+
+async def test_facetas_without_a_segment_returns_only_the_top_level_nodes(server, backend):
+    backend.reply = {"data": {"generos": {"hombre": 1}, "segmentos": SEGMENT_TREE}}
+
+    _, text = await call(server, "facetas")
+
+    assert slugs(text) == ["almacenamiento", "ram"]
+    assert json.loads(text)["data"]["generos"] == {"hombre": 1}
+
+
+async def test_facetas_with_a_segment_returns_that_node_and_everything_under_it(server, backend):
+    backend.reply = {"data": {"segmentos": SEGMENT_TREE}}
+
+    _, text = await call(server, "facetas", {"segmento": " Almacenamiento/NVMe "})
+
+    assert slugs(text) == ["almacenamiento/nvme", "almacenamiento/nvme/1tb", "almacenamiento/nvme/2tb"]
+
+
+async def test_facetas_with_an_unknown_segment_returns_no_nodes(server, backend):
+    backend.reply = {"data": {"segmentos": SEGMENT_TREE}}
+
+    _, text = await call(server, "facetas", {"segmento": "no/existe"})
+
+    assert slugs(text) == []
+
+
+async def test_facetas_on_an_empty_catalog_has_an_empty_tree(server, backend):
+    backend.reply = {"data": {"generos": {}}}
+
+    _, text = await call(server, "facetas")
+
+    assert slugs(text) == []
+
+
+async def test_segment_tools_tell_an_llm_to_discover_slugs_with_facetas(server):
+    async with Client(server) as c:
+        tools = {t.name: t for t in (await c.list_tools()).tools}
+
+    assert "facetas" in tools["buscar_productos"].description
+    assert "facetas" in tools["comparar_entre_sitios"].description
+    assert "segmentos" in tools["facetas"].description

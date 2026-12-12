@@ -41,12 +41,12 @@ class DtoMappingTest {
     }
 
     @Test
-    void theScoringGroupIsOnTheWireOnlyWhenThereIsOne() {
-        Product con = base().ml(new Product.MlScore(70, List.of(), false, "baja", 20, 2.5, "premium", "remera|Hombre")).build();
+    void theScoringSegmentIsOnTheWireOnlyWhenThereIsOne() {
+        Product con = base().ml(new Product.MlScore(70, List.of(), false, "baja", 20, 2.5, "premium", "remera/hombre")).build();
         Product sin = base().ml(Product.MlScore.EMPTY).build();
 
-        assertThat(row(con).path("ml").path("grupo").asText()).isEqualTo("remera|Hombre");
-        assertThat(row(sin).path("ml").has("grupo")).isFalse();
+        assertThat(row(con).path("ml").path("segmento").asText()).isEqualTo("remera/hombre");
+        assertThat(row(sin).path("ml").has("segmento")).isFalse();
     }
 
     @Test
