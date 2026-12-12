@@ -191,11 +191,11 @@ class StoredProcedureDriftTest {
     private static final List<Substitution> SP_UPSERT_RUN_R_SUB_VOCABULARY = List.of(
             new Substitution(
                     "declarations of the raw and resolved sub and the out-of-vocabulary accumulator",
-                    Pattern.compile(Pattern.quote("v_sub TEXT; v_sub_crudo TEXT; v_subs_ajenas TEXT[] := '{}'; ")),
+                    Pattern.compile(Pattern.quote("v_sub TEXT; v_sub_crudo TEXT; v_cat_crudo TEXT; v_subs_ajenas TEXT[] := '{}'; ")),
                     ""),
             new Substitution(
                     "lookup of the sub in the vocabulary and the accumulation of the unknown ones",
-                    Pattern.compile("v_sub_crudo := r->>'subCategoria'; SELECT s\\.nombre INTO v_sub .*?END IF; "),
+                    Pattern.compile("v_sub_crudo := r->>'subCategoria'; v_cat_crudo := r->>'categoria'; SELECT s\\.nombre INTO v_sub .*?END IF; "),
                     ""),
             new Substitution(
                     "INSERT VALUES: the resolved sub instead of the raw one",
@@ -302,7 +302,7 @@ class StoredProcedureDriftTest {
             new Substitution(
                     "get-or-create of the segment nodes before the INSERT of the product",
                     Pattern.compile(Pattern.quote(
-                            "v_segmento := segmento_asegurar(r->>'categoria', v_sub, nullif(r->>'segmentoCapacidad', '')); ")),
+                            "v_segmento := segmento_asegurar(v_cat_crudo, v_sub, nullif(r->>'segmentoCapacidad', '')); ")),
                     ""),
             new Substitution(
                     "INSERT column list: segmento_id",

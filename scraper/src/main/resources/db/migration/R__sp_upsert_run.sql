@@ -11,6 +11,7 @@ DECLARE
     v_segmento     INTEGER;
     v_sub          TEXT;
     v_sub_crudo    TEXT;
+    v_cat_crudo    TEXT;
     v_subs_ajenas  TEXT[] := '{}';
     c_umbral_baja  CONSTANT DOUBLE PRECISION := 0.95;
     c_piso_baja    CONSTANT DOUBLE PRECISION := 0.10;
@@ -30,12 +31,13 @@ BEGIN
         v_new_precio := (r->>'precio')::DOUBLE PRECISION;
 
         v_sub_crudo := r->>'subCategoria';
+        v_cat_crudo := r->>'categoria';
         SELECT s.nombre INTO v_sub FROM sub_categoria s WHERE s.nombre = nullif(btrim(v_sub_crudo), '');
         IF v_sub IS NULL AND nullif(btrim(v_sub_crudo), '') IS NOT NULL THEN
-            v_subs_ajenas := array_append(v_subs_ajenas, (r->>'categoria') || '/' || v_sub_crudo);
+            v_subs_ajenas := array_append(v_subs_ajenas, v_cat_crudo || '/' || v_sub_crudo);
         END IF;
 
-        v_segmento := segmento_asegurar(r->>'categoria', v_sub, nullif(r->>'segmentoCapacidad', ''));
+        v_segmento := segmento_asegurar(v_cat_crudo, v_sub, nullif(r->>'segmentoCapacidad', ''));
 
         INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen)
         SELECT r->>'sitio',
