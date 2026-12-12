@@ -9,7 +9,9 @@ import ar.scraper.catalog.CatalogQueryPort;
 import ar.scraper.catalog.CatalogResumen;
 import ar.scraper.catalog.EstadoStock;
 import ar.scraper.catalog.PoliticaStock;
+import ar.scraper.catalog.ArbolDeSegmentos;
 import ar.scraper.catalog.Facets;
+import ar.scraper.catalog.SegmentoFaceta;
 import ar.scraper.model.Product;
 import ar.scraper.model.atributos.SinAtributos;
 import org.slf4j.Logger;
@@ -169,13 +171,22 @@ class CatalogQueryRepository implements CatalogQueryPort {
 
             return new Facets(
                     talles, generos, categorias, marcas, badges, subCategorias,
-                    fits, estampados, escotes, colores, filas.get(8));
+                    fits, estampados, escotes, colores, filas.get(8), segmentos(filas.get(9)));
         } catch (Exception e) {
             LOG.error("[DB] Error calculando facetas: {}", e.getMessage(), e);
             return new Facets(
                     Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-                    Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+                    Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of());
         }
+    }
+
+    private List<SegmentoFaceta> segmentos(Map<String, Long> porId) {
+        Map<Integer, Long> directos = new HashMap<>();
+        porId.forEach((id, n) -> directos.put(Integer.valueOf(id), n));
+        List<ArbolDeSegmentos.Nodo> nodos = jdbc.query("SELECT id, padre_id, slug, etiqueta FROM segmento",
+                (rs, i) -> new ArbolDeSegmentos.Nodo(rs.getInt(1), (Integer) rs.getObject(2),
+                        rs.getString(3), rs.getString(4)));
+        return ArbolDeSegmentos.armar(nodos, directos);
     }
 
     private List<Map<String, Long>> contarProductosPorFaceta(Cota cota) {
@@ -249,6 +260,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
             "btrim(ls.nombre)",
             "btrim(lc.nombre)",
             "btrim(deporte)",
+            "productos.segmento_id",
     };
 
     @Override

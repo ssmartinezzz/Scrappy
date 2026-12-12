@@ -19,6 +19,7 @@ import ar.scraper.json.ProductJson;
 import ar.scraper.catalog.ProductPort;
 import ar.scraper.config.ScraperConfig;
 import ar.scraper.model.Product;
+import ar.scraper.model.SegmentoRef;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import ar.scraper.api.ApiException;
@@ -198,7 +199,7 @@ public class CatalogoController {
                 talle, genero, categoria, q, sitio, marca, badge, segment, rubro,
                 gymrat, pack, precioMin, precioMax, subCategoria,
                 fit, estampado, escote, colorDominante, excluirCategoria, deporteConocido(deporte));
-        filtro = conStock(filtro, stock).conSegmento(StringUtils.trimToNull(StringUtils.lowerCase(segmento, Locale.ROOT)));
+        filtro = conStock(filtro, stock).conSegmento(SegmentoRef.normalizar(segmento));
         if (cursor != null) return dataPorCursor(filtro, size, cursor, orden);
 
         java.util.Optional<java.time.Instant> cota = service.cotaDeLectura();
@@ -317,10 +318,13 @@ public class CatalogoController {
         java.util.Optional<java.time.Instant> cota = service.cotaDeLectura();
 
         CatalogResumen resumen = catalogQuery.resumen(cota);
-        if (resumen.total() == 0) return ResponseEntity.ok(ApiResponse.ok(CatalogoDtos.FacetsDto.vacio()));
+        if (resumen.total() == 0) {
+            return ResponseEntity.ok(ApiResponse.ok(CatalogoDtos.FacetsDto.vacio().conSegmentos(List.of())));
+        }
 
+        Facets facets = catalogQuery.facetas(cota);
         return ResponseEntity.ok(ApiResponse.ok(CatalogoDtos.FacetsDto.of(
-                catalogQuery.facetas(cota), null, resumen.gymrat(), resumen.packs())));
+                facets, null, resumen.gymrat(), resumen.packs()).conSegmentos(facets.segmentos())));
     }
 
     @GetMapping("/csv")

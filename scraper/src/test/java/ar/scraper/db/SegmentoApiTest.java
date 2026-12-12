@@ -1,6 +1,7 @@
 package ar.scraper.db;
 
 import ar.scraper.catalog.CatalogFilter;
+import ar.scraper.catalog.SegmentoFaceta;
 import ar.scraper.catalog.SegmentoStats;
 import ar.scraper.db.support.PostgresTestBase;
 import ar.scraper.model.Product;
@@ -113,6 +114,29 @@ class SegmentoApiTest extends PostgresTestBase {
 
             assertThat(p.segmento().ruta()).extracting(SegmentoRef.Nodo::slug).containsExactlyElementsOf(almacenada);
         }
+    }
+
+    @Test
+    @DisplayName("the facet tree counts every active product under each node, parents first, and leaves out empty nodes")
+    void facetTreeRollsUpActiveProducts() {
+        List<SegmentoFaceta> arbol = catalogo.facetas().segmentos();
+
+        assertThat(arbol).extracting(SegmentoFaceta::slug)
+                .containsExactly(CATEGORIA, SUB, UN_TERA, DOS_TERAS);
+        assertThat(arbol).extracting(SegmentoFaceta::n).containsExactly(3L, 3L, 1L, 1L);
+        assertThat(arbol).extracting(SegmentoFaceta::padre).containsExactly(null, CATEGORIA, SUB, SUB);
+        assertThat(arbol.get(2).etiqueta()).isEqualTo("Almacenamiento · NVMe · 1 TB");
+    }
+
+    @Test
+    @DisplayName("a discontinued product is not counted in the facet tree")
+    void facetTreeIgnoresInactiveProducts() {
+        db.productos().marcarDescontinuado(URL_2TB);
+
+        List<SegmentoFaceta> arbol = catalogo.facetas().segmentos();
+
+        assertThat(arbol).extracting(SegmentoFaceta::slug).containsExactly(CATEGORIA, SUB, UN_TERA);
+        assertThat(arbol.get(0).n()).isEqualTo(2L);
     }
 
     @Test

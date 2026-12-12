@@ -122,6 +122,26 @@ class CatalogoSegmentoTest extends ar.scraper.db.support.PostgresTestBase {
     }
 
     @Test
+    @DisplayName("/api/facets lists the segment tree with the slug, label, parent and active count of each node")
+    void facetsEndpointCarriesTheSegmentTree() {
+        JsonNode segmentos = Wire.data(controller.facets()).path("segmentos");
+
+        assertThat(segmentos).hasSize(5);
+        assertThat(segmentos.get(0).path("slug").asText()).isEqualTo("almacenamiento");
+        assertThat(segmentos.get(0).path("n").asLong()).isEqualTo(2);
+        assertThat(segmentos.get(0).path("padre").isNull()).isTrue();
+        assertThat(segmentos.get(1).path("slug").asText()).isEqualTo(SUB);
+        assertThat(segmentos.get(1).path("padre").asText()).isEqualTo("almacenamiento");
+        assertThat(segmentos.get(1).path("etiqueta").asText()).isEqualTo("Almacenamiento · NVMe");
+    }
+
+    @Test
+    @DisplayName("the facets embedded in every /api/data page do not carry the tree")
+    void dataMetaFacetsDoNotCarryTheTree() {
+        assertThat(pedir(null).path("meta").path("facets").has("segmentos")).isFalse();
+    }
+
+    @Test
     @DisplayName("a page with no scored segment has no segmentosStats")
     void noScoredSegmentNoStats() {
         assertThat(pedir(null).path("meta").has("segmentosStats")).isFalse();
