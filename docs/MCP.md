@@ -31,6 +31,23 @@ Reglas:
 
 El detalle de cada paso está en [Instalar desde cero con el MCP](#instalar-desde-cero-con-el-mcp).
 
+### Para LLMs: buscar y comparar por segmento
+
+Cada producto tiene un **segmento**: su hoja en el árbol `categoría › sub › capacidad`
+(`almacenamiento/nvme/1tb`). Para acotar una búsqueda o una comparación a un tipo exacto de
+producto, no uses texto libre (`q="ssd 1tb"` también trae otros tamaños): usá `segmento`.
+
+1. Llamá a `facetas`. Trae `segmentos: [{slug, etiqueta, padre, n}]`; sin argumentos sólo las
+   categorías, con `segmento=<slug>` ese nodo y todo lo que cuelga de él. `n` cuenta los productos
+   activos del subárbol.
+2. Pasá el `slug` como `segmento` a `buscar_productos` o `comparar_entre_sitios`. Un nodo incluye a
+   todos sus descendientes (`almacenamiento/nvme` trae todas las capacidades). Nunca inventes un slug:
+   uno desconocido da una página vacía, no un error.
+3. Las filas de `buscar_productos` traen `segmento {slug, etiqueta}`. En `comparar_entre_sitios` cada
+   oferta de `precios` trae el suyo y cada grupo el nodo más profundo que comparten sus ofertas. El
+   agrupado no mira la capacidad: un grupo puede mezclar 1 TB con 2 TB, y `segmento` deja sólo las
+   ofertas comparables.
+
 ## Cómo está armado
 
 ```
@@ -50,7 +67,7 @@ Claude Code ──stdio──► catalog-mcp (Python, mcp v2) ──HTTP + Beare
 
 | Tipo | Tools |
 |---|---|
-| Catálogo | `buscar_productos` (filas compactas, que conservan `mejorPromo` y `medios`; `completo=true` para la fila entera), `ver_producto` (por `key`, con historial y `promos` vigentes), `financiacion_producto` (por `key`: cuotas del producto leídas en vivo de la página de la tienda, sólo Fullh4rd; lento, cacheado ~10 min), `promos` (`GET /api/promos`: filtros `sitio` y `medio`, paginado), `facetas`, `comparar_entre_sitios`, `mejores`, `oportunidades_cuotas`, `tendencias`, `estado`, `sitios` |
+| Catálogo | `buscar_productos` (acepta `segmento`; filas compactas, que conservan `mejorPromo`, `medios` y `segmento {slug, etiqueta}`; `completo=true` para la fila entera), `ver_producto` (por `key`, con historial y `promos` vigentes), `financiacion_producto` (por `key`: cuotas del producto leídas en vivo de la página de la tienda, sólo Fullh4rd; lento, cacheado ~10 min), `promos` (`GET /api/promos`: filtros `sitio` y `medio`, paginado), `facetas` (las facetas más el árbol `segmentos`, ver [Para LLMs](#para-llms-buscar-y-comparar-por-segmento)), `comparar_entre_sitios` (acepta `segmento`), `mejores`, `oportunidades_cuotas`, `tendencias`, `estado`, `sitios` |
 | Armadores | `armar_pc`, `armar_outfit`, `armar_suplementos` |
 | Acciones | `lanzar_scrape`, `cancelar_scrape`, `retomar_scrape`, `reclasificar` |
 | Resto | `api_reference` (el `openapi.yaml`), `api_call` (cualquier GET/POST/PUT/PATCH sobre `/api/*`) |

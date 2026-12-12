@@ -12,16 +12,69 @@ from .local import LocalOps, resolve_credentials
 COMPACT_FIELDS = ("key", "nombre", "precio", "precioOrig", "descuento", "sitio", "marca",
                   "categoria", "sub_categoria", "genero", "rubro", "url", "stock", "vistoEnStockAt",
                   "mejorPromo", "medios")
+SEGMENT_FIELDS = ("slug", "etiqueta")
 
 INSTRUCTIONS = """Scrappy: catalog of Argentine online stores (clothing, gym, supplements, PC hardware,
 home). Prices are ARS. Search with buscar_productos, then use a row's `key` with ver_producto
 (financiacion_producto for live installment plans).
 Rows carry `mejorPromo` and `medios` (payment promos); promos lists them by site or medio.
+Rows also carry `segmento` {slug, etiqueta}: the product's leaf in the segment tree
+(categoria > sub > capacidad, e.g. `almacenamiento/nvme/1tb`). Filter by it with
+`segmento=<slug>` in buscar_productos and comparar_entre_sitios (a node includes all its
+descendants); get valid slugs from facetas first, never guess them.
 Mutations (scrape, ML, reclassification, config) are real and affect the shared catalog.
 Nothing can be deleted through this server.
 Not installed, not running, or a tool says "backend not reachable" / "sin credenciales"? Call
 `quickstart`: it diagnoses this machine and names the next tool (instalar → configurar_admin →
 levantar_servicios → diagnosticar). Works on Linux, macOS and Windows, with no backend."""
+
+
+DESC_BUSCAR_PRODUCTOS = (
+    "Search the catalog. `segmento` is a slug from `facetas` (e.g. "
+    "`almacenamiento/nvme/1tb`); a node includes all its descendants, so "
+    "`almacenamiento/nvme` covers every NVMe capacity. Use it instead of free text when the "
+    "capacity or sub-type matters: `q=\"ssd 1tb\"` also matches other sizes. An unknown slug "
+    "returns an empty page. Rows carry `segmento` {slug, etiqueta}."
+)
+
+DESC_FACETAS = (
+    "Filter facets (talles, generos, categorias, marcas, subCategorias, deportes...) plus "
+    "`segmentos`, the segment tree: [{slug, etiqueta, padre, n}] where `n` counts the active "
+    "products of the node and its descendants. Without `segmento` only the top-level nodes "
+    "(categories) come back; pass a slug to get that node and everything under it. Call this "
+    "first to learn the valid `segmento` slugs for buscar_productos and "
+    "comparar_entre_sitios."
+)
+
+DESC_COMPARAR_ENTRE_SITIOS = (
+    "Compare the same product across stores. The grouping does not look at capacity, so a "
+    "group can mix 1 TB and 2 TB offers: pass `segmento` (a slug from `facetas`, e.g. "
+    "`almacenamiento/nvme/1tb`) to keep only the offers of that segment and its descendants; "
+    "groups left with fewer than `min_sitios` stores disappear. Each offer in `precios` "
+    "carries its `segmento` {slug, etiqueta} and each group the deepest segment all its "
+    "offers share."
+)
+
+
+def _compact_row(row: dict) -> dict:
+    compact = {k: row[k] for k in COMPACT_FIELDS if k in row}
+    segmento = row.get("segmento")
+    if segmento:
+        compact["segmento"] = {k: segmento[k] for k in SEGMENT_FIELDS if k in segmento}
+    return compact
+
+
+def _segment_view(segmentos: list[dict], slug: str | None) -> list[dict]:
+    if not slug:
+        return [s for s in segmentos if s.get("padre") is None]
+    wanted = slug.strip().lower()
+    inside: set[str] = set()
+    view = []
+    for s in segmentos:
+        if s["slug"] == wanted or s.get("padre") in inside:
+            inside.add(s["slug"])
+            view.append(s)
+    return view
 
 
 def build_server(api: ApiClient, local: LocalOps | None = None) -> MCPServer:
@@ -34,7 +87,7 @@ def build_server(api: ApiClient, local: LocalOps | None = None) -> MCPServer:
         except (ApiError, ForbiddenOperation) as e:
             raise ToolError(str(e)) from e
 
-    @mcp.tool()
+    @mcp.tool(description=DESC_BUSCAR_PRODUCTOS)
     def buscar_productos(q: str | None = None, categoria: list[str] | None = None,
                          sub_categoria: list[str] | None = None, marca: list[str] | None = None,
                          sitio: str | None = None, rubro: str | None = None, genero: str | None = None,
@@ -42,16 +95,17 @@ def build_server(api: ApiClient, local: LocalOps | None = None) -> MCPServer:
                          precio_max: float | None = None, orden: str | None = None,
                          badge: str | None = None, gymrat: bool | None = None,
                          page: int = 0, size: int = 24, cursor: str | None = None,
-                         completo: bool = False, stock: str | None = None) -> dict:
+                         completo: bool = False, stock: str | None = None,
+                         segmento: str | None = None) -> dict:
         body = call("GET", "/api/data", {
             "q": q, "categoria": categoria, "subCategoria": sub_categoria, "marca": marca,
             "sitio": sitio, "rubro": rubro, "genero": genero, "talle": talle,
             "precioMin": precio_min, "precioMax": precio_max, "orden": orden, "badge": badge,
             "gymrat": gymrat, "page": page, "size": size, "cursor": cursor, "stock": stock,
+            "segmento": segmento,
         })
         data = body["data"]
-        productos = data["productos"] if completo else [
-            {k: row[k] for k in COMPACT_FIELDS if k in row} for row in data["productos"]]
+        productos = data["productos"] if completo else [_compact_row(row) for row in data["productos"]]
         return {"productos": productos, "nextCursor": data.get("nextCursor"), "page": body.get("page")}
 
     @mcp.tool()
@@ -66,18 +120,22 @@ def build_server(api: ApiClient, local: LocalOps | None = None) -> MCPServer:
     def promos(sitio: str | None = None, medio: str | None = None, page: int = 0, size: int = 50) -> dict:
         return call("GET", "/api/promos", {"sitio": sitio, "medio": medio, "page": page, "size": size})
 
-    @mcp.tool()
-    def facetas() -> dict:
-        return call("GET", "/api/facets")
+    @mcp.tool(description=DESC_FACETAS)
+    def facetas(segmento: str | None = None) -> dict:
+        body = call("GET", "/api/facets")
+        data = body.get("data")
+        if isinstance(data, dict):
+            data["segmentos"] = _segment_view(data.get("segmentos") or [], segmento)
+        return body
 
-    @mcp.tool()
+    @mcp.tool(description=DESC_COMPARAR_ENTRE_SITIOS)
     def comparar_entre_sitios(q: str | None = None, categoria: str | None = None,
                               rubro: str | None = None, sitio: str | None = None,
                               min_sitios: int = 2, page: int = 0, size: int = 20,
-                              stock: str | None = None) -> dict:
+                              stock: str | None = None, segmento: str | None = None) -> dict:
         return call("GET", "/api/grupos", {"q": q, "categoria": categoria, "rubro": rubro, "sitio": sitio,
                                            "minSitios": min_sitios, "page": page, "size": size,
-                                           "stock": stock})
+                                           "stock": stock, "segmento": segmento})
 
     @mcp.tool()
     def mejores(categoria: str | None = None, rubro: str | None = None, genero: str | None = None,
