@@ -207,6 +207,8 @@ class ResolutoresDeTipoTest {
         void nearMisses() {
             tiposDistintos(FUENTE, "Fuente Cooler Master MWE V3 650W 80 PLUS Bronze", "Fuente Cooler Master MWE V3 750W 80 PLUS Bronze");
             tiposDistintos(FUENTE, "Fuente Corsair RM850e 850W 80 Plus Gold", "Fuente Corsair RM850e 850W 80 Plus Platinum");
+            tiposDistintos(FUENTE, "Fuente Cooler Master MWE V3 850W Gold Full Modular", "Fuente Cooler Master 850w Gold Mwe V3 No Modular Fr");
+            mismoTipo(FUENTE, "Fuente Cooler Master MWE Gold 850W V3 NM FR (No Modular)", "Fuente Cooler Master 850w Gold Mwe V3 No Modular Fr");
             mismoTipo(FUENTE, "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.0", "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.1");
         }
 

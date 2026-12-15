@@ -13,10 +13,14 @@ public final class PalabrasDeVariante {
             "ti", "xt", "xtx", "ii", "iii", "iv", "edge", "fold", "flip", "tkl", "lcd", "ice", "left", "right",
             "touch", "base", "core", "hero", "superlight", "silent", "dual", "prime", "tuf", "strix", "gaming", "rog",
             "proart", "csm", "lx", "superstrike", "play", "active", "loop", "omni", "anywhere");
+    private static final Set<String> CALZADO = Set.of("hi", "high", "low", "lo", "mid", "hyperfast", "sparkfusion", "league", "club",
+            "academy", "match", "platform", "plataforma", "waterproof", "gtx", "vintage", "decode", "trail");
     private static final Map<String, Set<String>> POR_CATEGORIA = Map.of(
+            "Zapatilla", CALZADO, "Botines", CALZADO, "Borcego", CALZADO,
             "GPU", Set.of("ventus", "shadow", "windforce", "eagle", "aero", "trio", "aorus", "suprim", "sff", "lp",
                     "master", "infinity", "challenger", "twin", "swift", "phoenix", "reaper", "stormx"),
             "RAM", Set.of("rgb", "sodimm"),
+            "Fuente", Set.of("nm"),
             "Almacenamiento", Set.of("g4", "g5", "gen5"),
             "Motherboard", Set.of("gen5", "tomahawk", "mortar", "riptide", "taichi", "steel", "legend", "lightning",
                     "creator", "hdv", "pg", "mpg", "mag"));

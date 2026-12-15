@@ -21,7 +21,8 @@ final class TiposSql {
             + "CASE WHEN ?::text IS NULL THEN NULL ELSE tipo_producto_asegurar(?, ?, ?, ?, ?) END "
             + "WHERE url = ?";
 
-    private static final String SQL_FILAS = "SELECT p.url, p.sitio, p.nombre, p.categoria, p.sub_categoria, p.rubro, "
+    private static final String SQL_FILAS = "SELECT p.url, p.sitio, p.nombre, p.categoria, p.sub_categoria, p.rubro, p.marca, p.genero, "
+            + "p.cantidad_unidades, "
             + "t.categoria || '/' || t.clave AS identidad "
             + "FROM productos p LEFT JOIN tipo_producto t ON t.id = p.tipo_producto_id ";
 
@@ -95,6 +96,9 @@ final class TiposSql {
                 .categoria(rs.getString("categoria"))
                 .rubro(rs.getString("rubro"))
                 .subCategoria(StringUtils.defaultString(rs.getString("sub_categoria")))
+                .marca(StringUtils.defaultString(rs.getString("marca")))
+                .genero(StringUtils.defaultString(rs.getString("genero")))
+                .cantidadUnidades(rs.getInt("cantidad_unidades"))
                 .build();
     }
 

@@ -23,7 +23,10 @@ public class AgrupadorPorTipo implements AgrupadorDeOfertas {
 
     private final Set<String> categoriasSinTipo;
 
-    public static final Set<String> CATEGORIAS_SIN_AGRUPACION = Set.of("Cooler", "Fuente", "Networking", "Joystick", "Gabinete", "Teclado");
+    public static final Set<String> CATEGORIAS_SIN_AGRUPACION = Set.of("Cooler", "Fuente", "Networking", "Joystick", "Gabinete", "Teclado",
+            "Zapatilla", "Botines", "Borcego", "Proteína", "Proteína Isolada", "Proteína Vegetal",
+            "Creatina", "BCAA", "Suplemento", "Vitaminas", "Magnesio", "Colágeno", "Pre-Workout", "Quemadores", "Gainer", "Barra Proteica",
+            "Snack Proteico", "Pancake Proteico");
 
     public AgrupadorPorTipo() {
         this(CATEGORIAS_SIN_AGRUPACION);

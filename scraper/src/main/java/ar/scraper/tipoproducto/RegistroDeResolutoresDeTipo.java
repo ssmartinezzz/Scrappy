@@ -36,7 +36,8 @@ public final class RegistroDeResolutoresDeTipo {
                 new TipoDeAlmacenamiento(), new TipoDeRam(), new TipoDeGpu(), new TipoDeCpu(),
                 new TipoDeMotherboard(), new TipoDeFuente(), new TipoDeMonitor(), new TipoDeCooler(),
                 new TipoDeGabinete(), new TipoDeMouse(), new TipoDeTeclado(), new TipoDeAuricular(),
-                new TipoDeNotebook(), new TipoDeCelular(), new TipoDeNetworking(), new TipoDeJoystick()));
+                new TipoDeNotebook(), new TipoDeCelular(), new TipoDeNetworking(), new TipoDeJoystick(),
+                new TipoDeCalzado(), new TipoDeSuplemento()));
     }
 
     public Set<String> categorias() {
