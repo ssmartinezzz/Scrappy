@@ -111,7 +111,7 @@ class BebeSaludLibreriaClassifierTest {
         "Balanza De Precisión Miligramos Gadnic 0,001 Gramos A 50 Gramos Portatil | Otros",
         "Balanza Comercial Systel Cuora Max ST Con Mastil 30kg Ticket Digital Led | Otros",
         "Termómetro Digital para Parrilla 20,5 Cm Weber 6750                  | Otros",
-        "Tobillera Elástica Ajustable Deportiva Soporte                       | Otros",
+        "Tobillera Elástica Ajustable Deportiva Soporte                       | Accesorio Deportivo",
         "Pistola Masajeadora 2 Pelotas 4 Puntas ELITE PERCUSSION BULLTEC MT386 | Salud",
         "Barbijo Mascarilla Descartable Fravida Para Polvo X5 Unid            | Protección Personal",
         "Crema Dental Colgate Protección Anticaries 90 Gr                     | Otros",

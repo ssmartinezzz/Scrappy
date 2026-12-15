@@ -40,7 +40,7 @@ class KeywordBoundaryContaminationTest {
         "'Buzo Topper Hoodie Urbano Chill Rtc',                 Buzo",
         "'Pantalon Topper Urbano Vivo',                         Pantalón",
         "'Shorts Topper Roy Urbano',                            Short",
-        "'Zapatos Nauta - Rodeo Habano',                        Otros",
+        "'Zapatos Nauta - Rodeo Habano',                        Zapato",
         "'Malla Enteriza Negra',                                Malla",
         "'Mallas de Baño Hombre',                               Malla",
         "'Short de Baño Hombre',                                Malla",

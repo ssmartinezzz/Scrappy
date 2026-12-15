@@ -364,7 +364,7 @@ public final class GarmentTaxonomy {
     };
 
     public static final String[] KW_CALZA = {
-        "calza","legging","leggin","tight","malla deportiva",
+        "calza ","calzas","calza-","calza/","calza,","legging","leggin","tight","malla deportiva",
         "capri","culote"
     };
 
