@@ -1,0 +1,13 @@
+package ar.scraper.model;
+
+import java.util.List;
+
+public interface AgrupadorDeOfertas {
+
+    AgrupadorDeOfertas NINGUNO = productos -> new Reparto(List.of(), productos);
+
+    Reparto repartir(List<Product> productos);
+
+    record Reparto(List<List<Product>> porTipo, List<Product> sinTipo) {
+    }
+}

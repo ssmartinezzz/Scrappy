@@ -1,6 +1,7 @@
 package ar.scraper.tipoproducto;
 
 import ar.scraper.model.Product;
+import ar.scraper.model.TipoRef;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.HashMap;
@@ -46,6 +47,11 @@ public final class RegistroDeResolutoresDeTipo {
         ResolutorDeTipo resolutor = porCategoria.get(clave(p.categoria()));
         if (resolutor == null) return Optional.empty();
         return resolutor.resolver(p);
+    }
+
+    public Product conTipo(Product p) {
+        TipoRef tipo = resolver(p).map(t -> new TipoRef(t.identidad(), t.etiqueta())).orElse(null);
+        return p.toBuilder().tipo(tipo).build();
     }
 
     private static String clave(String categoria) {

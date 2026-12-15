@@ -13,15 +13,17 @@ class ReposicionDeTiposAlArrancar {
     private static final Logger LOG = LoggerFactory.getLogger(ReposicionDeTiposAlArrancar.class);
 
     private final ReposicionDeTipos reposicion;
+    private final ScraperService service;
 
-    ReposicionDeTiposAlArrancar(ReposicionDeTipos reposicion) {
+    ReposicionDeTiposAlArrancar(ReposicionDeTipos reposicion, ScraperService service) {
         this.reposicion = reposicion;
+        this.service = service;
     }
 
     @EventListener(ApplicationReadyEvent.class)
     void alArrancar() {
         try {
-            reposicion.reponer();
+            if (reposicion.reponer() > 0) service.recargarCatalogo();
         } catch (Exception e) {
             LOG.error("[TIPOS] No se pudo reponer el tipo de los productos: {}", e.getMessage(), e);
         }

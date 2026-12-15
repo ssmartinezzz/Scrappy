@@ -38,7 +38,8 @@ public record Product(
         List<PromoFinanciacion> promos,
         boolean nombreProvisional,
         Atributos atributos,
-        SegmentoRef segmento
+        SegmentoRef segmento,
+        TipoRef tipo
 ) implements Comparable<Product> {
 
     public Product {
@@ -54,11 +55,24 @@ public record Product(
                    SenalFinanciacion finan, int cantidadUnidades, String subCategoria, String deporte,
                    VisualAttrs visual, Integer sitioCategoriaOrigenId, Boolean enStock,
                    Instant vistoEnStockAt, Instant stockChequeadoAt, List<PromoFinanciacion> promos,
+                   boolean nombreProvisional, Atributos atributos, SegmentoRef segmento) {
+        this(sitio, nombre, precio, precioOriginal, url, imagenUrl, categoria, genero, talles, ml, marca,
+             rubro, gymrat, marcaPremium, senal, finan, cantidadUnidades, subCategoria, deporte, visual,
+             sitioCategoriaOrigenId, enStock, vistoEnStockAt, stockChequeadoAt, promos, nombreProvisional,
+             atributos, segmento, null);
+    }
+
+    public Product(String sitio, String nombre, double precio, Double precioOriginal, String url,
+                   String imagenUrl, String categoria, String genero, List<String> talles, MlScore ml,
+                   String marca, String rubro, boolean gymrat, boolean marcaPremium, SenalCompra senal,
+                   SenalFinanciacion finan, int cantidadUnidades, String subCategoria, String deporte,
+                   VisualAttrs visual, Integer sitioCategoriaOrigenId, Boolean enStock,
+                   Instant vistoEnStockAt, Instant stockChequeadoAt, List<PromoFinanciacion> promos,
                    boolean nombreProvisional, Atributos atributos) {
         this(sitio, nombre, precio, precioOriginal, url, imagenUrl, categoria, genero, talles, ml, marca,
              rubro, gymrat, marcaPremium, senal, finan, cantidadUnidades, subCategoria, deporte, visual,
              sitioCategoriaOrigenId, enStock, vistoEnStockAt, stockChequeadoAt, promos, nombreProvisional,
-             atributos, null);
+             atributos, null, null);
     }
 
     public Product(String sitio, String nombre, double precio, Double precioOriginal, String url,

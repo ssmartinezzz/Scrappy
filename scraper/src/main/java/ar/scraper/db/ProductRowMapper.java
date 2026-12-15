@@ -4,6 +4,7 @@ import ar.scraper.classification.SiteClassification;
 import ar.scraper.classification.SiteRegistry;
 import ar.scraper.model.Product;
 import ar.scraper.model.SegmentoRef;
+import ar.scraper.model.TipoRef;
 import ar.scraper.model.atributos.Atributos;
 
 import java.sql.ResultSet;
@@ -23,14 +24,17 @@ final class ProductRowMapper {
             "categoria,genero,ml_score,ml_oferta,ml_tendencia," +
             "ml_segment,ml_zscore,ml_segmento,rubro,marca,gymrat,cantidad_unidades,sub_categoria,deporte," +
             "en_stock,visto_en_stock_at,stock_chequeado_at," +
-            "seg_slug,seg_etiqueta,seg_capacidad,seg1_slug,seg1_etiqueta,seg2_slug,seg2_etiqueta " +
+            "seg_slug,seg_etiqueta,seg_capacidad,seg1_slug,seg1_etiqueta,seg2_slug,seg2_etiqueta," +
+            "tipo_categoria,tipo_clave,tipo_etiqueta " +
             "FROM (SELECT productos.*, sg.slug AS ml_segmento, sp.slug AS seg_slug, sp.etiqueta AS seg_etiqueta, " +
             "sp.capacidad AS seg_capacidad, sp1.slug AS seg1_slug, sp1.etiqueta AS seg1_etiqueta, " +
-            "sp2.slug AS seg2_slug, sp2.etiqueta AS seg2_etiqueta FROM productos " +
+            "sp2.slug AS seg2_slug, sp2.etiqueta AS seg2_etiqueta, tp.categoria AS tipo_categoria, " +
+            "tp.clave AS tipo_clave, tp.etiqueta AS tipo_etiqueta FROM productos " +
             "LEFT JOIN segmento sg ON sg.id = productos.ml_segmento_id " +
             "LEFT JOIN segmento sp ON sp.id = productos.segmento_id " +
             "LEFT JOIN segmento sp1 ON sp1.id = sp.padre_id " +
-            "LEFT JOIN segmento sp2 ON sp2.id = sp1.padre_id) productos";
+            "LEFT JOIN segmento sp2 ON sp2.id = sp1.padre_id " +
+            "LEFT JOIN tipo_producto tp ON tp.id = productos.tipo_producto_id) productos";
 
     private ProductRowMapper() {
     }
@@ -91,7 +95,17 @@ final class ProductRowMapper {
                 .stockChequeadoAt(chequeado != null ? chequeado.toInstant() : null)
                 .atributos(atributos)
                 .segmento(segmento(rs))
+                .tipo(tipo(rs))
                 .build();
+    }
+
+    private static final Map<List<String>, TipoRef> TIPOS = new ConcurrentHashMap<>();
+
+    private static TipoRef tipo(ResultSet rs) throws SQLException {
+        String categoria = rs.getString("tipo_categoria");
+        if (categoria == null) return null;
+        List<String> clave = Arrays.asList(categoria, rs.getString("tipo_clave"), rs.getString("tipo_etiqueta"));
+        return TIPOS.computeIfAbsent(clave, k -> new TipoRef(k.get(0) + "/" + k.get(1), k.get(2)));
     }
 
     private static final Map<List<String>, SegmentoRef> SEGMENTOS = new ConcurrentHashMap<>();
