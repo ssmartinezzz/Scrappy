@@ -255,4 +255,13 @@ class PrendaLiderTest {
         }
         assertThat(classifier.normalizarCategoria("", "Ropita Grande Para Bebote Body Azul", null, "", "juguetes")).isNotEqualTo("Body");
     }
+
+    @Test
+    @DisplayName("a boot stored as Calza reaches Botines in one pass, so a second renormalizar changes nothing")
+    void aStoredCalzaBootIsBotinesInOnePass() {
+        for (String guardada : new String[] { "Calza", "Zapatilla", "Botines", OTROS }) {
+            assertThat(classifier.normalizarCategoria(guardada, "Nike Tiempo Legend 10 Club", null, HOJA_CALZADO, RUBRO))
+                .as(guardada).isEqualTo("Botines");
+        }
+    }
 }

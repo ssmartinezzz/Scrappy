@@ -203,7 +203,11 @@ final class PrendaLider {
     }
 
     private static String decidir(String categoria, Grupo grupo, String nombre) {
-        if (esBotinPorModelo(categoria, grupo, nombre)) return BOTINES;
+        String decidida = conciliar(categoria, grupo, nombre);
+        return esBotinPorModelo(decidida, grupo, nombre) ? BOTINES : decidida;
+    }
+
+    private static String conciliar(String categoria, Grupo grupo, String nombre) {
         if (grupo.compatibles().contains(categoria)) return categoria;
         if (!categoria.isEmpty() && !esAjusteable(categoria)) return categoria;
         return refinar(grupo, nombre);
