@@ -115,7 +115,7 @@ Nunca forman parte de la clave: el color, la velocidad en MB/s, la nota "(Simila
 
 | Familia | Filas | Sin entidad | Entidades | Con 2+ tiendas | Ofertas en ellas |
 |---|---|---|---|---|---|
-| Almacenamiento | 566 | 95 | 333 | 70 | 203 |
+| Almacenamiento | 566 | 95 | 328 | 72 | 210 |
 | RAM | 584 | 41 | 323 | 104 | 316 |
 | GPU | 433 | 40 | 184 | 93 | 296 |
 | CPU | 565 | 114 | 206 | 122 | 366 |
