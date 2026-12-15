@@ -87,6 +87,17 @@ class AgrupadorPorTipoTest {
     }
 
     @Test
+    @DisplayName("a store veto never turns an ambiguous entity into a match with the other cluster")
+    void elVetoNoDesempata() {
+        Product cuatroG = p("Naldo", CELULAR, "Celular Samsung Galaxy A16 4G 4 Gb 128 Gb", 600000);
+        Product cincoG = p("Prestigio", CELULAR, "Celular Samsung Galaxy A16 5G 4 Gb 128 Gb", 446499);
+        Product sinRed = p("Naldo", CELULAR, "Celular Samsung Galaxy A16 4/128 Gb", 399999);
+
+        assertThat(juntos(sinRed, cincoG, cuatroG)).isFalse();
+        assertThat(juntos(sinRed, cuatroG, cincoG)).isFalse();
+    }
+
+    @Test
     @DisplayName("the partition does not depend on the input order")
     void invarianteAlOrden() {
         List<Product> productos = new ArrayList<>(List.of(
@@ -113,12 +124,50 @@ class AgrupadorPorTipoTest {
     @Test
     @DisplayName("a store listing both entities at very different prices vetoes the join")
     void laMismaTiendaVeta() {
-        Product conRgb = p("Venex", "RAM", "Memoria RAM Kingston Fury Beast DDR4 32GB 3200MHz Black RGB CL16", 200000);
-        Product sinRgb = p("Venex", "RAM", "Memoria RAM Kingston Fury Beast DDR4 32GB 3200MHz Negra CL16", 100000);
-        Product conRgbCercano = p("Venex", "RAM", "Memoria RAM Kingston Fury Beast DDR4 32GB 3200MHz Black RGB", 105000);
+        Product conRed = p("Oncity", CELULAR, S25_ULTRA + " 5G 256GB 12GB RAM", 2800000);
+        Product sinRedCaro = p("Oncity", CELULAR, S25_ULTRA + " 12GB/256GB", 3500000);
+        Product sinRedCercano = p("Oncity", CELULAR, S25_ULTRA + " 12GB/256GB Titanium Gray", 2850000);
 
-        assertThat(juntos(conRgb, sinRgb)).isFalse();
-        assertThat(juntos(conRgbCercano, sinRgb)).isTrue();
+        assertThat(juntos(conRed, sinRedCaro)).isFalse();
+        assertThat(juntos(conRed, sinRedCercano)).isTrue();
+    }
+
+    @Test
+    @DisplayName("offers of one entity spread over name groups move to the group that holds most of them, and nobody else moves")
+    void reuneLaEntidadSinArrastrarAlResto() {
+        Product venex = p("Venex", "Fuente", "Fuente Gigabyte P550SS 550W ICE 80 Plus Silver", 79990);
+        Product maximus = p("Maximus", "Fuente", "Fuente 550W Gigabyte P550SS Ice 80 Plus Silver", 90400);
+        Product gamer = p("Gamerfactory", "Fuente", "Fuente Gigabyte P550SS 550W ICE 80 Plus Silver", 82400);
+        Product otra = p("Rockethard", "Fuente", "Fuente Gigabyte 550W 80 Plus Bronze P550B", 70000);
+
+        List<List<Product>> reunidos = agrupador.reunir(List.of(List.of(venex, maximus), List.of(gamer, otra)));
+
+        assertThat(venex.tipo()).isNotNull().isEqualTo(gamer.tipo()).isEqualTo(maximus.tipo());
+        assertThat(reunidos).hasSize(2);
+        assertThat(reunidos.get(0)).containsExactlyInAnyOrder(venex, maximus, gamer);
+        assertThat(reunidos.get(1)).containsExactly(otra);
+        assertThat(agrupador.reunir(reunidos)).isEqualTo(reunidos);
+    }
+
+    @Test
+    @DisplayName("an entity leaves the group that holds an offer contradicting it and gathers in the clean one")
+    void seReuneFueraDeLaContradiccion() {
+        Product gt = p("Fullh4rd", "Fuente", "Fuente Thermaltake 750W Toughpower GT 80 Plus Gold", 180793);
+        Product gf = p("Cetrogar", "Fuente", "Fuente Thermaltake 850W Toughpower GF A3 80 Plus Gold", 283299);
+        Product otroGf = p("Rockethard", "Fuente", "Fuente Thermaltake 850W Toughpower GF A3 80 Plus Gold", 220522);
+
+        assertThat(gf.tipo()).isNotNull().isEqualTo(otroGf.tipo()).isNotEqualTo(gt.tipo());
+        assertThat(agrupador.reunir(List.of(List.of(gt, gf), List.of(otroGf)))).containsExactly(List.of(gt), List.of(otroGf, gf));
+        assertThat(agrupador.reunir(List.of(List.of(gt, gf), List.of(gt, otroGf)))).containsExactly(List.of(gt, gf), List.of(gt, otroGf));
+    }
+
+    @Test
+    @DisplayName("name groups without an entity are left as they are")
+    void sinEntidadNoSeReune() {
+        Product a = Product.builder().sitio("Venex").nombre("Remera lisa").precio(1).url("https://v/1").categoria("Remera").build();
+        Product b = Product.builder().sitio("Equus").nombre("Remera lisa").precio(1).url("https://e/1").categoria("Remera").build();
+
+        assertThat(agrupador.reunir(List.of(List.of(a), List.of(b)))).containsExactly(List.of(a), List.of(b));
     }
 
     @Test

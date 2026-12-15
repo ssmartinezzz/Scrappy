@@ -97,7 +97,7 @@ class ScraperServiceReclasificacionMemoriaTest {
 
         Product parcheado = service.getLastResult().productos().get(0);
         assertThat(parcheado.tipo()).isNotNull();
-        assertThat(parcheado.tipo().identidad()).isEqualTo("Mouse/logitech|m280|inalambrico");
+        assertThat(parcheado.tipo().identidad()).isEqualTo("Mouse/logitech|m280|inalambrico|");
     }
 
     @Test

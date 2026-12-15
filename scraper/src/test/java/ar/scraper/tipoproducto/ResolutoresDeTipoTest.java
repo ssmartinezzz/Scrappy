@@ -1,5 +1,6 @@
 package ar.scraper.tipoproducto;
 
+import ar.scraper.model.Product;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -229,6 +230,13 @@ class ResolutoresDeTipoTest {
         }
 
         @Test
+        @DisplayName("one code sold in two sizes is two items")
+        void sameCodeTwoSizes() {
+            tiposDistintos(MONITOR, "Monitor Gamer Samsung Odyssey G3 G30H 27\" FHD IPS 200Hz",
+                    "Monitor Gamer Samsung Odyssey G3 G30H 24\" FHD IPS 200Hz");
+        }
+
+        @Test
         @DisplayName("without a model code the resolution separates items")
         void nearMisses() {
             tiposDistintos(MONITOR, "Monitor Raptor Hawk Eye 27\" FHD 165Hz", "Monitor Raptor Hawk Eye 27\" QHD 165Hz");
@@ -265,6 +273,34 @@ class ResolutoresDeTipoTest {
         }
 
         @Test
+        @DisplayName("the stated DPI separates two mice of one line, written in thousands or in full")
+        void mouseDpi() {
+            tiposDistintos(MOUSE, "Mouse Raptor Storm Grip 9 Botones 8000DPI", "Mouse Raptor Storm Grip 9 Botones 24000DPI");
+            mismoTipo(MOUSE, "Mouse Razer Cobra Hyperspeed Wireless 26000 DPI Black", "Mouse Razer Cobra HyperSpeed Wireless 26K",
+                    "Mouse Razer Cobra HyperSpeed Wireless 26.000 DPI");
+        }
+
+        @Test
+        @DisplayName("mouse skates are not the mouse, and a trailing E is part of a motherboard model")
+        void accessoryAndTrailingLetter() {
+            sinTipo(MOUSE, "PTFE Mouse Skates yiodelu Logitech G PRO X Superlight 2/2 SE");
+            tiposDistintos("Motherboard", "Mother Msi B860m-e Ddr5 1851", "Mother Msi B860m Ddr5 1851");
+        }
+
+        @Test
+        @DisplayName("a name without a brand takes the one the store already gave the product, and the name wins when it has one")
+        void brandFromTheProduct() {
+            RegistroDeResolutoresDeTipo registro = RegistroDeResolutoresDeTipo.porDefecto();
+            Product sinMarca = Product.builder().sitio("Samsung").nombre("Galaxy Buds3 Pro").url("https://s/1")
+                    .categoria(AURICULAR).subCategoria("").build();
+
+            assertThat(registro.resolver(sinMarca)).isEmpty();
+            assertThat(registro.resolver(sinMarca.toBuilder().marca("Samsung").build()).orElseThrow().clave()).startsWith("samsung|");
+            assertThat(registro.resolver(sinMarca.toBuilder().marca("Samsung").nombre("Auricular JBL Tune 520").build())
+                    .orElseThrow().clave()).startsWith("jbl|");
+        }
+
+        @Test
         @DisplayName("combos, kits and accessories never share an entity with the plain item")
         void abstains() {
             sinTipo(MOUSE, "Combo Teclado y Mouse Logitech MK270", "Mouse Pad Gamer Redragon P016", "Kit Teclado Mouse Redragon S101");
@@ -282,6 +318,7 @@ class ResolutoresDeTipoTest {
             mismoTipo(NOTEBOOK,
                     "Notebook HP 250R G10 Core 7 150U 16GB 512GB 15.6\"",
                     "Notebook HP 250R G10 15.6\" FHD Intel Core 7 150U 16GB 512GB SSD Sin Sistema Operativo");
+            tiposDistintos(NOTEBOOK, "Notebook Samsung Galaxy Book4 i5 16GB 512GB", "Notebook Samsung Galaxy Book4 Core 7 16GB 512GB");
             tiposDistintos(NOTEBOOK, "Notebook Lenovo 15.6 i5-12450HX 8GB SSD512GB RTX3050 LOQ W11H", "Notebook Lenovo 15.6 Loq i5-12450HX 24GB SSD512GB RTX4050 W11H");
         }
 

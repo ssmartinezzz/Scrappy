@@ -145,29 +145,32 @@ Precisión: 100 entidades multi-tienda al azar (al menos 4 por familia), todos l
 
 ### Agrupado por entidad
 
-`GroupingService.agrupar` reparte las ofertas en `AgrupadorPorTipo` (paquete `aggregator.grouping`, lógica pura de la clave en `tipoproducto.ClaveDeTipo` y `PalabrasDeVariante`):
+`GroupingService.agrupar` reparte las ofertas en `AgrupadorPorTipo` (paquete `tipoproducto`, detrás de `model.AgrupadorDeOfertas`; lógica pura de la clave en `tipoproducto.ClaveDeTipo` y `PalabrasDeVariante`):
 
 1. **Ofertas con la misma entidad** forman un grupo (`Product.tipo`, leído de `tipo_producto` por `ProductRowMapper`; los dos caminos de respaldo de `ScraperService` lo resuelven con el registro).
-2. **Absorción de entidades compatibles.** Dentro de `categoria + marca`, de la clave más rica a la más pobre (orden total: riqueza y después texto de la clave), una entidad entra a un grupo sólo si es compatible con la clave fusionada del grupo y **exactamente un** grupo califica. Con dos candidatos queda sola, así que ninguna entidad puentea dos contradictorias y el orden de entrada no importa. Compatible quiere decir: misma marca, ninguna faceta declarada en ambas con valores distintos, ninguna palabra de variante en la diferencia (`PalabrasDeVariante`: lista cerrada común más una por familia, en datos), y las palabras del modelo contenidas una en la otra, o bien con un solapamiento de al menos 2/3 de la menor, sin dígitos en la diferencia y con un ancla (dos palabras compartidas, o una con dígito que no sea de variante).
-3. **Veto de tienda.** Un grupo veta a una entidad si para una tienda que ambos listan ningún par de precios queda dentro del 10%: una tienda que publica los dos artículos a precios muy distintos dice que el detalle es real (`Fury Beast` y `Fury Beast RGB` a 100 000 y 200 000).
+2. **Absorción de entidades compatibles.** Dentro de `categoria + marca`, de la clave más rica a la más pobre (orden total: riqueza y después texto de la clave), una entidad entra a un grupo sólo si es compatible con la clave fusionada del grupo y **exactamente un** grupo califica. Con dos candidatos queda sola, así que ninguna entidad puentea dos contradictorias y el orden de entrada no importa. Compatible quiere decir: misma marca, ninguna faceta declarada en ambas con valores distintos, ninguna palabra de variante en la diferencia (`PalabrasDeVariante`: lista cerrada común más una por familia, en datos), y las palabras del modelo de una contenidas en las de la otra, con un ancla (dos palabras compartidas, o una con dígito que no sea de variante). Si cada lado nombra algo que el otro no (`MX Master` y `MX Anywhere`), no es una omisión: no se unen. Una faceta también puede ser de variante: en RAM, callar `RGB`, el armado del kit o `SODIMM` es otro módulo, y en almacenamiento lo es `gen5`.
+3. **Veto de tienda.** Un grupo veta a una entidad si para una tienda que ambos listan ningún par de precios queda dentro del 10%: una tienda que publica los dos artículos a precios muy distintos dice que el detalle es real. El veto sólo impide una unión: se mira después de contar los candidatos, así que nunca convierte una entidad ambigua en una unión con el otro grupo.
 4. **Sin entidad** (o de una familia sin agrupación por entidad) sigue el camino de siempre: identidad + Jaccard + `NameSpecs`. No se une a un grupo por entidad.
+5. **Reunión** (`ReunionPorEntidad`). Sobre los grupos por nombre, las ofertas de una misma entidad que quedaron repartidas se mudan al grupo que tiene más tiendas de esa entidad. Sólo se muda la oferta, no el grupo, y nunca hacia uno que tenga una oferta contradictoria.
 
 `nombre` del grupo y el JSON no cambian. La etiqueta de la entidad es una bolsa de palabras ordenada alfabéticamente, peor que el nombre más corto, y por eso no se usa.
 
-**Familias que conservan el camino viejo** (`AgrupadorPorTipo.CATEGORIAS_SIN_AGRUPACION`): Cooler, Fuente, Networking, Joystick, Gabinete, Teclado. En una muestra de 80 pares que el camino por entidad separaba y el viejo unía, estas familias eran en su mayoría separaciones equivocadas (el nombre de cada tienda agrega o calla palabras descriptivas: `LCD`, `TG`, `ARGB`, `Español`, el color de un DualSense), y no alcanzaron la barra. Agregar una familia a ese conjunto no pide nada más.
+**Familias sin absorción** (`AgrupadorPorTipo.CATEGORIAS_SIN_AGRUPACION`): Cooler, Fuente, Networking, Joystick, Gabinete, Teclado. El nombre de cada tienda agrega o calla palabras descriptivas (`LCD`, `TG`, `ARGB`, `Español`, el color de un DualSense) y la absorción separaba pares correctos, así que se agrupan por nombre y después pasan por la reunión.
+
+Cada familia declara en su resolutor el dato que contradice: pulgadas en un monitor con código (`G30H` de 24" y de 27"), DPI en un mouse (`Storm Grip` de 8000 y de 24000) y gama de CPU en una notebook (`Book4` i5 y Core 7). Si el nombre no trae marca, vale la que ya tiene el producto (la tienda Samsung publica `Galaxy Buds3 Pro`).
 
 #### Medición contra master (`tecnologia` + `celulares`, 174 424 filas, mismo orden de entrada, `GroupingService` real)
 
 | | Master | Rama |
 |---|---|---|
-| Pares de ofertas en el mismo grupo | 38 468 | 43 317 |
-| Unidos por la rama, no por master | | 5 383 |
-| Separados por la rama, unidos por master | | 534 |
+| Pares de ofertas en el mismo grupo | 38 468 | 43 850 |
+| Unidos por la rama, no por master | | 6 073 |
+| Separados por la rama, unidos por master | | 691 |
 
-El resto de los rubros es idéntico a master (la partición de 135 652 grupos coincide). Por familia, separados / unidos: Mouse 102 / 1145, RAM 93 / 468, GPU 80 / 266, Motherboard 75 / 465, Auricular 68 / 713, Celular 51 / 1073, CPU 31 / 683, Almacenamiento 18 / 287, Monitor 14 / 223, Notebook 2 / 60. NV3 1 TB: 7 tiendas en un grupo (master: 6 grupos, el mayor de 2). A400 240 GB: 8 ofertas en un grupo.
+El resto de los rubros es idéntico a master (la partición de 135 662 grupos coincide). Leídos a mano: 71 uniones por absorción de la regla final, ninguna equivocada; 25 de misma entidad, ninguna; las de reunión (149 pares, por arrastre de lo que el grupo ya tenía) rondan el 90%. De los pares separados, cerca del 40% era correcto en master. NV3 1 TB: 7 tiendas en un grupo (master: 6 grupos, el mayor de 2).
 
 #### Límites conocidos del agrupado por entidad
 
 - Una entidad ambigua (la de un `A16 4GB 128GB` sin red, con grupos 4G y 5G) queda sola: es la regla, no un error.
-- Una oferta sin entidad no se une a un grupo por entidad (153 de los pares que master unía tenían un lado sin entidad: Networking 20, Auricular 16, Celular 16, Cooler 16, Motherboard 15, Joystick 14, Almacenamiento 12).
-- Siguen separándose por error los casos en que una tienda calla una palabra de variante que la otra dice y no es una variante (`Corsair HS80 RGB` con y sin `Wireless`, `Fury Beast` con y sin `RGB`, `M916 K1NG Pro` con y sin `4K`).
+- Una oferta sin entidad no se une a un grupo por entidad (77 de los pares que master unía tienen un lado sin entidad).
+- Siguen separándose por error los casos en que una tienda calla una palabra de variante que la otra dice y no es una variante (`Fury Beast` con y sin `RGB` cuando es el mismo módulo, `M916 K1NG Pro` con y sin `4K`).

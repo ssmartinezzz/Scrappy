@@ -37,7 +37,7 @@ public class GroupingService {
     public List<ProductGroup> agrupar(List<Product> productos, boolean soloMultiSitio) {
         AgrupadorDeOfertas.Reparto reparto = agrupadorPorTipo.repartir(productos);
         List<List<Product>> gruposFinales = new ArrayList<>(reparto.porTipo());
-        gruposFinales.addAll(agruparPorNombre(reparto.sinTipo()));
+        gruposFinales.addAll(agrupadorPorTipo.reunir(agruparPorNombre(reparto.sinTipo())));
 
         return gruposFinales.stream()
                 .filter(g -> !g.isEmpty())

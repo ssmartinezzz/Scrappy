@@ -107,6 +107,11 @@ public class AgrupadorPorTipo implements AgrupadorDeOfertas {
         return new Reparto(porTipo, sinTipo);
     }
 
+    @Override
+    public List<List<Product>> reunir(List<List<Product>> gruposPorNombre) {
+        return ReunionPorEntidad.reunir(gruposPorNombre);
+    }
+
     private static String categoriaDe(Product p) {
         String identidad = p.tipo().identidad();
         return identidad.substring(0, identidad.indexOf('/'));
@@ -121,9 +126,9 @@ public class AgrupadorPorTipo implements AgrupadorDeOfertas {
         for (Entidad e : orden) {
             List<Cluster> candidatos = new ArrayList<>();
             for (Cluster c : clusters) {
-                if (c.clave.compatible(e.clave(), variante) && !c.vetaPorTienda(e)) candidatos.add(c);
+                if (c.clave.compatible(e.clave(), variante)) candidatos.add(c);
             }
-            if (candidatos.size() == 1) {
+            if (candidatos.size() == 1 && !candidatos.get(0).vetaPorTienda(e)) {
                 Cluster c = candidatos.get(0);
                 c.clave = c.clave.fusionar(e.clave());
                 c.agregar(e);

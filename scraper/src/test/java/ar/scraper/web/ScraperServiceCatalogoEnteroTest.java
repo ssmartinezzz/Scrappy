@@ -107,7 +107,7 @@ class ScraperServiceCatalogoEnteroTest extends PostgresTestBase {
         Product resuelto = servicio.catalogoEntero(delBatch).productos().get(0);
 
         assertThat(resuelto.tipo()).isNotNull();
-        assertThat(resuelto.tipo().identidad()).isEqualTo("Mouse/logitech|m280|inalambrico");
+        assertThat(resuelto.tipo().identidad()).isEqualTo("Mouse/logitech|m280|inalambrico|");
     }
 
     private static Product producto(String sitio, String url) {

@@ -8,6 +8,10 @@ public interface AgrupadorDeOfertas {
 
     Reparto repartir(List<Product> productos);
 
+    default List<List<Product>> reunir(List<List<Product>> gruposPorNombre) {
+        return gruposPorNombre;
+    }
+
     record Reparto(List<List<Product>> porTipo, List<Product> sinTipo) {
     }
 }

@@ -12,7 +12,6 @@ public record ClaveDeTipo(String marca, SortedSet<String> palabras, List<String>
 
     private static final String SEPARADOR_DE_PARTES = "|";
     private static final String SEPARADOR_DE_PALABRAS = ",";
-    private static final double MINIMO_DE_SOLAPAMIENTO = 0.66;
 
     public ClaveDeTipo {
         palabras = Collections.unmodifiableSortedSet(new TreeSet<>(palabras));
@@ -49,14 +48,13 @@ public record ClaveDeTipo(String marca, SortedSet<String> palabras, List<String>
         for (int i = 0; i < facetas.size(); i++) {
             String a = facetas.get(i);
             String b = otra.facetas.get(i);
-            if (!a.isEmpty() && !b.isEmpty() && !a.equals(b)) return false;
+            if (!a.equals(b) && (!a.isEmpty() && !b.isEmpty() || esVariante.test(a + b))) return false;
         }
+        if (!palabras.containsAll(otra.palabras) && !otra.palabras.containsAll(palabras)) return false;
         SortedSet<String> diferencia = new TreeSet<>(palabras);
         diferencia.addAll(otra.palabras);
         diferencia.removeAll(interseccion(otra));
         if (!palabras.isEmpty() && !otra.palabras.isEmpty() && !ancla(interseccion(otra), esVariante)) return false;
-        boolean contenida = palabras.containsAll(otra.palabras) || otra.palabras.containsAll(palabras);
-        if (!contenida && (diferencia.stream().anyMatch(ClaveDeTipo::conDigito) || !solapamientoSuficiente(otra))) return false;
         return diferencia.stream().noneMatch(esVariante);
     }
 
@@ -72,11 +70,6 @@ public record ClaveDeTipo(String marca, SortedSet<String> palabras, List<String>
 
     private static boolean ancla(SortedSet<String> comun, Predicate<String> esVariante) {
         return comun.size() >= 2 || comun.stream().anyMatch(w -> conDigito(w) && !esVariante.test(w));
-    }
-
-    private boolean solapamientoSuficiente(ClaveDeTipo otra) {
-        int menor = Math.min(palabras.size(), otra.palabras.size());
-        return interseccion(otra).size() >= MINIMO_DE_SOLAPAMIENTO * menor;
     }
 
     private static boolean conDigito(String palabra) {

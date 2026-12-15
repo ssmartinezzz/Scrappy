@@ -191,6 +191,7 @@ public final class NombreNormalizado {
             Map.entry("pci-e", "pcie"),
             Map.entry("playstation 5", "ps5"),
             Map.entry("playstation 4", "ps4"),
+            Map.entry("comfort plus", " "),
             Map.entry("low-profile", "lowprofile"));
     private static final Pattern FRASES_FIJAS = Pattern.compile("(?<![a-z0-9])(%s)(?![a-z0-9])".formatted(
             String.join("|", FRASES.keySet())));
