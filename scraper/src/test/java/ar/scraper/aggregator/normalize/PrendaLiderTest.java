@@ -69,6 +69,32 @@ class PrendaLiderTest {
     }
 
     @Test
+    @DisplayName("a football boot line named only by its model is Botines under the Calzado leaf, and stays a shoe when the name says zapatillas")
+    void aBootModelUnderTheCalzadoLeafIsBotines() {
+        assertThat(categoria(HOJA_CALZADO, "Nike Tiempo Legend 10 Pro")).isEqualTo("Botines");
+        assertThat(categoria(HOJA_CALZADO, "Nike Tiempo Streetgato PRM")).isEqualTo("Botines");
+        assertThat(categoria(HOJA_CALZADO, "Nike Gato")).isEqualTo("Botines");
+        assertThat(categoria(HOJA_CALZADO, "Zapatillas Nike Tiempo Libre")).startsWith("Zapatilla");
+        assertThat(categoria(HOJA_REMERAS, "Nike Tiempo Dri-FIT")).isEqualTo("Remera");
+    }
+
+    @Test
+    @DisplayName("a fleece under the mixed trousers leaf is Pantalón, and real leggings there stay Calza")
+    void theMixedTrousersLeafDefaultsToPantalon() {
+        assertThat(categoria(HOJA_CALZAS, "Nike Sportswear Club Fleece")).isEqualTo("Pantalón");
+        assertThat(categoria(HOJA_CALZAS, "Jordan Flight Fleece")).isEqualTo("Pantalón");
+        assertThat(categoria(HOJA_CALZAS, "Nike Pro 365")).isEqualTo("Calza");
+    }
+
+    @Test
+    @DisplayName("a shoe cabinet is furniture even when its leaf or name mentions calzado")
+    void aShoeCabinetIsFurniture() {
+        assertThat(classifier.normalizarCategoria("", "Botinero Zapatero 24 Pares Wengue Centro Estant Calzado", null, "", "construccion"))
+            .isEqualTo("Mueble");
+        assertThat(categoria("Botinero Topper Striker")).isEqualTo("Bolso");
+    }
+
+    @Test
     @DisplayName("a leading noun beats a leaf that disagrees: a knitted jacket under Sweaters is still a Campera")
     void theNameNounBeatsTheLeaf() {
         assertThat(categoria("Outlet > Sweaters", "Campera tejida tramada")).isEqualTo("Campera");
@@ -123,7 +149,7 @@ class PrendaLiderTest {
     @DisplayName("the garment rules are off outside indumentaria and deporte")
     void notAppliedOutsideClothing() {
         assertThat(classifier.normalizarCategoria("Hogar > Calzado", "Botinero Zapatero 3 Puertas Mosconi 18 Pares Calzado",
-            null, "Hogar > Calzado", "hogar")).isEqualTo("Zapatilla");
+            null, "Hogar > Calzado", "hogar")).isEqualTo("Mueble");
         assertThat(classifier.normalizarCategoria("", "Valija Doctora Con Accesorios", null, "", "juguetes")).isEqualTo(OTROS);
     }
 

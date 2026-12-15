@@ -17,6 +17,10 @@ final class PrendaLider {
     private static final Pattern SEPARADOR_DE_HOJA = Pattern.compile("[>/]");
     private static final Set<String> FILTRADAS_POR_PALABRA_SUELTA = Set.of("Peluche", "Alimentos");
     private static final Set<String> RUBROS_DE_PRENDA = Set.of("indumentaria", "deporte");
+    private static final String BOTINES = "Botines";
+    private static final String ZAPATILLA = "Zapatilla";
+    private static final String[] MODELOS_DE_BOTIN = { " tiempo ", " gato ", " streetgato ", " reactgato " };
+    private static final CalzadoPorModeloClassifier POR_MODELO = new CalzadoPorModeloClassifier();
     private static final Pattern GUIONES = Pattern.compile("[-&]+");
     private static final Set<String> TRAMOS_GENERICOS = Set.of(
         "hombre", "hombres", "mujer", "mujeres", "nino", "ninos", "nina", "ninas", "infantil", "kids", "unisex", "adulto");
@@ -139,8 +143,8 @@ final class PrendaLider {
             + "camisa|camisas;"
             + "saco|sacos;"
             + "top|tops,top;"
-            + "calza|calzas,calza,pantalones calzas;"
-            + "pantalon|pantalones,pantalon;"
+            + "calza|calzas,calza;"
+            + "pantalon|pantalones,pantalon,pantalones calzas;"
             + "malla|trajes de bano,traje de bano,short de bano,shorts de bano,trajesdebano;"
             + "bermuda|bermudas,shorts bermudas;"
             + "short|shorts,short;"
@@ -185,9 +189,15 @@ final class PrendaLider {
     }
 
     private static String decidir(String categoria, Grupo grupo, String nombre) {
+        if (esBotinPorModelo(categoria, grupo, nombre)) return BOTINES;
         if (grupo.compatibles().contains(categoria)) return categoria;
         if (!categoria.isEmpty() && !esAjusteable(categoria)) return categoria;
         return refinar(grupo, nombre);
+    }
+
+    private static boolean esBotinPorModelo(String categoria, Grupo grupo, String nombre) {
+        return ZAPATILLA.equals(categoria) && grupo.compatibles().contains(BOTINES)
+            && TextoClasificable.de(nombre).contiene(MODELOS_DE_BOTIN);
     }
 
     private static boolean esAjusteable(String categoria) {
@@ -195,8 +205,8 @@ final class PrendaLider {
     }
 
     private static String refinar(Grupo grupo, String nombre) {
-        if (!"Zapatilla".equals(grupo.porDefecto())) return grupo.porDefecto();
-        String porModelo = new CalzadoPorModeloClassifier().clasificar(TextoClasificable.de(nombre));
+        if (!ZAPATILLA.equals(grupo.porDefecto())) return grupo.porDefecto();
+        String porModelo = POR_MODELO.clasificar(TextoClasificable.de(nombre));
         return grupo.compatibles().contains(porModelo) ? porModelo : grupo.porDefecto();
     }
 
