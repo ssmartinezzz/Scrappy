@@ -86,7 +86,7 @@ quedan más semillas. Se paga una vez por clave cacheada.
 
 ## Tipo de producto
 
-Paquete `ar.scraper.tipoproducto` (dominio puro, sin Spring ni Jackson). Es la segunda mitad del agrupado: en vez de decidir en cada lectura con similitud, **persiste** qué publicaciones son el mismo artículo (`tipo_producto`, `productos.tipo_producto_id`; esquema y escritura en [`DATABASE.md`](./DATABASE.md), `V176`). `GroupingService` y `/api/grupos` todavía no lo leen: ese cambio es la fase siguiente.
+Paquete `ar.scraper.tipoproducto` (dominio puro, sin Spring ni Jackson). Es la segunda mitad del agrupado: en vez de decidir en cada lectura con similitud, **persiste** qué publicaciones son el mismo artículo (`tipo_producto`, `productos.tipo_producto_id`; esquema y escritura en [`DATABASE.md`](./DATABASE.md), `V176`). `GroupingService` lo lee primero (sección "Agrupado por entidad", abajo).
 
 **Qué es.** Un artículo vendible, lo venda quien lo venda: el Kingston NV3 de 1 TB es una sola entidad en Compragamer, Armytech, Venex, Maximus, Gamerfactory, Fullh4rd y Oncity. Dos ofertas son el mismo artículo exactamente cuando comparten `tipo_producto_id`.
 
@@ -97,15 +97,15 @@ Paquete `ar.scraper.tipoproducto` (dominio puro, sin Spring ni Jackson). Es la s
 | Familia | La clave lleva (obligatorio en **negrita**) |
 |---|---|
 | Almacenamiento | **marca**, **modelo** (alias de SKU: `SNV3S`→NV3, `SA400S37`→A400), **capacidad** (TB→GB, 480/500/512 y 960/1000 son distintos), medio (SSD, HDD, pendrive, tarjeta), externo, interfaz (M.2, M.2 SATA, SATA), Gen5 |
-| RAM | **marca**, **DDR**, **capacidad total**, **MHz**, disposición del kit (`2x16`), SODIMM/DIMM, RGB, ECC, línea (Fury Beast, Vengeance…). La latencia CL no entra |
+| RAM | **marca**, **DDR**, **capacidad total**, **MHz**, disposición del kit (`2x16`), formato (`sodimm`; `dimm` sólo si el nombre dice UDIMM/DIMM; vacío si calla), RGB, ECC, línea (Fury Beast, Vengeance…). La latencia CL no entra |
 | GPU | **marca**, **chip con su tier** (`RTX 5070 Ti`, `RX 9070 XT`), **VRAM**, línea (Ventus, Gaming Trio…), `2X`, `V2` |
 | CPU | **chip** (`Ryzen 7 5700X`, `Core i5 14400F`, `Ultra 5 245K`, `9950X3D2`), caja/bandeja, con/sin cooler |
 | Motherboard | **marca**, **chipset**, palabras del modelo, WiFi, DDR |
-| Fuente | **marca**, **vatios**, modelo, certificación 80 Plus, versión ATX y PCIe declaradas |
+| Fuente | **marca**, **vatios**, modelo, certificación 80 Plus (la más alta que el nombre declara: `White … Gold` es Gold). Ni la versión ATX ni la de PCIe entran: es la misma fuente con ATX 3.0 que con 3.1 |
 | Monitor | con código de modelo: marca + código; sin código: marca + pulgadas + resolución + Hz |
 | Cooler, Gabinete, Mouse, Teclado, Auricular, Joystick, Networking | **marca**, **código de modelo**, palabras del modelo, inalámbrico si se declara |
 | Notebook | **marca**, **código de modelo**, procesador, memorias, pulgadas, táctil si se declara (`touch`, `tactil`) |
-| Celular | **marca**, **modelo**, **almacenamiento declarado** (sin él abstiene), RAM declarada, `5G` si se declara, variante (`FE`, `Pro`, `Ultra`). Fuera de la clave: colores (lista propia de Celular, incluidos los nombres Pantone), `galaxy`, `moto`, NFC, `LTE`/`4G`, tarjeta SIM, pantalla (`6.7`), el dígito suelto de la RAM (`8/256`) y los códigos de fábrica (`SM-A165M`, `XT2625`) |
+| Celular | **marca**, **modelo**, **almacenamiento declarado** (sin él abstiene), RAM declarada, red como faceta (`4g` si el nombre dice 4G o LTE y no 5G, `5g` si dice 5G y no 4G, vacía si dice ambas o ninguna), variante (`FE`, `Pro`, `Ultra`). Fuera de la clave: colores (lista propia de Celular, incluidos los nombres Pantone), `galaxy`, `moto`, NFC, tarjeta SIM, pantalla (`6.7`), el dígito suelto de la RAM (`8/256`) y los códigos de fábrica (`SM-A165M`, `XT2625`) |
 
 Nunca forman parte de la clave: el color, la velocidad en MB/s, la nota "(Similar 960GB)" / "simil X", `2280`, `M.2` y `PCIe`/`Gen` (salvo Gen5 en almacenamiento), `OC`, `bulk`, ni los códigos de pieza del fabricante. En los periféricos tampoco entran los plurales (`inalámbricos` es `inalámbrico`), `off white`, `camo`, los SKU numéricos y sufijos de catálogo (`910-005272`, `/BZUC`, `7.1`, `3.5mm`, `95Hs`) ni el nombre de la consola (`PlayStation 5` es `PS5`).
 
@@ -136,8 +136,38 @@ Precisión: 100 entidades multi-tienda al azar (al menos 4 por familia), todos l
 
 ### Límites conocidos
 
-- Un atributo declarado en un nombre y callado en otro parte la entidad (`Ryzen 5 4500` con y sin `c/Cooler`; `Kingston Fury Beast` con y sin `RGB`). Es el precio de no adivinar. Entidades de una sola tienda que tienen una hermana con la misma marca y modelo en otra: Almacenamiento 146, Auricular 35, CPU 59, Celular 129, Fuente 178, GPU 54, Joystick 10, Monitor 11, Motherboard 90, Mouse 27, Networking 6, Notebook 222, RAM 114, Teclado 11 (cota superior: incluye variantes legítimas, como otra capacidad).
+- Un atributo declarado en un nombre y callado en otro parte la entidad (`Ryzen 5 4500` con y sin `c/Cooler`; `Kingston Fury Beast` con y sin `RGB`). Es el precio de no adivinar; el agrupado por entidad lo recompone con la absorción. Entidades de una sola tienda que tienen una hermana con la misma marca y modelo en otra: Almacenamiento 146, Auricular 35, CPU 59, Celular 129, Fuente 178, GPU 54, Joystick 10, Monitor 11, Motherboard 90, Mouse 27, Networking 6, Notebook 222, RAM 114, Teclado 11 (cota superior: incluye variantes legítimas, como otra capacidad).
 - Un modelo con código identifica al artículo aunque el nombre de una tienda se equivoque en un dato (`ViewSonic VX2418C` figura a 165 Hz y a 180 Hz): se unen.
 - Los precios de una misma entidad pueden diferir mucho (Oncity y Cetrogar publican varios artículos al doble): no es un error de la clave, es el dato de la tienda.
 - `tipo_producto` no se poda: si la clave de un producto cambia, la fila vieja queda sin ofertas.
 - Una familia sin resolutor (todas las de indumentaria, suplementos, hogar…) no tiene entidad: `tipo_producto_id` es NULL.
+
+
+### Agrupado por entidad
+
+`GroupingService.agrupar` reparte las ofertas en `AgrupadorPorTipo` (paquete `aggregator.grouping`, lógica pura de la clave en `tipoproducto.ClaveDeTipo` y `PalabrasDeVariante`):
+
+1. **Ofertas con la misma entidad** forman un grupo (`Product.tipo`, leído de `tipo_producto` por `ProductRowMapper`; los dos caminos de respaldo de `ScraperService` lo resuelven con el registro).
+2. **Absorción de entidades compatibles.** Dentro de `categoria + marca`, de la clave más rica a la más pobre (orden total: riqueza y después texto de la clave), una entidad entra a un grupo sólo si es compatible con la clave fusionada del grupo y **exactamente un** grupo califica. Con dos candidatos queda sola, así que ninguna entidad puentea dos contradictorias y el orden de entrada no importa. Compatible quiere decir: misma marca, ninguna faceta declarada en ambas con valores distintos, ninguna palabra de variante en la diferencia (`PalabrasDeVariante`: lista cerrada común más una por familia, en datos), y las palabras del modelo contenidas una en la otra, o bien con un solapamiento de al menos 2/3 de la menor, sin dígitos en la diferencia y con un ancla (dos palabras compartidas, o una con dígito que no sea de variante).
+3. **Veto de tienda.** Un grupo veta a una entidad si para una tienda que ambos listan ningún par de precios queda dentro del 10%: una tienda que publica los dos artículos a precios muy distintos dice que el detalle es real (`Fury Beast` y `Fury Beast RGB` a 100 000 y 200 000).
+4. **Sin entidad** (o de una familia sin agrupación por entidad) sigue el camino de siempre: identidad + Jaccard + `NameSpecs`. No se une a un grupo por entidad.
+
+`nombre` del grupo y el JSON no cambian. La etiqueta de la entidad es una bolsa de palabras ordenada alfabéticamente, peor que el nombre más corto, y por eso no se usa.
+
+**Familias que conservan el camino viejo** (`AgrupadorPorTipo.CATEGORIAS_SIN_AGRUPACION`): Cooler, Fuente, Networking, Joystick, Gabinete, Teclado. En una muestra de 80 pares que el camino por entidad separaba y el viejo unía, estas familias eran en su mayoría separaciones equivocadas (el nombre de cada tienda agrega o calla palabras descriptivas: `LCD`, `TG`, `ARGB`, `Español`, el color de un DualSense), y no alcanzaron la barra. Agregar una familia a ese conjunto no pide nada más.
+
+#### Medición contra master (`tecnologia` + `celulares`, 174 424 filas, mismo orden de entrada, `GroupingService` real)
+
+| | Master | Rama |
+|---|---|---|
+| Pares de ofertas en el mismo grupo | 38 468 | 43 317 |
+| Unidos por la rama, no por master | | 5 383 |
+| Separados por la rama, unidos por master | | 534 |
+
+El resto de los rubros es idéntico a master (la partición de 135 652 grupos coincide). Por familia, separados / unidos: Mouse 102 / 1145, RAM 93 / 468, GPU 80 / 266, Motherboard 75 / 465, Auricular 68 / 713, Celular 51 / 1073, CPU 31 / 683, Almacenamiento 18 / 287, Monitor 14 / 223, Notebook 2 / 60. NV3 1 TB: 7 tiendas en un grupo (master: 6 grupos, el mayor de 2). A400 240 GB: 8 ofertas en un grupo.
+
+#### Límites conocidos del agrupado por entidad
+
+- Una entidad ambigua (la de un `A16 4GB 128GB` sin red, con grupos 4G y 5G) queda sola: es la regla, no un error.
+- Una oferta sin entidad no se une a un grupo por entidad (153 de los pares que master unía tenían un lado sin entidad: Networking 20, Auricular 16, Celular 16, Cooler 16, Motherboard 15, Joystick 14, Almacenamiento 12).
+- Siguen separándose por error los casos en que una tienda calla una palabra de variante que la otra dice y no es una variante (`Corsair HS80 RGB` con y sin `Wireless`, `Fury Beast` con y sin `RGB`, `M916 K1NG Pro` con y sin `4K`).

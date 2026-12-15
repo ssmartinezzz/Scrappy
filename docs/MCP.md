@@ -45,7 +45,8 @@ producto, no uses texto libre (`q="ssd 1tb"` también trae otros tamaños): usá
    uno desconocido da una página vacía, no un error.
 3. Las filas de `buscar_productos` traen `segmento {slug, etiqueta}`. En `comparar_entre_sitios` cada
    oferta de `precios` trae el suyo y cada grupo el nodo más profundo que comparten sus ofertas. El
-   agrupado no mira la capacidad: un grupo puede mezclar 1 TB con 2 TB, y `segmento` deja sólo las
+   agrupado de las familias con entidad (almacenamiento, RAM, GPU, CPU, motherboard, monitor, mouse,
+   auricular, notebook, celular) no mezcla capacidades; el resto sí puede, y `segmento` deja sólo las
    ofertas comparables.
 
 ## Cómo está armado
