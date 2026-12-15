@@ -104,6 +104,15 @@ Scrappy/
         │   │                                  SupplementCombo, SupplementSizeParser (movidos de web/
         │   │                                  en F3b) + SavedOutfitsPort (lo implementa un
         │   │                                  @Repository package-private en db/)
+        │   ├── nombre/                     ← NameBrands: las marcas que se leen del nombre (movida de
+        │   │                                  aggregator/grouping para que un área la pueda usar sin depender
+        │   │                                  del agrupado)
+        │   ├── tipoproducto/               ← área: TipoProducto (la entidad: categoria, marca, modelo, clave,
+        │   │                                  etiqueta), ResolutorDeTipo (una estrategia por familia),
+        │   │                                  RegistroDeResolutoresDeTipo (rechaza categorías repetidas),
+        │   │                                  NombreNormalizado, TipoDe<Familia>, TiposPort, ReposicionDeTipos
+        │   │                                  (backfill idempotente); lo implementa un @Repository
+        │   │                                  package-private en db/ (TiposRepository + TiposSql)
         │   ├── pcs/                        ← área: TechSpecs + specs/ (un lector por categoría, fase 1/6),
         │   │                                  PcBuilder + SlotDeArmado + reglas/ + EjesTecnicos (fases 2/6),
         │   │                                  Gama, GamaWire, PreferenciaArmadorPort (TechSpecs vive en model/atributos/tecnologia),

@@ -61,6 +61,7 @@ ml_output            -- Último output JSON del pipeline
 image_embeddings     -- Cache de embeddings Marqo (url PK, bytea, model_version)
 categoria_stats      -- Stats de precio por categoría, 12 columnas tipadas + FK a categoria (V16)
 segmento_precio_stats -- Stats de precio del nodo de segmento contra el que el ML puntuó: PK = FK a `segmento`, 12 columnas tipadas (V173)
+tipo_producto        -- "El mismo artículo, lo venda quien lo venda": una fila por (categoria, clave exacta); `productos.tipo_producto_id` apunta acá (V176)
 sitios_dinamicos     -- Sitios agregados desde el dashboard
 sitio                -- Identidad de sitio: plataforma, es_premium, rubro_forzado (V18), rubro_por_defecto (V71); leída por SiteRegistry desde V20
 favoritos            -- Productos guardados
@@ -276,6 +277,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V173` | Tabla `segmento_precio_stats` (stats de precio por nodo de `segmento`, las 12 columnas de `categoria_stats`, PK = FK al nodo) y columna `productos.ml_segmento_id` (FK a la fila de stats del nodo contra el que se puntuó; NULL hasta el próximo scoring) |
 | `V174` | Retira `V170`: borra la tabla `grupo_precio_stats` y la columna `productos.ml_grupo`; el segmento (`V171`, `V173`) es la única población de precio que se persiste |
 | `V175` | Categorías `Corbata` (corbata, corbatín, moño) y `Body` (body, bodysuit, leotardo), rubro `indumentaria`; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
+| `V176` | Tabla `tipo_producto` (identidad de un artículo entre tiendas: `categoria` FK, `marca`, `modelo`, `clave` exacta, `etiqueta`, UNIQUE `(categoria, clave)`), columna `productos.tipo_producto_id` (FK, NULL = sin entidad) con índice parcial, función `tipo_producto_asegurar` y el trigger que lo anula si cambia la categoría |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7725,7 +7727,7 @@ DELETE FROM flyway_schema_history WHERE version = '170';
 -- <<< rollback:V170
 ```
 
-`SET CONSTRAINTS ALL IMMEDIATE` va primero porque Postgres rechaza un `ALTER TABLE productos` dentro de una transacción con eventos de FK diferidos pendientes (la cadena de rollbacks de los tests corre este bloque después de insertar filas). Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_grupo` (la función falla al ejecutarse sin la columna). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después de los de `V174`, `V173`, `V172` y `V171`, y antes que el de `V169`. El rollback de `V174` vuelve a crear la tabla y la columna que este bloque borra, así que la cadena sigue corriendo de arriba abajo.
+`SET CONSTRAINTS ALL IMMEDIATE` va primero porque Postgres rechaza un `ALTER TABLE productos` dentro de una transacción con eventos de FK diferidos pendientes (la cadena de rollbacks de los tests corre este bloque después de insertar filas). Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_grupo` (la función falla al ejecutarse sin la columna). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después de los de `V176`, `V174`, `V173`, `V172` y `V171`, y antes que el de `V169`. El rollback de `V174` vuelve a crear la tabla y la columna que este bloque borra, así que la cadena sigue corriendo de arriba abajo.
 
 ## `V171` — `segmento`, `segmento_cubeta` y `productos.segmento_id`
 
@@ -7798,7 +7800,7 @@ DELETE FROM flyway_schema_history WHERE version = '173';
 -- <<< rollback:V173
 ```
 
-Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_segmento_id` ni `segmento_precio_stats` (la función falla al ejecutarse sin ellos). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V174`, y antes que los de `V172`, `V171` y `V170`.
+Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `ml_segmento_id` ni `segmento_precio_stats` (la función falla al ejecutarse sin ellos). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después de los de `V176` y `V174`, y antes que los de `V172`, `V171` y `V170`.
 
 ## `V174` — retiro de `grupo_precio_stats` y `productos.ml_grupo`
 
@@ -7858,4 +7860,32 @@ DELETE FROM flyway_schema_history WHERE version = '175';
 -- <<< rollback:V175
 ```
 
-**El orden es obligatorio** (todas esas tablas tienen FK hacia `categoria` o `segmento`). Las filas vuelven a `Otros`, también los moños que venían de `Enterito`: las reclasifica el próximo scrape con el clasificador anterior. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V174`.
+**El orden es obligatorio** (todas esas tablas tienen FK hacia `categoria` o `segmento`). Las filas vuelven a `Otros`, también los moños que venían de `Enterito`: las reclasifica el próximo scrape con el clasificador anterior. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V176` y antes que el de `V174`.
+
+## `V176` — `tipo_producto` y `productos.tipo_producto_id`
+
+`/api/grupos` agrupaba por similitud de nombres en cada lectura, así que dos tiendas que venden el mismo Kingston NV3 de 1 TB podían caer en grupos distintos y un grupo no tenía nombre, ni se podía contar o unir en SQL. `tipo_producto` persiste esa identidad: una fila por artículo vendible, sea cual sea la tienda. Qué es una clave, qué familias la tienen y cuándo se abstiene el resolutor está en [`GROUPING.md`](./GROUPING.md#tipo-de-producto).
+
+- `tipo_producto(id, categoria, marca, modelo, clave, etiqueta)`: `categoria` es FK a `categoria(nombre)`, así que un typo no crea una entidad en una categoría que no existe. `UNIQUE (categoria, clave)`: la clave es exacta, no hay comparación difusa. `marca` y `modelo` son opcionales (NULL si están en blanco, nunca un centinela); `clave` y `etiqueta` son `NOT NULL` y no pueden ser blancos. 1FN y 3FN: `marca`, `modelo` y `etiqueta` son datos del artículo que la clave identifica, no de otra cosa.
+- `productos.tipo_producto_id`: FK a `tipo_producto(id)`. NULL significa "sin entidad": el nombre no declaró una parte obligatoria de la clave de su familia, o la familia no tiene resolutor. Dos ofertas son el mismo artículo exactamente cuando comparten el id. Índice parcial `idx_productos_tipo_producto`.
+- `tipo_producto_asegurar(categoria, marca, modelo, clave, etiqueta)` es el get-or-create: devuelve el id de `(categoria, clave)` y crea la fila si falta, con `ON CONFLICT DO NOTHING` y una segunda lectura, así que dos upserts concurrentes de la misma clave convergen en una fila. Una categoría que no existe devuelve NULL en vez de abortar el lote.
+- Quién escribe el id: `sp_upsert_run`, con el objeto `tipoProducto` que arma `ProductRepository` desde el resolutor de Java, en la misma transacción que la fila de producto y respetando `bloqueado_por` igual que `segmento_id` (una fila bloqueada conserva su entidad). Una fila cuya clave desaparece vuelve a NULL. `actualizarCategoria`, `actualizarNormalizaciones` y `aplicarReclasificacionAuditada` (los caminos de `renormalizar`, `reclasificar` y el refinado del ML) recalculan el id de las filas que escribieron, dentro de su misma transacción, con `TiposSql.reponerDe`.
+- El trigger `trg_productos_tipo_producto` pone `tipo_producto_id` en NULL cuando cambia `categoria` sin que cambie el id (cualquier escritura que no pase por Java): la fila nunca conserva la entidad de una categoría que ya no tiene. No mira `nombre`: el único escritor de `nombre` es `sp_upsert_run`, que recalcula el id con él.
+- No hay gemelo SQL del resolutor. El backfill lo calcula Java: `ReposicionDeTipos` recorre por keyset (`url`, lotes de 2000) las filas de las categorías con resolutor, o con entidad, y escribe sólo las que difieren; `web.ReposicionDeTiposAlArrancar` la corre al terminar de arrancar. Es idempotente: la segunda corrida encuentra cada fila ya apuntando a su entidad y no escribe nada.
+- Un `INSERT` directo en `productos` (fuera de `sp_upsert_run`) deja `tipo_producto_id` NULL hasta la próxima reposición.
+
+### Rollback
+
+```sql
+-- >>> rollback:V176
+SET CONSTRAINTS ALL IMMEDIATE;
+DROP TRIGGER trg_productos_tipo_producto ON productos;
+DROP FUNCTION productos_tipo_producto_invalidar();
+ALTER TABLE productos DROP COLUMN tipo_producto_id;
+DROP FUNCTION tipo_producto_asegurar(text, text, text, text, text);
+DROP TABLE tipo_producto;
+DELETE FROM flyway_schema_history WHERE version = '176';
+-- <<< rollback:V176
+```
+
+Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `tipo_producto_id` ni `tipo_producto_asegurar` (la función falla al ejecutarse sin ellos). No depende del contenido de `V175`. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V175` y el de `V174`.

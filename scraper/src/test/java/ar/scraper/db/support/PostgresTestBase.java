@@ -290,7 +290,9 @@ public abstract class PostgresTestBase {
                     -- segmento (V171). `segmento_cubeta` is deliberately absent: the migration seeds it, like `rol`/`indice`.
                     segmento,
                     -- segmento-precio-stats (V173). References segmento, so CASCADE would reach it; named because the list is hand-maintained.
-                    segmento_precio_stats
+                    segmento_precio_stats,
+                    -- tipo-producto (V176). productos.tipo_producto_id references it, so CASCADE would reach it; named because the list is hand-maintained.
+                    tipo_producto
                 RESTART IDENTITY CASCADE
                 """);
         }
