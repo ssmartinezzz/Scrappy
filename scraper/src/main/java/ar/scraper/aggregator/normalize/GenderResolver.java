@@ -11,7 +11,7 @@ import org.apache.commons.lang3.StringUtils;
 public class GenderResolver {
 
     private static final Set<String> FEMININE_CODED_CATEGORIES =
-            Set.of("Calza", "Pollera", "Vestido", "Enterito", "Corpino", "Bombacha", "Malla", "Top", "Top Deportivo");
+            Set.of("Calza", "Pollera", "Vestido", "Enterito", "Corpino", "Bombacha", "Body", "Malla", "Top", "Top Deportivo");
 
     private static final Set<String> WOMEN_TOKENS =
             Set.of(" wmn ", " girl ", " croptop ", " crop top ", " bras ");

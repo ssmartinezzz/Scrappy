@@ -16,6 +16,8 @@ public final class FamiliasDePrenda {
             + "interior|Calzoncillos,Bombacha;"
             + "medias|Medias;"
             + "accesorio|Gorra,Gorro,Vincha,Bandana,Bufanda,Guantes,Lentes,Cinturón,Billetera;"
+            + "corbata|Corbata;"
+            + "body|Body;"
             + "bolso|Mochila,Bolso,Riñonera";
 
     private static final Map<String, String> FAMILIA_POR_CATEGORIA = indexar();

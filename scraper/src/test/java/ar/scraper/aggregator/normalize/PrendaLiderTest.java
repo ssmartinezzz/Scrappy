@@ -203,14 +203,6 @@ class PrendaLiderTest {
     }
 
     @Test
-    @DisplayName("Corbata, Corbatín and Body have no category and stay in Otros")
-    void garmentsWithoutACategoryStayInOtros() {
-        assertThat(categoria("Corbatín liso")).isEqualTo(OTROS);
-        assertThat(categoria("Corbata lisa")).isEqualTo(OTROS);
-        assertThat(categoria("Body Ada")).isEqualTo(OTROS);
-    }
-
-    @Test
     @DisplayName("the store tree still wins over a nounless name when the name abstains")
     void theTreeStillWinsWhenTheNameAbstains() {
         assertThat(conArbol("", "Zapatillas Asics Gel Backand", "Zapatilla Running")).isEqualTo("Zapatilla Running");
@@ -221,5 +213,46 @@ class PrendaLiderTest {
     void audienceSegmentsAreSkipped() {
         assertThat(categoria("Zapatillas > Hombre", "Nike Stride")).startsWith("Zapatilla");
         assertThat(categoria("Remeras > Mujer", "Nike Stride")).isEqualTo("Remera");
+    }
+
+    @Test
+    @DisplayName("a tie, a corbatín and a bow tie are Corbata, whatever the stored category was")
+    void tiesAreCorbata() {
+        assertThat(categoria("CORBATA ROSS")).isEqualTo("Corbata");
+        assertThat(categoria("Corbatín Fantasía")).isEqualTo("Corbata");
+        assertThat(categoria("Sweater", "Corbatín tejido")).isEqualTo("Corbata");
+        assertThat(categoria("Enterito", "Moño liso BLAKE")).isEqualTo("Corbata");
+        assertThat(categoria("MOÑO 100% algodón FANTASIA")).isEqualTo("Corbata");
+        assertThat(categoria("Mon\u0303o liso")).isEqualTo("Corbata");
+    }
+
+    @Test
+    @DisplayName("a mono is still an Enterito, and a hair or toy bow is not a tie")
+    void aMonoIsNotATie() {
+        assertThat(categoria("Mono largo de mujer")).isEqualTo("Enterito");
+        assertThat(categoria("Moño para el pelo rojo")).isNotEqualTo("Corbata");
+        assertThat(categoria("Vestido con moño")).isEqualTo("Vestido");
+        assertThat(classifier.normalizarCategoria("Juguetes", "Peluche Animales Con Moño 20 Cm Burro", null, "Juguetes", "juguetes"))
+            .isEqualTo("Peluche");
+    }
+
+    @Test
+    @DisplayName("a body or leotard is Body, also when the store leaf or the stored value says something else")
+    void bodiesAreBody() {
+        assertThat(categoria("Body Kylie")).isEqualTo("Body");
+        assertThat(categoria("Ropa > Remeras", "Body Ada")).isEqualTo("Body");
+        assertThat(categoria("Body adidas Originals Sport Leotardo Mujer")).isEqualTo("Body");
+        assertThat(categoria("Body", "Body Nike Footed Coverall Niño")).isEqualTo("Body");
+    }
+
+    @Test
+    @DisplayName("body in perfumery, supplements and gear is not a garment")
+    void otherBodiesAreNotBody() {
+        for (String nombre : new String[] { "Body Splash Algabo Frozen 125 Ml", "Body Mist", "Body Lotion Hollywood Icon", "Body Mist Alegría",
+                "BODY ADVANCE Whey Protein Doypack 907g", "Body Groomer 3000 Series Philips BG3470/15",
+                "Riñonera Cross Body", "Banda Elástica Proyec Body Band Intensidad Baja" }) {
+            assertThat(classifier.normalizarCategoria("", nombre, null, "", null)).as(nombre).isNotEqualTo("Body");
+        }
+        assertThat(classifier.normalizarCategoria("", "Ropita Grande Para Bebote Body Azul", null, "", "juguetes")).isNotEqualTo("Body");
     }
 }

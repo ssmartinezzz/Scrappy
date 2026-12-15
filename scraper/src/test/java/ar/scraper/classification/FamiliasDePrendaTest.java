@@ -30,4 +30,12 @@ class FamiliasDePrendaTest {
         assertThat(FamiliasDePrenda.esPrenda("Pelota")).isFalse();
         assertThat(FamiliasDePrenda.esPrenda("Jogging")).isTrue();
     }
+
+    @Test
+    @DisplayName("the text model knows neither Corbata nor Body, so it cannot move them to another garment")
+    void tiesAndBodiesStandAlone() {
+        assertThat(FamiliasDePrenda.cruzaDeFamilia("Corbata", "Bufanda")).isTrue();
+        assertThat(FamiliasDePrenda.cruzaDeFamilia("Body", "Remera")).isTrue();
+        assertThat(FamiliasDePrenda.cruzaDeFamilia("Body", "Enterito")).isTrue();
+    }
 }

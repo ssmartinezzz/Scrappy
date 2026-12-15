@@ -21,6 +21,9 @@ final class PrendaLider {
     private static final String ZAPATILLA = "Zapatilla";
     private static final String[] MODELOS_DE_BOTIN = { " tiempo ", " gato ", " streetgato ", " reactgato " };
     private static final CalzadoPorModeloClassifier POR_MODELO = new CalzadoPorModeloClassifier();
+    private static final String CORBATA = "corbata";
+    private static final Pattern MONIO_LIDER = Pattern.compile("^\\s*mo(?:ñ|n\\u0303)os?(?!\\p{L})", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final String[] MONIO_VETO = { " pelo ", " cabello ", " regalo ", " vincha " };
     private static final Pattern GUIONES = Pattern.compile("[-&]+");
     private static final Set<String> TRAMOS_GENERICOS = Set.of(
         "hombre", "hombres", "mujer", "mujeres", "nino", "ninos", "nina", "ninas", "infantil", "kids", "unisex", "adulto");
@@ -69,6 +72,8 @@ final class PrendaLider {
             + "cinturon|Cinturón|;"
             + "billetera|Billetera|;"
             + "bufanda|Bufanda|;"
+            + "corbata|Corbata|;"
+            + "body|Body|;"
             + "lentes|Lentes|;"
             + "bicicleta|Bicicleta|;"
             + "equipamiento|Equipamiento Deportivo|;"
@@ -117,6 +122,9 @@ final class PrendaLider {
             + "cinturon|cinturon,cinturones;"
             + "billetera|billetera,billeteras;"
             + "bufanda|bufanda,bufandas,cuello termico,cuellito termico,cuellito,cuello;"
+            + "corbata|corbata,corbatas,corbatin,corbatines;"
+            + "body|body,bodys,bodies,bodysuit,bodysuits,leotardo,leotardos|splash,mist,lotion,spray,cream,crema,butter,milk,oil,scrub,wash,"
+            + "gel,shampoo,perfume,fragancia,advance,groomer,board,pump,band,cam,piercing;"
             + "lentes|lentes,lente de sol,lentes de sol,anteojos,antiparra,antiparras,gafa,gafas;"
             + "bicicleta|topmega;"
             + "equipamiento|raqueta,raquetas,palo,palos,bocha,bochas,grip,grips,overgrip,overgrips,cubregrip,cubregrips,"
@@ -161,6 +169,8 @@ final class PrendaLider {
             + "mochila|mochilas;"
             + "bolso|bolsos,carteras,botineros,paleteros;"
             + "rinonera|rinoneras;"
+            + "corbata|corbatas;"
+            + "body|bodys,bodies;"
             + "lentes|antiparras,gafas;"
             + "bufanda|cuellos termicos,cuello,cuellos;"
             + "equipamiento|palos de hockey,palos hockey,paloshockey,palosdehockey,raquetas,grips,cubregrips,bochas,bocha,"
@@ -183,9 +193,13 @@ final class PrendaLider {
 
     static String reconciliar(String categoria, String nombre, String hoja) {
         String texto = StringUtils.defaultString(nombre);
-        String delNombre = POR_NOMBRE.resolver(CLAVE, texto);
+        String delNombre = esMonio(texto) ? CORBATA : POR_NOMBRE.resolver(CLAVE, texto);
         String grupo = delNombre.isEmpty() ? grupoDeLaHoja(hoja) : delNombre;
         return grupo.isEmpty() ? categoria : decidir(categoria, POR_GRUPO.get(grupo), texto);
+    }
+
+    private static boolean esMonio(String nombre) {
+        return MONIO_LIDER.matcher(nombre).find() && !TextoClasificable.de(nombre).contiene(MONIO_VETO);
     }
 
     private static String decidir(String categoria, Grupo grupo, String nombre) {
