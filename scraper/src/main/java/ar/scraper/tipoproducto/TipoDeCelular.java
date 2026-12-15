@@ -19,7 +19,7 @@ public final class TipoDeCelular extends ResolutorPorModelo {
     private static final ExtractorDeAtributosCelular EXTRACTOR = new ExtractorDeAtributosCelular();
     private static final Set<String> RUIDO = palabras(
             "moto celular celulares smartphone telefono movil liberado libre dual sim android pulgadas gb ram rom camara mp "
-                    + "mah nuevo pantalla amoled lcd hd fhd s c p x mb tipo version con sin galaxy nfc lte net4g card prepaid pantone "
+                    + "mah nuevo pantalla amoled lcd hd fhd s c p x mb tipo version con sin galaxy nfc lte net4g net5g card prepaid pantone "
                     + "awesome icyblue jetblack shadow silverblue whitesilver blueberry bluberry pistachio violet lime "
                     + "graygreen lightgray olive space fuchsia ice icy glacier glaciar sage peach orient mist mocha sky "
                     + "spruce alaskan arabesque artic atoll chicory coal cocoa cafe coffee cofee evening fuzz hematite "
@@ -65,6 +65,13 @@ public final class TipoDeCelular extends ResolutorPorModelo {
         return modelo;
     }
 
+    private static String red(NombreNormalizado n) {
+        boolean cuarta = n.tiene("net4g") || n.tiene("lte");
+        boolean quinta = n.tiene("net5g");
+        if (cuarta == quinta) return "";
+        return cuarta ? "4g" : "5g";
+    }
+
     private static Atributos atributos(Product p) {
         return p.atributos() instanceof SinAtributos ? EXTRACTOR.extraer(p) : p.atributos();
     }
@@ -75,6 +82,6 @@ public final class TipoDeCelular extends ResolutorPorModelo {
         if (celular.almacenamientoGb() <= 0) return Optional.empty();
         String almacenamiento = celular.almacenamientoGb() + "gb";
         String ram = celular.ramGb() > 0 ? celular.ramGb() + "gbram" : "";
-        return Optional.of(List.of(almacenamiento, ram));
+        return Optional.of(List.of(almacenamiento, ram, red(n)));
     }
 }

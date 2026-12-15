@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 public final class TipoDeAlmacenamiento extends ResolutorPorModelo {
 
     private static final Set<String> RUIDO = palabras(
-            "disco duro rigido solido ssd hdd hd interno externo externa portatil portable estado unidad memoria "
+            "negro golpes antigolpe resistente a disco duro rigido solido ssd hdd hd interno externo externa portatil portable estado unidad memoria "
                     + "tarjeta micro sd microsd microsdhc microsdxc sdhc sdxc m2 nvme pcie pci gen2 gen3 gen4 gen5 "
                     + "x2 x4 x1 q s c p 2280 2242 2230 22110 sata sata3 sataiii sata2 usb 3p0 3p1 3p2 2p5 3p5 35 25 rpm cmr smr "
                     + "nand 3d tlc qlc nas bulk oem videovigilancia surveillance dvr nvr cctv version generacion clase "

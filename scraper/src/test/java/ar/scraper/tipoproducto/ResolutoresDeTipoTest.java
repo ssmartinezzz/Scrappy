@@ -202,10 +202,11 @@ class ResolutoresDeTipoTest {
         }
 
         @Test
-        @DisplayName("wattage, certification and the stated ATX version separate items")
+        @DisplayName("wattage and certification separate items, the ATX version does not")
         void nearMisses() {
             tiposDistintos(FUENTE, "Fuente Cooler Master MWE V3 650W 80 PLUS Bronze", "Fuente Cooler Master MWE V3 750W 80 PLUS Bronze");
-            tiposDistintos(FUENTE, "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.0", "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.1");
+            tiposDistintos(FUENTE, "Fuente Corsair RM850e 850W 80 Plus Gold", "Fuente Corsair RM850e 850W 80 Plus Platinum");
+            mismoTipo(FUENTE, "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.0", "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.1");
         }
 
         @Test

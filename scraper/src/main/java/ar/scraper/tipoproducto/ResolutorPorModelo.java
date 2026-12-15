@@ -16,7 +16,6 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
 
     private static final Pattern COMBO = Pattern.compile(" \\+ |\\+$");
     private static final Set<String> COMBOS = Set.of("combo", "kit", "pack", "bundle");
-    private static final String SEPARADOR_DE_PARTES = "|";
     private static final String SEPARADOR_DE_PALABRAS = ",";
 
     private final Set<String> categorias;
@@ -81,14 +80,11 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
         Optional<List<String>> facetas = facetas(p, n);
         if (facetas.isEmpty()) return Optional.empty();
         String marca = marcaDelNombre.get();
+        ClaveDeTipo clave = new ClaveDeTipo(marca, modelo, facetas.get());
         String palabras = String.join(SEPARADOR_DE_PALABRAS, modelo);
-        List<String> partes = new ArrayList<>();
-        partes.add(marca);
-        partes.add(palabras);
-        partes.addAll(facetas.get());
         String categoria = StringUtils.trimToEmpty(p.categoria());
         return Optional.of(new TipoProducto(categoria, etiquetaDeMarca(marca), palabras.isEmpty() ? null : palabras,
-                String.join(SEPARADOR_DE_PARTES, partes), etiqueta(marca, modelo, facetas.get())));
+                clave.texto(), etiqueta(marca, modelo, facetas.get())));
     }
 
     private static String etiqueta(String marca, SortedSet<String> modelo, List<String> facetas) {

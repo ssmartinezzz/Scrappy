@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 public final class TipoDeCpu extends ResolutorPorModelo {
 
     private static final Pattern RYZEN = Pattern.compile(
-            "ryzen\\s?([3579])\\s?(?:pro\\s)?(\\d{4,5}\\s?(?:x3d(?:\\s?2)?|[a-z]{0,2}))(?![a-z0-9])");
+            "ryzen\\s?([3579])\\s?(?:pro\\s)?(\\d{4,5}(?:\\s?x3d(?:\\s?2)?|[a-z]{0,2}))(?![a-z0-9])");
     private static final Pattern ULTRA = Pattern.compile(
             "(?:ultra\\s?([3579])|i([3579])\\s?ultra)\\s?(\\d{3}[a-z]{0,2})(?![a-z0-9])(\\s?plus)?");
     private static final Pattern INTEL = Pattern.compile("(?<![a-z0-9])i([3579])[\\s-]*(\\d{4,5}[a-z]{0,2})(?![a-z0-9])");
