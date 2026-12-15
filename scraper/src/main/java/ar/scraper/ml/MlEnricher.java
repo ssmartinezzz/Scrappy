@@ -1,6 +1,7 @@
 package ar.scraper.ml;
 
 import ar.scraper.classification.CategoriasPartidas;
+import ar.scraper.classification.FamiliasDePrenda;
 import ar.scraper.model.Product;
 import ar.scraper.catalog.RutaDeSegmento;
 import com.fasterxml.jackson.core.JsonFactory;
@@ -69,7 +70,8 @@ public class MlEnricher {
             String catFinal = p.categoria();
             String catML    = s.path("categoriaML").asText("");
             double catConf  = s.path("catMLConf").asDouble(0.0);
-            if (!catML.isBlank() && catConf >= 0.80 && !CategoriasPartidas.volveriaAlOrigen(catFinal, catML)) {
+            if (!catML.isBlank() && catConf >= 0.80 && !CategoriasPartidas.volveriaAlOrigen(catFinal, catML)
+                    && !FamiliasDePrenda.cruzaDeFamilia(catFinal, catML)) {
                 catFinal = catML;
                 catRefinadas++;
             }

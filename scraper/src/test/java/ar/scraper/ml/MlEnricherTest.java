@@ -358,7 +358,7 @@ class MlEnricherTest {
                     "scores": {
                         "https://site.com/g": {
                             "composite": 50, "badge": "", "pctil": 50,
-                            "categoriaML": "Zapatilla", "catMLConf": 0.9,
+                            "categoriaML": "Musculosa", "catMLConf": 0.9,
                             "generoML": "mujer", "genImgConf": 0.85
                         }
                     }
@@ -368,7 +368,7 @@ class MlEnricherTest {
         MlEnricher enricher = new MlEnricher();
         List<Product> result = enricher.enriquecer(List.of(p), mlOutput);
 
-        assertThat(result.get(0).categoria()).isEqualTo("Zapatilla");
+        assertThat(result.get(0).categoria()).isEqualTo("Musculosa");
         assertThat(result.get(0).genero()).isEqualTo("mujer");
     }
 
@@ -678,6 +678,18 @@ class MlEnricherTest {
                 .isEqualTo("Cable");
         assertThat(new MlEnricher().enriquecer(List.of(telefono), mlDice("https://site.com/t", "Accesorio de Celular", 0.95)).get(0).categoria())
                 .isEqualTo("Accesorio de Celular");
+    }
+
+    @Test
+    @DisplayName("a model trained on the old labels cannot push a repaired shoe back to Calza, but it still refines inside a family")
+    void theModelCannotCrossGarmentFamilies() throws Exception {
+        Product zapatilla = productoConGenero("", "https://site.com/z").toBuilder().categoria("Zapatilla").build();
+        Product remera = productoConGenero("", "https://site.com/r").toBuilder().categoria("Remera").build();
+
+        assertThat(new MlEnricher().enriquecer(List.of(zapatilla), mlDice("https://site.com/z", "Calza", 0.95)).get(0).categoria())
+                .isEqualTo("Zapatilla");
+        assertThat(new MlEnricher().enriquecer(List.of(remera), mlDice("https://site.com/r", "Musculosa", 0.95)).get(0).categoria())
+                .isEqualTo("Musculosa");
     }
 
     @Test
