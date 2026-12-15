@@ -27,6 +27,11 @@ public final class NombreNormalizado {
     private static final Pattern VELOCIDAD = Pattern.compile(
             "(?<![a-z0-9.,])\\d+(?:[.,]\\d+)?\\s?[mg]b\\s?/\\s?s(?![a-z0-9])"
                     + "|(?<![a-z0-9.,])\\d+(?:[.,]\\d+)?\\s?[mg](?:bps|bs)(?![a-z0-9])");
+    private static final Pattern SKU_LOGITECH = Pattern.compile("(?<![a-z0-9])\\d{3}-0\\d{5}(?![a-z0-9])");
+    private static final Map<String, String> SINGULAR = Map.of(
+            "inalambricos", "inalambrico", "inalambricas", "inalambrica", "alambricos", "alambrico",
+            "alambricas", "alambrica", "cableados", "cableado", "botones", "boton", "auriculares", "auricular",
+            "teclados", "teclado", "joysticks", "joystick", "mouses", "mouse");
     private static final Pattern M2 = Pattern.compile("(?<![a-z0-9])m\\.2(?![a-z0-9])");
     private static final Pattern PEGADO = Pattern.compile("(?<![a-z0-9])(ssd|hdd|ram)(?=\\d)");
     private static final Pattern TERABYTES = Pattern.compile("(?<![a-z0-9.,])(\\d+(?:[.,]\\d+)?)\\s?tb(?![a-z0-9])");
@@ -52,6 +57,7 @@ public final class NombreNormalizado {
     private NombreNormalizado(String nombre) {
         String t = AccentStripper.strip(nombre.toLowerCase(Locale.ROOT));
         t = NOTAS.matcher(t).replaceAll(" ");
+        t = SKU_LOGITECH.matcher(t).replaceAll(" ");
         t = VELOCIDAD.matcher(t).replaceAll(" ");
         t = M2.matcher(t).replaceAll("m2");
         t = SWITCH.matcher(t).replaceAll(m -> " switch" + (m.group(1) != null ? m.group(1) : m.group(2)) + " ");
@@ -68,7 +74,7 @@ public final class NombreNormalizado {
         resto = DECIMAL.matcher(resto).replaceAll("$1p$2");
         List<String> tokens = new ArrayList<>();
         for (String w : SEPARADOR.split(resto)) {
-            if (!w.isEmpty()) tokens.add(w);
+            if (!w.isEmpty()) tokens.add(SINGULAR.getOrDefault(w, w));
         }
         this.palabras = Collections.unmodifiableList(tokens);
         Set<String> encontradas = new LinkedHashSet<>();
@@ -159,13 +165,14 @@ public final class NombreNormalizado {
             "onyx", "navy", "teal", "cream", "bronze", "cobalt", "jade", "starlight", "phantom", "ocean", "forest",
             "sunset", "sand", "stone", "charcoal", "emerald", "light", "dark", "magenta", "turquesa", "cyan", "mate",
             "matte", "silhouette", "marfil", "ivory", "pearl", "grafito", "lavanda", "menta", "arena", "dorada",
-            "plateada", "bordo");
+            "plateada", "bordo", "off", "yellow", "orange", "camo", "camuflado", "blancos", "blancas", "negros", "negras",
+            "grises", "rojos", "azules", "verdes", "rosas", "amarilla", "morado", "morada", "crema");
     private static final Set<String> RUIDO_COMUN = Set.of(
-            "de", "del", "la", "el", "los", "las", "para", "con", "sin", "y", "en", "por", "al", "un", "una", "nuevo", "original", "nueva");
+            "de", "del", "la", "el", "los", "las", "para", "con", "sin", "y", "en", "por", "al", "un", "una", "nuevo", "original", "nueva", "for", "and", "the", "with", "of", "to", "by", "on", "o", "e");
     private static final Pattern GSKILL = Pattern.compile("(?<![a-z0-9])g\\.?\\s?skill(?![a-z0-9])");
     private static final Map<String, String> FRASES = Map.of(
             "t-force", "tforce", "iron wolf", "ironwolf", "sky hawk", "skyhawk", "data traveler", "datatraveler",
-            "pro art", "proart", "wi-fi", "wifi", "low profile", "lowprofile", "pci-e", "pcie");
+            "pro art", "proart", "wi-fi", "wifi", "low profile", "lowprofile", "pci-e", "pcie", "playstation 5", "ps5", "playstation 4", "ps4");
     private static final Pattern FRASES_FIJAS = Pattern.compile("(?<![a-z0-9])(%s)(?![a-z0-9])".formatted(
             String.join("|", FRASES.keySet())));
     private static final Pattern SWITCH = Pattern.compile(

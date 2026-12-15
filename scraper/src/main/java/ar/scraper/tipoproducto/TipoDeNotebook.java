@@ -20,7 +20,8 @@ public final class TipoDeNotebook extends ResolutorPorModelo {
                     + "tactil windows win11 win10 w11 w10 freedos dos linux sin sistema operativo os free ssd hdd ram "
                     + "ddr4 ddr5 lpddr4 lpddr4x lpddr5 lpddr5x intel amd nvidia geforce radeon graphics integrada "
                     + "procesador core ryzen ultra i3 i5 i7 i9 mb s c p x nuevo teclado espanol retroiluminado "
-                    + "wifi bluetooth hdmi usb camara webcam bateria mah 2p4 pulg");
+                    + "rtx gtx wuxga win home pantalla ampliable ufs nucleos emmc graficos so hasta oled qhd uhd wqxga nvme celeron adreno snapdragon npu ai full ial hd wifi bluetooth hdmi usb camara webcam bateria mah 2p4 pulg");
+    private static final Set<String> TACTIL = palabras("touch tactil touchscreen");
     private static final Set<String> EXCLUIDAS = palabras(
             "outlet usado combo kit funda mochila bolso cargador bateria adaptador base soporte repuesto");
 
@@ -48,7 +49,8 @@ public final class TipoDeNotebook extends ResolutorPorModelo {
         if (n.palabras().stream().noneMatch(w -> CODIGO.matcher(w).matches() && !descarta(w))) return Optional.empty();
         SortedSet<Integer> capacidades = n.capacidadesGb();
         String pulgadas = n.medida("pulg").isEmpty() ? "" : Math.round(n.medida("pulg").get(0)) + "in";
-        return Optional.of(List.of(procesador(n), String.join("+", capacidades.stream().map(c -> c + "gb").toList()), pulgadas));
+        return Optional.of(List.of(procesador(n), String.join("+", capacidades.stream().map(c -> c + "gb").toList()), pulgadas,
+                n.tieneAlguna(TACTIL) ? "touch" : ""));
     }
 
     private static String procesador(NombreNormalizado n) {

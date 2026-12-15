@@ -10,6 +10,8 @@ abstract class ResolutorDePeriferico extends ResolutorPorModelo {
 
     private static final java.util.regex.Pattern CODIGO = java.util.regex.Pattern.compile(
             "(?=.*[a-z])(?=.*\\d)[a-z0-9]{3,}");
+    private static final java.util.regex.Pattern SUFIJO_DE_CATALOGO = java.util.regex.Pattern.compile(
+            "\\d{5,}|0+|\\d+hs|\\d+p\\d+(?:mm)?");
     private static final Set<String> RUIDO_COMUN = palabras(
             "gamer gaming usb optico optica botones boton dpi hz ghz bt iluminacion retroiluminado retroiluminada "
                     + "led nuevo oficina pc notebook computadora cable cableado alambrico alambrica inalambrico "
@@ -44,7 +46,7 @@ abstract class ResolutorDePeriferico extends ResolutorPorModelo {
 
     @Override
     protected boolean descarta(String palabra) {
-        return RUIDO_COMUN.contains(palabra) || ruidoPropio.contains(palabra);
+        return RUIDO_COMUN.contains(palabra) || ruidoPropio.contains(palabra) || SUFIJO_DE_CATALOGO.matcher(palabra).matches();
     }
 
     protected boolean tieneCodigo(NombreNormalizado n) {

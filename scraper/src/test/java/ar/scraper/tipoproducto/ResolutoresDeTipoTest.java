@@ -296,6 +296,44 @@ class ResolutoresDeTipoTest {
             assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A17 128GB"))
                     .isNotEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A17 256GB"));
         }
+
+        @Test
+        @DisplayName("colour names, NFC, galaxy, RAM digits, screen size and factory codes do not split a phone")
+        void celularSinRuido() {
+            assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A56 5G 6.7\" 8/256 GB Awesome Pink"))
+                    .isEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung A56 5G 8GB 256GB Awesome Graphite"));
+            assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 4G 4 Gb 128 Gb Nfc Light Green"))
+                    .isEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 LTE 4GB 128GB Gris"));
+            assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy S25 12/256 Icyblue"))
+                    .isEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung S25 12GB 256GB Jetblack"));
+            assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung SMA165MZAAA Galaxy A16 128GB Grey"))
+                    .isEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 128GB Black"));
+        }
+
+        @Test
+        @DisplayName("a phone without a stated storage abstains and one without RAM stays a different key")
+        void celularSinAlmacenamiento() {
+            assertThat(tipo(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 Black")).isEmpty();
+            assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 128GB"))
+                    .isNotEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 4GB 128GB"));
+        }
+
+        @Test
+        @DisplayName("a touch notebook is not the non-touch one")
+        void notebookTactil() {
+            tiposDistintos(NOTEBOOK, "Notebook Lenovo IdeaPad Slim 3 15IRH10 Core i5-13420H 16GB 512GB 15.6\" Touch",
+                    "Notebook Lenovo IdeaPad Slim 3 15IRH10 Core i5-13420H 16GB 512GB 15.6\"");
+            mismoTipo(NOTEBOOK, "Notebook Lenovo IdeaPad Slim 3 15IRH10 Core i5-13420H 16GB 512GB 15.6\" Touch",
+                    "Notebook Lenovo IdeaPad Slim 3 15IRH10 Core i5-13420H 16GB 512GB 15.6\" Tactil");
+        }
+
+        @Test
+        @DisplayName("plurals, off white, camo, console names and SKU suffixes are not model words")
+        void ruidoDePerifericos() {
+            mismoTipo("Auricular", "Auriculares Sony WH-CH520 Inalambricos Blanco", "Auricular Sony WH-CH520/WZUC Bluetooth Blanco");
+            mismoTipo(MOUSE, "Mouse Logitech G305 Lightspeed Inalambricos Off White", "Mouse Logitech G305 Lightspeed Inalambrico");
+            mismoTipo("Joystick", "Joystick Sony PS5 DualSense Camo", "Joystick Sony DualSense PlayStation 5");
+        }
     }
 
     @Test

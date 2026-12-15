@@ -20,7 +20,7 @@ public final class TipoDeMonitor extends ResolutorPorModelo {
             "monitor monitores gamer gaming pulgadas pulgada pantalla led lcd ips va tn oled qled full fhd uhd qhd wqhd "
                     + "hd 4k 2k hdmi dp displayport vga usb type c plano curvo curva hz ms freesync gsync sync g premium "
                     + "hdr hdr10 widescreen panel nuevo dvi vesa soporte base s p x w profesional oficina 1ms 3ms "
-                    + "5ms 4ms 2ms 0p5ms 0p1ms brillo con sin angulo visualizacion ficha usa usado");
+                    + "compatible displayhdr amd borderless bordes frameless flat fast eye rapid adaptive adaptative srgb fullhd uwfhd uwqhd wfhd wuxga dci mhd 5ms 4ms 2ms 0p5ms 0p1ms brillo con sin angulo visualizacion ficha usa usado");
     private static final Set<String> EXCLUIDAS = palabras(
             "outlet usado filtro funda brazo soporte base cable adaptador protector limpiador kit combo");
 

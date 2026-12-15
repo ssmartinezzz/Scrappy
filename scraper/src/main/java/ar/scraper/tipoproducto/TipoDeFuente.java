@@ -16,7 +16,7 @@ public final class TipoDeFuente extends ResolutorPorModelo {
     private static final Set<String> CERTIFICACIONES = palabras("white bronze silver gold platinum titanium");
     private static final Set<String> RUIDO = palabras(
             "fuente fuentes alimentacion gamer power supply psu de modular full semi atx pcie plus 80 mas cybenetics "
-                    + "sfx itx oem ar fm bl fla s c p w x mb nuevo sff mini aire certificada certificacion real");
+                    + "cable incluye poder ventilador sfx itx oem ar fm bl fla s c p w x mb nuevo sff mini aire certificada certificacion real");
     private static final Set<String> EXCLUIDAS = palabras("outlet usado combo kit cargador notebook laptop");
 
     public TipoDeFuente() {

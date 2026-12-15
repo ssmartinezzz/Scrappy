@@ -4,6 +4,7 @@ import ar.scraper.model.Product;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -32,7 +33,7 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
     protected abstract Set<String> ruido();
 
     protected static Set<String> palabras(String lista) {
-        return Set.of(lista.split(" "));
+        return Set.copyOf(Arrays.asList(lista.split(" ")));
     }
 
     protected Optional<String> marca(NombreNormalizado n) {
@@ -55,6 +56,10 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
         return n.residuo(this::descarta, coloresSonLinea(n));
     }
 
+    protected SortedSet<String> modelo(Product p, NombreNormalizado n) {
+        return modelo(n);
+    }
+
     protected Optional<List<String>> facetas(Product p, NombreNormalizado n) {
         return Optional.of(List.of());
     }
@@ -71,7 +76,7 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
         }
         Optional<String> marcaDelNombre = marca(n);
         if (marcaDelNombre.isEmpty()) return Optional.empty();
-        SortedSet<String> modelo = modelo(n);
+        SortedSet<String> modelo = modelo(p, n);
         if (exigeModelo() && modelo.isEmpty()) return Optional.empty();
         Optional<List<String>> facetas = facetas(p, n);
         if (facetas.isEmpty()) return Optional.empty();

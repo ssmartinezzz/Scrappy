@@ -104,10 +104,10 @@ Paquete `ar.scraper.tipoproducto` (dominio puro, sin Spring ni Jackson). Es la s
 | Fuente | **marca**, **vatios**, modelo, certificación 80 Plus, versión ATX y PCIe declaradas |
 | Monitor | con código de modelo: marca + código; sin código: marca + pulgadas + resolución + Hz |
 | Cooler, Gabinete, Mouse, Teclado, Auricular, Joystick, Networking | **marca**, **código de modelo**, palabras del modelo, inalámbrico si se declara |
-| Notebook | **marca**, **código de modelo**, procesador, memorias, pulgadas |
-| Celular | **marca**, **modelo**, almacenamiento y RAM declarados, `4G`/`5G` si se declaran, variante (`FE`, `Pro`, `Ultra`) |
+| Notebook | **marca**, **código de modelo**, procesador, memorias, pulgadas, táctil si se declara (`touch`, `tactil`) |
+| Celular | **marca**, **modelo**, **almacenamiento declarado** (sin él abstiene), RAM declarada, `5G` si se declara, variante (`FE`, `Pro`, `Ultra`). Fuera de la clave: colores (lista propia de Celular, incluidos los nombres Pantone), `galaxy`, `moto`, NFC, `LTE`/`4G`, tarjeta SIM, pantalla (`6.7`), el dígito suelto de la RAM (`8/256`) y los códigos de fábrica (`SM-A165M`, `XT2625`) |
 
-Nunca forman parte de la clave: el color, la velocidad en MB/s, la nota "(Similar 960GB)" / "simil X", `2280`, `M.2` y `PCIe`/`Gen` (salvo Gen5 en almacenamiento), `OC`, `bulk`, ni los códigos de pieza del fabricante.
+Nunca forman parte de la clave: el color, la velocidad en MB/s, la nota "(Similar 960GB)" / "simil X", `2280`, `M.2` y `PCIe`/`Gen` (salvo Gen5 en almacenamiento), `OC`, `bulk`, ni los códigos de pieza del fabricante. En los periféricos tampoco entran los plurales (`inalámbricos` es `inalámbrico`), `off white`, `camo`, los SKU numéricos y sufijos de catálogo (`910-005272`, `/BZUC`, `7.1`, `3.5mm`, `95Hs`) ni el nombre de la consola (`PlayStation 5` es `PS5`).
 
 `NameSpecs` (arriba) **no** se reusa para la clave: es tolerante a propósito (4% de margen, "abstiene si uno calla"), que es lo contrario de una clave exacta. Lo que se comparte es `Cantidades` / `Unidades` y `NameBrands`.
 
@@ -117,20 +117,20 @@ Nunca forman parte de la clave: el color, la velocidad en MB/s, la nota "(Simila
 |---|---|---|---|---|---|
 | Almacenamiento | 566 | 95 | 328 | 72 | 210 |
 | RAM | 584 | 41 | 323 | 104 | 316 |
-| GPU | 433 | 40 | 184 | 93 | 296 |
+| GPU | 433 | 40 | 183 | 93 | 297 |
 | CPU | 565 | 114 | 206 | 122 | 366 |
-| Motherboard | 822 | 47 | 465 | 171 | 478 |
-| Fuente | 562 | 75 | 375 | 70 | 171 |
-| Monitor | 997 | 355 | 538 | 64 | 155 |
-| Cooler | 711 | 158 | 405 | 43 | 129 |
-| Gabinete | 829 | 148 | 526 | 47 | 122 |
-| Mouse | 1063 | 242 | 545 | 72 | 257 |
-| Teclado | 1221 | 547 | 588 | 21 | 47 |
-| Auricular | 1701 | 735 | 710 | 71 | 210 |
-| Joystick | 624 | 292 | 279 | 15 | 45 |
-| Networking | 501 | 242 | 243 | 12 | 27 |
-| Notebook | 1190 | 507 | 666 | 7 | 17 |
-| Celular | 1005 | 265 | 551 | 27 | 81 |
+| Motherboard | 822 | 47 | 463 | 170 | 479 |
+| Fuente | 562 | 75 | 374 | 70 | 171 |
+| Monitor | 997 | 358 | 516 | 75 | 185 |
+| Cooler | 711 | 163 | 393 | 45 | 136 |
+| Gabinete | 829 | 148 | 514 | 48 | 125 |
+| Mouse | 1063 | 242 | 488 | 80 | 312 |
+| Teclado | 1221 | 547 | 575 | 23 | 53 |
+| Auricular | 1701 | 735 | 648 | 92 | 293 |
+| Joystick | 624 | 292 | 266 | 16 | 54 |
+| Networking | 501 | 242 | 233 | 17 | 43 |
+| Notebook | 1190 | 507 | 659 | 11 | 25 |
+| Celular | 1005 | 310 | 318 | 73 | 342 |
 
 Precisión: 100 entidades multi-tienda al azar (al menos 4 por familia), todos los nombres leídos a mano: 99/100. La que falla es un monitor con código de modelo (`G31H`) publicado como 24" y como 27" por la misma tienda.
 

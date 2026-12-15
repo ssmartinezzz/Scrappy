@@ -17,7 +17,7 @@ public final class TipoDeAlmacenamiento extends ResolutorPorModelo {
                     + "nand 3d tlc qlc nas bulk oem videovigilancia surveillance dvr nvr cctv version generacion clase "
                     + "class adaptador adaptadores c10 u1 u3 a1 a2 v30 v10 uhs i ii iii 5400 5640 7200 plus1 con sin "
                     + "interfaz interface type tipo gamer gaming mb mbs g1 g2 g3 g4 g5 compatible compatibles "
-                    + "ps5 playstation camara camaras celular tablet notebook pc servidor server enterprise");
+                    + "pendrive ps5 playstation camara camaras celular tablet notebook pc servidor server enterprise");
     private static final Set<String> EXCLUIDAS = palabras(
             "funda carry docking caddy enclosure adaptador cable bolsillos estuche clonador case gabinete lector "
                     + "soporte bahia rack caja organizador");
