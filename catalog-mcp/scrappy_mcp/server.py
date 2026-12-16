@@ -47,7 +47,8 @@ DESC_FACETAS = (
 )
 
 DESC_COMPARAR_ENTRE_SITIOS = (
-    "Compare the same product across stores. The grouping does not look at capacity, so a "
+    "Compare the same product across stores. `q` takes words in any order (`1tb kingston nv3`) and "
+    "returns whole groups where one offer holds them all. The grouping does not look at capacity, so a "
     "group can mix 1 TB and 2 TB offers: pass `segmento` (a slug from `facetas`, e.g. "
     "`almacenamiento/nvme/1tb`) to keep only the offers of that segment and its descendants; "
     "groups left with fewer than `min_sitios` stores disappear. Each offer in `precios` "

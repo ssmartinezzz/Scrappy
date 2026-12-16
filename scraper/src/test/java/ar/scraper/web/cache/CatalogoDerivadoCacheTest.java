@@ -86,7 +86,7 @@ class CatalogoDerivadoCacheTest {
     }
 
     private static GruposKey clave(long ver) {
-        return GruposKey.de(ver, "", "", "", false);
+        return GruposKey.de(ver, "", "", false);
     }
 
     @Test
@@ -114,8 +114,8 @@ class CatalogoDerivadoCacheTest {
 
     @Test
     void theSameFilterInAnotherCaseSharesTheEntry() {
-        var a = cache.grupos(GruposKey.de(1, "NIKE", "CALZADO", "Indumentaria", false));
-        var b = cache.grupos(GruposKey.de(1, "nike", "calzado", "indumentaria", false));
+        var a = cache.grupos(GruposKey.de(1, "CALZADO", "Indumentaria", false));
+        var b = cache.grupos(GruposKey.de(1, "calzado", "indumentaria", false));
 
         assertThat(b).isSameAs(a);
         Mockito.verify(grouping, Mockito.times(1)).agrupar(Mockito.anyList(), Mockito.anyBoolean());
@@ -123,26 +123,26 @@ class CatalogoDerivadoCacheTest {
 
     @Test
     void blankAndNullFiltersAreTheSameKey() {
-        assertThat(GruposKey.de(1, null, "  ", "", false)).isEqualTo(GruposKey.de(1, "", "", null, false));
+        assertThat(GruposKey.de(1, "  ", null, false)).isEqualTo(GruposKey.de(1, "", "", false));
     }
 
     @Test
     void filtersDoNotTrimBecauseTheEndpointFiltersDoNot() {
-        assertThat(GruposKey.de(1, " nike", "", "", false)).isNotEqualTo(GruposKey.de(1, "nike", "", "", false));
+        assertThat(GruposKey.de(1, " remera", "", false)).isNotEqualTo(GruposKey.de(1, "remera", "", false));
     }
 
     @Test
     void anotherFilterOrMultiSiteFlagIsAnotherEntry() {
         cache.grupos(clave(1));
-        cache.grupos(GruposKey.de(1, "remera", "", "", false));
-        cache.grupos(GruposKey.de(1, "", "", "", true));
+        cache.grupos(GruposKey.de(1, "remera", "", false));
+        cache.grupos(GruposKey.de(1, "", "", true));
 
         Mockito.verify(grouping, Mockito.times(3)).agrupar(Mockito.anyList(), Mockito.anyBoolean());
     }
 
     @Test
     void filtersApplyBeforeGrouping() {
-        var grupos = cache.grupos(GruposKey.de(1, "remera", "", "", false));
+        var grupos = cache.grupos(GruposKey.de(1, "remera", "", false));
 
         assertThat(grupos).hasSize(1);
         assertThat(grupos.get(0).getNombre()).containsIgnoringCase("remera");

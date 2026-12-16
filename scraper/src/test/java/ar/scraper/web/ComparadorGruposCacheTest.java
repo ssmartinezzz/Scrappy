@@ -62,7 +62,7 @@ class ComparadorGruposCacheTest {
 
         endpoints.grupos("NIKE", "", "Remera", "", 2, 0, 10);
 
-        verify(derivados).grupos(GruposKey.de(42, "nike", "remera", "", true));
+        verify(derivados).grupos(GruposKey.de(42, "remera", "", true));
     }
 
     @Test

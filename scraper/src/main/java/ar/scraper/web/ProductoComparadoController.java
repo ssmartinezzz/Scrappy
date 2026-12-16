@@ -51,7 +51,7 @@ public class ProductoComparadoController {
         }
         String url = encontrado.get().url();
 
-        List<Product> hermanos = derivados.grupos(GruposKey.de(service.snapshotVersion(), null, null, null, true))
+        List<Product> hermanos = derivados.grupos(GruposKey.de(service.snapshotVersion(), null, null, true))
                 .stream()
                 .filter(g -> g.getProductos().stream().anyMatch(p -> url.equals(p.url())))
                 .flatMap(g -> g.getProductos().stream())
