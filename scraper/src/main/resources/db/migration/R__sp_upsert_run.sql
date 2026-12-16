@@ -10,6 +10,7 @@ DECLARE
     v_sin_cambios  INTEGER := 0;
     v_segmento     INTEGER;
     v_tipo         INTEGER;
+    v_tipo_crudo   jsonb;
     v_sub          TEXT;
     v_sub_crudo    TEXT;
     v_cat_crudo    TEXT;
@@ -39,10 +40,11 @@ BEGIN
         END IF;
 
         v_segmento := segmento_asegurar(v_cat_crudo, v_sub, nullif(r->>'segmentoCapacidad', ''));
-        v_tipo := CASE WHEN jsonb_typeof(r->'tipoProducto') = 'object'
-                       THEN tipo_producto_asegurar(r->'tipoProducto'->>'categoria', r->'tipoProducto'->>'marca',
-                                                   r->'tipoProducto'->>'modelo', r->'tipoProducto'->>'clave',
-                                                   r->'tipoProducto'->>'etiqueta')
+        v_tipo_crudo := r->'tipoProducto';
+        v_tipo := CASE WHEN jsonb_typeof(v_tipo_crudo) = 'object'
+                       THEN tipo_producto_asegurar(v_tipo_crudo->>'categoria', v_tipo_crudo->>'marca',
+                                                   v_tipo_crudo->>'modelo', v_tipo_crudo->>'clave',
+                                                   v_tipo_crudo->>'etiqueta')
                   END;
 
         INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen)
@@ -60,7 +62,7 @@ BEGIN
             en_stock, visto_en_stock_at, stock_chequeado_at
         ) VALUES (
             r->>'url', r->>'sitio', r->>'nombre', v_new_precio, (r->>'precioOrig')::DOUBLE PRECISION, r->>'imagenUrl',
-            r->>'categoria', r->>'genero',
+            v_cat_crudo, r->>'genero',
             COALESCE((r->>'mlScore')::INTEGER, 50), COALESCE((r->>'mlOferta')::boolean, false),
             COALESCE(r->>'mlTendencia', ''), COALESCE(r->>'mlSegment', 'standard'),
             COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0),
