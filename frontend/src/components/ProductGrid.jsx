@@ -19,7 +19,7 @@ export function sentinelNeedsFill(rect, innerHeight, margin) {
 
 export default function ProductGrid({
   prods, view, meta, catStats, hasMore, total,
-  comparar, favoritos, onOpenDetail, onToggleComparar, onToggleFavorito, onLoadMore, cargando = false,
+  comparar, favoritos, onOpenDetail, onToggleComparar, onToggleFavorito, onLoadMore, cargando = false, senal,
 }) {
   const [loading, setLoading] = useState(false);
   const sinProds = !prods?.length;
@@ -160,6 +160,7 @@ export default function ProductGrid({
                 onOpenDetail={onOpenDetail}
                 onToggleComparar={onToggleComparar}
                 onToggleFavorito={onToggleFavorito}
+                senal={senal}
               />
             </div>
           );

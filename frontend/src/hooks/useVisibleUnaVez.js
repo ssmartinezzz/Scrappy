@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 const UMBRAL_VISIBLE = 0.5;
 
-export function useVisibleUnaVez() {
+export function useVisibleUnaVez(umbral = UMBRAL_VISIBLE) {
   const [nodo, setNodo] = useState(null);
   const [visto, setVisto] = useState(false);
   const disponible = typeof IntersectionObserver !== 'undefined';
@@ -13,10 +13,10 @@ export function useVisibleUnaVez() {
       if (!entradas.some(e => e.isIntersecting)) return;
       setVisto(true);
       observador.disconnect();
-    }, { threshold: UMBRAL_VISIBLE });
+    }, { threshold: umbral });
     observador.observe(nodo);
     return () => observador.disconnect();
-  }, [nodo, disponible]);
+  }, [nodo, disponible, umbral]);
 
   return { ref: setNodo, visto, disponible };
 }

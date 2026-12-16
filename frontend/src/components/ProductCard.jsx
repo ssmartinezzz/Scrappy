@@ -9,6 +9,7 @@ import { ImageWithFallback } from './ui/image-with-fallback';
 import { thumbSrcSet, thumbUrl } from '../lib/thumb';
 import { recordarFoto } from '../lib/viajeFoto';
 import { alternarFavorito } from '../lib/alternarFavorito';
+import { lineaSenal } from '../lib/oportunidades';
 
 const CARD_IMG_SIZES = '(min-width: 900px) 25vw, (min-width: 560px) 33vw, 50vw';
 
@@ -27,11 +28,12 @@ const ProductCard = memo(function ProductCard({
   onOpenDetail,
   onToggleComparar,
   onToggleFavorito,
+  senal,
 }) {
   const st = segmentoStats ?? catStats?.[p.categoria];
   const sinStock = esSinStock(p);
   const descuento = descuentoPct(p);
-  const veredictoCard = veredicto(p);
+  const veredictoCard = senal && !sinStock ? lineaSenal(p, senal) : veredicto(p);
 
   function handleAbrir(e) {
     e.currentTarget.focus({ preventScroll: true });

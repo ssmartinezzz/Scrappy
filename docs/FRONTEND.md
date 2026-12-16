@@ -56,18 +56,36 @@ sub lo reinicia, y un slug que no está entre las cubetas de la sub se descarta 
 `subCategoria` en el servidor (mismo mecanismo que los chips de tecnología). Las cards grises "Próximamente" de la versión anterior eran un mock y se borraron cuando las categorías existieron.
 
 **`/analisis/oportunidades` se filtra por rubro y juzga con `/api/data`.** Una fila de chips
-(`RUBROS` de `lib/rubros.js`) elige el rubro y lo deja en la URL como `?rubro=`, así que se
-comparte y sobrevive al drill-down y al "Volver" (`lib/oportunidades.js`: `rubroDeQuery`,
-`rutaOportunidades`). El preview, las barras de la distribución y el drill-down
-(`/analisis/oportunidades/:badge`) leen de `GET /api/data` con el mismo `rubro` y la misma
-`excluirCategoria` fija (`EXCLUIR_CATEGORIAS` = `Otros`, `Alimentos`, un único dueño en
-`lib/oportunidades.js`), de modo que una barra y la lista detrás coinciden. El preview ordena `all_time_low` por `baja_historica` (la mayor caída relativa contra su
-máximo histórico), `verified_deal` por `desc_pct` (descuento real) y `below_market` por `mercado_asc` (el más barato
-contra su mercado: `ml_score` ascendente; `composite`/`ml_score` ordenan DESC, el menos barato
-primero). Las tarjetas del preview se deduplican por (nombre, sitio) —el catálogo puede tener el mismo
-producto bajo varias urls—, conservando la primera en el orden del servidor; por eso se piden 16
-y se muestran hasta 8. El drill-down no deduplica. El porcentaje de cada barra
-es contra el total del mismo rubro y exclusión sin badge.
+(`RUBROS` de `lib/rubros.js`, sólo texto) elige el rubro y lo deja en la URL como `?rubro=`, así que
+se comparte y sobrevive al drill-down y al "Volver" (`lib/oportunidades.js`: `rubroDeQuery`,
+`rutaOportunidades`). La página y el drill-down (`/analisis/oportunidades/:badge`) leen de
+`GET /api/data` con el mismo `rubro` y la misma `excluirCategoria` fija (`EXCLUIR_CATEGORIAS` =
+`Otros`, `Alimentos`, un único dueño en `lib/oportunidades.js`), de modo que una cifra y la lista
+detrás coinciden. `SENALES` es el único dueño de título, frase y orden de cada badge; las cuatro
+positivas, en el orden de la página, son `all_time_low` (`baja_historica`, la mayor caída relativa
+contra su máximo histórico), `verified_deal` (`desc_pct`), `below_market` (`mercado_asc`: `ml_score`
+ascendente) y `price_dropping` (`baja_historica`: su precio tachado no está verificado).
+
+La página pide esas cuatro señales (32 filas cada una, `hooks/useOportunidades.js`) y con eso pinta;
+el total del rubro y las cifras de En demanda, Caro para el mercado y Descuento dudoso llegan después
+y **nunca bloquean ni rompen la página**: si uno falla, sólo se oculta su pieza. Si falla una de las
+cuatro, es la pantalla de error con "Reintentar". Un cambio de rubro con pedidos en vuelo descarta
+las respuestas viejas (en la página y en el drill-down); mientras llega el nuevo, el contenido
+anterior queda al 50% con `aria-busy`. "Donde coinciden más señales" elige con
+`elegirDestacados` los productos con dos o más señales positivas (por cantidad, luego pesos
+ahorrados, luego url; uno por categoría y por nombre+tienda); cada fila (`armarFila`) saca a los
+destacados y los duplicados, topea 2 por categoría y completa con los salteados si quedó corta; lo
+que ya salió en una fila anterior va al final, porque dos señales comparten orden. El
+ahorro (`ahorro`) es `precioOrig - precio` sólo con `ml.ofertaReal`; si no, no se muestra. El
+porcentaje de "Otras señales" es el real contra el total del mismo rubro y exclusión (la barra mide
+ese ancho, no un múltiplo). La página no muestra fecha: `meta.fecha` es la hora del pedido, no la
+del precio.
+
+El drill-down abre en el orden propio de la señal (`?orden=`; además, menor y mayor precio), con
+favorito y comparar funcionando contra el estado de la app (las dos rutas reciben `favoritos`,
+`comparar` y los toggles estables, como `RecomendadosRoute`). `ProductCard`/`ProductGrid` aceptan
+una prop opcional `senal` (string): la última línea de la card pasa a ser el ahorro o la
+siguiente señal distinta de la de la sección; sin la prop nada cambia y la card sigue memoizada.
 
 **Logos de `/marcas` son archivos del repo** (`frontend/public/brand-logos/`,
 mapa marca → archivo en `src/lib/brandLogos.js`, fuentes y licencias en el
@@ -238,7 +256,7 @@ a nivel `AppLayout`, no rutas.
 
 ## Card y panel de detalle
 
-`ProductCard` la usan `/catalogo`, `/recomendados` y la página de un badge de Oportunidades. La card **no linkea a la
+`ProductCard` la usan `/catalogo`, `/recomendados`, las filas de `/analisis/oportunidades` y la página de un badge de Oportunidades. La card **no linkea a la
 tienda**: el botón `.card-abrir` (foto y texto) abre `DetailPanel`; favorito y comparar son sus hermanos, nunca botones adentro de otro; y "Ver en {sitio}" es el pie fijo del panel. `PickCard` (Picks) es otro componente.
 
 | Pieza | Qué hace |
