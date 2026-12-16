@@ -89,9 +89,19 @@ lo que dibujan `BrandMark`/`BrandLockup` (`components/brand/Brand.jsx`) en Topba
 splash y login. `public/apple-touch-icon.png` (180×180, iOS no acepta SVG) se renderiza
 desde ese SVG sin esquinas redondeadas; si cambia el SVG, se regenera.
 
-**El Topbar es una sola fila** (logo · rubros · ML/IPC · usuario). La fila de
-chips por sitio se sacó (2026-10-22): ya nada setea `sitioFiltro` (queda en
-`''`); una tienda de marca propia se filtra por marca.
+**El Topbar es una sola fila** (logo · rubros · indicador de inflación y dólar · ML · usuario). La
+fila de chips por sitio se sacó (2026-10-22): ya nada setea `sitioFiltro` (queda en `''`); una
+tienda de marca propia se filtra por marca. El indicador (`IndicadorIndices`, de `/api/indices`)
+es un botón `shrink-0` de 40px que **no** está dentro de `.topbar-meta` (que se esconde bajo
+768px): a 1280px o más muestra las 12 barras y la línea del dólar, de 1100 a 1279 sólo las cifras y
+por debajo las barras y la inflación del mes (sin inflación, el dólar); más ancho entre 768 y 1099
+empuja el menú de usuario fuera de la pantalla cuando está el botón de scraping. Mientras carga ocupa el
+mismo lugar y si no hay dato no dibuja nada. Abre un panel Radix Dialog por portal, nunca adentro
+del header, porque el `backdrop-filter` del header es el bloque contenedor de todo `position:
+fixed` descendiente: en 768px o más es un popover no modal anclado al botón, en mobile una hoja
+modal que se cierra arrastrando (`useArrastreCierre`). La lógica pura (variaciones mensuales,
+extremo de 12 meses, costo de $100.000 de hace un año, fechas `YYYY-MM-DD` leídas por partes) vive
+en `lib/indices.js`.
 
 **El nav tiene dos menús y cuatro links, y la división es semántica**
 (`nav-guardados-armadores`, 2026-09-22): el menú **Armadores** nombra los tres

@@ -1,11 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { fetchIndices } from '../api';
 
 import Topbar from './Topbar';
 import { useAuth } from '../auth/AuthProvider';
 
 vi.mock('../auth/AuthProvider', () => ({ useAuth: vi.fn() }));
+vi.mock('../api', async importOriginal => ({ ...(await importOriginal()), fetchIndices: vi.fn(() => Promise.resolve(null)) }));
 
 function baseProps(overrides = {}) {
   return {
@@ -123,5 +125,34 @@ describe('Topbar — brand', () => {
     const { container } = render(<Topbar {...baseProps()} />);
     expect(screen.getByText('Scrappy')).toBeInTheDocument();
     expect(container.querySelector('img[src$="favicon.svg"]')).not.toBeNull();
+  });
+});
+
+describe('Topbar — indices indicator', () => {
+  const indices = {
+    ipc: { confianza: 'observado', variacionMensual: 1.5, ultimaFecha: '2026-11-30', ultimos: [] },
+    usd: { confianza: 'observado', ultimoValor: 1650, variacionMensual: 4.8, ultimaFecha: '2026-12-16', ultimos: [] },
+  };
+
+  it('keeps the indicator outside the widgets that hide under 768px, and does not let it shrink', async () => {
+    useAuth.mockReturnValue({ identity: { username: 'valeria', roles: ['VIEWER'] }, logout: vi.fn() });
+    fetchIndices.mockResolvedValueOnce(indices);
+
+    render(<Topbar {...baseProps()} />);
+
+    const boton = await screen.findByRole('button', { name: /Ver detalle$/ });
+    expect(boton.closest('.topbar-meta')).toBeNull();
+    expect(boton).toHaveClass('idx-btn');
+  });
+
+  it('draws nothing when the indices cannot be read', async () => {
+    useAuth.mockReturnValue({ identity: { username: 'valeria', roles: ['VIEWER'] }, logout: vi.fn() });
+    fetchIndices.mockRejectedValueOnce(new Error('down'));
+
+    render(<Topbar {...baseProps()} />);
+
+    await screen.findByText('valeria');
+    expect(screen.queryByRole('button', { name: /Ver detalle$/ })).toBeNull();
+    expect(document.querySelector('.idx-esqueleto')).toBeNull();
   });
 });

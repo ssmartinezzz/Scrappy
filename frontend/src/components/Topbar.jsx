@@ -3,7 +3,7 @@ import { useMlStatus } from '../hooks/EventStreamProvider';
 import { fetchMlResultado, fetchIndices } from '../api';
 import { cn } from '@/lib/utils';
 import { RUBROS } from '../lib/rubros';
-import { IpcBadge } from './ui/ipc-badge';
+import IndicadorIndices from './IndicadorIndices';
 import UserMenu from './UserMenu';
 import ThemeToggle from './ThemeToggle';
 import { BrandLockup } from './brand/Brand';
@@ -37,11 +37,13 @@ export default function Topbar({
   }, []);
   const mlStatus = useMlStatus().resultado ?? firstRead;
 
-  const [indices, setIndices] = useState(null);
+  const [indices, setIndices] = useState(undefined);
   useEffect(() => {
+    let alive = true;
     fetchIndices()
-      .then(d => setIndices(d))
-      .catch(() => {});
+      .then(d => { if (alive) setIndices(d ?? null); })
+      .catch(() => { if (alive) setIndices(null); });
+    return () => { alive = false; };
   }, []);
 
   return (
@@ -97,9 +99,7 @@ export default function Topbar({
         )}
         <style>{`@keyframes mlpulse{0%,100%{opacity:1}50%{opacity:.55}}`}</style>
 
-        <div className="topbar-meta">
-          <IpcBadge size="sm" ipc={indices?.ipc} usd={indices?.usd} />
-        </div>
+        <IndicadorIndices indices={indices} />
 
         {mlBanner && (
           <div className="ml-banner topbar-meta">
