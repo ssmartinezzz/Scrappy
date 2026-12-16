@@ -104,6 +104,8 @@ Scrappy/
         │   │                                  SupplementCombo, SupplementSizeParser (movidos de web/
         │   │                                  en F3b) + SavedOutfitsPort (lo implementa un
         │   │                                  @Repository package-private en db/)
+        │   ├── busqueda/                   ← BusquedaPorPalabras: las reglas de `q`, para /api/grupos (en memoria)
+        │   │                                  y /api/data (db/BusquedaSql las traduce a SQL)
         │   ├── nombre/                     ← NameBrands: las marcas que se leen del nombre (movida de
         │   │                                  aggregator/grouping para que un área la pueda usar sin depender
         │   │                                  del agrupado)

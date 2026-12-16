@@ -1,4 +1,4 @@
-package ar.scraper.web;
+package ar.scraper.busqueda;
 
 import ar.scraper.aggregator.text.AccentStripper;
 import ar.scraper.medidas.Unidades;
@@ -11,8 +11,9 @@ import java.util.Locale;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-final class BusquedaPorPalabras implements Predicate<Product> {
+public final class BusquedaPorPalabras implements Predicate<Product> {
 
+    private static final int MAX_PALABRAS = 20;
     private static final Pattern NUMERO = Pattern.compile("\\d+(?:[.,]\\d+)?");
     private static final Pattern CANTIDAD = Pattern.compile("(" + NUMERO + ")(\\D+)");
 
@@ -22,7 +23,7 @@ final class BusquedaPorPalabras implements Predicate<Product> {
         this.terminos = terminos;
     }
 
-    static BusquedaPorPalabras de(String q) {
+    public static BusquedaPorPalabras de(String q) {
         String[] palabras = StringUtils.split(normalizar(StringUtils.normalizeSpace(StringUtils.defaultString(q))));
         List<Termino> terminos = new ArrayList<>();
         for (int i = 0; i < palabras.length; i++) {
@@ -30,11 +31,15 @@ final class BusquedaPorPalabras implements Predicate<Product> {
                     && Unidades.de(palabras[i + 1]) != null;
             terminos.add(unidadSuelta ? new Termino(palabras[i], palabras[++i]) : Termino.de(palabras[i]));
         }
-        return new BusquedaPorPalabras(List.copyOf(terminos));
+        return new BusquedaPorPalabras(terminos.stream().distinct().limit(MAX_PALABRAS).toList());
     }
 
-    boolean estaVacia() {
+    public boolean estaVacia() {
         return terminos.isEmpty();
+    }
+
+    public List<Termino> terminos() {
+        return terminos;
     }
 
     @Override
@@ -50,17 +55,21 @@ final class BusquedaPorPalabras implements Predicate<Product> {
         return AccentStripper.strip(s.toLowerCase(Locale.ROOT));
     }
 
-    private record Termino(String palabra, String unidad) {
+    public record Termino(String palabra, String unidad) {
 
-        static Termino de(String palabra) {
+        private static Termino de(String palabra) {
             var cantidad = CANTIDAD.matcher(palabra);
             return cantidad.matches() && Unidades.de(cantidad.group(2)) != null
                     ? new Termino(cantidad.group(1), cantidad.group(2))
                     : new Termino(palabra, "");
         }
 
-        boolean estaEn(String texto) {
-            if (!esDigito(palabra, 0)) return texto.contains(palabra);
+        public boolean empiezaConNumero() {
+            return esDigito(palabra, 0);
+        }
+
+        private boolean estaEn(String texto) {
+            if (!empiezaConNumero()) return texto.contains(palabra);
             for (int i = texto.indexOf(palabra); i >= 0; i = texto.indexOf(palabra, i + 1)) {
                 if (!sigueAOtroNumero(texto, i) && tieneLaUnidad(texto, i + palabra.length())) return true;
             }

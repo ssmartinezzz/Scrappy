@@ -30,10 +30,11 @@ levantar_servicios → diagnosticar). Works on Linux, macOS and Windows, with no
 
 
 DESC_BUSCAR_PRODUCTOS = (
-    "Search the catalog. `segmento` is a slug from `facetas` (e.g. "
+    "Search the catalog. `q` matches products holding every word in the name or brand, in any "
+    "order, ignoring accents. `segmento` is a slug from `facetas` (e.g. "
     "`almacenamiento/nvme/1tb`); a node includes all its descendants, so "
     "`almacenamiento/nvme` covers every NVMe capacity. Use it instead of free text when the "
-    "capacity or sub-type matters: `q=\"ssd 1tb\"` also matches other sizes. An unknown slug "
+    "sub-type matters: a word search only sees what the store wrote in the name. An unknown slug "
     "returns an empty page. Rows carry `segmento` {slug, etiqueta}."
 )
 

@@ -1,5 +1,6 @@
 package ar.scraper.web;
 
+import ar.scraper.busqueda.BusquedaPorPalabras;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.aggregator.grouping.ProductGroup;
 import ar.scraper.json.ProductJson;

@@ -460,19 +460,12 @@ class CatalogQueryRepository implements CatalogQueryPort {
         agregarVisual(cond, params, "escote_id", "escote", f.escote());
         agregarVisual(cond, params, "color_id", "color", f.colorDominante());
 
-        if (noVacio(f.q())) {
-            cond.add(predicadoQ(f.q()));
-            String q = escaparLike(f.q());
-            params.add(q);
-            params.add(q);
+        BusquedaSql busqueda = BusquedaSql.de(f.q());
+        if (!busqueda.condicion().isEmpty()) {
+            cond.add(busqueda.condicion());
+            params.addAll(busqueda.params());
         }
         return new Where(String.join("\n  AND ", cond), params);
-    }
-
-    static String predicadoQ(String q) {
-        String nombre = q.strip().length() < 3 ? "(p.nombre || '')" : "p.nombre";
-        String marca  = q.strip().length() < 3 ? "(p.marca || '')"  : "p.marca";
-        return "(" + nombre + " ILIKE '%' || ? || '%' OR " + marca + " ILIKE '%' || ? || '%')";
     }
 
     private void agregarVisual(List<String> cond, List<Object> params, String columnaId, String lookup, String valor) {
@@ -526,7 +519,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
     }
 
     private static boolean usaTrigrama(CatalogFilter filtro) {
-        return noVacio(filtro.q()) && filtro.q().strip().length() >= 3;
+        return BusquedaSql.de(filtro.q()).usaTrigrama();
     }
 
     private List<Product> leerUrlsYProductos(Where where, String orderBy, int size, int offset, boolean cercar) {
@@ -576,9 +569,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
                     porUrl.computeIfAbsent(rs.getString(1), k -> new ArrayList<>()).add(rs.getString(2));
                 });
         return porUrl;
-    }
-
-    private record TextArray(List<String> valores) {
     }
 
     private record IntArray(List<Integer> valores) {

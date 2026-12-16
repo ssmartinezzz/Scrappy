@@ -35,7 +35,7 @@ El detalle de cada paso está en [Instalar desde cero con el MCP](#instalar-desd
 
 Cada producto tiene un **segmento**: su hoja en el árbol `categoría › sub › capacidad`
 (`almacenamiento/nvme/1tb`). Para acotar una búsqueda o una comparación a un tipo exacto de
-producto, no uses texto libre (`q="ssd 1tb"` también trae otros tamaños): usá `segmento`.
+producto, no uses texto libre (`q` sólo ve las palabras que la tienda escribió en el nombre): usá `segmento`.
 
 1. Llamá a `facetas`. Trae `segmentos: [{slug, etiqueta, padre, n}]`; sin argumentos sólo las
    categorías, con `segmento=<slug>` ese nodo y todo lo que cuelga de él. `n` cuenta los productos
