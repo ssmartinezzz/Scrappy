@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { SEÑAL_CONFIG, scoreColor, SEMANTIC } from '../lib/colors';
-import { fetchHistorial, fetchIndices, fetchRecomendacion } from '../api';
+import { fetchHistorial } from '../api';
+import { useRecomendacion } from '../hooks/useRecomendacion';
+import { deflactorLabel, notaConfianza } from '../lib/recomendacion';
 
 function MiniSparkline({ url }) {
   const [hist, setHist] = useState([]);
@@ -42,25 +44,8 @@ const TENDENCIA_VISUAL = {
 };
 
 export default function BuySignal({ url }) {
-  const [data,    setData]    = useState(null);
-  const [indices, setIndices] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error,   setError]   = useState(false);
+  const { data, indices, loading, error } = useRecomendacion(url);
   const [expanded, setExpanded] = useState(false);
-
-  useEffect(() => {
-    if (!url) { setLoading(false); return; }
-    setLoading(true); setError(false);
-    let montado = true;
-    Promise.all([
-      fetchRecomendacion(url),
-      fetchIndices(),
-    ])
-    .then(([rec, idx]) => { if (montado) { setData(rec); setIndices(idx); } })
-    .catch(() => { if (montado) setError(true); })
-    .finally(() => { if (montado) setLoading(false); });
-    return () => { montado = false; };
-  }, [url]);
 
   if (error) return null;
   if (loading) return (
@@ -81,10 +66,7 @@ export default function BuySignal({ url }) {
   const hasDetail = data.puntosHistorial >= 2;
   const tendencia = TENDENCIA_VISUAL[data.tendencia] ?? TENDENCIA_VISUAL.estable;
 
-  const deflactorLabel = data.indice === 'USD_OFICIAL' ? 'ajustado por dólar oficial' : 'ajustado por inflación';
-  let confianzaNota = null;
-  if (data.confianza === 'sin_datos') confianzaNota = 'sin datos de índice';
-  else if (data.confianza === 'extrapolado') confianzaNota = `estimado (${data.diasExtrapolados} días proyectados)`;
+  const confianzaNota = notaConfianza(data);
 
   return (
     <div style={{
@@ -126,7 +108,7 @@ export default function BuySignal({ url }) {
             <span style={{ color:'var(--t4)' }}>
               Cambio real: <strong style={{ color: data.cambioReal < 0 ? SEMANTIC.positive : SEMANTIC.negative }}>
                 {data.cambioReal > 0 ? '+' : ''}{data.cambioReal}%
-              </strong> ({deflactorLabel})
+              </strong> ({deflactorLabel(data)})
             </span>
             <span style={{ color:'var(--t4)' }}>
               Mín: <strong style={{ color:'var(--t2)' }}>${(data.precioMin/1000).toFixed(0)}k</strong>
