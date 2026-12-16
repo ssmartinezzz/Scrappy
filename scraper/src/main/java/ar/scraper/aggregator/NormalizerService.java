@@ -73,7 +73,8 @@ public class NormalizerService {
     private final SiteRegistry siteRegistry;
     private final SitioCategoriaPort sitioCategorias;
 
-    private record HojasDelSitio(Map<Integer, String> categorias, Map<Integer, String> subCategorias) {}
+    private record HojasDelSitio(Map<Integer, String> categorias, Map<Integer, String> subCategorias,
+                                 Map<Integer, String> rutas) {}
 
     public List<Product> normalizar(List<Product> productos) {
         Map<String, HojasDelSitio> hojasPorSitio = hojasDelArbolPorSitio(productos);
@@ -91,7 +92,7 @@ public class NormalizerService {
         Map<String, HojasDelSitio> hojasPorSitio = new HashMap<>();
         for (String sitio : sitiosConArbol) {
             hojasPorSitio.put(sitio, new HojasDelSitio(sitioCategorias.categoriaPorOrigen(sitio),
-                    sitioCategorias.subCategoriaPorOrigen(sitio)));
+                    sitioCategorias.subCategoriaPorOrigen(sitio), sitioCategorias.rutaPorOrigen(sitio)));
         }
         return hojasPorSitio;
     }
@@ -99,6 +100,11 @@ public class NormalizerService {
     private static String categoriaDelArbol(Product p, HojasDelSitio hojas) {
         if (hojas == null || p.sitioCategoriaOrigenId() == null) return null;
         return hojas.categorias().get(p.sitioCategoriaOrigenId());
+    }
+
+    private static String rutaDeLaHoja(Product p, HojasDelSitio hojas) {
+        if (hojas == null || p.sitioCategoriaOrigenId() == null) return p.categoria();
+        return hojas.rutas().getOrDefault(p.sitioCategoriaOrigenId(), p.categoria());
     }
 
     private static String subDeLaHoja(Product p, HojasDelSitio hojas, String categoriaDelArbol, String categoria) {
@@ -159,7 +165,7 @@ public class NormalizerService {
                 ? CategoryClassifier.separarLego(delArbol, nombre)
                 : esOtrosEnSuSitio(sitioKey, nombre)
                         ? "Otros"
-                        : soloHogar(sitioKey, categoryClassifier.normalizarCategoria(p.categoria(), nombre, delArbol), delArbol),
+                        : soloHogar(sitioKey, categoryClassifier.normalizarCategoria(p.categoria(), nombre, delArbol, rutaDeLaHoja(p, hojas), p.rubro()), delArbol),
                 nombre);
         String subDelNombre   = subcategoryResolver.resolver(nombre, catBase);
         String subBase        = subDelNombre.isEmpty() ? subDeLaHoja(p, hojas, delArbol, catBase) : subDelNombre;

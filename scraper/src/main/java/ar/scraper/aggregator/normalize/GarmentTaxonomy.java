@@ -364,7 +364,7 @@ public final class GarmentTaxonomy {
     };
 
     public static final String[] KW_CALZA = {
-        "calza","legging","leggin","tight","malla deportiva",
+        "calza ","calzas","calza-","calza/","calza,","legging","leggin","tight","malla deportiva",
         "capri","culote"
     };
 
@@ -1016,7 +1016,7 @@ public final class GarmentTaxonomy {
     public static final String[] KW_MUEBLE_LIDER = {
         " comoda "," comodas "," rack para tv"," rack tv"," rack de tv"," centro de entretenimiento"," biblioteca ",
         " bibliotecas "," librero "," libreros "," despensero"," bajo mesada"," alacena "," mesa de luz"," mesas de luz",
-        " mesita de luz"," mesita de noche"," zapatero "," zapateros "," mueble "," muebles "," arrimo ",
+        " mesita de luz"," mesita de noche"," zapatero "," zapateros "," botinero zapatero "," mueble "," muebles "," arrimo ",
         " aparador"," vitrina "," rinconero"," esquinero "," tocador "," cristalero"," repisero"," centro de trabajo",
         " centro trabajo"," escobero "," escoberos "," porta microondas "
     };

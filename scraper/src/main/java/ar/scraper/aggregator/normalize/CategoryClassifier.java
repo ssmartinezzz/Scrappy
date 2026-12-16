@@ -5,6 +5,8 @@ import org.springframework.stereotype.Component;
 
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.function.UnaryOperator;
+
 @Component
 public class CategoryClassifier {
 
@@ -66,7 +68,14 @@ public class CategoryClassifier {
     }
 
     public String normalizarCategoria(String raw, String nombre, String categoriaDelArbol) {
-        return separarLego(resolverCategoria(raw, nombre, categoriaDelArbol), nombre);
+        return normalizarCategoria(raw, nombre, categoriaDelArbol, raw, null);
+    }
+
+    public String normalizarCategoria(String raw, String nombre, String categoriaDelArbol, String hoja, String rubro) {
+        UnaryOperator<String> prenda = PrendaLider.aplicaA(rubro)
+            ? categoria -> PrendaLider.reconciliar(categoria, nombre, hoja)
+            : UnaryOperator.identity();
+        return separarLego(resolverCategoria(raw, nombre, categoriaDelArbol, prenda), nombre);
     }
 
     public static String separarLego(String categoria, String nombre) {
@@ -79,8 +88,9 @@ public class CategoryClassifier {
         return StringUtils.isNotBlank(nombre) && RelojReglas.esAccesorio(TextoClasificable.de(nombre));
     }
 
-    private String resolverCategoria(String raw, String nombre, String categoriaDelArbol) {
+    private String resolverCategoria(String raw, String nombre, String categoriaDelArbol, UnaryOperator<String> prenda) {
         String fromName = clasificar(nombre);
+        if (!fromName.isEmpty()) fromName = prenda.apply(fromName);
         if (CategoryGroups.esCategoriaBelleza(fromName) && StringUtils.isNotBlank(categoriaDelArbol)
                 && !CategoryGroups.esCategoriaBelleza(categoriaDelArbol)
                 && !SaludClassifier.CATEGORIA.equals(fromName)) return categoriaDelArbol;
@@ -90,7 +100,7 @@ public class CategoryClassifier {
 
         if (StringUtils.isNotBlank(raw)) {
             String fromRaw = clasificar(raw);
-            if (!fromRaw.isEmpty()) return fromRaw;
+            if (!fromRaw.isEmpty()) return prenda.apply(fromRaw);
             String cleaned = raw.replaceAll("(?i)\\b(vcp|sporting|vaypol|freres|batuk|city|bulks|"
                            + "midway|tussy|bullbenny|dcshoes|eldon|entreno|fuark)\\b", "")
                            .replaceAll("[>|/\\\\]+", " ")
@@ -103,6 +113,8 @@ public class CategoryClassifier {
             String accesorio = ACCESORIO_DE_TELEFONO.clasificar(TextoClasificable.de(nombre));
             if (!accesorio.isEmpty()) return accesorio;
         }
+        String porPrenda = prenda.apply("");
+        if (!porPrenda.isEmpty()) return porPrenda;
         if (StringUtils.isBlank(raw) && TextoClasificable.tieneIndicadorPeso(nombre)) return "Alimentos";
         return "Otros";
     }

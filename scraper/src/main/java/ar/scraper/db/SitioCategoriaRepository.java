@@ -77,6 +77,29 @@ class SitioCategoriaRepository implements SitioCategoriaPort {
         return subs;
     }
 
+    @Override
+    public Map<Integer, String> rutaPorOrigen(String sitio) {
+        Map<Integer, String> rutas = new HashMap<>();
+        if (sitio == null) return rutas;
+        try {
+            jdbc.query("WITH RECURSIVE ruta(id, origen_id, camino) AS ("
+                            + "SELECT c.id, c.origen_id, c.nombre FROM sitio_categoria c JOIN sitio s ON s.sitio_key = c.sitio_key "
+                            + "WHERE s.nombre = ? AND c.padre_id IS NULL "
+                            + "UNION ALL "
+                            + "SELECT h.id, h.origen_id, r.camino || ' > ' || h.nombre FROM sitio_categoria h "
+                            + "JOIN ruta r ON h.padre_id = r.id) "
+                            + "SELECT origen_id, camino FROM ruta",
+                    rs -> {
+                        rutas.put(rs.getInt(1), rs.getString(2));
+                    },
+                    sitio);
+        } catch (DataAccessException e) {
+            LOG.warn("[SITIO-CATEGORIA] No se pudo leer la ruta de las hojas de {}: {}", sitio, e.getMessage());
+            rutas.clear();
+        }
+        return rutas;
+    }
+
     private static String nodosJson(List<SitioCategoriaNodo> arbol) {
         ArrayNode nodos = MAPPER.createArrayNode();
         for (SitioCategoriaNodo n : arbol) {

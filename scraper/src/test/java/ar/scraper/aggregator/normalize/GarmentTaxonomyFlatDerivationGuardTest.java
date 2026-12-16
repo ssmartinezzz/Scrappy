@@ -53,7 +53,7 @@ class GarmentTaxonomyFlatDerivationGuardTest {
     };
 
     private static final String[][] PIERNAS_COMPOSING_ARRAYS = {
-        {"calza","legging","leggin","tight","malla deportiva","capri","culote"},
+        {"calza ","calzas","calza-","calza/","calza,","legging","leggin","tight","malla deportiva","capri","culote"},
         {"baggy","wide leg","pierna ancha","balloon","paperbag",
          "oversize jean","oversized jean","barrel","loose fit",
          "baggy pant","wide pant","cargo pant","pantalon carpintero","jean carpintero",

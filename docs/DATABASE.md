@@ -275,6 +275,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V170` | Tabla `grupo_precio_stats` (grupo de precio con el que el ML puntuó: clave del pipeline, etiqueta y las 12 columnas de `categoria_stats`, sin FK) y columna `productos.ml_grupo` (NULL hasta el próximo scoring; el frontend cae a `categoria_stats`) |
 | `V173` | Tabla `segmento_precio_stats` (stats de precio por nodo de `segmento`, las 12 columnas de `categoria_stats`, PK = FK al nodo) y columna `productos.ml_segmento_id` (FK a la fila de stats del nodo contra el que se puntuó; NULL hasta el próximo scoring) |
 | `V174` | Retira `V170`: borra la tabla `grupo_precio_stats` y la columna `productos.ml_grupo`; el segmento (`V171`, `V173`) es la única población de precio que se persiste |
+| `V175` | Categorías `Corbata` (corbata, corbatín, moño) y `Body` (body, bodysuit, leotardo), rubro `indumentaria`; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7832,4 +7833,29 @@ DELETE FROM flyway_schema_history WHERE version = '174';
 -- <<< rollback:V174
 ```
 
-El rollback devuelve la tabla vacía y la columna en `NULL`: los datos de grupo no se recuperan. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V173`, `V172`, `V171` y `V170`, y el de `V170` vuelve a encontrar la tabla y la columna que borra.
+El rollback devuelve la tabla vacía y la columna en `NULL`: los datos de grupo no se recuperan. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V175` y antes que el de `V173`, `V172`, `V171` y `V170`, y el de `V170` vuelve a encontrar la tabla y la columna que borra.
+
+## `V175` — categorías `Corbata` y `Body`
+
+Prendas con sustantivo claro que terminaban en `Otros` porque no había categoría: 73 corbatas y corbatines de Equus y 24 bodys de Kevingston, Batuk, Dexter, Moov, Sporting, Vaypol y Kingofthekongo. `Corbata` suma además los 46 moños de Equus, que estaban en `Enterito`: sin acentos `moño` queda igual que `mono`.
+
+La migración siembra vocabulario: la fila de `categoria` (sin ella `fk_productos_categoria` rechaza el upsert y el síntoma es `"0 nuevos"`) y la de `categoria_rubro`. No mueve productos; la regla vive en `PrendaLider` (ver [`ML_PIPELINE.md`](./ML_PIPELINE.md)).
+
+### Rollback
+
+```sql
+-- >>> rollback:V175
+SET CONSTRAINTS ALL IMMEDIATE;
+UPDATE productos SET categoria = 'Otros', ml_segmento_id = NULL, segmento_id = segmento_asegurar('Otros', sub_categoria, NULL)
+ WHERE categoria IN ('Corbata', 'Body');
+UPDATE sitio_categoria SET categoria = NULL WHERE categoria IN ('Corbata', 'Body');
+DELETE FROM segmento_precio_stats WHERE segmento_id IN (SELECT id FROM segmento WHERE categoria IN ('Corbata', 'Body'));
+DELETE FROM segmento WHERE categoria IN ('Corbata', 'Body');
+DELETE FROM categoria_stats WHERE categoria IN ('Corbata', 'Body');
+DELETE FROM categoria_rubro WHERE categoria IN ('Corbata', 'Body');
+DELETE FROM categoria WHERE nombre IN ('Corbata', 'Body');
+DELETE FROM flyway_schema_history WHERE version = '175';
+-- <<< rollback:V175
+```
+
+**El orden es obligatorio** (todas esas tablas tienen FK hacia `categoria` o `segmento`). Las filas vuelven a `Otros`, también los moños que venían de `Enterito`: las reclasifica el próximo scrape con el clasificador anterior. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V174`.

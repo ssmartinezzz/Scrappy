@@ -14,4 +14,8 @@ public interface SitioCategoriaPort {
     default Map<Integer, String> subCategoriaPorOrigen(String sitio) {
         return Map.of();
     }
+
+    default Map<Integer, String> rutaPorOrigen(String sitio) {
+        return Map.of();
+    }
 }
