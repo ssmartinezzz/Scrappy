@@ -44,7 +44,8 @@ BEGIN
     IF v_id IS NOT NULL THEN
         RETURN v_id;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM categoria WHERE nombre = p_categoria) THEN
+    PERFORM 1 FROM categoria WHERE nombre = p_categoria;
+    IF NOT FOUND THEN
         RETURN NULL;
     END IF;
     INSERT INTO tipo_producto (categoria, marca, modelo, clave, etiqueta)
