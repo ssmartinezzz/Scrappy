@@ -280,15 +280,20 @@ class StoredProcedureDriftTest {
     private static final List<Substitution> SP_UPSERT_RUN_R_TIPO_PRODUCTO = List.of(
             new Substitution(
                     "declaration of the product type id",
-                    Pattern.compile(Pattern.quote("v_tipo INTEGER; ")),
+                    Pattern.compile(Pattern.quote("v_tipo INTEGER; v_tipo_crudo jsonb; ")),
                     ""),
             new Substitution(
                     "get-or-create of the product type before the INSERT of the product",
                     Pattern.compile(Pattern.quote(
-                            "v_tipo := CASE WHEN jsonb_typeof(r->'tipoProducto') = 'object' "
-                                    + "THEN tipo_producto_asegurar(r->'tipoProducto'->>'categoria', r->'tipoProducto'->>'marca', "
-                                    + "r->'tipoProducto'->>'modelo', r->'tipoProducto'->>'clave', r->'tipoProducto'->>'etiqueta') END; ")),
+                            "v_tipo_crudo := r->'tipoProducto'; "
+                                    + "v_tipo := CASE WHEN jsonb_typeof(v_tipo_crudo) = 'object' "
+                                    + "THEN tipo_producto_asegurar(v_tipo_crudo->>'categoria', v_tipo_crudo->>'marca', "
+                                    + "v_tipo_crudo->>'modelo', v_tipo_crudo->>'clave', v_tipo_crudo->>'etiqueta') END; ")),
                     ""),
+            new Substitution(
+                    "INSERT VALUES: the category already read into v_cat_crudo",
+                    Pattern.compile(Pattern.quote("r->>'imagenUrl', v_cat_crudo, r->>'genero',")),
+                    "r->>'imagenUrl', r->>'categoria', r->>'genero',"),
             new Substitution(
                     "INSERT column list: tipo_producto_id",
                     Pattern.compile(Pattern.quote("segmento_id, tipo_producto_id, activo,")),
