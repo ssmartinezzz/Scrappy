@@ -61,7 +61,7 @@ describe('ProductCard — movimiento', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar a favoritos' }));
     expect(leerFoto()).toBeNull();
 
-    fireEvent.click(container.querySelector('.card'));
+    fireEvent.click(container.querySelector('.card-abrir'));
     expect(leerFoto()).toMatchObject({ src: 'https://t.test/a.jpg' });
     delete HTMLImageElement.prototype.currentSrc;
   });

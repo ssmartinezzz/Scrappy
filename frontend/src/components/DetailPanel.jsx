@@ -43,7 +43,7 @@ function Cabecera({ p }) {
       <div className="detail-precio-fila">
         <span className="detail-precio">{dinero(p.precio)}</span>
         {p.precioOrig != null && <span className="detail-precio-orig">{dinero(p.precioOrig)}</span>}
-        {descuento && <span className="detail-descuento">-{descuento}%</span>}
+        {descuento != null && <span className="detail-descuento">-{descuento}%</span>}
         <StockBadge product={p} />
       </div>
       {p.esPack && (

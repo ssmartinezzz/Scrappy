@@ -34,8 +34,8 @@ export function vigenciaTexto(p) {
 }
 
 const DIA = '(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?)';
-const DIAS = new RegExp(`\\blos\\s+${DIA}(?:(?:,\\s*|\\s+y\\s+)${DIA})*`, 'i');
-const TOPE = /\btope\s+(?:de\s+)?\$\s?(\d{1,3}(?:\.\d{3})+|\d+)(\s+por\s+(?:compra|mes|cuenta|persona))?/i;
+const DIAS = new RegExp(String.raw`\blos\s+${DIA}(?:(?:,\s*|\s+y\s+)${DIA})*`, 'i');
+const TOPE = /\btope\s+(?:de\s+)?\$\s?(\d+(?:\.\d{3})*)(\s+por\s+(?:compra|mes|cuenta|persona))?/i;
 
 function capitalizar(texto) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);

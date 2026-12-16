@@ -34,26 +34,13 @@ const ProductCard = memo(function ProductCard({
   const descuento = descuentoPct(p);
   const veredictoCard = veredicto(p);
 
-  function handleCardClick(e) {
-    if (e.target.closest('button')) return;
+  function handleAbrir(e) {
+    e.currentTarget.focus({ preventScroll: true });
     recordarFoto(e.currentTarget);
     onOpenDetail(p);
-  }
-
-  function handleCardKeyDown(e) {
-    if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
-    e.preventDefault();
-    recordarFoto(e.currentTarget);
-    onOpenDetail(p);
-  }
-
-  function handleCompareClick(e) {
-    e.stopPropagation();
-    onToggleComparar(p);
   }
 
   function handleFavoritoClick(e) {
-    e.stopPropagation();
     if (!isFavorito) destacarFavorito(e.currentTarget);
     Promise.resolve(isFavorito
       ? removeFavorito(p.url)
@@ -62,63 +49,64 @@ const ProductCard = memo(function ProductCard({
   }
 
   return (
-    <div className={`card${sinStock ? ' card-sin-stock' : ''}`} role="button" tabIndex={0}
-         onClick={handleCardClick} onKeyDown={handleCardKeyDown}>
-      <div className="card-foto" data-card-foto>
-        <ImageWithFallback
-          src={thumbUrl(p.img, 480) ?? p.img}
-          srcSet={thumbSrcSet(p.img)}
-          sizes={CARD_IMG_SIZES}
-          originalSrc={p.img}
-          alt={p.nombre}
-          loading="lazy"
-          decoding="async"
-          className="card-img"
-          fadeIn
-          fallbackClassName="card-img-placeholder"
-          fallback={<span>{p.sitio}</span>}
-        />
-
-        <div className="card-acciones">
-          <button
-            type="button"
-            className={`card-fav-btn${isFavorito ? ' added' : ''}`}
-            aria-pressed={!!isFavorito}
-            aria-label={isFavorito ? 'Quitar de favoritos' : 'Agregar a favoritos'}
-            onClick={handleFavoritoClick}
-          ><Star size={18} aria-hidden="true" fill={isFavorito ? 'currentColor' : 'none'} /></button>
-          <button
-            type="button"
-            className={`card-compare-btn${isInComparar ? ' added' : ''}`}
-            aria-pressed={!!isInComparar}
-            aria-label={isInComparar ? 'Quitar del comparador' : 'Comparar'}
-            onClick={handleCompareClick}
-          ><Scale size={18} aria-hidden="true" /></button>
+    <div className={`card${sinStock ? ' card-sin-stock' : ''}`}>
+      <button type="button" className="card-abrir" onClick={handleAbrir}>
+        <div className="card-foto" data-card-foto>
+          <ImageWithFallback
+            src={thumbUrl(p.img, 480) ?? p.img}
+            srcSet={thumbSrcSet(p.img)}
+            sizes={CARD_IMG_SIZES}
+            originalSrc={p.img}
+            alt={p.nombre}
+            loading="lazy"
+            decoding="async"
+            className="card-img"
+            fadeIn
+            fallbackClassName="card-img-placeholder"
+            fallback={<span>{p.sitio}</span>}
+          />
         </div>
-      </div>
 
-      <div className="card-info">
-        <span className="card-sitio">{p.sitio}</span>
-        <p className="card-name">{p.nombre}</p>
+        <div className="card-info">
+          <span className="card-sitio">{p.sitio}</span>
+          <p className="card-name">{p.nombre}</p>
 
-        <div className="card-precios">
-          <span className="card-price">{dinero(p.precio)}</span>
-          {p.precioOrig != null && <span className="card-price-orig">{dinero(p.precioOrig)}</span>}
-        </div>
-        {p.esPack && (
-          <div className="card-pack">{dinero(p.precioUnitario)} c/u, x{p.cantidadUnidades}</div>
-        )}
-
-        <ReglaPrecio precio={p.precioUnitario ?? p.precio} stats={st} size="card" />
-
-        <div className="card-pie">
-          {veredictoCard && (
-            <span className="card-veredicto" style={{ color: veredictoCard.color }}>{veredictoCard.etiqueta}</span>
+          <div className="card-precios">
+            <span className="card-price">{dinero(p.precio)}</span>
+            {p.precioOrig != null && <span className="card-price-orig">{dinero(p.precioOrig)}</span>}
+          </div>
+          {p.esPack && (
+            <div className="card-pack">{dinero(p.precioUnitario)} c/u, x{p.cantidadUnidades}</div>
           )}
-          <EtiquetaFoto sinStock={sinStock} descuento={descuento} />
-        </div>
 
-        <PromoBadge product={p} />
+          <ReglaPrecio precio={p.precioUnitario ?? p.precio} stats={st} size="card" />
+
+          <div className="card-pie">
+            {veredictoCard && (
+              <span className="card-veredicto" style={{ color: veredictoCard.color }}>{veredictoCard.etiqueta}</span>
+            )}
+            <EtiquetaFoto sinStock={sinStock} descuento={descuento} />
+          </div>
+
+          <PromoBadge product={p} />
+        </div>
+      </button>
+
+      <div className="card-acciones">
+        <button
+          type="button"
+          className={`card-fav-btn${isFavorito ? ' added' : ''}`}
+          aria-pressed={!!isFavorito}
+          aria-label={isFavorito ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+          onClick={handleFavoritoClick}
+        ><Star size={18} aria-hidden="true" fill={isFavorito ? 'currentColor' : 'none'} /></button>
+        <button
+          type="button"
+          className={`card-compare-btn${isInComparar ? ' added' : ''}`}
+          aria-pressed={!!isInComparar}
+          aria-label={isInComparar ? 'Quitar del comparador' : 'Comparar'}
+          onClick={() => onToggleComparar(p)}
+        ><Scale size={18} aria-hidden="true" /></button>
       </div>
     </div>
   );

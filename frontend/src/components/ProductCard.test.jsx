@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import ProductCard from '@/components/ProductCard';
@@ -245,24 +246,30 @@ describe('ProductCard — teclado', () => {
     );
   }
 
-  it('Enter y Espacio sobre la tarjeta abren el detalle, como el click', () => {
+  it('Enter y Espacio sobre la tarjeta abren el detalle, como el click', async () => {
     const onOpenDetail = vi.fn();
     renderWith(onOpenDetail);
     const card = screen.getByRole('button', { name: /Remera Oversize/ });
 
-    fireEvent.keyDown(card, { key: 'Enter' });
-    fireEvent.keyDown(card, { key: ' ' });
+    const user = userEvent.setup();
+    await user.tab();
+    expect(card).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
 
     expect(onOpenDetail).toHaveBeenCalledTimes(2);
-    expect(card).toHaveAttribute('tabindex', '0');
   });
 
-  it('una tecla sobre un botón interno no abre el detalle', () => {
+  it('favorito y comparar son hermanos del botón de la tarjeta y no abren el detalle', async () => {
     const onOpenDetail = vi.fn();
     renderWith(onOpenDetail);
     const card = screen.getByRole('button', { name: /Remera Oversize/ });
+    expect(card.querySelector('button')).toBeNull();
 
-    fireEvent.keyDown(card.querySelector('.card-fav-btn'), { key: 'Enter' });
+    const user = userEvent.setup();
+    screen.getByRole('button', { name: 'Agregar a favoritos' }).focus();
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Comparar' }));
 
     expect(onOpenDetail).not.toHaveBeenCalled();
   });

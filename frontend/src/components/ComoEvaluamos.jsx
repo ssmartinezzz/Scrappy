@@ -22,6 +22,11 @@ function filasPrecio(st) {
   ];
 }
 
+function textoIpc(ipc) {
+  const mensual = `${ipc.variacionMensual.toFixed(1)}% por mes`;
+  return esNumero(ipc.variacionInteranual) ? `${mensual}, ${ipc.variacionInteranual.toFixed(0)}% anual` : mensual;
+}
+
 function filasSenal(data, indices) {
   if (!data?.senal || data.senal === 'sin_datos') return [];
   const ipc = indices?.ipc;
@@ -32,7 +37,7 @@ function filasSenal(data, indices) {
     conDetalle && esNumero(data.cambioReal)
       && ['Cambio real', `${conSigno(data.cambioReal)} (${deflactorLabel(data)})`],
     esNumero(ipc?.variacionMensual)
-      && ['IPC', `${ipc.variacionMensual.toFixed(1)}% por mes${esNumero(ipc.variacionInteranual) ? `, ${ipc.variacionInteranual.toFixed(0)}% anual` : ''}`],
+      && ['IPC', textoIpc(ipc)],
     ['Confianza', notaConfianza(data) ?? 'observada'],
   ];
 }

@@ -2,8 +2,8 @@ const PLACEHOLDER_COUNT = 8;
 
 export default function ProductGridSkeleton({ etiqueta }) {
   return (
-    <div className="grid grid-prods grid-skeleton" role={etiqueta ? 'status' : undefined} aria-hidden={etiqueta ? undefined : true}>
-      {etiqueta && <span className="sr-only">{etiqueta}</span>}
+    <div className="grid grid-prods grid-skeleton" aria-hidden={etiqueta ? undefined : true}>
+      {etiqueta && <output className="sr-only">{etiqueta}</output>}
       {Array.from({ length: PLACEHOLDER_COUNT }, (_, i) => (
         <div className="grid-skeleton-card" key={i} aria-hidden="true">
           <div className="grid-skeleton-img" />

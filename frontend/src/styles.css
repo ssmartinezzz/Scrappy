@@ -337,9 +337,11 @@ button, a, [role=button], label, summary { -webkit-tap-highlight-color: transpar
   transform: translateX(-100%); animation: grid-skeleton-shimmer var(--dur-shimmer) linear infinite; }
 @keyframes grid-skeleton-shimmer { to { transform: translateX(100%); } }
 
-.card { position: relative; display: flex; flex-direction: column; min-width: 0; cursor: pointer; }
-.card:focus-visible { outline: none; }
-.card:focus-visible .card-foto { outline: 3px solid var(--p); outline-offset: 2px; }
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.card-abrir { display: flex; flex-direction: column; align-items: stretch; flex: 1; width: 100%; min-width: 0; margin: 0; padding: 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.card-abrir:focus-visible { outline: none; }
+.card-abrir:focus-visible .card-foto { outline: 3px solid var(--p); outline-offset: 2px; }
 .card-foto { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: var(--plate); flex-shrink: 0; }
 .card-foto::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   box-shadow: inset 0 0 0 1px var(--plate-line); }
@@ -385,7 +387,7 @@ button, a, [role=button], label, summary { -webkit-tap-highlight-color: transpar
 .card-promo-ico { flex: none; }
 .card-promo-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.grid-prods.list-mode .card { flex-direction: row; gap: 16px; align-items: flex-start; }
+.grid-prods.list-mode .card-abrir { flex-direction: row; gap: 16px; align-items: flex-start; }
 .grid-prods.list-mode .card-foto { position: static; width: 112px; height: 112px; aspect-ratio: auto;
   border: 1px solid var(--plate-line); }
 .grid-prods.list-mode .card-foto::after { content: none; }

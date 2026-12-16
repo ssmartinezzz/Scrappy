@@ -229,7 +229,7 @@ a nivel `AppLayout`, no rutas.
 ## Card y panel de detalle
 
 `ProductCard` la usan `/catalogo`, `/recomendados` y la página de un badge de Oportunidades. La card **no linkea a la
-tienda**: toda la card abre `DetailPanel`, y "Ver en {sitio}" es el pie fijo del panel. `PickCard` (Picks) es otro componente.
+tienda**: el botón `.card-abrir` (foto y texto) abre `DetailPanel`; favorito y comparar son sus hermanos, nunca botones adentro de otro; y "Ver en {sitio}" es el pie fijo del panel. `PickCard` (Picks) es otro componente.
 
 | Pieza | Qué hace |
 |---|---|
