@@ -1,6 +1,7 @@
-import { useReducer, useEffect, useLayoutEffect, useCallback, useRef, useState, lazy, Suspense } from 'react';
+import { useReducer, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { useNavigate, useLocation, Outlet, useOutletContext } from 'react-router-dom';
 import { readStatus } from '../lib/readStatus';
+import { useSalidaDiferida } from '../hooks/useSalidaDiferida';
 import { useMlStatus, useScrapeStatus, useStreamEvent } from '../hooks/EventStreamProvider';
 import { fetchData, fetchFacets, fetchFavoritos, addFavorito, removeFavorito, deleteProducto,
          fetchMlEstado, startMlTraining, renormalizarCatalogo,
@@ -76,6 +77,7 @@ const init = {
   facets:       {},
   catStats:     {},
   detailProd:   null,
+  detailOnVer:  null,
   comparar:     [],
   compareOpen:  false,
   favoritos:    [],
@@ -226,8 +228,8 @@ function reducer(state, action) {
         hasMore:    newProds.length < total,
       };
     }
-    case 'OPEN_DETAIL':   return { ...state, detailProd: action.prod };
-    case 'CLOSE_DETAIL':  return { ...state, detailProd: null };
+    case 'OPEN_DETAIL':   return { ...state, detailProd: action.prod, detailOnVer: action.onVer ?? null };
+    case 'CLOSE_DETAIL':  return { ...state, detailProd: null, detailOnVer: null };
     default: return state;
   }
 }
@@ -238,7 +240,7 @@ function fusionarMeta(previa, nueva) {
 }
 
 function CatalogoRoute() {
-  const { S, set, setFilter, dispatch, loadNextPage, gpuTraining, triggerGpuTraining, isAdmin } = useOutletContext();
+  const { S, set, setFilter, dispatch, loadNextPage, cargandoPrimera, gpuTraining, triggerGpuTraining, isAdmin } = useOutletContext();
   const { hidden: filterBarHidden, heroRef } = useStickyFilterBar();
 
   const visibleProds = S.gymSubcatFiltro
@@ -248,11 +250,6 @@ function CatalogoRoute() {
         return sub === S.gymSubcatFiltro;
       })
     : S.prods;
-
-  const handleDelete = useCallback(async prod => {
-    const ok = await deleteProducto(prod.url);
-    if (ok) dispatch({ type: 'REMOVE_PROD', url: prod.url });
-  }, [dispatch]);
 
   const handleOpenDetail = useCallback(
     prod => dispatch({ type: 'OPEN_DETAIL', prod }), [dispatch]);
@@ -308,7 +305,7 @@ function CatalogoRoute() {
         onToggleComparar={handleToggleComparar}
         onToggleFavorito={handleToggleFavorito}
         onLoadMore={loadNextPage}
-        onDeleteProducto={isAdmin ? handleDelete : undefined}
+        cargando={cargandoPrimera}
       />
     </>
   );
@@ -407,8 +404,23 @@ function FinanRoute() {
 }
 
 function RecomendadosRoute() {
-  const { S } = useOutletContext();
-  return <RecomendadosPanel catStats={S.catStats}/>;
+  const { S, dispatch } = useOutletContext();
+  const handleOpenDetail = useCallback(
+    (prod, onVer) => dispatch({ type: 'OPEN_DETAIL', prod, onVer }), [dispatch]);
+  const handleToggleComparar = useCallback(
+    prod => dispatch({ type: 'TOGGLE_COMPARAR', prod }), [dispatch]);
+  const handleToggleFavorito = useCallback(
+    prod => dispatch({ type: 'TOGGLE_FAVORITO', prod }), [dispatch]);
+  return (
+    <RecomendadosPanel
+      catStats={S.catStats}
+      favoritos={S.favoritos}
+      comparar={S.comparar}
+      onOpenDetail={handleOpenDetail}
+      onToggleComparar={handleToggleComparar}
+      onToggleFavorito={handleToggleFavorito}
+    />
+  );
 }
 
 function SuplementosRoute() {
@@ -471,6 +483,7 @@ export default function AppLayout() {
   const setFilter = payload => dispatch({ type:'SET_FILTER', payload });
   const loadingRef = useRef(false);
   const loadSeqRef = useRef(0);
+  const [cargandoPrimera, setCargandoPrimera] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
   const topbarRef = useRef(null);
@@ -615,7 +628,7 @@ export default function AppLayout() {
     dispatch({ type:'SET_FAVORITOS', payload: f || [] });
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (S.pag !== 0) return;
     loadFirstPage();
   }, [S.busq, S.sitioFiltro, S.rubroFiltro, S.marca, S.badge,
@@ -662,6 +675,7 @@ export default function AppLayout() {
   const loadPage = useCallback(async (page) => {
     const seq = ++loadSeqRef.current;
     loadingRef.current = true;
+    setCargandoPrimera(page === 0);
     try {
       const data = await fetchData(buildParams(page));
       if (seq !== loadSeqRef.current || !data) return;
@@ -669,7 +683,10 @@ export default function AppLayout() {
         prods: data.productos||[], total: data.meta?.total||0, meta: data.meta||{}
       }});
     } finally {
-      if (seq === loadSeqRef.current) loadingRef.current = false;
+      if (seq === loadSeqRef.current) {
+        loadingRef.current = false;
+        setCargandoPrimera(false);
+      }
     }
   }, [buildParams]);
 
@@ -679,6 +696,28 @@ export default function AppLayout() {
     if (loadingRef.current || !S.hasMore) return;
     await loadPage(S.pag);
   }, [loadPage, S.pag, S.hasMore]);
+
+  const cerrarDetalle = useCallback(() => dispatch({ type: 'CLOSE_DETAIL' }), []);
+  const detalleAbierto = useMemo(
+    () => (S.detailProd ? { prod: S.detailProd, onVer: S.detailOnVer } : null),
+    [S.detailProd, S.detailOnVer],
+  );
+  const detalle = useSalidaDiferida(detalleAbierto);
+
+  const handleDeleteProducto = useCallback(async prod => {
+    const ok = await deleteProducto(prod.url);
+    if (!ok) return;
+    dispatch({ type: 'REMOVE_PROD', url: prod.url });
+    dispatch({ type: 'CLOSE_DETAIL' });
+  }, []);
+
+  const handlePanelFavorito = useCallback((prod, yaFavorito) => {
+    const guardado = yaFavorito
+      ? removeFavorito(prod.url)
+      : addFavorito({ url: prod.url, sitio: prod.sitio, nombre: prod.nombre });
+    Promise.resolve(guardado).catch(() => {});
+    dispatch({ type: 'TOGGLE_FAVORITO', prod });
+  }, []);
 
   const onReScrape = useCallback(() => {
     set({ scrapeStatus:'IDLE' });
@@ -721,7 +760,7 @@ export default function AppLayout() {
 
           <Suspense fallback={<RouteFallback/>}>
             <Outlet context={{
-              S, set, setFilter, dispatch, loadNextPage,
+              S, set, setFilter, dispatch, loadNextPage, cargandoPrimera,
               loadFavoritos,
               gpuTraining, triggerGpuTraining,
               isAdmin,
@@ -730,15 +769,19 @@ export default function AppLayout() {
         </div>
       </div>
 
-      {S.detailProd && (
+      {detalle.valor && (
         <Suspense fallback={null}>
-          <DetailPanel product={S.detailProd} catStats={S.catStats}
-                       onClose={() => dispatch({ type:'CLOSE_DETAIL' })}
-                       isFavorito={S.favoritos.some(f => f.url === S.detailProd.url)}
-                       isInComparar={S.comparar.some(c => c.url === S.detailProd.url)}
+          <DetailPanel key={detalle.aperturas} product={detalle.valor.prod} catStats={S.catStats}
+                       cerrando={detalle.saliendo}
+                       onClose={cerrarDetalle}
+                       onCerrado={detalle.terminar}
+                       isFavorito={S.favoritos.some(f => f.url === detalle.valor.prod.url)}
+                       isInComparar={S.comparar.some(c => c.url === detalle.valor.prod.url)}
                        compararLleno={S.comparar.length >= 4}
-                       onToggleFavorito={prod => dispatch({ type:'TOGGLE_FAVORITO', prod })}
-                       onToggleComparar={prod => dispatch({ type:'TOGGLE_COMPARAR', prod })}/>
+                       onToggleFavorito={prod => handlePanelFavorito(prod, S.favoritos.some(f => f.url === prod.url))}
+                       onToggleComparar={prod => dispatch({ type:'TOGGLE_COMPARAR', prod })}
+                       onVer={detalle.valor.onVer ?? undefined}
+                       onDelete={isAdmin ? handleDeleteProducto : undefined}/>
         </Suspense>
       )}
       {S.comparar.length > 0 && (

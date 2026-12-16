@@ -66,12 +66,6 @@ export const FINANCIACION_CONFIG = {
 export const FINANCIACION_SEÑALES_CONFIABLES = Object.keys(FINANCIACION_CONFIG)
   .filter(k => k !== 'sin_preset_activo');
 
-export function gaugeColor(pct) {
-  if (pct <= 33) return SEMANTIC.positive;
-  if (pct <= 66) return SEMANTIC.warn;
-  return SEMANTIC.negative;
-}
-
 export function sinEmoji(texto) {
   return (texto ?? '').replace(/^[^\p{L}\p{N}]+/u, '');
 }

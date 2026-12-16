@@ -32,14 +32,14 @@ describe('ProductCard — precioOrig numérico', () => {
   it('renderiza el precio original a partir de un NÚMERO, sin parsearlo como string', () => {
     renderCard({ precioOrig: 1234.567 });
 
-    expect(screen.getByText('ARS $1.235')).toBeInTheDocument();
+    expect(screen.getByText('$1.235')).toBeInTheDocument();
     expect(screen.queryByText(/1\.234\.567/)).not.toBeInTheDocument();
   });
 
   it('no renderiza precio original cuando precioOrig es null', () => {
     renderCard({ precioOrig: null });
 
-    expect(screen.getByText(/^ARS \$/)).toBeInTheDocument();
+    expect(screen.getByText('$30.000')).toBeInTheDocument();
     const origEl = document.querySelector('.card-price-orig');
     expect(origEl).toBeNull();
   });
@@ -49,16 +49,16 @@ describe('ProductCard — precioOrig numérico', () => {
 
     const origEl = document.querySelector('.card-price-orig');
     expect(origEl).not.toBeNull();
-    expect(origEl.textContent).toBe('ARS $45.000');
+    expect(origEl.textContent).toBe('$45.000');
   });
 });
 
 describe('ProductCard — catStats se busca por categoria canónica, no por normCat', () => {
-  it('la barra de precio aparece cuando catStats está keyeado con la categoria tal cual llega del backend (V16/DD6)', () => {
+  it('la regla de precio aparece cuando catStats está keyeado con la categoria tal cual llega del backend (V16/DD6)', () => {
     render(
       <ProductCard
         product={{ ...baseProduct, categoria: 'Remera' }}
-        catStats={{ Remera: { median: 20000, fence_high: 50000 } }}
+        catStats={{ Remera: { q1: 20000, median: 30000, q3: 40000, fence_low: 5000, fence_high: 70000 } }}
         isInComparar={false}
         isFavorito={false}
         onOpenDetail={vi.fn()}
@@ -67,7 +67,13 @@ describe('ProductCard — catStats se busca por categoria canónica, no por norm
       />
     );
 
-    expect(document.querySelector('.card-price-bar')).not.toBeNull();
+    expect(screen.getByRole('img', { name: 'Dentro de lo habitual' })).toBeInTheDocument();
+  });
+
+  it('sin q1 y q3 no hay regla: abstención, nunca "caro"', () => {
+    renderCard();
+
+    expect(screen.queryByRole('img', { name: /habitual/ })).not.toBeInTheDocument();
   });
 });
 
@@ -108,44 +114,119 @@ describe('ProductCard — thumbnail del tamaño de la card', () => {
   });
 });
 
-describe('ProductCard — badge de stock (stock-por-tienda)', () => {
-  it('sin_stock con fecha: "Sin stock · visto el 3/11"', () => {
+describe('ProductCard — sin stock', () => {
+  it('sin_stock con fecha: etiqueta "Sin stock" sobre la foto y veredicto "Visto con stock el 3/11"', () => {
     renderCard({ stock: 'sin_stock', vistoEnStockAt: '2026-11-03T15:00:00Z' });
 
-    expect(screen.getByText('Sin stock · visto el 3/11')).toBeInTheDocument();
+    expect(screen.getByText('Sin stock')).toHaveClass('card-etiqueta');
+    expect(screen.getByText('Visto con stock el 3/11')).toBeInTheDocument();
     expect(document.querySelector('.card')).toHaveClass('card-sin-stock');
   });
 
-  it('sin_stock sin fecha: sólo "Sin stock"', () => {
+  it('sin_stock sin fecha: sólo la etiqueta, sin veredicto', () => {
     renderCard({ stock: 'sin_stock', vistoEnStockAt: null });
 
     expect(screen.getByText('Sin stock')).toBeInTheDocument();
-    expect(screen.queryByText(/visto el/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Visto con stock/)).not.toBeInTheDocument();
   });
 
-  it.each(['en_stock', 'desconocido', undefined])('%s no muestra badge ni apaga la card', (stock) => {
+  it('sin stock la etiqueta reemplaza al descuento', () => {
+    renderCard({ stock: 'sin_stock', precio: 10000, precioOrig: 40000, ml: { ofertaReal: true } });
+
+    expect(screen.getByText('Sin stock')).toBeInTheDocument();
+    expect(screen.queryByText('-75%')).not.toBeInTheDocument();
+  });
+
+  it.each(['en_stock', 'desconocido', undefined])('%s no muestra etiqueta ni apaga la card', (stock) => {
     renderCard({ stock, vistoEnStockAt: '2026-11-03T15:00:00Z' });
 
     expect(screen.queryByText(/Sin stock/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Visto con stock/)).not.toBeInTheDocument();
     expect(document.querySelector('.card')).not.toHaveClass('card-sin-stock');
   });
 });
 
-describe('ProductCard — badge de stock como overlay', () => {
-  it('el badge sin stock vive sobre la imagen, no en el footer de badges', () => {
-    renderCard({ stock: 'sin_stock', vistoEnStockAt: null });
+describe('ProductCard — descuento sobre la foto', () => {
+  it('con ofertaReal y precio original mayor muestra -69%', () => {
+    renderCard({ precio: 31000, precioOrig: 100000, ml: { ofertaReal: true } });
 
-    const badge = screen.getByText('Sin stock');
-    expect(badge).toHaveClass('badge-sin-stock');
-    expect(badge.closest('.card-img-wrap')).not.toBeNull();
-    expect(badge.closest('.card-stock-overlay')).not.toBeNull();
-    expect(document.querySelector('.card-badges-footer .badge-sin-stock')).toBeNull();
+    expect(screen.getByText('-69%')).toBeInTheDocument();
   });
 
-  it('en stock no renderiza overlay', () => {
-    renderCard({ stock: 'en_stock' });
+  it('un descuento dudoso (sin ofertaReal) sólo muestra el precio tachado', () => {
+    renderCard({ precio: 31000, precioOrig: 100000, ml: { ofertaReal: false } });
 
-    expect(document.querySelector('.card-stock-overlay')).toBeNull();
+    expect(screen.queryByText(/^-\d+%$/)).not.toBeInTheDocument();
+    expect(screen.getByText('$100.000')).toHaveClass('card-price-orig');
+  });
+
+  it('un precio original menor que el actual no inventa descuento', () => {
+    renderCard({ precio: 31000, precioOrig: 20000, ml: { ofertaReal: true } });
+
+    expect(screen.queryByText(/^-\d+%$/)).not.toBeInTheDocument();
+  });
+});
+
+describe('ProductCard — qué ya no está', () => {
+  it('no hay "Ver producto", borrar, ni sugerencia de detalle', () => {
+    renderCard({ url: 'https://tienda.test/p/1', ml: { badges: ['trending'] } });
+
+    expect(screen.queryByText(/Ver producto/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/Eliminar/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ver detalle/)).not.toBeInTheDocument();
+  });
+});
+
+describe('ProductCard — veredicto único', () => {
+  it('muestra un solo veredicto sin emoji, con la prioridad de lib/veredicto', () => {
+    renderCard({ ml: { badges: ['trending', 'below_market', 'above_market'] } });
+
+    expect(screen.getByText('Caro vs. mercado')).toBeInTheDocument();
+    expect(screen.queryByText(/Por debajo del mercado/)).not.toBeInTheDocument();
+  });
+
+  it('sin señal confiable ni badge no hay veredicto: abstención', () => {
+    renderCard({ ml: {}, senal: { senal: 'sin_datos' } });
+
+    expect(document.querySelector('.card-veredicto')).toBeNull();
+  });
+});
+
+describe('ProductCard — favorito y comparar', () => {
+  it('el favorito expone su estado y llama a onToggleFavorito', () => {
+    const onToggleFavorito = vi.fn();
+    render(
+      <ProductCard product={baseProduct} catStats={{}} isInComparar={false} isFavorito
+        onOpenDetail={vi.fn()} onToggleComparar={vi.fn()} onToggleFavorito={onToggleFavorito} />
+    );
+
+    const boton = screen.getByRole('button', { name: 'Quitar de favoritos' });
+    expect(boton).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(boton);
+    expect(onToggleFavorito).toHaveBeenCalledWith(baseProduct);
+  });
+
+  it('comparar no abre el detalle', () => {
+    const onOpenDetail = vi.fn();
+    const onToggleComparar = vi.fn();
+    render(
+      <ProductCard product={baseProduct} catStats={{}} isInComparar={false} isFavorito={false}
+        onOpenDetail={onOpenDetail} onToggleComparar={onToggleComparar} onToggleFavorito={vi.fn()} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Comparar' }));
+
+    expect(onToggleComparar).toHaveBeenCalledWith(baseProduct);
+    expect(onOpenDetail).not.toHaveBeenCalled();
+  });
+});
+
+describe('ProductCard — pack', () => {
+  it('muestra la línea "$X c/u, xN"', () => {
+    renderCard({ esPack: true, cantidadUnidades: 3, precio: 90000, precioUnitario: 30000 });
+
+    expect(screen.getByText('$30.000 c/u, x3')).toBeInTheDocument();
   });
 });
 
@@ -187,9 +268,9 @@ describe('ProductCard — teclado', () => {
   });
 });
 
-describe('ProductCard — la barra y el pack comparan contra el segmento del producto', () => {
-  const segmento = { etiqueta: 'Remera · Compresión', median: 100000, fence_high: 120000 };
-  const categoria = { Remera: { median: 20000, fence_high: 50000 } };
+describe('ProductCard — la regla compara contra el segmento del producto', () => {
+  const segmento = { etiqueta: 'Remera · Compresión', q1: 70000, median: 85000, q3: 100000, fence_low: 40000, fence_high: 130000 };
+  const categoria = { Remera: { q1: 10000, median: 20000, q3: 30000, fence_low: 0, fence_high: 50000 } };
 
   function renderCon(props, producto = {}) {
     return render(
@@ -205,22 +286,22 @@ describe('ProductCard — la barra y el pack comparan contra el segmento del pro
     );
   }
 
-  it('la barra se llena contra el fence del segmento, no el de la categoría', () => {
+  it('usa las stats del segmento, no las de la categoría', () => {
     renderCon({ catStats: categoria, segmentoStats: segmento });
 
-    expect(document.querySelector('.card-price-bar-fill').style.width).toBe('50%');
+    expect(screen.getByRole('img', { name: 'Debajo de lo habitual' })).toBeInTheDocument();
   });
 
-  it('sin segmentoStats la barra cae al fence de la categoría', () => {
+  it('sin segmentoStats cae a la categoría', () => {
     renderCon({ catStats: categoria });
 
-    expect(document.querySelector('.card-price-bar-fill').style.width).toBe('100%');
+    expect(screen.getByRole('img', { name: 'Arriba de lo habitual' })).toBeInTheDocument();
   });
 
-  it('el ahorro del pack se mide contra la mediana del segmento y lo nombra', () => {
+  it('un pack se mide por su precio unitario', () => {
     renderCon({ catStats: categoria, segmentoStats: segmento },
-      { esPack: true, cantidadUnidades: 3, precioUnitario: 50000 });
+      { esPack: true, cantidadUnidades: 3, precio: 180000, precioUnitario: 85000 });
 
-    expect(screen.getByTitle(/50% más barato que la mediana de Remera · Compresión/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Dentro de lo habitual' })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,15 @@
 import * as React from 'react';
 
-function ImageWithFallback({ src, alt, className, fallback, fallbackClassName, originalSrc, ...imgProps }) {
+function revelar(img) {
+  img.classList.add('cargada');
+}
+
+function revelarSiCompleta(img) {
+  if (img?.complete && img.naturalWidth > 0) revelar(img);
+}
+
+function ImageWithFallback({ src, alt, className, fallback, fallbackClassName, originalSrc, fadeIn, ...imgProps }) {
+  const fade = fadeIn ? { ref: revelarSiCompleta, onLoad: e => revelar(e.target) } : null;
   return (
     <>
       {src && (
@@ -8,6 +17,7 @@ function ImageWithFallback({ src, alt, className, fallback, fallbackClassName, o
           src={src}
           alt={alt}
           className={className}
+          {...fade}
           onError={e => {
             if (originalSrc && !e.target.dataset.original) {
               e.target.dataset.original = '1';

@@ -11,25 +11,30 @@ function renderCard(o = {}) {
 }
 
 describe('ProductCard — promos de pago', () => {
-  it('muestra el badge de la mejor promo y la fila de medios, dentro del footer de badges', () => {
+  it('muestra sólo la mejor promo, en una línea con su texto corto', () => {
     renderCard({
       medios: ['Mercado Pago', 'Transferencia'],
       mejorPromo: { medio: 'Transferencia', red: null, tipo: 'descuento', cuotas: null, pct: 15 },
     });
-    const footer = document.querySelector('.card-badges-footer');
-    expect(footer).toContainElement(screen.getByText('15% Transferencia'));
-    expect(footer).toContainElement(screen.getByRole('img', { name: 'Mercado Pago' }));
+    expect(screen.getByText('15% con Transferencia').closest('.card-promo')).not.toBeNull();
   });
 
-  it('sin promos la card no cambia: ni badge ni iconos', () => {
+  it('los iconos de medios de pago ya no viven en la card', () => {
+    renderCard({
+      medios: ['Mercado Pago', 'Transferencia'],
+      mejorPromo: { medio: 'Transferencia', red: null, tipo: 'descuento', cuotas: null, pct: 15 },
+    });
+    expect(screen.queryByRole('img', { name: 'Mercado Pago' })).toBeNull();
+  });
+
+  it('sin promos la card no muestra línea de promo', () => {
     renderCard({ medios: [] });
-    expect(document.querySelector('.badge-promo')).toBeNull();
-    expect(screen.queryByRole('img', { name: 'Transferencia' })).toBeNull();
+    expect(document.querySelector('.card-promo')).toBeNull();
   });
 
-  it('medios sin mejorPromo (sólo recargos): iconos pero ningún badge', () => {
+  it('medios sin mejorPromo (sólo recargos): ninguna línea de promo', () => {
     renderCard({ medios: ['Visa'] });
-    expect(document.querySelector('.badge-promo')).toBeNull();
-    expect(screen.getByRole('img', { name: 'Visa' })).toBeInTheDocument();
+    expect(document.querySelector('.card-promo')).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Visa' })).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import PromosDetalle from './PromosDetalle';
 
@@ -8,6 +9,9 @@ const promo = (o) => ({
   vigenciaDesde: null, vigenciaHasta: null, textoFuente: 't', vistoAt: '2026-11-10T10:00:00Z', ...o,
 });
 
+const descuento = (medio, pct, o = {}) =>
+  promo({ medio: { nombre: medio, tipo: 'medio' }, red: null, tipo: 'descuento', cuotas: null, pct, ...o });
+
 describe('PromosDetalle', () => {
   it('sin promos no hay sección', () => {
     const { container } = render(<PromosDetalle promos={[]} />);
@@ -16,30 +20,52 @@ describe('PromosDetalle', () => {
     expect(b.container).toBeEmptyDOMElement();
   });
 
-  it('lista cada promo con icono, texto, red y alcance', () => {
+  it('agrupa por beneficio: cifra grande, medios con icono y sus redes', () => {
     render(<PromosDetalle promos={[
       promo({}),
-      promo({ medio: { nombre: 'Transferencia', tipo: 'medio' }, red: null, tipo: 'descuento', cuotas: null, pct: 15, alcance: 'producto' }),
+      promo({ red: { nombre: 'Mastercard' } }),
+      descuento('Transferencia', 15),
     ]} />);
-    expect(screen.getByText('Promos y medios de pago')).toBeInTheDocument();
-    const items = screen.getAllByRole('listitem');
-    expect(items).toHaveLength(2);
-    expect(within(items[0]).getByText('12 cuotas sin interés')).toBeInTheDocument();
-    expect(within(items[0]).getByText('Santander Visa')).toBeInTheDocument();
-    expect(within(items[0]).getByText('Todo el sitio')).toBeInTheDocument();
-    expect(within(items[0]).getByRole('img', { name: 'Santander' })).toBeInTheDocument();
-    expect(within(items[1]).getByText('15% de descuento')).toBeInTheDocument();
-    expect(within(items[1]).getByText('Transferencia', { selector: '.promo-item-sub' })).toBeInTheDocument();
-    expect(within(items[1]).getByText('Este producto')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cómo pagar' })).toBeInTheDocument();
+    const grupos = screen.getAllByRole('listitem').filter(li => li.classList.contains('promo-grupo'));
+    expect(grupos).toHaveLength(2);
+    expect(within(grupos[0]).getByText('15%')).toBeInTheDocument();
+    expect(within(grupos[0]).getByText('De descuento con Transferencia')).toBeInTheDocument();
+    expect(within(grupos[1]).getByText('12')).toBeInTheDocument();
+    expect(within(grupos[1]).getByText('Cuotas sin interés')).toBeInTheDocument();
+    expect(grupos[1].querySelector('.promo-medio-nombre')).toHaveTextContent('Santander · Visa, Mastercard');
+    expect(within(grupos[1]).getByRole('img', { name: 'Santander' })).toBeInTheDocument();
   });
 
-  it('muestra la vigencia sólo cuando existe', () => {
+  it('muestra la condición sólo cuando el texto fuente la dice con claridad', () => {
     render(<PromosDetalle promos={[
-      promo({ vigenciaHasta: '2026-11-30' }),
-      promo({ medio: { nombre: 'Galicia', tipo: 'banco' }, red: null }),
+      descuento('GOcuotas', 20, { textoFuente: '20% de reintegro (tope $10.000 por compra) con Go Cuotas, los jueves' }),
+      descuento('MODO', 10, { textoFuente: '10% OFF' }),
     ]} />);
-    const items = screen.getAllByRole('listitem');
-    expect(within(items[0]).getByText('Hasta el 30/11')).toBeInTheDocument();
-    expect(within(items[1]).queryByText(/Hasta|Desde|Del /)).not.toBeInTheDocument();
+    expect(screen.getByText('Los jueves · Tope $10.000 por compra')).toBeInTheDocument();
+    expect(screen.getByText('De reintegro con GOcuotas')).toBeInTheDocument();
+    expect(screen.getAllByText(/Los |Tope/)).toHaveLength(1);
+  });
+
+  it('muestra 4 grupos y "Ver las N promos" despliega el resto', async () => {
+    const lista = [
+      descuento('A', 50), descuento('B', 40), descuento('C', 30), descuento('D', 20), descuento('E', 10),
+      promo({ cuotas: 6 }), promo({ cuotas: 6, red: { nombre: 'Mastercard' } }),
+    ];
+    render(<PromosDetalle promos={lista} />);
+    const items = () => screen.getAllByRole('listitem').filter(li => li.classList.contains('promo-grupo'));
+    expect(items()).toHaveLength(4);
+    const boton = screen.getByRole('button', { name: 'Ver las 7 promos' });
+    expect(boton).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(boton);
+
+    expect(items()).toHaveLength(6);
+    expect(screen.getByRole('button', { name: 'Ver menos' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('con 4 grupos o menos no hay botón', () => {
+    render(<PromosDetalle promos={[promo({}), descuento('A', 10)]} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });
