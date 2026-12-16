@@ -38,7 +38,7 @@ function armarPrincipal(respuestas) {
 async function leerTodo(rubro, aplicar) {
   const total = contar(rubro, {});
   SENALES_OTRAS.forEach(s => {
-    contar(rubro, { badge: s.badge }).then(n => { if (n !== null) aplicar({ [s.badge]: n }); });
+    void contar(rubro, { badge: s.badge }).then(n => { if (n !== null) aplicar({ [s.badge]: n }); });
   });
   const principal = armarPrincipal(await leerPrincipales(rubro));
   const sinNada = SENALES_POSITIVAS.every(s => principal.totales[s.badge] === 0);
@@ -46,7 +46,7 @@ async function leerTodo(rubro, aplicar) {
     const n = await total;
     if (n !== null) aplicar({ total: n });
   } else {
-    total.then(n => { if (n !== null) aplicar({ total: n }); });
+    void total.then(n => { if (n !== null) aplicar({ total: n }); });
   }
   return principal;
 }

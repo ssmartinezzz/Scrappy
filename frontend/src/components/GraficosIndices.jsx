@@ -5,7 +5,7 @@ const ANCHO_MINI = 48;
 const SALTO_ETIQUETA = 3;
 
 function alturaRelativa(pct, maximo) {
-  if (!(maximo > 0) || !(pct > 0)) return 4;
+  if (maximo <= 0 || pct <= 0) return 4;
   return Math.max(4, (pct / maximo) * 100);
 }
 

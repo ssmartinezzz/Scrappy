@@ -42,7 +42,7 @@ function Destacado({ p, segmentosStats, esFavorito, onOpenDetail, onToggleFavori
     <article ref={ref} className={`opo-dest${visto || !disponible ? ' opo-dest-visto' : ''}`}>
       <div className="card-foto opo-dest-foto" data-card-foto>
         <Foto p={p} sizes="(min-width: 900px) 420px, 100vw" />
-        {descuento && <span className="card-etiqueta">-{descuento}%</span>}
+        {descuento !== null && <span className="card-etiqueta">-{descuento}%</span>}
         <div className="card-acciones">
           <button
             type="button"
@@ -104,7 +104,7 @@ function FilaDestacada({ p, onOpenDetail }) {
             {p.precioOrig != null && <s>{dinero(p.precioOrig)}</s>}
           </span>
           <span className="opo-fila-pie">
-            {descuento && <span className="opo-fila-descuento">-{descuento}%</span>}
+            {descuento !== null && <span className="opo-fila-descuento">-{descuento}%</span>}
             <span className="opo-fila-senales">{cantidad} señales</span>
           </span>
         </span>

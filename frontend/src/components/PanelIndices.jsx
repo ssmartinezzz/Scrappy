@@ -24,8 +24,9 @@ function SeccionInflacion({ ipc }) {
   const variaciones = variacionesMensuales(ipc.ultimos);
   const mes = mesLargo(ipc.ultimaFecha);
   const extremo = estimada ? null : extremoDeUltimaVariacion(variaciones);
-  const contexto = [estimada ? 'estimada' : null, mes ? `${estimada ? 'para' : 'en'} ${mes}` : null, extremo]
-    .filter(Boolean).join(', ');
+  const preposicion = estimada ? 'para' : 'en';
+  const periodo = mes ? `${preposicion} ${mes}` : null;
+  const contexto = [estimada ? 'estimada' : null, periodo, extremo].filter(Boolean).join(', ');
   return (
     <section className="idx-seccion">
       <h3 className="idx-h">Inflación</h3>
@@ -74,7 +75,8 @@ function pie(ipc, usd) {
   if (ipc) {
     const mes = mesLargo(ipc.ultimaFecha);
     const estado = ipc.confianza === 'extrapolado' ? 'estimada' : 'observada';
-    partes.push(`Inflación ${estado}${mes ? ` de ${mes}` : ''}.`);
+    const periodo = mes ? ` de ${mes}` : '';
+    partes.push(`Inflación ${estado}${periodo}.`);
   }
   const dia = usd ? diaBarraMes(usd.ultimaFecha) : null;
   if (dia) partes.push(`Dólar del ${dia}.`);

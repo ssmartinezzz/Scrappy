@@ -23,7 +23,8 @@ function nombreAccesible(ipc, usd) {
   if (ipc) {
     const mes = mesLargo(ipc.ultimaFecha);
     const base = esEstimada(ipc) ? 'Inflación estimada' : 'Inflación';
-    partes.push(`${base}${mes ? ` de ${mes}` : ''} ${porcentaje(ipc.variacionMensual)}%`);
+    const periodo = mes ? ` de ${mes}` : '';
+    partes.push(`${base}${periodo} ${porcentaje(ipc.variacionMensual)}%`);
   }
   if (usd) {
     partes.push([`dólar oficial ${pesos(usd.ultimoValor)}`, frasePrecioDolar(usd.variacionMensual)].filter(Boolean).join(', '));
