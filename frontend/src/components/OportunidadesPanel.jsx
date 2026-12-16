@@ -1,201 +1,156 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { fetchData, fmt } from '../api';
-import { BADGE_META, SEMANTIC } from '../lib/colors';
-import { EXCLUIR_CATEGORIAS, rubroDeQuery, rutaOportunidades, unicosPorNombreYSitio } from '../lib/oportunidades';
-import { RUBROS } from '../lib/rubros';
+import { useCallback, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useOportunidades } from '../hooks/useOportunidades';
+import { useRetraso } from '../hooks/useRetraso';
+import { ESPERA_ESQUELETO_MS } from '../lib/motion';
+import { SENALES_POSITIVAS, armarFila, elegirDestacados, rubroDeQuery } from '../lib/oportunidades';
+import { rubroLabel } from '../lib/rubros';
+import RubroChips from './RubroChips';
+import OportunidadesDestacados from './OportunidadesDestacados';
+import OportunidadesSeccion from './OportunidadesSeccion';
+import OportunidadesOtras from './OportunidadesOtras';
+import OportunidadesEsqueleto from './OportunidadesEsqueleto';
 
-const PREVIEW_BADGES = ['all_time_low', 'verified_deal', 'below_market'];
-const PREVIEW_ORDEN = { all_time_low: 'baja_historica', verified_deal: 'desc_pct', below_market: 'mercado_asc' };
-const PREVIEW_SIZE = 8;
-const PREVIEW_FETCH = 16;
+const SIN_FAVORITOS = [];
+const SIN_COMPARAR = [];
+const MAX_DESTACADOS = 5;
 
-const TopDeals = ({ grupos, onProductClick }) => {
-  const sections = PREVIEW_BADGES.map(b => [b, grupos[b] || []]).filter(([, ps]) => ps.length > 0);
-  if (!sections.length) return null;
-
+function Aviso({ titulo, texto, accion, alAccionar }) {
   return (
-    <div>
-      <div className="detail-section-title">🛍 Mejores oportunidades</div>
-      {sections.map(([badge, ps]) => {
-        const meta = BADGE_META[badge];
-        return (
-          <div key={badge} style={{ marginBottom:12 }}>
-            <div style={{
-              fontSize:'.68rem', color: meta?.color || 'var(--t4)',
-              fontWeight:700, marginBottom:6,
-            }}>
-              {meta?.label || badge}
-            </div>
-            <div style={{ display:'flex', gap:8, overflowX:'auto', paddingBottom:4 }}>
-              {ps.map((p, i) => (
-                <button key={p.url || i} type="button" className="btn-reset" onClick={() => onProductClick(p)}
-                     style={{
-                       flex:'0 0 140px', background:'var(--s2)', borderRadius:8,
-                       border:'1px solid var(--bd)', cursor:'pointer',
-                       transition:'border-color .15s', overflow:'hidden',
-                     }}
-                     onMouseOver={e=>e.currentTarget.style.borderColor='var(--p)'}
-                     onFocus={e=>e.currentTarget.style.borderColor='var(--p)'}
-                     onMouseOut={e=>e.currentTarget.style.borderColor='var(--bd)'}
-                     onBlur={e=>e.currentTarget.style.borderColor='var(--bd)'}
-                >
-                  {p.img && (
-                    <img src={p.img} alt={p.nombre} loading="lazy"
-                         style={{ width:'100%', height:100, objectFit:'cover', display:'block' }}
-                         onError={e=>e.target.style.display='none'}/>
-                  )}
-                  <div style={{ padding:'6px 8px' }}>
-                    <div style={{
-                      fontSize:'.7rem', color:'var(--t1)', fontWeight:600,
-                      overflow:'hidden', display:'-webkit-box',
-                      WebkitLineClamp:2, WebkitBoxOrient:'vertical',
-                    }}>{p.nombre}</div>
-                    <div style={{ fontSize:'.75rem', fontWeight:700,
-                                  color: meta?.color || SEMANTIC.positive, marginTop:4 }}>
-                      ${fmt(p.precio)}
-                    </div>
-                    <div style={{ fontSize:'.6rem', color:'var(--t4)' }}>
-                      {p.marca || p.sitio}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        );
-      })}
+    <div className="opo-aviso">
+      <h2 className="opo-aviso-titulo">{titulo}</h2>
+      <p className="opo-aviso-texto">{texto}</p>
+      {accion && <button type="button" className="opo-boton" onClick={alAccionar}>{accion}</button>}
     </div>
   );
-};
+}
 
-export default function OportunidadesPanel({ onProductClick }) {
-  const [res, setRes] = useState(null);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const rubro = rubroDeQuery(searchParams);
-  const navigate = useNavigate();
+function SinOportunidades({ rubro, onElegirRubro }) {
+  if (!rubro) {
+    return <Aviso titulo="Todavía no hay oportunidades" texto="Cuando haya precios para comparar, las vas a ver acá." />;
+  }
+  return (
+    <Aviso
+      titulo={`${rubroLabel(rubro)} no tiene oportunidades hoy`}
+      texto="Probá con otro rubro o mirá todo el catálogo."
+      accion="Ver todos los rubros"
+      alAccionar={() => onElegirRubro('')}
+    />
+  );
+}
 
-  useEffect(() => {
-    let vigente = true;
-    setRes(null);
-    const alcance = { rubro, excluirCategoria: EXCLUIR_CATEGORIAS };
-    const keys = Object.keys(BADGE_META);
-    const leer = async () => {
-      const [base, ...porBadge] = await Promise.all([
-        fetchData({ ...alcance, size: 1 }),
-        ...keys.map(badge => PREVIEW_BADGES.includes(badge)
-          ? fetchData({ badge, ...alcance, orden: PREVIEW_ORDEN[badge], size: PREVIEW_FETCH })
-          : fetchData({ badge, ...alcance, size: 1 })),
-      ]);
-      if (!base || porBadge.some(r => !r)) return { error: true };
-      const grupos = {};
-      const counts = {};
-      keys.forEach((badge, i) => {
-        counts[badge] = porBadge[i].meta?.total || 0;
-        if (PREVIEW_BADGES.includes(badge)) grupos[badge] = unicosPorNombreYSitio(porBadge[i].productos, PREVIEW_SIZE);
-      });
-      return { total: base.meta?.total || 0, grupos, counts };
-    };
-    leer().then(
-      r => { if (vigente) setRes(r); },
-      () => { if (vigente) setRes({ error: true }); },
-    );
-    return () => { vigente = false; };
-  }, [rubro]);
+function mensajeDeEstado(principal, cargando, rubro) {
+  if (principal?.error) return 'No pudimos cargar las oportunidades.';
+  if (cargando) return 'Cargando oportunidades.';
+  return `Oportunidades de ${rubro ? rubroLabel(rubro) : 'todos los rubros'} actualizadas.`;
+}
 
-  const elegirRubro = key =>
-    setSearchParams(key ? { rubro: key } : {}, { replace: true });
+function armarSecciones(principal) {
+  const todos = SENALES_POSITIVAS.flatMap(s => principal.listas[s.badge]);
+  const destacados = elegirDestacados(todos, MAX_DESTACADOS);
+  const yaMostrados = [];
+  const secciones = [];
+  for (const senal of SENALES_POSITIVAS) {
+    const productos = armarFila(principal.listas[senal.badge], { excluir: destacados, yaMostrados });
+    if (!productos.length) continue;
+    yaMostrados.push(...productos);
+    secciones.push({ senal, total: principal.totales[senal.badge], productos });
+  }
+  return { destacados, secciones };
+}
 
-  const chips = (
-    <div role="group" aria-label="Rubro" style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
-      {RUBROS.map(r => (
-        <button key={r.key} type="button" onClick={() => elegirRubro(r.key)}
-          aria-pressed={rubro === r.key}
-          className={`picks-rubro-btn${rubro === r.key ? ' active' : ''}`}
-        >{r.icon} {r.label}</button>
+function Contenido({
+  principal, contenido, extra, cargando, rubro, favoritoUrls, comparaUrls, acciones,
+}) {
+  return (
+    <div className={`opo-contenido${cargando ? ' opo-recargando' : ''}`} aria-busy={cargando || undefined}>
+      <OportunidadesDestacados
+        productos={contenido.destacados}
+        segmentosStats={principal.segmentosStats}
+        favoritoUrls={favoritoUrls}
+        onOpenDetail={acciones.onProductClick}
+        onToggleFavorito={acciones.onToggleFavorito}
+      />
+      {contenido.secciones.map(s => (
+        <OportunidadesSeccion
+          key={s.senal.badge}
+          senal={s.senal}
+          productos={s.productos}
+          total={s.total}
+          rubro={rubro}
+          segmentosStats={principal.segmentosStats}
+          favoritoUrls={favoritoUrls}
+          comparaUrls={comparaUrls}
+          onOpenDetail={acciones.onProductClick}
+          onToggleComparar={acciones.onToggleComparar}
+          onToggleFavorito={acciones.onToggleFavorito}
+        />
       ))}
+      <OportunidadesOtras extra={extra} rubro={rubro} />
     </div>
   );
+}
 
-  let cuerpo;
-  if (res === null) {
-    cuerpo = (
-      <div style={{ color:'var(--t4)', textAlign:'center', padding:'3rem', fontSize:'.9rem' }}>
-        Cargando…
-      </div>
-    );
-  } else if (res.error) {
-    cuerpo = (
-      <div style={{ color: SEMANTIC.warn, textAlign:'center', padding:'3rem', fontSize:'.9rem' }}>
-        No se pudieron cargar las oportunidades. Reintentá en unos segundos.
-      </div>
-    );
-  } else if (res.total === 0) {
-    cuerpo = (
-      <div style={{ color: SEMANTIC.warn, textAlign:'center', padding:'3rem', fontSize:'.9rem' }}>
-        Sin productos en este rubro. Ejecutá un scraping para ver las oportunidades del catálogo.
-      </div>
-    );
-  } else {
-    const entries = Object.entries(res.counts).filter(([, n]) => n > 0).sort((a,b) => b[1]-a[1]);
-    const hayPreview = PREVIEW_BADGES.some(b => res.grupos[b]?.length);
-    cuerpo = (
-      <>
-        <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:12, padding:'1rem' }}>
-          <TopDeals grupos={res.grupos} onProductClick={onProductClick}/>
-          {!hayPreview && (
-            <div style={{ color:'var(--t4)', fontSize:'.8rem', textAlign:'center', padding:'2rem' }}>
-              Sin oportunidades en este rubro todavía.
-            </div>
-          )}
-        </div>
-
-        <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:12, padding:'1rem' }}>
-          <div className="detail-section-title">📊 Distribución de badges</div>
-          {entries.length > 0 ? (
-            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-              {entries.map(([badge, count]) => {
-                const meta = BADGE_META[badge];
-                const pct  = count/res.total*100;
-                const isWarning = meta?.tier === 'warning';
-                return (
-                  <button key={badge}
-                    onClick={() => navigate(rutaOportunidades(rubro, badge))}
-                    style={{
-                      display:'flex', alignItems:'center', gap:10, background:'none',
-                      border:'none', padding:0, cursor:'pointer', textAlign:'left',
-                      opacity: isWarning ? 0.85 : 1,
-                    }}
-                  >
-                    <span style={{ fontSize:'.72rem', color:'var(--t2)', width:180, flexShrink:0 }}>
-                      {meta?.label || badge}
-                    </span>
-                    <div style={{ flex:1, background:'var(--s3)', borderRadius:4, height:8, overflow:'hidden' }}>
-                      <div style={{
-                        height:'100%', borderRadius:4,
-                        width:`${Math.min(100, pct*5)}%`,
-                        background: meta?.color || 'var(--p)',
-                      }}/>
-                    </div>
-                    <span style={{ fontSize:'.7rem', color:'var(--t4)', width:80, textAlign:'right' }}>
-                      {count} ({pct.toFixed(1)}%)
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div style={{ color:'var(--t4)', fontSize:'.78rem' }}>Sin datos de badges aún.</div>
-          )}
-        </div>
-      </>
+function Cuerpo({ estado, onElegirRubro, onReintentar, ...resto }) {
+  const { principal, contenido, extra, esqueleto, rubro } = estado;
+  if (!principal) return esqueleto ? <OportunidadesEsqueleto /> : <div className="opo-reserva" />;
+  if (principal.error) {
+    return (
+      <Aviso
+        titulo="No pudimos cargar las oportunidades"
+        texto="El servidor no respondió. Los filtros que elegiste siguen puestos."
+        accion="Reintentar"
+        alAccionar={onReintentar}
+      />
     );
   }
+  if (contenido.secciones.length > 0) {
+    return <Contenido principal={principal} contenido={contenido} extra={extra} cargando={estado.cargando} rubro={rubro} {...resto} />;
+  }
+  if (extra.total === 0) {
+    return <Aviso titulo="Sin productos en este rubro" texto="Ejecutá un scraping para ver las oportunidades del catálogo." />;
+  }
+  return <SinOportunidades rubro={rubro} onElegirRubro={onElegirRubro} />;
+}
+
+export default function OportunidadesPanel({
+  onProductClick, favoritos = SIN_FAVORITOS, comparar = SIN_COMPARAR, onToggleFavorito, onToggleComparar,
+}) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rubro = rubroDeQuery(searchParams);
+  const { principal, extra, cargando, reintentar } = useOportunidades(rubro);
+  const esqueleto = useRetraso(cargando && !principal, ESPERA_ESQUELETO_MS);
+
+  const elegirRubro = useCallback(
+    key => setSearchParams(key ? { rubro: key } : {}, { replace: true }),
+    [setSearchParams],
+  );
+  const favoritoUrls = useMemo(() => new Set(favoritos.map(f => f.url)), [favoritos]);
+  const comparaUrls = useMemo(() => new Set(comparar.map(c => c.url)), [comparar]);
+  const contenido = useMemo(
+    () => (principal && !principal.error ? armarSecciones(principal) : null),
+    [principal],
+  );
+  const acciones = { onProductClick, onToggleFavorito, onToggleComparar };
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:'1.5rem' }}>
-      {chips}
-      {cuerpo}
+    <div className="picks-scroll">
+      <div className="opo">
+        <header className="opo-cabecera">
+          <h1 className="opo-h1">Oportunidades</h1>
+          <p className="opo-sub">{extra.total > 0 ? `Revisamos ${extra.total.toLocaleString('es-AR')} productos.` : ' '}</p>
+        </header>
+        <RubroChips rubro={rubro} onElegir={elegirRubro} />
+        <output className="sr-only">{mensajeDeEstado(principal, cargando, rubro)}</output>
+        <Cuerpo
+          estado={{ principal, contenido, extra, esqueleto, cargando, rubro }}
+          favoritoUrls={favoritoUrls}
+          comparaUrls={comparaUrls}
+          acciones={acciones}
+          onElegirRubro={elegirRubro}
+          onReintentar={reintentar}
+        />
+      </div>
     </div>
   );
 }

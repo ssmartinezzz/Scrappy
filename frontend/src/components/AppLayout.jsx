@@ -329,14 +329,22 @@ function MercadoRoute() {
   return <TrendsPanel/>;
 }
 
+function useAccionesDeProducto() {
+  const { S, dispatch } = useOutletContext();
+  const onProductClick = useCallback(prod => dispatch({ type: 'OPEN_DETAIL', prod }), [dispatch]);
+  const onToggleComparar = useCallback(prod => dispatch({ type: 'TOGGLE_COMPARAR', prod }), [dispatch]);
+  const onToggleFavorito = useCallback(prod => dispatch({ type: 'TOGGLE_FAVORITO', prod }), [dispatch]);
+  return { S, onProductClick, onToggleComparar, onToggleFavorito };
+}
+
 function OportunidadesRoute() {
-  const { dispatch } = useOutletContext();
-  return <OportunidadesPanel onProductClick={prod => dispatch({ type:'OPEN_DETAIL', prod })}/>;
+  const { S, ...acciones } = useAccionesDeProducto();
+  return <OportunidadesPanel favoritos={S.favoritos} comparar={S.comparar} {...acciones}/>;
 }
 
 function OportunidadesBadgeRoute() {
-  const { dispatch } = useOutletContext();
-  return <OportunidadesBadgePage onProductClick={prod => dispatch({ type:'OPEN_DETAIL', prod })}/>;
+  const { S, ...acciones } = useAccionesDeProducto();
+  return <OportunidadesBadgePage favoritos={S.favoritos} comparar={S.comparar} {...acciones}/>;
 }
 
 function FavoritosRoute() {

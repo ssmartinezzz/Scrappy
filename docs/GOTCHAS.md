@@ -969,8 +969,8 @@ caminos: `SenalCompra.confianzaDeflactor` (badge de producto) y
 vacía → `Deflactor.NEUTRO` (`factor=1.0`, `SIN_DATOS`), nunca una tasa
 hardcodeada — los `3.5%`/`150% interanual` de 2024 que `InflacionService`
 servía indistinguibles de un dato real ya no existen en `main/`. En el
-frontend, `ui/ipc-badge.jsx` (montado en `Topbar`) pinta el punto de confianza:
-ámbar para `extrapolado`, gris sin valor para `sin_datos`.
+frontend, `IndicadorIndices` (montado en `Topbar`) muestra la confianza: `≈`,
+"Estimada" y borde punteado para `extrapolado`; con `sin_datos` no dibuja esa parte.
 
 `GET /api/inflacion` no existe más; es `GET /api/indices`
 (`{ ipc: ResumenIndice, usd: ResumenIndice, actualizado }`) — contrato completo
@@ -986,6 +986,11 @@ horizontalmente; jsdom no lo ve. O se fijan las columnas explícitas
 (`grid-cols-[...]`, como la grilla de picks), o la base es `flex flex-col` y la
 grilla entra con `md:grid` (la clase `md:grid` no matchea `.grid`). Los hijos de
 una grilla con texto `truncate` necesitan `min-w-0`.
+
+**Un `<fieldset>` con `display: flex` no le pasa su `height` a los hijos.** Las barras del panel de
+inflación medían 0px con `height: %` adentro de un fieldset de 60px: estaban en el DOM, tomaban foco
+y los tests pasaban, pero no se veían. La altura va en el hijo (`.idx-col`). Parecido:
+`grid-area: x` en un grid que no define esa área inventa una columna y manda el bloque al costado.
 
 **La escala de spacing de Tailwind está duplicada: `gap-2` son 16px, no 8px.**
 `tailwind.config.js` redefine `spacing` 1–6 en pasos de 8px (`p-3` = 24px,

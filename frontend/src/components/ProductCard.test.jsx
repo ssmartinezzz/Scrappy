@@ -312,3 +312,34 @@ describe('ProductCard — la regla compara contra el segmento del producto', () 
     expect(screen.getByRole('img', { name: 'Dentro de lo habitual' })).toBeInTheDocument();
   });
 });
+
+describe('ProductCard — señal de la sección', () => {
+  const rebajado = {
+    precio: 19900, precioOrig: 66900, ml: { ofertaReal: true, badges: ['all_time_low', 'below_market'] },
+  };
+
+  it('cierra con el ahorro cuando la oferta es real', () => {
+    render(
+      <ProductCard product={{ ...baseProduct, ...rebajado }} catStats={{}} onOpenDetail={vi.fn()} onToggleComparar={vi.fn()} senal="all_time_low" />
+    );
+
+    expect(screen.getByText('Ahorrás $47.000')).toBeInTheDocument();
+  });
+
+  it('sin ahorro nombra la otra señal, nunca la de la sección', () => {
+    const product = { ...baseProduct, ml: { ofertaReal: false, badges: ['all_time_low', 'below_market'] } };
+    render(<ProductCard product={product} catStats={{}} onOpenDetail={vi.fn()} onToggleComparar={vi.fn()} senal="all_time_low" />);
+
+    expect(screen.getByText('Debajo del mercado')).toBeInTheDocument();
+    expect(screen.queryByText('Mínimo histórico')).toBeNull();
+  });
+
+  it('sin la prop conserva el veredicto de siempre', () => {
+    render(
+      <ProductCard product={{ ...baseProduct, ...rebajado }} catStats={{}} onOpenDetail={vi.fn()} onToggleComparar={vi.fn()} />
+    );
+
+    expect(screen.queryByText(/Ahorrás/)).toBeNull();
+    expect(screen.getByText('Mínimo histórico')).toBeInTheDocument();
+  });
+});
