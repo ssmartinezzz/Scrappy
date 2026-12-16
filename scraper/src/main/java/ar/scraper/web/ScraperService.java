@@ -5,6 +5,7 @@ import ar.scraper.aggregator.ResultAggregator;
 import ar.scraper.catalog.CatalogoActualizado;
 import ar.scraper.catalog.ProductPort;
 import ar.scraper.catalog.UpsertStats;
+import ar.scraper.tipoproducto.RegistroDeResolutoresDeTipo;
 import ar.scraper.ml.MlOutputPort;
 import ar.scraper.classification.SiteClassification;
 import ar.scraper.classification.SiteRegistry;
@@ -47,6 +48,7 @@ import org.apache.commons.lang3.StringUtils;
 public class ScraperService implements CatalogSnapshotPort {
 
     private static final Logger LOG     = LoggerFactory.getLogger(ScraperService.class);
+    private static final RegistroDeResolutoresDeTipo TIPOS = RegistroDeResolutoresDeTipo.porDefecto();
     private static final Logger RUN_LOG = LoggerFactory.getLogger("ar.scraper.run");
 
     private static final int TIMEOUT_POR_SITIO_S = 600;
@@ -295,13 +297,13 @@ public class ScraperService implements CatalogSnapshotPort {
         if (foto == null) return null;
         List<Product> parcheados = foto.productos().stream()
                 .map(p -> url.equals(p.url())
-                        ? recargado != null ? recargado : p.toBuilder()
+                        ? recargado != null ? recargado : TIPOS.conTipo(p.toBuilder()
                                 .categoria(noVacio(categoria, p.categoria()))
                                 .genero(noVacio(genero, p.genero()))
                                 .marca(noVacio(marca, p.marca()))
                                 .rubro(noVacio(rubro, p.rubro()))
                                 .subCategoria(noVacio(subCategoria, p.subCategoria()))
-                                .build()
+                                .build())
                         : p)
                 .toList();
         return new AggregatedResult(parcheados, foto.conteoPorSitio(), foto.erroresPorSitio(),
@@ -708,7 +710,7 @@ public class ScraperService implements CatalogSnapshotPort {
     AggregatedResult catalogoEntero(AggregatedResult delBatch) {
         try {
             List<Product> activos = productos.cargarProductos();
-            if (activos.isEmpty()) return delBatch;
+            if (activos.isEmpty()) return conTipos(delBatch);
 
             Set<String> urlsDelBatch = delBatch.productos().stream()
                     .map(Product::url)
@@ -723,8 +725,14 @@ public class ScraperService implements CatalogSnapshotPort {
         } catch (Exception e) {
             LOG.warn("[AGG] no se pudo recargar el catálogo completo tras agregar, "
                      + "queda sólo lo de esta corrida: {}", e.getMessage());
-            return delBatch;
+            return conTipos(delBatch);
         }
+    }
+
+    private static AggregatedResult conTipos(AggregatedResult resultado) {
+        List<Product> conTipo = resultado.productos().stream().map(TIPOS::conTipo).toList();
+        return new AggregatedResult(conTipo, resultado.conteoPorSitio(), resultado.erroresPorSitio(),
+                resultado.facets(), resultado.minPrecio(), resultado.maxPrecio(), resultado.statsPorSitio());
     }
 
     List<ScraperConfig.SiteConfig> ordenarPorHistorial(List<ScraperConfig.SiteConfig> sitios) {

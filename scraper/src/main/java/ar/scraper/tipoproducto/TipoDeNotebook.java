@@ -15,12 +15,14 @@ public final class TipoDeNotebook extends ResolutorPorModelo {
     private static final Pattern INTEL = Pattern.compile("(?<![a-z0-9])i([3579])[\\s-]*(\\d{4,5}[a-z]{0,2})(?![a-z0-9])");
     private static final Pattern ULTRA = Pattern.compile("ultra\\s?([3579])\\s?(\\d{3}[a-z]{0,2})");
     private static final Pattern CODIGO = Pattern.compile("(?=.*[a-z])(?=.*\\d)[a-z0-9]{4,}");
+    private static final Pattern GAMA = Pattern.compile("(?<![a-z0-9])(ultra|i|(?:core|ryzen)\\s?i?)\\s?([3579])(?![0-9])");
     private static final Set<String> RUIDO = palabras(
             "notebook notebooks laptop portatil pc computadora gamer gaming ultrabook pulgadas fhd hd ips led lcd touch "
                     + "tactil windows win11 win10 w11 w10 freedos dos linux sin sistema operativo os free ssd hdd ram "
                     + "ddr4 ddr5 lpddr4 lpddr4x lpddr5 lpddr5x intel amd nvidia geforce radeon graphics integrada "
                     + "procesador core ryzen ultra i3 i5 i7 i9 mb s c p x nuevo teclado espanol retroiluminado "
-                    + "wifi bluetooth hdmi usb camara webcam bateria mah 2p4 pulg");
+                    + "rtx gtx wuxga win home pantalla ampliable ufs nucleos emmc graficos so hasta oled qhd uhd wqxga nvme celeron adreno snapdragon npu ai full ial hd wifi bluetooth hdmi usb camara webcam bateria mah 2p4 pulg");
+    private static final Set<String> TACTIL = palabras("touch tactil touchscreen");
     private static final Set<String> EXCLUIDAS = palabras(
             "outlet usado combo kit funda mochila bolso cargador bateria adaptador base soporte repuesto");
 
@@ -48,7 +50,14 @@ public final class TipoDeNotebook extends ResolutorPorModelo {
         if (n.palabras().stream().noneMatch(w -> CODIGO.matcher(w).matches() && !descarta(w))) return Optional.empty();
         SortedSet<Integer> capacidades = n.capacidadesGb();
         String pulgadas = n.medida("pulg").isEmpty() ? "" : Math.round(n.medida("pulg").get(0)) + "in";
-        return Optional.of(List.of(procesador(n), String.join("+", capacidades.stream().map(c -> c + "gb").toList()), pulgadas));
+        return Optional.of(List.of(gama(n), procesador(n), String.join("+", capacidades.stream().map(c -> c + "gb").toList()), pulgadas,
+                n.tieneAlguna(TACTIL) ? "touch" : ""));
+    }
+
+    private static String gama(NombreNormalizado n) {
+        Matcher m = GAMA.matcher(n.texto());
+        if (!m.find()) return "";
+        return (m.group(1).equals("ultra") ? "ultra" : "gama") + m.group(2);
     }
 
     private static String procesador(NombreNormalizado n) {

@@ -20,7 +20,7 @@ public final class TipoDeMonitor extends ResolutorPorModelo {
             "monitor monitores gamer gaming pulgadas pulgada pantalla led lcd ips va tn oled qled full fhd uhd qhd wqhd "
                     + "hd 4k 2k hdmi dp displayport vga usb type c plano curvo curva hz ms freesync gsync sync g premium "
                     + "hdr hdr10 widescreen panel nuevo dvi vesa soporte base s p x w profesional oficina 1ms 3ms "
-                    + "5ms 4ms 2ms 0p5ms 0p1ms brillo con sin angulo visualizacion ficha usa usado");
+                    + "compatible displayhdr amd borderless bordes frameless flat fast eye rapid adaptive adaptative srgb fullhd uwfhd uwqhd wfhd wuxga dci mhd 5ms 4ms 2ms 0p5ms 0p1ms brillo con sin angulo visualizacion ficha usa usado edge mprt");
     private static final Set<String> EXCLUIDAS = palabras(
             "outlet usado filtro funda brazo soporte base cable adaptador protector limpiador kit combo");
 
@@ -46,8 +46,8 @@ public final class TipoDeMonitor extends ResolutorPorModelo {
     @Override
     protected Optional<List<String>> facetas(Product p, NombreNormalizado n) {
         boolean conCodigo = n.palabras().stream().anyMatch(w -> CODIGO.matcher(w).matches() && !descarta(w));
-        if (conCodigo) return Optional.of(List.of());
         String pulgadas = pulgadas(n);
+        if (conCodigo) return Optional.of(List.of(pulgadas));
         String resolucion = resolucion(n);
         if (pulgadas.isEmpty() || resolucion.isEmpty() || n.medida("hz").isEmpty()) return Optional.empty();
         return Optional.of(List.of(pulgadas, resolucion, Math.round(n.medida("hz").get(0)) + "hz"));

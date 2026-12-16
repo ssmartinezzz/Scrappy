@@ -85,7 +85,29 @@ class ScraperServiceCatalogoEnteroTest extends PostgresTestBase {
                 db.scrapeRun(), db.sitios(), db.mlOutput(), db.siteRegistry(), productos,
                 Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
 
-        assertThat(parcial.catalogoEntero(delBatch)).isSameAs(delBatch);
+        assertThat(parcial.catalogoEntero(delBatch).productos()).containsExactly(p);
+    }
+
+    @Test
+    @DisplayName("when the database cannot be reloaded the batch still reaches memory with its entity resolved")
+    void elBatchDegradadoLlevaSuTipo() {
+        ResultAggregator aggregator = Mockito.mock(ResultAggregator.class);
+        var productos = Mockito.mock(ar.scraper.catalog.ProductPort.class);
+        Mockito.when(productos.cargarProductos()).thenReturn(List.of());
+
+        Product mouse = producto("Venex", "u-mouse").toBuilder()
+                .nombre("Mouse Logitech M280 Wireless Black").categoria("Mouse").rubro("tecnologia").build();
+        AggregatedResult delBatch = new AggregatedResult(List.of(mouse), Map.of(), Map.of(),
+                ResultAggregator.calcularFacets(List.of(mouse)), 0, 0);
+
+        ScraperService servicio = new ScraperService(Mockito.mock(ScraperConfig.class), aggregator,
+                db.scrapeRun(), db.sitios(), db.mlOutput(), db.siteRegistry(), productos,
+                Mockito.mock(ar.scraper.catalog.IndexadorDeAtributos.class));
+
+        Product resuelto = servicio.catalogoEntero(delBatch).productos().get(0);
+
+        assertThat(resuelto.tipo()).isNotNull();
+        assertThat(resuelto.tipo().identidad()).isEqualTo("Mouse/logitech|m280|inalambrico|");
     }
 
     private static Product producto(String sitio, String url) {

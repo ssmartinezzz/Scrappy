@@ -18,7 +18,7 @@ public final class TipoDeRam extends ResolutorPorModelo {
     private static final Set<String> RUIDO = palabras(
             "memoria memorias ram pc notebook laptop sodimm udimm dimm ddr2 ddr3 ddr4 ddr5 mhz mt mts cl xmp expo amd "
                     + "intel heatsink disipador dissipador kit dual channel non ecc rgb low profile 1p35v 1p2v 1p1v "
-                    + "1p25v gamer gaming escritorio desktop so s c p x mb v1 sdram");
+                    + "1p25v gamer gaming escritorio desktop so s c p x mb v1 sdram no 3p0");
     private static final Set<String> EXCLUIDAS = palabras("outlet usado");
     private static final Set<String> NOTEBOOK = palabras("sodimm notebook laptop");
 
@@ -61,7 +61,7 @@ public final class TipoDeRam extends ResolutorPorModelo {
         int total = porModulo > 0 ? modulos * porModulo : unico(n);
         if (total <= 0) return Optional.empty();
         String disposicion = porModulo > 0 ? modulos + "x" + porModulo : "";
-        String formato = n.tieneAlguna(NOTEBOOK) || n.contiene(Pattern.compile("so-?dimm")) ? "sodimm" : "dimm";
+        String formato = n.tieneAlguna(NOTEBOOK) || n.contiene(Pattern.compile("so-?dimm")) ? "sodimm" : n.tiene("udimm") || n.tiene("dimm") ? "dimm" : "";
         String rgb = n.tiene("rgb") ? "rgb" : "";
         String ecc = n.tiene("ecc") && !n.tiene("non") ? "ecc" : "";
         String velocidad = velocidad(n);

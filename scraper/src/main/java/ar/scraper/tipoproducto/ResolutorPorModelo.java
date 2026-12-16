@@ -4,6 +4,7 @@ import ar.scraper.model.Product;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -15,7 +16,6 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
 
     private static final Pattern COMBO = Pattern.compile(" \\+ |\\+$");
     private static final Set<String> COMBOS = Set.of("combo", "kit", "pack", "bundle");
-    private static final String SEPARADOR_DE_PARTES = "|";
     private static final String SEPARADOR_DE_PALABRAS = ",";
 
     private final Set<String> categorias;
@@ -32,7 +32,7 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
     protected abstract Set<String> ruido();
 
     protected static Set<String> palabras(String lista) {
-        return Set.of(lista.split(" "));
+        return Set.copyOf(Arrays.asList(lista.split(" ")));
     }
 
     protected Optional<String> marca(NombreNormalizado n) {
@@ -55,6 +55,10 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
         return n.residuo(this::descarta, coloresSonLinea(n));
     }
 
+    protected SortedSet<String> modelo(Product p, NombreNormalizado n) {
+        return modelo(n);
+    }
+
     protected Optional<List<String>> facetas(Product p, NombreNormalizado n) {
         return Optional.of(List.of());
     }
@@ -69,21 +73,22 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
         if (n.tieneAlguna(excluidas()) || n.tieneAlguna(COMBOS) || COMBO.matcher(n.texto()).find()) {
             return Optional.empty();
         }
-        Optional<String> marcaDelNombre = marca(n);
+        Optional<String> marcaDelNombre = marca(n).or(() -> marcaDeLaTienda(p, n));
         if (marcaDelNombre.isEmpty()) return Optional.empty();
-        SortedSet<String> modelo = modelo(n);
+        SortedSet<String> modelo = modelo(p, n);
         if (exigeModelo() && modelo.isEmpty()) return Optional.empty();
         Optional<List<String>> facetas = facetas(p, n);
         if (facetas.isEmpty()) return Optional.empty();
         String marca = marcaDelNombre.get();
+        ClaveDeTipo clave = new ClaveDeTipo(marca, modelo, facetas.get());
         String palabras = String.join(SEPARADOR_DE_PALABRAS, modelo);
-        List<String> partes = new ArrayList<>();
-        partes.add(marca);
-        partes.add(palabras);
-        partes.addAll(facetas.get());
         String categoria = StringUtils.trimToEmpty(p.categoria());
         return Optional.of(new TipoProducto(categoria, etiquetaDeMarca(marca), palabras.isEmpty() ? null : palabras,
-                String.join(SEPARADOR_DE_PARTES, partes), etiqueta(marca, modelo, facetas.get())));
+                clave.texto(), etiqueta(marca, modelo, facetas.get())));
+    }
+
+    private Optional<String> marcaDeLaTienda(Product p, NombreNormalizado n) {
+        return n.marcas().isEmpty() ? marca(NombreNormalizado.de(StringUtils.defaultString(p.marca()))) : Optional.empty();
     }
 
     private static String etiqueta(String marca, SortedSet<String> modelo, List<String> facetas) {

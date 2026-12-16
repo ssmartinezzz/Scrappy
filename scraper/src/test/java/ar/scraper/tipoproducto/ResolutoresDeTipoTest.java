@@ -1,5 +1,6 @@
 package ar.scraper.tipoproducto;
 
+import ar.scraper.model.Product;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -202,10 +203,11 @@ class ResolutoresDeTipoTest {
         }
 
         @Test
-        @DisplayName("wattage, certification and the stated ATX version separate items")
+        @DisplayName("wattage and certification separate items, the ATX version does not")
         void nearMisses() {
             tiposDistintos(FUENTE, "Fuente Cooler Master MWE V3 650W 80 PLUS Bronze", "Fuente Cooler Master MWE V3 750W 80 PLUS Bronze");
-            tiposDistintos(FUENTE, "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.0", "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.1");
+            tiposDistintos(FUENTE, "Fuente Corsair RM850e 850W 80 Plus Gold", "Fuente Corsair RM850e 850W 80 Plus Platinum");
+            mismoTipo(FUENTE, "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.0", "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.1");
         }
 
         @Test
@@ -225,6 +227,13 @@ class ResolutoresDeTipoTest {
             mismoTipo(MONITOR,
                     "Monitor Gamer AOC G2790VX 27\" Full HD VA 144Hz",
                     "MONITOR GAMER 27\" AOC GAMING G2790VX FHD 144HZ 1MS");
+        }
+
+        @Test
+        @DisplayName("one code sold in two sizes is two items")
+        void sameCodeTwoSizes() {
+            tiposDistintos(MONITOR, "Monitor Gamer Samsung Odyssey G3 G30H 27\" FHD IPS 200Hz",
+                    "Monitor Gamer Samsung Odyssey G3 G30H 24\" FHD IPS 200Hz");
         }
 
         @Test
@@ -264,6 +273,34 @@ class ResolutoresDeTipoTest {
         }
 
         @Test
+        @DisplayName("the stated DPI separates two mice of one line, written in thousands or in full")
+        void mouseDpi() {
+            tiposDistintos(MOUSE, "Mouse Raptor Storm Grip 9 Botones 8000DPI", "Mouse Raptor Storm Grip 9 Botones 24000DPI");
+            mismoTipo(MOUSE, "Mouse Razer Cobra Hyperspeed Wireless 26000 DPI Black", "Mouse Razer Cobra HyperSpeed Wireless 26K",
+                    "Mouse Razer Cobra HyperSpeed Wireless 26.000 DPI");
+        }
+
+        @Test
+        @DisplayName("mouse skates are not the mouse, and a trailing E is part of a motherboard model")
+        void accessoryAndTrailingLetter() {
+            sinTipo(MOUSE, "PTFE Mouse Skates yiodelu Logitech G PRO X Superlight 2/2 SE");
+            tiposDistintos("Motherboard", "Mother Msi B860m-e Ddr5 1851", "Mother Msi B860m Ddr5 1851");
+        }
+
+        @Test
+        @DisplayName("a name without a brand takes the one the store already gave the product, and the name wins when it has one")
+        void brandFromTheProduct() {
+            RegistroDeResolutoresDeTipo registro = RegistroDeResolutoresDeTipo.porDefecto();
+            Product sinMarca = Product.builder().sitio("Samsung").nombre("Galaxy Buds3 Pro").url("https://s/1")
+                    .categoria(AURICULAR).subCategoria("").build();
+
+            assertThat(registro.resolver(sinMarca)).isEmpty();
+            assertThat(registro.resolver(sinMarca.toBuilder().marca("Samsung").build()).orElseThrow().clave()).startsWith("samsung|");
+            assertThat(registro.resolver(sinMarca.toBuilder().marca("Samsung").nombre("Auricular JBL Tune 520").build())
+                    .orElseThrow().clave()).startsWith("jbl|");
+        }
+
+        @Test
         @DisplayName("combos, kits and accessories never share an entity with the plain item")
         void abstains() {
             sinTipo(MOUSE, "Combo Teclado y Mouse Logitech MK270", "Mouse Pad Gamer Redragon P016", "Kit Teclado Mouse Redragon S101");
@@ -281,6 +318,7 @@ class ResolutoresDeTipoTest {
             mismoTipo(NOTEBOOK,
                     "Notebook HP 250R G10 Core 7 150U 16GB 512GB 15.6\"",
                     "Notebook HP 250R G10 15.6\" FHD Intel Core 7 150U 16GB 512GB SSD Sin Sistema Operativo");
+            tiposDistintos(NOTEBOOK, "Notebook Samsung Galaxy Book4 i5 16GB 512GB", "Notebook Samsung Galaxy Book4 Core 7 16GB 512GB");
             tiposDistintos(NOTEBOOK, "Notebook Lenovo 15.6 i5-12450HX 8GB SSD512GB RTX3050 LOQ W11H", "Notebook Lenovo 15.6 Loq i5-12450HX 24GB SSD512GB RTX4050 W11H");
         }
 
@@ -295,6 +333,44 @@ class ResolutoresDeTipoTest {
                     .isNotEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy S25 256GB"));
             assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A17 128GB"))
                     .isNotEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A17 256GB"));
+        }
+
+        @Test
+        @DisplayName("colour names, NFC, galaxy, RAM digits, screen size and factory codes do not split a phone")
+        void celularSinRuido() {
+            assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A56 5G 6.7\" 8/256 GB Awesome Pink"))
+                    .isEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung A56 5G 8GB 256GB Awesome Graphite"));
+            assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 4G 4 Gb 128 Gb Nfc Light Green"))
+                    .isEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 LTE 4GB 128GB Gris"));
+            assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy S25 12/256 Icyblue"))
+                    .isEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung S25 12GB 256GB Jetblack"));
+            assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung SMA165MZAAA Galaxy A16 128GB Grey"))
+                    .isEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 128GB Black"));
+        }
+
+        @Test
+        @DisplayName("a phone without a stated storage abstains and one without RAM stays a different key")
+        void celularSinAlmacenamiento() {
+            assertThat(tipo(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 Black")).isEmpty();
+            assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 128GB"))
+                    .isNotEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 4GB 128GB"));
+        }
+
+        @Test
+        @DisplayName("a touch notebook is not the non-touch one")
+        void notebookTactil() {
+            tiposDistintos(NOTEBOOK, "Notebook Lenovo IdeaPad Slim 3 15IRH10 Core i5-13420H 16GB 512GB 15.6\" Touch",
+                    "Notebook Lenovo IdeaPad Slim 3 15IRH10 Core i5-13420H 16GB 512GB 15.6\"");
+            mismoTipo(NOTEBOOK, "Notebook Lenovo IdeaPad Slim 3 15IRH10 Core i5-13420H 16GB 512GB 15.6\" Touch",
+                    "Notebook Lenovo IdeaPad Slim 3 15IRH10 Core i5-13420H 16GB 512GB 15.6\" Tactil");
+        }
+
+        @Test
+        @DisplayName("plurals, off white, camo, console names and SKU suffixes are not model words")
+        void ruidoDePerifericos() {
+            mismoTipo("Auricular", "Auriculares Sony WH-CH520 Inalambricos Blanco", "Auricular Sony WH-CH520/WZUC Bluetooth Blanco");
+            mismoTipo(MOUSE, "Mouse Logitech G305 Lightspeed Inalambricos Off White", "Mouse Logitech G305 Lightspeed Inalambrico");
+            mismoTipo("Joystick", "Joystick Sony PS5 DualSense Camo", "Joystick Sony DualSense PlayStation 5");
         }
     }
 

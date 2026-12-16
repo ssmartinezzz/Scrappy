@@ -1,5 +1,7 @@
 package ar.scraper.config;
 
+import ar.scraper.model.AgrupadorDeOfertas;
+import ar.scraper.tipoproducto.AgrupadorPorTipo;
 import ar.scraper.tipoproducto.RegistroDeResolutoresDeTipo;
 import ar.scraper.tipoproducto.ReposicionDeTipos;
 import ar.scraper.tipoproducto.TiposPort;
@@ -17,5 +19,10 @@ class TiposConfig {
     @Bean
     ReposicionDeTipos reposicionDeTipos(TiposPort port, RegistroDeResolutoresDeTipo registro) {
         return new ReposicionDeTipos(port, registro);
+    }
+
+    @Bean
+    AgrupadorDeOfertas agrupadorPorTipo() {
+        return new AgrupadorPorTipo();
     }
 }

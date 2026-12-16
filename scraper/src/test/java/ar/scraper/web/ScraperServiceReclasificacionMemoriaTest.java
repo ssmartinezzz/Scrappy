@@ -87,6 +87,20 @@ class ScraperServiceReclasificacionMemoriaTest {
     }
 
     @Test
+    @DisplayName("the patched product resolves its entity when the reload finds nothing")
+    void elParcheResuelveElTipo() {
+        Product viejo = producto(URL, "Camisa", "Genérica", "unisex", "Casual").toBuilder()
+                .nombre("Mouse Logitech M280 Wireless Black").rubro("tecnologia").build();
+        ScraperService service = serviceCon(viejo);
+
+        service.actualizarProductoEnMemoria(URL, "Mouse", "Logitech", "", "", "tecnologia");
+
+        Product parcheado = service.getLastResult().productos().get(0);
+        assertThat(parcheado.tipo()).isNotNull();
+        assertThat(parcheado.tipo().identidad()).isEqualTo("Mouse/logitech|m280|inalambrico|");
+    }
+
+    @Test
     @DisplayName("takes the row reloaded from the database, so the segment the trigger recomputed reaches memory")
     void takesTheReloadedRow() {
         var port = Mockito.mock(ar.scraper.catalog.ProductPort.class);

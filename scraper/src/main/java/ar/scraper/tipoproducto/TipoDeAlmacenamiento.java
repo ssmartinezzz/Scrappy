@@ -11,13 +11,13 @@ import java.util.stream.Collectors;
 public final class TipoDeAlmacenamiento extends ResolutorPorModelo {
 
     private static final Set<String> RUIDO = palabras(
-            "disco duro rigido solido ssd hdd hd interno externo externa portatil portable estado unidad memoria "
+            "negro golpes antigolpe resistente a disco duro rigido solido ssd hdd hd interno externo externa portatil portable estado unidad memoria "
                     + "tarjeta micro sd microsd microsdhc microsdxc sdhc sdxc m2 nvme pcie pci gen2 gen3 gen4 gen5 "
                     + "x2 x4 x1 q s c p 2280 2242 2230 22110 sata sata3 sataiii sata2 usb 3p0 3p1 3p2 2p5 3p5 35 25 rpm cmr smr "
                     + "nand 3d tlc qlc nas bulk oem videovigilancia surveillance dvr nvr cctv version generacion clase "
                     + "class adaptador adaptadores c10 u1 u3 a1 a2 v30 v10 uhs i ii iii 5400 5640 7200 plus1 con sin "
                     + "interfaz interface type tipo gamer gaming mb mbs g1 g2 g3 g4 g5 compatible compatibles "
-                    + "ps5 playstation camara camaras celular tablet notebook pc servidor server enterprise");
+                    + "pendrive ps5 playstation camara camaras celular tablet notebook pc servidor server enterprise");
     private static final Set<String> EXCLUIDAS = palabras(
             "funda carry docking caddy enclosure adaptador cable bolsillos estuche clonador case gabinete lector "
                     + "soporte bahia rack caja organizador");

@@ -6,17 +6,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public final class TipoDeFuente extends ResolutorPorModelo {
 
-    private static final Pattern ATX = Pattern.compile("atx\\s?(?:ver\\w*\\s)?(3\\.[01])");
-    private static final Pattern PCIE = Pattern.compile("pcie?\\s?-?e?\\s?(5\\.[01])");
-    private static final Set<String> CERTIFICACIONES = palabras("white bronze silver gold platinum titanium");
+    private static final List<String> CERTIFICACIONES_POR_NIVEL = List.of("titanium", "platinum", "gold", "silver", "bronze", "white");
+    private static final Set<String> CERTIFICACIONES = Set.copyOf(CERTIFICACIONES_POR_NIVEL);
     private static final Set<String> RUIDO = palabras(
             "fuente fuentes alimentacion gamer power supply psu de modular full semi atx pcie plus 80 mas cybenetics "
-                    + "sfx itx oem ar fm bl fla s c p w x mb nuevo sff mini aire certificada certificacion real");
+                    + "cable incluye poder ventilador sfx itx oem ar fm bl fla s c p w x mb nuevo sff mini aire certificada certificacion real");
     private static final Set<String> EXCLUIDAS = palabras("outlet usado combo kit cargador notebook laptop");
 
     public TipoDeFuente() {
@@ -39,16 +36,11 @@ public final class TipoDeFuente extends ResolutorPorModelo {
                 || palabra.matches("pcie\\d.*|atx\\d.*|80.*");
     }
 
-    private static String version(Pattern patron, NombreNormalizado n) {
-        Matcher m = patron.matcher(n.texto());
-        return m.find() ? m.group(1) : "";
-    }
-
     @Override
     protected Optional<List<String>> facetas(Product p, NombreNormalizado n) {
         SortedSet<Integer> watts = n.potenciasW();
         if (watts.size() != 1) return Optional.empty();
-        String certificacion = n.palabras().stream().filter(CERTIFICACIONES::contains).findFirst().orElse("");
-        return Optional.of(List.of(watts.first() + "w", certificacion, version(ATX, n), version(PCIE, n)));
+        String certificacion = CERTIFICACIONES_POR_NIVEL.stream().filter(n.palabras()::contains).findFirst().orElse("");
+        return Optional.of(List.of(watts.first() + "w", certificacion));
     }
 }
