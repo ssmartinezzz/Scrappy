@@ -720,10 +720,11 @@ mismo conjunto que devuelve `?segmento=<slug>` de `/data` y `/grupos`; así un c
 resultados da cada uno. Sólo viene en `/api/facets`: el `meta.facets` de `/api/data` no lo trae, para no sumar el árbol entero
 a cada página. Sale del mismo barrido de `productos` que el resto de las facetas y se cachea con ellas (misma versión del catálogo).
 
-**Búsqueda en `/api/grupos`.** `q` son palabras sueltas, en cualquier orden, sin distinguir mayúsculas ni acentos. Un grupo
+**Búsqueda por palabras (`q` de `/api/data` y `/api/grupos`).** `q` son palabras sueltas (hasta 20), en cualquier orden, sin
+distinguir mayúsculas ni acentos, y todas tienen que estar en `nombre` o `marca` del mismo producto. En `/api/grupos` un grupo
 aparece, entero, si **una** de sus ofertas tiene todas las palabras en `nombre` o `marca`: así también se ven las tiendas cuyo
 nombre omite alguna. Valen palabras parciales (`king`); una que empieza con dígito no coincide dentro de un número más largo
-(`1tb` no es `11tb` ni `1.1tb`) y `1 tb` equivale a `1tb`. `/api/data` sigue buscando `q` como una frase literal.
+(`1tb` no es `11tb` ni `1.1tb`) y `1 tb` equivale a `1tb`.
 
 **Segmento en `/api/grupos`.** `segmento` (un slug, mismo criterio que en `/data`: subárbol, recortado, sin distinguir mayúsculas)
 reconstruye cada grupo con las ofertas cuyo segmento cae en ese nodo, y un grupo que queda con menos sitios que `minSitios`

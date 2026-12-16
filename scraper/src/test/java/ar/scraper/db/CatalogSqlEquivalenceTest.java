@@ -1,5 +1,6 @@
 package ar.scraper.db;
 
+import ar.scraper.busqueda.BusquedaPorPalabras;
 import ar.scraper.catalog.CatalogFilter;
 import ar.scraper.catalog.CatalogPage;
 import ar.scraper.db.support.PostgresTestBase;
@@ -75,11 +76,14 @@ class CatalogSqlEquivalenceTest extends PostgresTestBase {
     }
 
     @Test
-    @DisplayName("q: substring case-insensitive, y un % literal no es comodín")
+    @DisplayName("q: todas las palabras, en cualquier orden, y un % literal no es comodín")
     void filtroTextoLibre() {
         verificarEquivalencia(CatalogFilter.todo().conQ("remera"));
         verificarEquivalencia(CatalogFilter.todo().conQ("REMERA"));
         verificarEquivalencia(CatalogFilter.todo().conQ("%"));
+        verificarEquivalencia(CatalogFilter.todo().conQ("basica remera nike"));
+        verificarEquivalencia(CatalogFilter.todo().conQ(" "));
+        verificarEquivalencia(CatalogFilter.todo().conQ("\u00a0"));
     }
 
     @Test
@@ -188,12 +192,7 @@ class CatalogSqlEquivalenceTest extends PostgresTestBase {
             if (noVacio(f.escote()) && !f.escote().equalsIgnoreCase(v.escote())) return false;
             if (noVacio(f.colorDominante()) && !f.colorDominante().equalsIgnoreCase(v.colorDominante()))
                 return false;
-            if (noVacio(f.q())) {
-                String q = f.q().toLowerCase();
-                if (!safe(p.nombre()).toLowerCase().contains(q) && !safe(p.marca()).toLowerCase().contains(q))
-                    return false;
-            }
-            return true;
+            return BusquedaPorPalabras.de(f.q()).test(p);
         }).sorted(Comparator.comparingDouble(Product::precio)).collect(Collectors.toList());
     }
 

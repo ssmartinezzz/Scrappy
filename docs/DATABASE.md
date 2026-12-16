@@ -166,7 +166,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V50` | `notificacion_precio.lease_hasta`: distingue un lease vivo de un backoff (tope de mails por minuto del cluster) |
 | `V51` | `idx_notificacion_precio_terminadas`: índice de la purga por retención del outbox |
 | `V52` | `sitio.monomarca`: en una tienda de marca propia la marca ES el sitio; seed, filas en `marca` y backfill |
-| `V53` | Índices GIN `gin_trgm_ops` sobre `productos(nombre)` y `productos(marca)` (extensión `pg_trgm`): el `q` del catálogo es un `ILIKE '%q%'` |
+| `V53` | Índices GIN `gin_trgm_ops` sobre `productos(nombre)` y `productos(marca)` (extensión `pg_trgm`): los usa la búsqueda por palabras (`q`) del catálogo |
 | `V54` | Seed de Baesics (Shopify, gym, marca propia): fila en `sitio` con `monomarca` y su fila en `marca` |
 | `V63` | `sitio_categoria` (árbol de categorías del sitio, 3FN) + `productos.sitio_categoria_id` |
 | `V64` | 26 categorías de `construccion` (obra gruesa, maderas, techos, construcción en seco, pinturas, aberturas, pisos y revestimientos) |
@@ -3652,7 +3652,7 @@ y quitarlas rompería `fk_productos_marca`). Con el código anterior, el próxim
 
 ## `V53` — índices trigram para la búsqueda del catálogo
 
-El filtro `q` de `CatalogQueryRepository` es `(nombre ILIKE '%q%' OR marca ILIKE '%q%')`. Un btree no
+El filtro `q` del catálogo busca cada palabra adentro de `nombre` o de `marca`. Un btree no
 sirve un comodín inicial, así que el conteo y la query de la página recorrían `productos` entera.
 `V53` crea `pg_trgm` (extensión *trusted* desde PG13: no pide superusuario) y dos índices GIN
 `gin_trgm_ops`, `idx_productos_nombre_trgm` e `idx_productos_marca_trgm`. El planner los combina con
@@ -3660,8 +3660,14 @@ un `BitmapOr` para el `OR`.
 
 - Un término de menos de 3 caracteres no tiene trigramas, y el plan genérico de la sentencia preparada
   no ve el largo: elegía el índice igual y lo recorría entero (2,4x un seq scan, medido). Para esos
-  términos `CatalogQueryRepository.predicadoQ` emite `(p.nombre || '')`, que esconde la columna del
+  términos `BusquedaSql` emite `(p.nombre || '')`, que esconde la columna del
   índice y deja el seq scan. Siguen ~20% más lentos que antes de `V52`: es el costo del `OR marca`.
+- `BusquedaSql` arma una condición por palabra, todas con `AND`, con las reglas de `BusquedaPorPalabras` (las mismas que
+  `/api/grupos`). Los acentos van en la regex (`nombre ~* 'r[eéèë]m[eéèë]r[aáàä]'`), que el índice trigram también responde:
+  no hace falta otro índice ni una columna normalizada. Con uno sobre el texto sin acentos, `auricular inalambrico` baja de
+  78 a 10 ms, pero cuesta una migración y 28 MB.
+- Una palabra que empieza con un número lleva además un `ILIKE ANY` que sí usa el índice: la regex sola, con el borde
+  numérico, terminaba en un seq scan (`1tb`: 530 ms contra 20 ms).
 - No es `CONCURRENTLY`: Flyway corre la migración en una transacción.
 - Costo de escritura: dos índices GIN más que mantener en cada upsert del scrape.
 

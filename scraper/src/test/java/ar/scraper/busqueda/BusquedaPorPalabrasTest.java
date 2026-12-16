@@ -1,4 +1,4 @@
-package ar.scraper.web;
+package ar.scraper.busqueda;
 
 import ar.scraper.model.Product;
 import org.junit.jupiter.api.DisplayName;
@@ -7,6 +7,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -52,6 +55,15 @@ class BusquedaPorPalabrasTest {
         assertThat(encuentra("zapatilla nike", "Zapatilla Air Max", "Nike")).isTrue();
         assertThat(encuentra("zapatilla adidas", "Zapatilla Air Max", "Nike")).isFalse();
         assertThat(encuentra("1 tb", "Disco 1", "TB")).isFalse();
+    }
+
+    @Test
+    @DisplayName("a repeated word counts once and only the first 20 words are searched")
+    void wordLimit() {
+        assertThat(BusquedaPorPalabras.de("nike NIKE níke").terminos()).hasSize(1);
+        String veinte = IntStream.range(0, 20).mapToObj(i -> "w" + (char) ('a' + i)).collect(Collectors.joining(" "));
+        assertThat(encuentra(veinte + " ausente", veinte, null)).isTrue();
+        assertThat(encuentra(veinte, veinte.substring(3), null)).isFalse();
     }
 
     @ParameterizedTest

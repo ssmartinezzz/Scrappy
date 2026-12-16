@@ -146,7 +146,7 @@ components:
       name: q
       in: query
       schema: { type: string }
-      description: Free-text search over the product name and brand (an own-label store's brand is the store name, V52).
+      description: "Words to search (up to 20), in any order, ignoring case and accents: every one must be in the product name or brand (an own-label store's brand is the store name, V52). Partial words match (`king` finds Kingston); a word starting with a digit does not match inside a longer number (`1tb` is not `11tb`), and a number may be separated from its unit (`1 tb` is `1tb`)."
     Sitio:
       name: sitio
       in: query
@@ -1202,7 +1202,7 @@ paths:
         - name: q
           in: query
           schema: { type: string }
-          description: "Words to search, in any order, ignoring case and accents. A group matches, and comes whole, when one of its offers holds every word in its name or brand. Partial words match (`king` finds Kingston); a word starting with a digit does not match inside a longer number (`1tb` is not `11tb`), and a number may be separated from its unit (`1 tb` is `1tb`)."
+          description: "Words to search (up to 20), in any order, ignoring case and accents. A group matches, and comes whole, when one of its offers holds every word in its name or brand. Partial words match (`king` finds Kingston); a word starting with a digit does not match inside a longer number (`1tb` is not `11tb`), and a number may be separated from its unit (`1 tb` is `1tb`)."
         - name: sitio
           in: query
           schema: { type: string }

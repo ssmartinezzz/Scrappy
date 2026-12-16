@@ -25,6 +25,10 @@ class CatalogQueryBusquedaCortaTest extends PostgresTestBase {
     void unTerminoCortoNoUsaElIndice() throws Exception {
         assertThat(planGenerico("ab")).doesNotContain("_trgm");
         assertThat(planGenerico("x")).doesNotContain("_trgm");
+        assertThat(planGenerico("8")).doesNotContain("_trgm");
+        assertThat(planGenerico("1 l")).doesNotContain("_trgm");
+        assertThat(planGenerico("16 oz")).doesNotContain("_trgm");
+        assertThat(planGenerico("%%%")).doesNotContain("_trgm");
     }
 
     @Test
@@ -35,17 +39,29 @@ class CatalogQueryBusquedaCortaTest extends PostgresTestBase {
                 .contains("idx_productos_marca_trgm");
     }
 
+    @Test
+    @DisplayName("a quantity is answered by the index, and a short word next to a long one does not prevent it")
+    void unaCantidadUsaElIndice() throws Exception {
+        assertThat(planGenerico("1tb")).contains("idx_productos_nombre_trgm");
+        assertThat(planGenerico("1 tb")).contains("idx_productos_nombre_trgm");
+        assertThat(planGenerico("heladera lg")).contains("idx_productos_nombre_trgm");
+    }
+
     private String planGenerico(String q) throws Exception {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
                 st.execute("SET LOCAL enable_seqscan = off");
                 st.execute("SET LOCAL plan_cache_mode = force_generic_plan");
+                BusquedaSql busqueda = BusquedaSql.de(q);
                 String sql = "EXPLAIN SELECT count(*) FROM productos p WHERE "
-                        + CatalogQueryRepository.predicadoQ(q);
+                        + busqueda.condicion();
                 try (PreparedStatement ps = c.prepareStatement(sql)) {
-                    ps.setString(1, q);
-                    ps.setString(2, q);
+                    int i = 1;
+                    for (Object param : busqueda.params()) {
+                        ps.setObject(i++, param instanceof TextArray array
+                                ? c.createArrayOf("text", array.valores().toArray()) : param);
+                    }
                     StringBuilder plan = new StringBuilder();
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) plan.append(rs.getString(1)).append('\n');
