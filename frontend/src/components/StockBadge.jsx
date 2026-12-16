@@ -1,13 +1,7 @@
-import { parseFechaApi } from '../lib/fechas';
+import { fechaCorta } from '../lib/fechas';
+import { esSinStock } from '../lib/stock';
 
-export function esSinStock(p) {
-  return p?.stock === 'sin_stock';
-}
-
-function fechaCorta(valor) {
-  const fecha = parseFechaApi(valor);
-  return fecha ? fecha.toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }) : null;
-}
+export { esSinStock };
 
 export default function StockBadge({ product }) {
   if (!esSinStock(product)) return null;

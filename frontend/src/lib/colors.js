@@ -71,3 +71,7 @@ export function gaugeColor(pct) {
   if (pct <= 66) return SEMANTIC.warn;
   return SEMANTIC.negative;
 }
+
+export function sinEmoji(texto) {
+  return (texto ?? '').replace(/^[^\p{L}\p{N}]+/u, '');
+}
