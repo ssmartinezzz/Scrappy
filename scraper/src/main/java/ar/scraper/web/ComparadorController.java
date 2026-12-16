@@ -93,7 +93,12 @@ public class ComparadorController {
             @RequestParam(required = false) String segmento) {
         if (service.getLastResult() == null) return ResponseEntity.noContent().build();
 
-        var grupos = derivados.grupos(GruposKey.de(service.snapshotVersion(), q, categoria, rubro, minSitios >= 2));
+        var grupos = derivados.grupos(GruposKey.de(service.snapshotVersion(), categoria, rubro, minSitios >= 2));
+
+        var busqueda = BusquedaPorPalabras.de(q);
+        if (!busqueda.estaVacia()) {
+            grupos = grupos.stream().filter(g -> g.getProductos().stream().anyMatch(busqueda)).toList();
+        }
 
         int sitiosMinimos = minSitios >= 2 ? 2 : 1;
         if (excluirSinStock(stock)) {

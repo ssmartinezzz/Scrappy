@@ -6,6 +6,13 @@ Paquete `ar.scraper.aggregator.grouping`. Decide qué publicaciones de distintos
 `GET /api/producto/{key}/comparado`, que dibuja una línea por tienda en el gráfico de
 `/historial/:key` ([`FRONTEND.md`](./FRONTEND.md)). La página `/grupos` se borró el 2026-11-14.
 
+`q` filtra **después** de agrupar (`BusquedaPorPalabras`, en el controller, igual que `sitio`, `stock` y `segmento`); sólo
+`categoria` y `rubro` recortan el catálogo antes. Medido el 2026-12-15 sobre 174 424 ofertas activas contra filtrar antes:
+`king` pasa de 114 a 195 grupos y `auricular inalambrico` de 45 a 67, porque entran las tiendas cuyo nombre omite la palabra.
+Cada búsqueda cuesta ~20 ms (~90 ms con `minSitios=1`) sin guardar una entrada por texto buscado; a cambio, la primera de
+cada versión del catálogo paga el agrupado entero (~1.6 s, ~4 s con la JVM recién arrancada), que comparte con el listado sin
+`q` y con `/producto/{key}/comparado`.
+
 ## Criterio
 
 | Paso | Regla | Dónde |

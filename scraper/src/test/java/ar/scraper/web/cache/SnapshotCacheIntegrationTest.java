@@ -85,7 +85,7 @@ class SnapshotCacheIntegrationTest {
     }
 
     private List<ar.scraper.aggregator.grouping.ProductGroup> grupos() {
-        return cache.grupos(GruposKey.de(service.snapshotVersion(), "", "", "", false));
+        return cache.grupos(GruposKey.de(service.snapshotVersion(), "", "", false));
     }
 
     @Test

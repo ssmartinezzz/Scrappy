@@ -44,9 +44,9 @@ public class CatalogoDerivadoCache {
         this.subChips = subChips;
     }
 
-    public record GruposKey(long ver, String q, String categoria, String rubro, boolean soloMulti) {
-        public static GruposKey de(long ver, String q, String categoria, String rubro, boolean soloMulti) {
-            return new GruposKey(ver, normalizar(q), normalizar(categoria), normalizar(rubro), soloMulti);
+    public record GruposKey(long ver, String categoria, String rubro, boolean soloMulti) {
+        public static GruposKey de(long ver, String categoria, String rubro, boolean soloMulti) {
+            return new GruposKey(ver, normalizar(categoria), normalizar(rubro), soloMulti);
         }
     }
 
@@ -56,9 +56,6 @@ public class CatalogoDerivadoCache {
         if (r == null) return List.of();
 
         var filtrados = r.productos().stream()
-            .filter(p -> k.q().isEmpty()
-                || p.nombre().toLowerCase().contains(k.q())
-                || (p.marca() != null && p.marca().toLowerCase().contains(k.q())))
             .filter(p -> k.categoria().isEmpty()
                 || (p.categoria() != null && p.categoria().equalsIgnoreCase(k.categoria())))
             .filter(p -> k.rubro().isEmpty()

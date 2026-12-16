@@ -63,7 +63,7 @@ class ProductoComparadoTest {
     }
 
     private void grupos(Product... miembros) {
-        when(derivados.grupos(GruposKey.de(7L, null, null, null, true)))
+        when(derivados.grupos(GruposKey.de(7L, null, null, true)))
                 .thenReturn(List.of(new ProductGroup(List.of(miembros))));
     }
 
@@ -129,7 +129,7 @@ class ProductoComparadoTest {
     @DisplayName("a product in the DB but not in the snapshot (soft-deleted) has no siblings")
     void notInSnapshotIsEmpty() {
         existe(URL_A);
-        when(derivados.grupos(GruposKey.de(7L, null, null, null, true))).thenReturn(List.of());
+        when(derivados.grupos(GruposKey.de(7L, null, null, true))).thenReturn(List.of());
 
         assertThat(Wire.data(controller.comparado(ProductKey.of(URL_A)))).isEmpty();
     }
