@@ -30,7 +30,7 @@ function renderGrid(prods, meta) {
       prods={prods}
       view="grid"
       meta={meta}
-      catStats={{ Remera: { median: 20000, fence_high: 50000 } }}
+      catStats={{ Remera: { q1: 10000, median: 20000, q3: 30000, fence_low: 0, fence_high: 50000 } }}
       hasMore={false}
       total={prods.length}
       comparar={[]}
@@ -39,18 +39,19 @@ function renderGrid(prods, meta) {
       onToggleComparar={() => {}}
       onToggleFavorito={() => {}}
       onLoadMore={() => {}}
-      onDeleteProducto={() => {}}
     />
   );
 }
 
 describe('ProductGrid — cada tarjeta compara contra el segmento con el que se puntuó', () => {
-  const meta = { segmentosStats: { [SEGMENTO]: { etiqueta: 'Remera · Compresión', median: 100000, fence_high: 120000 } } };
+  const meta = { segmentosStats: { [SEGMENTO]: { etiqueta: 'Remera · Compresión', q1: 70000, median: 85000, q3: 100000, fence_low: 40000, fence_high: 130000 } } };
 
-  it('la barra de la tarjeta usa las stats de meta.segmentosStats[ml.segmento]', () => {
+  it('la regla de la tarjeta usa las stats de meta.segmentosStats[ml.segmento]', () => {
     const { container } = renderGrid([producto('https://t.test/a', { segmento: SEGMENTO })], meta);
 
-    expect(container.querySelector('.card-price-bar-fill').style.width).toBe('50%');
+    const reglas = container.querySelectorAll('.regla-pista');
+    expect(reglas).toHaveLength(1);
+    expect(reglas[0]).toHaveAttribute('aria-label', 'Debajo de lo habitual');
   });
 
   it('una tarjeta sin ml.segmento, o con uno sin stats, cae a la categoría', () => {
@@ -59,8 +60,8 @@ describe('ProductGrid — cada tarjeta compara contra el segmento con el que se 
       producto('https://t.test/c', { segmento: 'otro/segmento' }),
     ], meta);
 
-    const barras = container.querySelectorAll('.card-price-bar-fill');
-    expect(barras).toHaveLength(2);
-    barras.forEach(b => expect(b.style.width).toBe('100%'));
+    const reglas = container.querySelectorAll('.regla-pista');
+    expect(reglas).toHaveLength(2);
+    reglas.forEach(r => expect(r).toHaveAttribute('aria-label', 'Arriba de lo habitual'));
   });
 });

@@ -1,4 +1,5 @@
 const SIN_DATO = '—';
+const DIA_Y_MES = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'numeric' });
 
 export function parseFechaApi(valor) {
   if (!valor) return null;
@@ -9,6 +10,11 @@ export function parseFechaApi(valor) {
     : texto;
   const fecha = new Date(normalizado);
   return Number.isNaN(fecha.getTime()) ? null : fecha;
+}
+
+export function fechaCorta(valor) {
+  const fecha = parseFechaApi(valor);
+  return fecha ? DIA_Y_MES.format(fecha) : null;
 }
 
 export function formatFecha(valor) {

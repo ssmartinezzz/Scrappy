@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchRecomendados, sendRecomendadosFeedback, dismissCategoria } from '../api';
 import ProductCard from './ProductCard';
+import ProductGridSkeleton from './ProductGridSkeleton';
+import { usePrimeraPagina } from '../hooks/usePrimeraPagina';
+import { escalon } from '../lib/motion';
 import { useRastreador } from '../lib/eventosRecomendados';
 
 const PAGE_SIZE = 24;
 const UMBRAL_VISIBLE = 0.5;
 
-function TarjetaRecomendada({ product, posicion, rastreador, children }) {
+const urlDe = p => p.url;
+
+function TarjetaRecomendada({ product, posicion, rastreador, entra, children }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -24,12 +29,9 @@ function TarjetaRecomendada({ product, posicion, rastreador, children }) {
     };
   }, [product.url, posicion, rastreador]);
 
-  function alClick(e) {
-    if (e.target.closest?.('a.ver-btn')) rastreador.registrar('ver', product.url);
-  }
-
   return (
-    <div ref={ref} className="recomendados-card-wrap" onClickCapture={alClick}>
+    <div ref={ref} className={entra ? 'recomendados-card-wrap celda-entra' : 'recomendados-card-wrap'}
+         style={entra ? { '--i': escalon(posicion) } : undefined}>
       {children}
     </div>
   );
@@ -40,32 +42,44 @@ export function claveDeGusto(p) {
   return marca ? `${marca}|${(p.categoria || '').trim()}` : `url:${p.url}`;
 }
 
-function FeedbackRow({ product: p, sent, onFeedback, onDismissCategoria }) {
-  if (sent) {
-    return <div className="recomendados-fb-sent">Guardado</div>;
+function FeedbackRow({ product: p, estado, onFeedback, onActualizar }) {
+  if (estado) {
+    return (
+      <>
+        <div className="recomendados-fb-sent">Guardado</div>
+        {estado === 'like' && (
+          <button type="button" className="outfit-fb-btn like recomendados-mas" onClick={onActualizar}>
+            Más como esto
+          </button>
+        )}
+      </>
+    );
   }
   return (
     <div className="recomendados-fb-row">
-      <div style={{ display: 'flex', gap: 6 }}>
-        <button className="outfit-fb-btn like" onClick={() => onFeedback(p, true)}>
+      <div className="recomendados-fb-botones">
+        <button type="button" className="outfit-fb-btn like" onClick={() => onFeedback(p, true)}>
           Me gusta
         </button>
-        <button className="outfit-fb-btn dislike" onClick={() => onFeedback(p, false)}>
+        <button type="button" className="outfit-fb-btn dislike" onClick={() => onFeedback(p, false)}>
           No me gusta
         </button>
       </div>
-      {p.categoria && (
-        <button className="recomendados-dismiss-cat-btn"
-                onClick={() => onDismissCategoria(p.categoria)}
-                title={`No me interesa la categoría ${p.categoria}`}>
-          No me interesa "{p.categoria}"
-        </button>
-      )}
     </div>
   );
 }
 
-export default function RecomendadosPanel({ catStats = {} }) {
+const SIN_LISTA = [];
+const SIN_ACCION = () => {};
+
+export default function RecomendadosPanel({
+  catStats = {},
+  favoritos = SIN_LISTA,
+  comparar = SIN_LISTA,
+  onOpenDetail = SIN_ACCION,
+  onToggleComparar = SIN_ACCION,
+  onToggleFavorito = SIN_ACCION,
+}) {
   const [genero, setGenero] = useState('');
   const [prods, setProds] = useState([]);
   const [page, setPage] = useState(0);
@@ -73,7 +87,8 @@ export default function RecomendadosPanel({ catStats = {} }) {
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [sentUrls, setSentUrls] = useState(() => new Set());
+  const [votos, setVotos] = useState(() => new Map());
+  const [categoriaOculta, setCategoriaOculta] = useState(null);
   const [dismissedCats, setDismissedCats] = useState(() => new Set());
   const [likesPendientes, setLikesPendientes] = useState(0);
   const loaderRef = useRef(null);
@@ -107,7 +122,8 @@ export default function RecomendadosPanel({ catStats = {} }) {
 
   useEffect(() => {
     setPage(0);
-    setSentUrls(new Set());
+    setVotos(new Map());
+    setCategoriaOculta(null);
     setLikesPendientes(0);
     load(0, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -135,12 +151,13 @@ export default function RecomendadosPanel({ catStats = {} }) {
     rastreador.registrar(liked ? 'like' : 'dislike', product.url);
     const ok = await sendRecomendadosFeedback(genero, [{ url: product.url, liked }]);
     if (!ok) return;
-    setSentUrls(prev => new Set(prev).add(product.url));
+    setVotos(prev => new Map(prev).set(product.url, liked ? 'like' : 'dislike'));
     if (liked) {
       setLikesPendientes(n => n + 1);
     } else {
       const clave = claveDeGusto(product);
       setProds(prev => prev.filter(p => claveDeGusto(p) !== clave));
+      setCategoriaOculta(product.categoria || null);
     }
   }
 
@@ -155,10 +172,22 @@ export default function RecomendadosPanel({ catStats = {} }) {
     if (ok) {
       setDismissedCats(prev => new Set(prev).add(categoria));
       setProds(prev => prev.filter(p => p.categoria !== categoria));
+      setCategoriaOculta(null);
     }
   }
 
+  const abrirDetalle = useCallback(p => {
+    onOpenDetail(p, () => {
+      rastreador.registrar('ver', p.url);
+      rastreador.vaciar(true);
+    });
+  }, [onOpenDetail, rastreador]);
+
+  const favoritoUrls = new Set(favoritos.map(f => f.url));
+  const compararUrls = new Set(comparar.map(c => c.url));
+
   const visibleProds = prods.filter(p => !dismissedCats.has(p.categoria));
+  const { gen, claves } = usePrimeraPagina(visibleProds, urlDe);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -175,11 +204,7 @@ export default function RecomendadosPanel({ catStats = {} }) {
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 1.25rem 1.25rem' }}>
-        {loading && visibleProds.length === 0 && (
-          <div style={{ color: 'var(--t4)', textAlign: 'center', padding: '3rem', fontSize: '.85rem' }}>
-            Armando tus recomendaciones...
-          </div>
-        )}
+        {loading && visibleProds.length === 0 && <ProductGridSkeleton etiqueta="Armando tus recomendaciones..." />}
 
         {!loading && error && (
           <div style={{ color: 'var(--t4)', textAlign: 'center', padding: '3rem', fontSize: '.85rem' }}>
@@ -198,29 +223,37 @@ export default function RecomendadosPanel({ catStats = {} }) {
             <div style={{ fontSize: '.7rem', color: 'var(--t4)', margin: '0 0 10px 2px' }}>
               Mostrando {visibleProds.length} de {total} productos
             </div>
+            {categoriaOculta && (
+              <output className="recomendados-actualizar">
+                <span>Ya no vas a ver este producto</span>
+                <button type="button" onClick={() => handleDismissCategoria(categoriaOculta)}>
+                  Ocultar {categoriaOculta}
+                </button>
+              </output>
+            )}
             {likesPendientes > 0 && (
               <output className="recomendados-actualizar">
                 <span>Tus me gusta ya reordenan el feed</span>
                 <button type="button" onClick={actualizarOrden}>Actualizar recomendaciones</button>
               </output>
             )}
-            <div className="grid">
+            <div key={gen} className="grid grid-prods">
               {visibleProds.map((p, i) => (
-                <TarjetaRecomendada key={p.url} product={p} posicion={i} rastreador={rastreador}>
+                <TarjetaRecomendada key={p.url} product={p} posicion={i} rastreador={rastreador} entra={claves.has(p.url)}>
                   <ProductCard
                     product={p}
                     catStats={catStats}
-                    isInComparar={false}
-                    isFavorito={false}
-                    onOpenDetail={() => {}}
-                    onToggleComparar={() => {}}
-                    onToggleFavorito={() => {}}
+                    isInComparar={compararUrls.has(p.url)}
+                    isFavorito={favoritoUrls.has(p.url)}
+                    onOpenDetail={abrirDetalle}
+                    onToggleComparar={onToggleComparar}
+                    onToggleFavorito={onToggleFavorito}
                   />
                   <FeedbackRow
                     product={p}
-                    sent={sentUrls.has(p.url)}
+                    estado={votos.get(p.url)}
                     onFeedback={handleFeedback}
-                    onDismissCategoria={handleDismissCategoria}
+                    onActualizar={actualizarOrden}
                   />
                 </TarjetaRecomendada>
               ))}
@@ -228,14 +261,7 @@ export default function RecomendadosPanel({ catStats = {} }) {
 
             <div ref={loaderRef} style={{ height: 1, marginTop: 16 }} />
 
-            {loading && (
-              <div style={{
-                display: 'flex', justifyContent: 'center', alignItems: 'center',
-                gap: 10, padding: '1.5rem', color: 'var(--t4)', fontSize: '.8rem',
-              }}>
-                Cargando más recomendaciones...
-              </div>
-            )}
+            {loading && <ProductGridSkeleton etiqueta="Cargando más recomendaciones..." />}
 
             {!hasMore && visibleProds.length > 0 && (
               <div style={{ textAlign: 'center', padding: '1.5rem 0', fontSize: '.72rem', color: 'var(--t4)' }}>

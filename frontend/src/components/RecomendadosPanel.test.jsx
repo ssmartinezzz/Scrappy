@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import RecomendadosPanel, { claveDeGusto } from './RecomendadosPanel';
-import { fetchRecomendados, sendRecomendadosEventos, sendRecomendadosFeedback } from '../api';
+import { dismissCategoria, fetchRecomendados, sendRecomendadosEventos, sendRecomendadosFeedback } from '../api';
 
 vi.mock('../api', () => ({
   fetchRecomendados: vi.fn(),
@@ -12,12 +12,12 @@ vi.mock('../api', () => ({
   sendRecomendadosEventos: vi.fn(),
 }));
 vi.mock('./ProductCard', () => ({
-  default: ({ product, onOpenDetail, onToggleFavorito }) => (
+  default: ({ product, isFavorito, isInComparar, onOpenDetail, onToggleFavorito, onToggleComparar }) => (
     <>
       <span>{product.nombre}</span>
-      <a className="ver-btn" href={product.url} onClick={e => e.preventDefault()}>Ver tienda</a>
       <button type="button" onClick={() => onOpenDetail(product)}>Abrir detalle</button>
-      <button type="button" onClick={() => onToggleFavorito(product)}>Favorito</button>
+      <button type="button" aria-pressed={isFavorito} onClick={() => onToggleFavorito(product)}>Favorito</button>
+      <button type="button" aria-pressed={isInComparar} onClick={() => onToggleComparar(product)}>Comparar</button>
     </>
   ),
 }));
@@ -105,6 +105,81 @@ describe('RecomendadosPanel — feedback', () => {
   });
 });
 
+describe('RecomendadosPanel — favoritos, comparador y detalle', () => {
+  it('reflects the favorite and compare state of each card', async () => {
+    render(<RecomendadosPanel favoritos={[{ url: NIKE_A.url }]} comparar={[{ url: LISA_A.url }]} />);
+    await screen.findByText('Nike A');
+
+    expect(within(tarjeta('Nike A')).getByRole('button', { name: 'Favorito' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(tarjeta('Nike B')).getByRole('button', { name: 'Favorito' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(tarjeta('Lisa A')).getByRole('button', { name: 'Comparar' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(tarjeta('Lisa B')).getByRole('button', { name: 'Comparar' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('forwards favorite and compare toggles with the product', async () => {
+    const onToggleFavorito = vi.fn();
+    const onToggleComparar = vi.fn();
+    render(<RecomendadosPanel onToggleFavorito={onToggleFavorito} onToggleComparar={onToggleComparar} />);
+    await screen.findByText('Nike A');
+
+    await userEvent.click(within(tarjeta('Nike A')).getByRole('button', { name: 'Favorito' }));
+    await userEvent.click(within(tarjeta('Lisa A')).getByRole('button', { name: 'Comparar' }));
+
+    expect(onToggleFavorito).toHaveBeenCalledWith(NIKE_A);
+    expect(onToggleComparar).toHaveBeenCalledWith(LISA_A);
+  });
+
+  it('renders the feed with the product grid layout class', async () => {
+    render(<RecomendadosPanel />);
+    await screen.findByText('Nike A');
+
+    expect(tarjeta('Nike A').parentElement).toHaveClass('grid', 'grid-prods');
+  });
+});
+
+describe('RecomendadosPanel — después de votar', () => {
+  it('a dislike offers to hide the category in a status row, and the card has no per-card dismiss button', async () => {
+    dismissCategoria.mockResolvedValue(true);
+    render(<RecomendadosPanel />);
+    await screen.findByText('Nike A');
+    expect(screen.queryByRole('button', { name: /No me interesa/ })).not.toBeInTheDocument();
+
+    await userEvent.click(within(tarjeta('Lisa A')).getByRole('button', { name: 'No me gusta' }));
+
+    const boton = await screen.findByRole('button', { name: 'Ocultar Remera' });
+    expect(screen.queryByText('Lisa A')).not.toBeInTheDocument();
+
+    await userEvent.click(boton);
+
+    expect(dismissCategoria).toHaveBeenCalledWith('Remera');
+    await waitFor(() => expect(screen.queryByText('Nike A')).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Ocultar Remera' })).not.toBeInTheDocument();
+  });
+
+  it('a failed hide keeps the row and the products', async () => {
+    dismissCategoria.mockResolvedValue(false);
+    render(<RecomendadosPanel />);
+    await screen.findByText('Nike A');
+    await userEvent.click(within(tarjeta('Lisa A')).getByRole('button', { name: 'No me gusta' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ocultar Remera' }));
+
+    expect(screen.getByText('Nike A')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ocultar Remera' })).toBeInTheDocument();
+  });
+
+  it('a like swaps the card row for "Más como esto", which reloads the reranked feed', async () => {
+    render(<RecomendadosPanel />);
+    await screen.findByText('Nike A');
+
+    await userEvent.click(within(tarjeta('Nike A')).getByRole('button', { name: 'Me gusta' }));
+    await userEvent.click(within(tarjeta('Nike A')).getByRole('button', { name: 'Más como esto' }));
+
+    await waitFor(() => expect(fetchRecomendados).toHaveBeenCalledTimes(2));
+    expect(fetchRecomendados).toHaveBeenLastCalledWith(0, 24, { genero: '' });
+  });
+});
+
 describe('claveDeGusto mirrors the backend FeedbackModel.keyOf', () => {
   it('uses brand and category when there is a brand, the url otherwise', () => {
     expect(claveDeGusto({ marca: ' Nike ', categoria: 'Remera ', url: 'u' })).toBe('Nike|Remera');
@@ -167,19 +242,39 @@ describe('RecomendadosPanel — eventos implícitos', () => {
     expect(await eventosEnviados()).toContainEqual({ url: NIKE_A.url, tipo: 'like' });
   });
 
-  it('records ver for its own card and nothing for the inert detail and favorite buttons', async () => {
-    const { unmount } = render(<RecomendadosPanel />);
+  it('records ver only when the detail footer link is used, and nothing for detail, favorite and compare', async () => {
+    const onOpenDetail = vi.fn();
+    const { unmount } = render(<RecomendadosPanel onOpenDetail={onOpenDetail} />);
     await screen.findByText('Nike B');
     const nikeB = within(tarjeta('Nike B'));
 
-    await userEvent.click(nikeB.getByRole('link', { name: 'Ver tienda' }));
     await userEvent.click(nikeB.getByRole('button', { name: 'Abrir detalle' }));
     await userEvent.click(nikeB.getByRole('button', { name: 'Favorito' }));
+    await userEvent.click(nikeB.getByRole('button', { name: 'Comparar' }));
+    expect(onOpenDetail).toHaveBeenCalledWith(NIKE_B, expect.any(Function));
+    expect(sendRecomendadosEventos).not.toHaveBeenCalled();
+
+    onOpenDetail.mock.calls[0][1]();
     unmount();
 
     expect(await eventosEnviados()).toEqual([
       { url: NIKE_B.url, tipo: 'ver' },
     ]);
+  });
+
+  it('flushes ver at once, so it still counts after the panel unmounts', async () => {
+    const onOpenDetail = vi.fn();
+    const { unmount } = render(<RecomendadosPanel onOpenDetail={onOpenDetail} />);
+    await screen.findByText('Nike B');
+    await userEvent.click(within(tarjeta('Nike B')).getByRole('button', { name: 'Abrir detalle' }));
+    unmount();
+    sendRecomendadosEventos.mockClear();
+
+    onOpenDetail.mock.calls[0][1]();
+
+    await waitFor(() => expect(sendRecomendadosEventos).toHaveBeenCalledTimes(1));
+    expect(sendRecomendadosEventos.mock.calls[0][0]).toEqual([{ url: NIKE_B.url, tipo: 'ver' }]);
+    expect(sendRecomendadosEventos.mock.calls[0][1]).toEqual({ keepalive: true });
   });
 
   it('flushes the queue with keepalive when the panel unmounts', async () => {
@@ -249,5 +344,34 @@ describe('RecomendadosPanel — eventos implícitos', () => {
 
     expect(() => unmount()).not.toThrow();
     expect(sendRecomendadosFeedback).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('RecomendadosPanel — movimiento', () => {
+  it('mientras llega la primera página muestra el esqueleto con el texto para lectores de pantalla', () => {
+    fetchRecomendados.mockReturnValue(new Promise(() => {}));
+    const { container } = render(<RecomendadosPanel />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Armando tus recomendaciones...');
+    expect(container.querySelector('.grid-skeleton')).not.toBeNull();
+  });
+
+  it('las tarjetas de la primera página entran escalonadas', async () => {
+    render(<RecomendadosPanel />);
+    await screen.findByText('Nike A');
+
+    expect(tarjeta('Nike A')).toHaveClass('celda-entra');
+    expect(tarjeta('Nike A').style.getPropertyValue('--i')).toBe('0');
+    expect(tarjeta('Lisa B').style.getPropertyValue('--i')).toBe('3');
+  });
+
+  it('descartar una tarjeta no reanima las demás', async () => {
+    render(<RecomendadosPanel />);
+    await screen.findByText('Nike A');
+    const antes = tarjeta('Lisa A');
+
+    await userEvent.click(within(tarjeta('Nike A')).getByRole('button', { name: 'No me gusta' }));
+    await waitFor(() => expect(screen.queryByText('Nike A')).not.toBeInTheDocument());
+    expect(tarjeta('Lisa A')).toBe(antes);
   });
 });

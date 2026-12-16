@@ -1,6 +1,6 @@
 import { FINANCIACION_CONFIG } from '../financiacionConfig';
 
-export default function FinanBadge({ finan, compact }) {
+export default function FinanBadge({ finan }) {
   if (!finan?.senal) return null;
   const cfg = FINANCIACION_CONFIG[finan.senal];
   if (!cfg) return null;
@@ -11,11 +11,11 @@ export default function FinanBadge({ finan, compact }) {
 
   return (
     <span
-      className={compact ? 'badge-compact' : 'badge-financiacion'}
+      className="badge-financiacion"
       style={{ background: cfg.bg, borderColor: cfg.border, color: 'var(--t1)' }}
       title={title}
     >
-      {compact ? cfg.icon : <>{cfg.icon} {cfg.label}</>}
+      {cfg.label}
     </span>
   );
 }

@@ -43,7 +43,6 @@ function CatalogHarness({ prods }) {
   const onOpenDetail      = useCallback(prod => dispatch({ type: 'OPEN_DETAIL', prod }), [dispatch]);
   const onToggleComparar  = useCallback(prod => dispatch({ type: 'TOGGLE_COMPARAR', prod }), [dispatch]);
   const onToggleFavorito  = useCallback(prod => dispatch({ type: 'TOGGLE_FAVORITO', prod }), [dispatch]);
-  const onDeleteProducto  = useCallback(() => {}, []);
   return (
     <ProductGrid
       prods={prods}
@@ -58,7 +57,6 @@ function CatalogHarness({ prods }) {
       onToggleComparar={onToggleComparar}
       onToggleFavorito={onToggleFavorito}
       onLoadMore={() => {}}
-      onDeleteProducto={onDeleteProducto}
     />
   );
 }

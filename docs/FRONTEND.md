@@ -155,7 +155,7 @@ slide de PC no adapta nada. Los slides de outfit habían salido del carrusel en
 | **Renombrar y eliminar viven en la vista de LISTA** | `SavedOutfitCard`/`SavedPcCard`, reusadas sin redibujar. En un slide no hay dónde ponerlos sin taparle el collage — el mismo reparto que la vista tenía antes de `saved-pcs-armadores` |
 | **El carrusel aparece con CUALQUIER cosa guardada**, no sólo con productos | Antes el cuerpo entero colgaba de `items.length`, así que borrar el último favorito habría hecho desaparecer una PC guardada de la pantalla |
 | **El contador del header cuenta SÓLO productos** | Dice "N productos guardados"; sumarle outfits y PCs haría la frase falsa. Hay un test que lo fija |
-| ⚠️ **Hay UN solo panel de detalle, y un llamador flaco lo dibuja a medias** | `DetailPanel` es el mismo archivo para `/catalogo` y para un ítem de un outfit o una PC guardada. Pero un ítem guardado es la **foto** de `saved_outfit_item`/`saved_pc_item` (`slot, sitio, nombre, precio, url, img, marca`): sin `ml` no hay gauge, segmento, percentil ni z-score; sin `categoria` no hay box plot; y "Ver historial completo" está gateado por `p?.key`. Se veía como otro panel, y era el mismo con menos datos. Los dos repositorios ya hacían `LEFT JOIN productos` para `precioActual`, así que mandan también `producto_key` (`null` si el producto ya no existe) y el panel se hidrata solo con `GET /api/producto/{key}` cuando le falta el `ml` (y lo pide siempre que haya `key`, por las promos: ver § Promos de pago). **La foto gana sobre el catálogo vivo** (`{ ...vivo, ...item }`): el panel muestra el mismo nombre y precio que la tarjeta desde la que se abrió |
+| ⚠️ **Hay UN solo panel de detalle, y un llamador flaco lo dibuja a medias** | `DetailPanel` es el mismo archivo para `/catalogo` y para un ítem de un outfit o una PC guardada. Pero un ítem guardado es la **foto** de `saved_outfit_item`/`saved_pc_item` (`slot, sitio, nombre, precio, url, img, marca`): sin `ml` no hay veredicto de respaldo ni segmento; sin `categoria` no hay regla de precio; y "Ver historial completo" está gateado por `p?.key`. Se veía como otro panel, y era el mismo con menos datos. Los dos repositorios ya hacían `LEFT JOIN productos` para `precioActual`, así que mandan también `producto_key` (`null` si el producto ya no existe) y el panel se hidrata solo con `GET /api/producto/{key}` cuando le falta el `ml` (y lo pide siempre que haya `key`, por las promos: ver § Promos de pago). **La foto gana sobre el catálogo vivo** (`{ ...vivo, ...item }`): el panel muestra el mismo nombre y precio que la tarjeta desde la que se abrió |
 
 El estado no se movió: `savedOutfits`/`savedPcs` ya vivían en el reducer de
 `AppLayout` y ya los cargaba esta misma ruta.
@@ -226,6 +226,44 @@ a nivel `AppLayout`, no rutas.
 
 ---
 
+## Card y panel de detalle
+
+`ProductCard` la usan `/catalogo`, `/recomendados` y la página de un badge de Oportunidades. La card **no linkea a la
+tienda**: el botón `.card-abrir` (foto y texto) abre `DetailPanel`; favorito y comparar son sus hermanos, nunca botones adentro de otro; y "Ver en {sitio}" es el pie fijo del panel. `PickCard` (Picks) es otro componente.
+
+| Pieza | Qué hace |
+|---|---|
+| `lib/reglaPrecio.js` + `ReglaPrecio` | Reemplaza a la barra, el gauge, el box plot y el percentil. La banda q1–q3 ("lo habitual") ocupa siempre del 30% al 70%; el punto se ubica por tramos contra `fence_low`/`fence_high`. Compara `precioUnitario ?? precio` contra el segmento, o la categoría si no hay. Sin q1/q3 no se dibuja |
+| `lib/veredicto.js` | **Un** veredicto por card, por prioridad de badge y después la señal. Las etiquetas salen de `lib/colors.js` sin el emoji. Sin stock, lo reemplaza "Visto con stock el 3/12" |
+| `lib/precioProducto.js` | `-71%` sólo con `ml.ofertaReal`; un descuento dudoso muestra el precio tachado y nada más |
+| `useRecomendacion` | Dueño único del fetch de la recomendación: lo usan `BuySignal` (Guardados) y el veredicto del panel |
+| `ComoEvaluamos` | Desplegable con los números: mediana, promedio, dispersión, IPC, confianza |
+
+**Panel:** hoja desde abajo en `<900px`, lateral de 480px en desktop. Se cierra con el botón, Escape, el fondo o
+arrastrando la foto hacia abajo (25% del alto o un gesto rápido). "Eliminar del catálogo" vive acá y sólo lo ve un admin.
+
+**Favoritos:** en el panel, `AppLayout.handlePanelFavorito` llama a la API además de cambiar el estado; en la card lo hace
+la card. Un llamador nuevo tiene que hacer las dos cosas, o la estrella se marca y se pierde al recargar.
+
+**Para ti:** el evento `ver` sale del pie del panel, por el `onVer` que viaja en `OPEN_DETAIL`. Abrir el panel no cuenta como `ver`.
+
+### Movimiento
+
+Duraciones y curvas son tokens `--dur-*` / `--ease-*` en `styles.css`; los tiempos que necesita JS están en `lib/motion.js`.
+
+- Sólo se animan `transform` y `opacity`. Con `prefers-reduced-motion` quedan fundidos de 120 ms.
+- **La cascada es sólo de la primera página** (`usePrimeraPagina`); las cards del scroll infinito no la repiten. La clase va
+  en la `.celda` que envuelve a la card, no en la card, para no romper su `memo`.
+- **El centinela del scroll infinito no se monta mientras carga la primera página**: si está, pide la página 0 por segunda vez.
+- El skeleton aparece recién a los 300 ms (`useRetraso`); al cambiar un filtro, la grilla anterior queda al 50%.
+- El panel sigue montado 220 ms después de `CLOSE_DETAIL` (`useSalidaDiferida`); un test que espera que desaparezca usa `waitFor`.
+- La foto que viaja de la card al panel es una copia en `document.body` (`useViajeFoto`), que se saca al terminar o cancelar.
+
+⚠️ En `vite dev`, Para ti puede salir sin regla de precio: `StrictMode` monta dos veces y `AppLayout` descarta la primera
+respuesta de `/api/tendencias`. En el build de producción no pasa.
+
+---
+
 ## Promos de pago: badge, iconos y detalle
 
 Las promos llegan hechas del servidor (ver [`API_REFERENCE.md`](./API_REFERENCE.md): `mejorPromo` y `medios` en cada fila de `/api/data`, `promos` en
@@ -233,11 +271,10 @@ Las promos llegan hechas del servidor (ver [`API_REFERENCE.md`](./API_REFERENCE.
 
 | Pieza | Qué hace |
 |---|---|
-| `lib/promos.js` | Dueño único del texto: `textoPromoCorta(mejorPromo)` (`"15% Transferencia"`, `"6 sin interés Santander"`, y con red `"12 sin interés Macro Visa"`: medio, espacio, red), `textoPromoLarga(promo)` (el beneficio sin el medio), `vigenciaTexto` (`Del 10/11 al 16/11`, sin pasar por `Date`). Un recargo o una promo sin cifra devuelve `''` y no se pinta |
-| `PromoBadge` (`ProductCard`) | Cupón + `mejorPromo`, junto a `StockBadge`. Sólo si la fila trae `mejorPromo`. Una línea con elipsis; el texto entero va en el `title` |
-| `MediosPago` (`PromoBadge.jsx`) | Fila de iconos de `p.medios` en el orden del servidor (Mercado Pago, Transferencia y Santander primero), tope `MEDIOS_VISIBLES = 4` y un `+N` con el resto en el `title` |
+| `lib/promos.js` | Dueño único del texto: `textoPromoCorta(mejorPromo)` (`"15% con Transferencia"`, `"6 cuotas sin interés con Santander"`, y con red `"12 cuotas sin interés con Macro Visa"`), `textoPromoLarga(promo)` (el beneficio sin el medio), `vigenciaTexto` (`Del 10/11 al 16/11`, sin pasar por `Date`). Un recargo o una promo sin cifra devuelve `''` y no se pinta |
+| `PromoBadge` (`ProductCard`) | Última línea de la card: cupón + `mejorPromo`. Sólo si la fila trae `mejorPromo`. Una línea con elipsis; el texto entero va en el `title`. Los iconos de medios ya no van en la card |
 | `MedioPagoIcon` | **Monogramas propios**, dibujados a mano (forma, color de marca e iniciales); no son los logos oficiales ni se descarga nada. La clave es el nombre canónico del seed `medio_pago`, con tildes (`Nación`, `Ualá`). Un medio sin monograma cae al **glifo genérico de tarjeta**: nunca se inventa una marca. El color de cada uno es un token `--medio-*` de `styles.css` (17 monogramas) |
-| `PromosDetalle` (`DetailPanel`) | Sección "Promos y medios de pago": icono, beneficio, `medio` (+ red), alcance (`Todo el sitio` / `Este producto`) y vigencia. Sin promos no hay sección |
+| `agruparPromos` + `PromosDetalle` (`DetailPanel`) | Sección "Cómo pagar": una fila por **beneficio**, no por promo. Agrupa por tipo + cuotas o porcentaje (los descuentos, además, por medio: 20% con MODO y 20% con Go Cuotas son ofertas distintas) y junta las redes de un mismo medio. Días y tope salen de `textoFuente` sólo si el patrón es claro (`condicionDeTexto`); si no, no se muestra condición. Se ven 4 grupos y "Ver las N promos" abre el resto |
 
 **`DetailPanel` pide `GET /api/producto/{key}` siempre que la fila trae `key`**, aunque ya venga entera: las promos viven sólo en el detalle, no en la fila. Antes sólo
 pedía cuando faltaba el `ml`. El costo es **+1 request por apertura del panel**; el producto vivo sólo se usa si la fila llegó flaca (`!product.ml`), las promos

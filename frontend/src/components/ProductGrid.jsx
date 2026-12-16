@@ -1,6 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import ProductCard from './ProductCard';
 import ProductGridSkeleton from './ProductGridSkeleton';
+import { useRetraso } from '../hooks/useRetraso';
+import { usePrimeraPagina } from '../hooks/usePrimeraPagina';
+import { ESPERA_ESQUELETO_MS, escalon } from '../lib/motion';
+
+const claveDe = p => p.url || p.nombre;
 
 export function computeBottomMargin(innerHeight) {
   const raw = Math.round((innerHeight || 0) * 1.75);
@@ -14,10 +19,17 @@ export function sentinelNeedsFill(rect, innerHeight, margin) {
 
 export default function ProductGrid({
   prods, view, meta, catStats, hasMore, total,
-  comparar, favoritos, onOpenDetail, onToggleComparar, onToggleFavorito, onLoadMore,
-  onDeleteProducto,
+  comparar, favoritos, onOpenDetail, onToggleComparar, onToggleFavorito, onLoadMore, cargando = false,
 }) {
   const [loading, setLoading] = useState(false);
+  const sinProds = !prods?.length;
+  const { gen, claves } = usePrimeraPagina(prods, claveDe);
+  const ultimos = useRef(prods);
+  if (!sinProds) ultimos.current = prods;
+  const esperando = cargando && sinProds;
+  const esqueleto = useRetraso(esperando, ESPERA_ESQUELETO_MS);
+  const recargando = esperando && ultimos.current.length > 0;
+  const mostradas = recargando ? ultimos.current : prods;
   const comparaUrls  = new Set(comparar.map(p => p.url));
   const favoritoUrls = new Set((favoritos || []).map(f => f.url));
 
@@ -104,7 +116,7 @@ export default function ProductGrid({
     }
   }, [prods.length, triggerLoadMore]);
 
-  if (!prods?.length && !loading) {
+  if (sinProds && !cargando && !loading) {
     return (
       <div className="grid-wrap">
         <div className="empty-state">
@@ -115,37 +127,51 @@ export default function ProductGrid({
     );
   }
 
+  if (esqueleto) {
+    return (
+      <div className="grid-wrap">
+        <ProductGridSkeleton etiqueta="Cargando productos..." />
+      </div>
+    );
+  }
+
   return (
     <div className="grid-wrap">
       {total > 0 && (
-        <div style={{ fontSize:'.7rem', color:'var(--t4)', marginBottom:10, paddingLeft:2 }}>
-          Mostrando {prods.length} de {total} productos
+        <div style={{ fontSize:12, color:'var(--t4)', marginBottom:12 }}>
+          Mostrando {mostradas.length} de {total} productos
         </div>
       )}
 
-      <div className={`grid ${view === 'list' ? 'list-mode' : ''}`}>
-        {prods.map(p => (
-          <ProductCard
-            key={p.url || p.nombre}
-            product={p}
-            catStats={catStats || meta?.catStats}
-            segmentoStats={meta?.segmentosStats?.[p.ml?.segmento]}
-            isInComparar={comparaUrls.has(p.url)}
-            isFavorito={favoritoUrls.has(p.url)}
-            onOpenDetail={onOpenDetail}
-            onToggleComparar={onToggleComparar}
-            onToggleFavorito={onToggleFavorito}
-            onDelete={onDeleteProducto}
-          />
-        ))}
+      <div key={gen} className={`grid grid-prods ${view === 'list' ? 'list-mode' : ''}${recargando ? ' grid-recargando' : ''}`}
+           aria-busy={recargando || undefined}>
+        {mostradas.map((p, i) => {
+          const clave = claveDe(p);
+          const entra = claves.has(clave);
+          return (
+            <div key={clave} className={entra ? 'celda celda-entra' : 'celda'}
+                 style={entra ? { '--i': escalon(i) } : undefined}>
+              <ProductCard
+                product={p}
+                catStats={catStats || meta?.catStats}
+                segmentoStats={meta?.segmentosStats?.[p.ml?.segmento]}
+                isInComparar={comparaUrls.has(p.url)}
+                isFavorito={favoritoUrls.has(p.url)}
+                onOpenDetail={onOpenDetail}
+                onToggleComparar={onToggleComparar}
+                onToggleFavorito={onToggleFavorito}
+              />
+            </div>
+          );
+        })}
       </div>
 
-      <div ref={sentinelRef} style={{ height:1, marginTop:16 }}/>
+      {!esperando && <div ref={sentinelRef} style={{ height:1, marginTop:16 }}/>}
 
-      {loading && hasMore && <ProductGridSkeleton />}
+      {loading && hasMore && !esperando && <ProductGridSkeleton />}
 
       {!hasMore && prods.length > 0 && (
-        <div style={{ textAlign:'center', padding:'1.5rem 0', fontSize:'.72rem', color:'var(--t4)' }}>
+        <div style={{ textAlign:'center', padding:'1.5rem 0', fontSize:12, color:'var(--t4)' }}>
           ✓ {prods.length} productos cargados
         </div>
       )}

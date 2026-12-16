@@ -249,9 +249,11 @@ export async function eliminarFinanciacionPreset(id) {
   return opResult(r);
 }
 
+const ENTERO_AR = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+
 export function fmt(n) {
   if (!n && n !== 0) return '—';
-  return Number(n).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+  return ENTERO_AR.format(Number(n));
 }
 
 export { BADGE_LABELS } from './lib/colors';

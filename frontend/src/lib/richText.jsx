@@ -51,25 +51,6 @@ function parseInline(line, keyPrefix) {
   return nodes;
 }
 
-const PRICE = /\$[\d.,]+/g;
-
-export function highlightPrices(text, color) {
-  if (typeof text !== 'string' || !text) return text ?? null;
-
-  const nodes = [];
-  let lastIndex = 0;
-  let match;
-  PRICE.lastIndex = 0;
-
-  while ((match = PRICE.exec(text)) !== null) {
-    if (match.index > lastIndex) nodes.push(text.slice(lastIndex, match.index));
-    nodes.push(<strong key={match.index} style={{ color }}>{match[0]}</strong>);
-    lastIndex = match.index + match[0].length;
-  }
-  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
-  return nodes;
-}
-
 const BULLET_START = /^\s*[-*]\s/;
 const LINE_TERMINATOR = /[\r\u2028\u2029]/;
 

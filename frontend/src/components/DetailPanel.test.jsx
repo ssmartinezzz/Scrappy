@@ -1,10 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 
 import DetailPanel from '@/components/DetailPanel';
-import { fetchHistorial, fetchProductoDetalle } from '@/api';
+import { fetchHistorial, fetchIndices, fetchProductoDetalle, fetchRecomendacion } from '@/api';
 
 function renderPanel(product, catStats) {
   return render(
@@ -16,7 +16,13 @@ function renderPanel(product, catStats) {
 
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal();
-  return { ...actual, fetchHistorial: vi.fn(), fetchProductoDetalle: vi.fn(() => Promise.resolve(null)) };
+  return {
+    ...actual,
+    fetchHistorial: vi.fn(),
+    fetchProductoDetalle: vi.fn(() => Promise.resolve(null)),
+    fetchRecomendacion: vi.fn(() => Promise.resolve(null)),
+    fetchIndices: vi.fn(() => Promise.resolve(null)),
+  };
 });
 
 describe('DetailPanel — catStats se busca por categoria canónica, no por normCat', () => {
@@ -24,7 +30,7 @@ describe('DetailPanel — catStats se busca por categoria canónica, no por norm
     fetchHistorial.mockResolvedValue(null);
   });
 
-  it('el box plot de distribución aparece cuando catStats está keyeado con la categoria tal cual llega del backend', () => {
+  it('la regla de precio aparece cuando catStats está keyeado con la categoria tal cual llega del backend', () => {
     const product = {
       url: 'https://tienda.test/p/1',
       nombre: 'Remera Oversize',
@@ -34,14 +40,15 @@ describe('DetailPanel — catStats se busca por categoria canónica, no por norm
       talles: [],
       cantidadUnidades: 1,
     };
-    const catStats = { Remera: { q1: 10000, median: 20000, q3: 30000, mean: 21000, mode: 19000, cv: 15, fence_low: 0, fence_high: 50000 } };
+    const catStats = { Remera: { n: 120, q1: 10000, median: 20000, q3: 30000, mean: 21000, mode: 19000, cv: 15, fence_low: 0, fence_high: 50000 } };
 
     renderPanel(product, catStats);
 
-    expect(screen.getByText('Distribución en Remera')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Dentro de lo habitual' })).toBeInTheDocument();
+    expect(screen.getByText('Lo habitual entre 120 productos de Remera')).toBeInTheDocument();
   });
 
-  it('NO aparece el box plot cuando catStats no tiene la categoria (sin datos, no crashea)', () => {
+  it('NO aparece la regla cuando catStats no tiene la categoria (sin datos, no crashea)', () => {
     const product = {
       url: 'https://tienda.test/p/2',
       nombre: 'Zapatilla Running',
@@ -54,7 +61,7 @@ describe('DetailPanel — catStats se busca por categoria canónica, no por norm
 
     renderPanel(product, {});
 
-    expect(screen.queryByText(/^Distribución en/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /habitual/ })).not.toBeInTheDocument();
   });
 });
 
@@ -149,8 +156,8 @@ describe('DetailPanel — promos y medios de pago', () => {
 
     renderPanel(base, {});
 
-    expect(await screen.findByText('Promos y medios de pago')).toBeInTheDocument();
-    expect(screen.getByText('15% de descuento')).toBeInTheDocument();
+    expect(await screen.findByText('Cómo pagar')).toBeInTheDocument();
+    expect(screen.getByText('De descuento con Transferencia')).toBeInTheDocument();
     expect(screen.getByText('SSD 1TB')).toBeInTheDocument();
   });
 
@@ -160,7 +167,7 @@ describe('DetailPanel — promos y medios de pago', () => {
     renderPanel(base, {});
 
     await waitFor(() => expect(fetchProductoDetalle).toHaveBeenCalled());
-    expect(screen.queryByText('Promos y medios de pago')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cómo pagar')).not.toBeInTheDocument();
   });
 
   it('si el detalle falla, el panel sigue sin sección y sin romper', async () => {
@@ -169,7 +176,7 @@ describe('DetailPanel — promos y medios de pago', () => {
     renderPanel(base, {});
 
     await waitFor(() => expect(fetchProductoDetalle).toHaveBeenCalled());
-    expect(screen.queryByText('Promos y medios de pago')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cómo pagar')).not.toBeInTheDocument();
     expect(screen.getByText('SSD 1TB')).toBeInTheDocument();
   });
 });
@@ -257,9 +264,9 @@ describe('DetailPanel — compara contra el segmento con el que se puntuó', () 
     cantidadUnidades: 1,
     ml: { pctil: 70, zScore: 0.4, badges: [] },
   };
-  const catStats = { Remera: { q1: 8000, median: 10000, q3: 12000, mean: 10500, mode: 9000, cv: 25, fence_low: 0, fence_high: 20000 } };
+  const catStats = { Remera: { n: 900, q1: 8000, median: 10000, q3: 12000, mean: 10500, mode: 9000, cv: 25, fence_low: 0, fence_high: 20000 } };
   const segmentoStats = {
-    etiqueta: 'Remera · Compresión',
+    etiqueta: 'Remera · Compresión', n: 42,
     q1: 45000, median: 50000, q3: 58000, mean: 52000, mode: 50000, cv: 17.3, fence_low: 25500, fence_high: 77500,
   };
 
@@ -267,15 +274,17 @@ describe('DetailPanel — compara contra el segmento con el que se puntuó', () 
     fetchHistorial.mockResolvedValue(null);
   });
 
-  it('usa segmentoStats del detalle: título, mediana y textos nombran el segmento, no la categoría', async () => {
+  it('usa segmentoStats del detalle: la regla, su leyenda y la mediana nombran el segmento, no la categoría', async () => {
     fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [], segmentoStats });
 
     renderPanel(producto, catStats);
 
-    expect(await screen.findByText('Distribución en Remera · Compresión')).toBeInTheDocument();
-    expect(screen.queryByText('Distribución en Remera')).not.toBeInTheDocument();
-    expect(document.body.textContent).toContain('de la mediana ($50.000) de Remera · Compresión');
-    expect(screen.getByText('Percentil segmento')).toBeInTheDocument();
+    expect(await screen.findByText('Lo habitual entre 42 productos de Remera · Compresión')).toBeInTheDocument();
+    expect(screen.queryByText(/de Remera$/)).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Arriba de lo habitual' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Cómo evaluamos este precio/ }));
+    expect(screen.getByText('Mediana').nextSibling).toHaveTextContent('$50.000');
+    expect(screen.getByText('Productos comparados').nextSibling).toHaveTextContent('42');
   });
 
   it('antes de que llegue el detalle, y si el detalle no trae segmento, usa la categoría', async () => {
@@ -283,10 +292,9 @@ describe('DetailPanel — compara contra el segmento con el que se puntuó', () 
 
     renderPanel(producto, catStats);
 
-    expect(screen.getByText('Distribución en Remera')).toBeInTheDocument();
+    expect(screen.getByText('Lo habitual entre 900 productos de Remera')).toBeInTheDocument();
     await waitFor(() => expect(fetchProductoDetalle).toHaveBeenCalled());
-    expect(screen.getByText('Distribución en Remera')).toBeInTheDocument();
-    expect(screen.getByText('Percentil cat.')).toBeInTheDocument();
+    expect(screen.getByText('Lo habitual entre 900 productos de Remera')).toBeInTheDocument();
   });
 
   it('muestra la etiqueta del segmento del producto con su ruta de raíz a hoja', async () => {
@@ -313,11 +321,231 @@ describe('DetailPanel — compara contra el segmento con el que se puntuó', () 
     await waitFor(() => expect(fetchProductoDetalle).toHaveBeenCalled());
   });
 
-  it('sin catStats pero con segmentoStats igual dibuja la distribución del segmento', async () => {
+  it('sin catStats pero con segmentoStats igual dibuja la regla del segmento', async () => {
     fetchProductoDetalle.mockResolvedValue({ producto: {}, promos: [], segmentoStats });
 
     renderPanel(producto, {});
 
-    expect(await screen.findByText('Distribución en Remera · Compresión')).toBeInTheDocument();
+    expect(await screen.findByText('Lo habitual entre 42 productos de Remera · Compresión')).toBeInTheDocument();
+  });
+});
+
+describe('DetailPanel — estructura y pie fijo', () => {
+  beforeEach(() => {
+    fetchHistorial.mockResolvedValue(null);
+    fetchProductoDetalle.mockResolvedValue(null);
+  });
+
+  const product = {
+    url: 'https://tienda.test/p/1', key: 'abcd1234abcd1234', nombre: 'SSD 1TB', sitio: 'Tienda',
+    precio: 100000, precioOrig: 200000, categoria: 'SSD', img: 'https://tienda.test/a.jpg',
+    talles: ['S', 'M'], ml: { ofertaReal: true },
+  };
+
+  it('el pie con "Ver en {sitio}" está fuera del contenedor que scrollea', () => {
+    renderPanel(product, {});
+
+    const enlace = screen.getByRole('link', { name: /Ver en Tienda/ });
+    expect(enlace).toHaveAttribute('href', product.url);
+    expect(enlace.closest('.detail-footer')).not.toBeNull();
+    expect(enlace.closest('.detail-scroll')).toBeNull();
+  });
+
+  it('el enlace del pie avisa con onVer y sin onVer no rompe', async () => {
+    const onVer = vi.fn();
+    render(
+      <MemoryRouter>
+        <DetailPanel product={product} catStats={{}} onClose={vi.fn()} onVer={onVer} />
+      </MemoryRouter>
+    );
+
+    await userEvent.click(screen.getByRole('link', { name: /Ver en Tienda/ }));
+
+    expect(onVer).toHaveBeenCalledTimes(1);
+  });
+
+  it('la foto lleva data-detalle-foto, el título es el nombre completo y el precio sin ARS', () => {
+    renderPanel(product, {});
+
+    expect(document.querySelector('img[data-detalle-foto]')).toHaveAttribute('src', product.img);
+    expect(screen.getByRole('heading', { name: 'SSD 1TB', level: 2 })).toBeInTheDocument();
+    expect(screen.getByText('$100.000')).toBeInTheDocument();
+    expect(screen.getByText('$200.000')).toBeInTheDocument();
+    expect(screen.getByText('-50%')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('ARS');
+  });
+
+  it('lista los talles como chips', () => {
+    renderPanel(product, {});
+
+    const talles = screen.getByRole('heading', { name: 'Talles' }).parentElement;
+    expect(within(talles).getAllByRole('listitem').map(li => li.textContent)).toEqual(['S', 'M']);
+  });
+
+  it('Escape cierra y el botón Cerrar también', async () => {
+    const onClose = vi.fn();
+    render(
+      <MemoryRouter>
+        <DetailPanel product={product} catStats={{}} onClose={onClose} />
+      </MemoryRouter>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('{Escape}');
+    expect(onClose.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('sin onDelete no hay botón de eliminar; con onDelete confirma antes de borrar', async () => {
+    const { unmount } = render(
+      <MemoryRouter><DetailPanel product={product} catStats={{}} onClose={vi.fn()} /></MemoryRouter>
+    );
+    expect(screen.queryByRole('button', { name: /Eliminar del catálogo/ })).not.toBeInTheDocument();
+    unmount();
+
+    const onDelete = vi.fn();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(
+      <MemoryRouter><DetailPanel product={product} catStats={{}} onClose={vi.fn()} onDelete={onDelete} /></MemoryRouter>
+    );
+    const boton = screen.getByRole('button', { name: /Eliminar del catálogo/ });
+
+    await userEvent.click(boton);
+    expect(onDelete).not.toHaveBeenCalled();
+    await userEvent.click(boton);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ url: product.url }));
+  });
+});
+
+describe('DetailPanel — veredicto', () => {
+  beforeEach(() => {
+    fetchHistorial.mockResolvedValue(null);
+    fetchProductoDetalle.mockResolvedValue(null);
+    fetchIndices.mockResolvedValue({ ipc: { variacionMensual: 2.4, variacionInteranual: 40 } });
+  });
+
+  const product = {
+    url: 'https://tienda.test/p/1', nombre: 'SSD 1TB', sitio: 'Tienda', precio: 100000, categoria: 'SSD',
+    ml: { badges: ['trending'] },
+  };
+  const senal = {
+    senal: 'buen_momento', scoreCompra: 82, mensaje: 'Está por debajo de su precio habitual de los últimos meses',
+    puntosHistorial: 6, cambioReal: -12, precioMin: 90000, precioMax: 130000, indice: 'IPC', confianza: 'observado',
+  };
+
+  it('con señal: título sin emoji y frase de la recomendación, números dentro del desplegable', async () => {
+    fetchRecomendacion.mockResolvedValue(senal);
+
+    renderPanel(product, {});
+
+    expect(await screen.findByRole('heading', { name: 'Buen momento' })).toBeInTheDocument();
+    expect(screen.getByText(senal.mensaje)).toBeInTheDocument();
+    expect(screen.queryByText('Cambio real')).not.toBeInTheDocument();
+    const boton = screen.getByRole('button', { name: /Cómo evaluamos este precio/ });
+    expect(boton).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(boton);
+
+    expect(boton).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Cambio real').nextSibling).toHaveTextContent('-12% (ajustado por inflación)');
+    expect(screen.getByText('IPC').nextSibling).toHaveTextContent('2.4% por mes, 40% anual');
+    expect(screen.getByText('Confianza').nextSibling).toHaveTextContent('observada');
+    expect(screen.getByText('Rango histórico').nextSibling).toHaveTextContent('$90.000 a $130.000');
+  });
+
+  it('sin datos de señal: frase neutral y, como respaldo, el veredicto de la card como título', async () => {
+    fetchRecomendacion.mockResolvedValue({ senal: 'sin_datos' });
+
+    renderPanel(product, {});
+
+    expect(await screen.findByText('Todavía no hay historial suficiente para recomendar')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'En demanda' })).toBeInTheDocument();
+  });
+
+  it('si la recomendación falla no se rompe y muestra la frase neutral', async () => {
+    fetchRecomendacion.mockRejectedValue(new Error('boom'));
+
+    renderPanel(product, {});
+
+    expect(await screen.findByText('Todavía no hay historial suficiente para recomendar')).toBeInTheDocument();
+  });
+});
+
+function toque(y) {
+  const punto = { clientX: 0, clientY: y };
+  return { touches: [punto], changedTouches: [punto] };
+}
+
+describe('DetailPanel — arrastre hacia abajo para cerrar', () => {
+  beforeEach(() => {
+    fetchHistorial.mockResolvedValue(null);
+    fetchProductoDetalle.mockResolvedValue(null);
+    fetchRecomendacion.mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    delete window.matchMedia;
+  });
+
+  const product = { url: 'https://tienda.test/p/1', nombre: 'SSD 1TB', sitio: 'Tienda', precio: 100000, categoria: 'SSD' };
+
+  function arrastrar({ dy, ms, scrollTop = 0 }) {
+    const onClose = vi.fn();
+    render(<MemoryRouter><DetailPanel product={product} catStats={{}} onClose={onClose} /></MemoryRouter>);
+    const zona = document.querySelector('.detail-foto-zona');
+    Object.defineProperty(document.querySelector('.detail-scroll'), 'scrollTop', { value: scrollTop, configurable: true });
+    const ahora = vi.spyOn(performance, 'now');
+    ahora.mockReturnValue(0);
+    fireEvent.touchStart(zona, toque(100));
+    fireEvent.touchMove(zona, toque(100 + dy));
+    ahora.mockReturnValue(ms);
+    fireEvent.touchEnd(zona, toque(100 + dy));
+    return { onClose, panel: document.querySelector('.detail-panel') };
+  }
+
+  it('sigue el dedo con translateY', () => {
+    const onClose = vi.fn();
+    render(<MemoryRouter><DetailPanel product={product} catStats={{}} onClose={onClose} /></MemoryRouter>);
+    const zona = document.querySelector('.detail-foto-zona');
+
+    fireEvent.touchStart(zona, toque(100));
+    fireEvent.touchMove(zona, toque(140));
+
+    expect(document.querySelector('.detail-panel').style.transform).toBe('translateY(40px)');
+  });
+
+  it('cierra al pasar el 25% de la altura del panel', () => {
+    const { onClose } = arrastrar({ dy: 100, ms: 2000 });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('cierra con un envión rápido aunque sea corto', () => {
+    const { onClose } = arrastrar({ dy: 30, ms: 20 });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('un arrastre corto y lento vuelve a su lugar', () => {
+    const { onClose, panel } = arrastrar({ dy: 30, ms: 3000 });
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(panel.style.transform).toBe('translateY(0)');
+  });
+
+  it('con el contenido scrolleado no arrastra', () => {
+    const { onClose, panel } = arrastrar({ dy: 200, ms: 20, scrollTop: 50 });
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(panel.style.transform).toBe('');
+  });
+
+  it('en escritorio no hay arrastre', () => {
+    window.matchMedia = vi.fn(() => ({ matches: true }));
+
+    const { onClose } = arrastrar({ dy: 200, ms: 20 });
+
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
