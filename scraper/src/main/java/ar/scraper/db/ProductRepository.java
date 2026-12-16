@@ -16,6 +16,8 @@ import ar.scraper.model.atributos.Atributos;
 import ar.scraper.model.atributos.SinAtributos;
 import ar.scraper.promos.FilasDePromo;
 import ar.scraper.segmento.SegmentoResolver;
+import ar.scraper.tipoproducto.RegistroDeResolutoresDeTipo;
+import ar.scraper.tipoproducto.TipoProducto;
 import ar.scraper.model.promo.PromoFinanciacion;
 import ar.scraper.model.promo.PromosDeCorrida;
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -54,6 +56,7 @@ class ProductRepository implements ProductPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProductRepository.class);
     private static final SegmentoResolver SEGMENTOS = SegmentoResolver.porDefecto();
+    private static final RegistroDeResolutoresDeTipo TIPOS = RegistroDeResolutoresDeTipo.porDefecto();
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int MAX_HIST_DAYS = 90;
     static final int FILAS_POR_LOTE = 2000;
@@ -241,6 +244,21 @@ class ProductRepository implements ProductPort {
                 a.sinCambios() + b.sinCambios(), 0);
     }
 
+    private static void escribirTipo(JsonGenerator g, Product p) throws IOException {
+        Optional<TipoProducto> tipo = TIPOS.resolver(p);
+        if (tipo.isEmpty()) {
+            g.writeNullField("tipoProducto");
+            return;
+        }
+        g.writeObjectFieldStart("tipoProducto");
+        g.writeStringField("categoria", tipo.get().categoria());
+        g.writeStringField("marca", StringUtils.defaultString(tipo.get().marca()));
+        g.writeStringField("modelo", StringUtils.defaultString(tipo.get().modelo()));
+        g.writeStringField("clave", tipo.get().clave());
+        g.writeStringField("etiqueta", tipo.get().etiqueta());
+        g.writeEndObject();
+    }
+
     private static void escribirFila(JsonGenerator g, Product p, String now, String fecha, boolean includeVisual)
             throws IOException {
         g.writeStartObject();
@@ -274,6 +292,7 @@ class ProductRepository implements ProductPort {
         g.writeStringField("subCategoria", p.subCategoria() != null ? p.subCategoria() : "");
         g.writeStringField("deporte", p.deporte() != null ? p.deporte() : "");
         g.writeStringField("segmentoCapacidad", SEGMENTOS.resolver(p).map(SegmentoResolver.Hoja::capacidad).orElse(""));
+        escribirTipo(g, p);
         if (p.sitioCategoriaOrigenId() != null) g.writeNumberField("sitioCategoriaOrigenId", p.sitioCategoriaOrigenId());
         if (p.enStock() != null) g.writeBooleanField("enStock", p.enStock());
         else g.writeNullField("enStock");
@@ -618,9 +637,12 @@ class ProductRepository implements ProductPort {
     public void actualizarCategoria(String url, String nuevaCategoria) {
         if (url == null || nuevaCategoria == null) return;
         try {
-            jdbc.update("UPDATE productos SET categoria=? WHERE url=? AND bloqueado_por IS NULL", ps -> {
-                ps.setString(1, nuevaCategoria);
-                ps.setString(2, url);
+            tx.executeWithoutResult(status -> {
+                int filas = jdbc.update("UPDATE productos SET categoria=? WHERE url=? AND bloqueado_por IS NULL", ps -> {
+                    ps.setString(1, nuevaCategoria);
+                    ps.setString(2, url);
+                });
+                if (filas > 0) TiposSql.reponerDe(jdbc, TIPOS, List.of(url));
             });
         } catch (Exception e) {
             LOG.warn("[DB] Error actualizando categoria: {}", e.getMessage());
@@ -692,6 +714,7 @@ class ProductRepository implements ProductPort {
             }
             reemplazarTalles(validas.stream()
                     .filter(f -> f.talles() != null && actualizadas.contains(f.url())).toList());
+            TiposSql.reponerDe(jdbc, TIPOS, actualizadas);
             return actualizadas;
         });
     }
@@ -735,6 +758,7 @@ class ProductRepository implements ProductPort {
                 Sql.marcarRollback();
                 return false;
             }
+            TiposSql.reponerDe(jdbc, TIPOS, List.of(url));
             jdbc.update("UPDATE productos SET rubro=?, bloqueado_por=?, bloqueado_at=? WHERE url=?", ps -> {
                 ps.setString(1, rubro != null ? rubro : "indumentaria");
                 ps.setString(2, StringUtils.isNotBlank(actor) ? actor : "local");

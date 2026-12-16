@@ -1,4 +1,4 @@
-package ar.scraper.aggregator.grouping;
+package ar.scraper.nombre;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-final class NameBrands {
+public final class NameBrands {
 
     private static final Map<String, String> ALIAS = Map.of(
             "xpg", "adata", "aorus", "gigabyte", "western digital", "wd",
@@ -32,7 +32,7 @@ final class NameBrands {
 
     private NameBrands() {}
 
-    static Set<String> of(String nombre) {
+    public static Set<String> of(String nombre) {
         Set<String> out = new HashSet<>();
         int n = nombre.length();
         int i = 0;
@@ -53,6 +53,16 @@ final class NameBrands {
             previoFin = i;
         }
         return out;
+    }
+
+    public static String canonica(String marca) {
+        return ALIAS.getOrDefault(marca, marca);
+    }
+
+    public static Set<String> vocabulario() {
+        Set<String> todas = new HashSet<>(SINGLE);
+        todas.addAll(MULTI_SET);
+        return Set.copyOf(todas);
     }
 
     private static boolean alnum(char c) {

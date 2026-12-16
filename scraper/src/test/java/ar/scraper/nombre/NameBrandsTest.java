@@ -1,4 +1,4 @@
-package ar.scraper.aggregator.grouping;
+package ar.scraper.nombre;
 
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -64,5 +64,16 @@ class NameBrandsTest {
         assertThat(NameBrands.of("lian lee o11")).isEmpty();
         assertThat(NameBrands.of("western union")).isEmpty();
         assertThat(NameBrands.of("be loud")).isEmpty();
+    }
+
+    @Test
+    void canonicaMapsAliasesAndKeepsUnknownBrands() {
+        assertThat(NameBrands.canonica("western digital")).isEqualTo("wd");
+        assertThat(NameBrands.canonica("kingston")).isEqualTo("kingston");
+    }
+
+    @Test
+    void vocabularioHoldsSingleAndMultiWordBrands() {
+        assertThat(NameBrands.vocabulario()).contains("kingston", "be quiet", "western digital");
     }
 }

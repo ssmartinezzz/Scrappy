@@ -2,6 +2,7 @@ package ar.scraper.aggregator.grouping;
 
 import ar.scraper.aggregator.text.AccentStripper;
 import ar.scraper.model.Product;
+import ar.scraper.nombre.NameBrands;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

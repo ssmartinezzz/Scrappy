@@ -277,6 +277,38 @@ class StoredProcedureDriftTest {
                             + "color_dominante = COALESCE(NULLIF(EXCLUDED.color_dominante, ''), productos.color_dominante), "
                             + "activo = true,"));
 
+    private static final List<Substitution> SP_UPSERT_RUN_R_TIPO_PRODUCTO = List.of(
+            new Substitution(
+                    "declaration of the product type id",
+                    Pattern.compile(Pattern.quote("v_tipo INTEGER; v_tipo_crudo jsonb; ")),
+                    ""),
+            new Substitution(
+                    "get-or-create of the product type before the INSERT of the product",
+                    Pattern.compile(Pattern.quote(
+                            "v_tipo_crudo := r->'tipoProducto'; "
+                                    + "v_tipo := CASE WHEN jsonb_typeof(v_tipo_crudo) = 'object' "
+                                    + "THEN tipo_producto_asegurar(v_tipo_crudo->>'categoria', v_tipo_crudo->>'marca', "
+                                    + "v_tipo_crudo->>'modelo', v_tipo_crudo->>'clave', v_tipo_crudo->>'etiqueta') END; ")),
+                    ""),
+            new Substitution(
+                    "INSERT VALUES: the category already read into v_cat_crudo",
+                    Pattern.compile(Pattern.quote("r->>'imagenUrl', v_cat_crudo, r->>'genero',")),
+                    "r->>'imagenUrl', r->>'categoria', r->>'genero',"),
+            new Substitution(
+                    "INSERT column list: tipo_producto_id",
+                    Pattern.compile(Pattern.quote("segmento_id, tipo_producto_id, activo,")),
+                    "segmento_id, activo,"),
+            new Substitution(
+                    "INSERT VALUES: the resolved product type",
+                    Pattern.compile(Pattern.quote("v_segmento, v_tipo, true,")),
+                    "v_segmento, true,"),
+            new Substitution(
+                    "ON CONFLICT SET: tipo_producto_id behind the manual lock",
+                    Pattern.compile(Pattern.quote(
+                            "tipo_producto_id = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.tipo_producto_id "
+                                    + "ELSE productos.tipo_producto_id END, ")),
+                    ""));
+
     private static final List<Substitution> SP_UPSERT_RUN_R_ML_SEGMENTO = List.of(
             new Substitution(
                     "INSERT column list: ml_segmento_id",
@@ -329,7 +361,7 @@ class StoredProcedureDriftTest {
             new Hop(SP_SOFT_DELETE_AUSENTES_START, V1, V5, SP_SOFT_DELETE_AUSENTES_V5_CASTS),
 
             new Hop(SP_UPSERT_RUN_START, V22, R_UPSERT,
-                    concat(concat(concat(concat(concat(concat(concat(concat(concat(SP_UPSERT_RUN_R_ML_SEGMENTO, SP_UPSERT_RUN_R_SEGMENTO), SP_UPSERT_RUN_R_PRODUCTO_VISUAL), List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE)),
+                    concat(concat(concat(concat(concat(concat(concat(concat(concat(concat(SP_UPSERT_RUN_R_TIPO_PRODUCTO, SP_UPSERT_RUN_R_ML_SEGMENTO), SP_UPSERT_RUN_R_SEGMENTO), SP_UPSERT_RUN_R_PRODUCTO_VISUAL), List.of(SP_UPSERT_RUN_E7_SITIO_GET_OR_CREATE)),
                                     SP_UPSERT_RUN_R_REACTIVATION_IS_NOT_NEW),
                             SP_UPSERT_RUN_R_PRICE_DROP_OUTBOX),
                             SP_UPSERT_RUN_R_SAME_DAY_LAST_PRICE),

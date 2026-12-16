@@ -9,6 +9,8 @@ DECLARE
     v_actualizados INTEGER := 0;
     v_sin_cambios  INTEGER := 0;
     v_segmento     INTEGER;
+    v_tipo         INTEGER;
+    v_tipo_crudo   jsonb;
     v_sub          TEXT;
     v_sub_crudo    TEXT;
     v_cat_crudo    TEXT;
@@ -38,6 +40,12 @@ BEGIN
         END IF;
 
         v_segmento := segmento_asegurar(v_cat_crudo, v_sub, nullif(r->>'segmentoCapacidad', ''));
+        v_tipo_crudo := r->'tipoProducto';
+        v_tipo := CASE WHEN jsonb_typeof(v_tipo_crudo) = 'object'
+                       THEN tipo_producto_asegurar(v_tipo_crudo->>'categoria', v_tipo_crudo->>'marca',
+                                                   v_tipo_crudo->>'modelo', v_tipo_crudo->>'clave',
+                                                   v_tipo_crudo->>'etiqueta')
+                  END;
 
         INSERT INTO sitio (nombre, sitio_key, plataforma, es_premium, rubro_forzado, origen)
         SELECT r->>'sitio',
@@ -49,12 +57,12 @@ BEGIN
         INSERT INTO productos (
             url, sitio, nombre, precio, precio_orig, imagen_url, categoria, genero,
             ml_score, ml_oferta, ml_tendencia, ml_segment, ml_zscore, ml_segmento_id,
-            rubro, marca, gymrat, cantidad_unidades, sub_categoria, deporte, segmento_id,
+            rubro, marca, gymrat, cantidad_unidades, sub_categoria, deporte, segmento_id, tipo_producto_id,
             activo, touched_at, created_at,
             en_stock, visto_en_stock_at, stock_chequeado_at
         ) VALUES (
             r->>'url', r->>'sitio', r->>'nombre', v_new_precio, (r->>'precioOrig')::DOUBLE PRECISION, r->>'imagenUrl',
-            r->>'categoria', r->>'genero',
+            v_cat_crudo, r->>'genero',
             COALESCE((r->>'mlScore')::INTEGER, 50), COALESCE((r->>'mlOferta')::boolean, false),
             COALESCE(r->>'mlTendencia', ''), COALESCE(r->>'mlSegment', 'standard'),
             COALESCE((r->>'mlZscore')::DOUBLE PRECISION, 0.0),
@@ -67,7 +75,7 @@ BEGIN
                    SELECT id FROM ruta)),
             COALESCE(r->>'rubro', 'indumentaria'), nullif(r->>'marca',''),
             COALESCE((r->>'gymrat')::boolean, false),
-            COALESCE((r->>'cantidadUnidades')::INTEGER, 1), v_sub, nullif(r->>'deporte',''), v_segmento,
+            COALESCE((r->>'cantidadUnidades')::INTEGER, 1), v_sub, nullif(r->>'deporte',''), v_segmento, v_tipo,
             true,
             (r->>'now')::timestamptz, (r->>'now')::timestamptz,
             (r->>'enStock')::boolean,
@@ -95,6 +103,7 @@ BEGIN
             sub_categoria     = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.sub_categoria ELSE productos.sub_categoria END,
             deporte           = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.deporte ELSE productos.deporte END,
             segmento_id       = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.segmento_id ELSE productos.segmento_id END,
+            tipo_producto_id  = CASE WHEN productos.bloqueado_por IS NULL THEN EXCLUDED.tipo_producto_id ELSE productos.tipo_producto_id END,
             activo            = true,
             touched_at        = EXCLUDED.touched_at,
             en_stock           = COALESCE(EXCLUDED.en_stock, productos.en_stock),
