@@ -1,6 +1,5 @@
 import { memo } from 'react';
 import { Scale, Star } from 'lucide-react';
-import { addFavorito, removeFavorito } from '../api';
 import { dinero, descuentoPct } from '../lib/precioProducto';
 import { veredicto } from '../lib/veredicto';
 import { esSinStock } from '../lib/stock';
@@ -9,7 +8,7 @@ import ReglaPrecio from './ReglaPrecio';
 import { ImageWithFallback } from './ui/image-with-fallback';
 import { thumbSrcSet, thumbUrl } from '../lib/thumb';
 import { recordarFoto } from '../lib/viajeFoto';
-import { destacarFavorito } from '../lib/motion';
+import { alternarFavorito } from '../lib/alternarFavorito';
 
 const CARD_IMG_SIZES = '(min-width: 900px) 25vw, (min-width: 560px) 33vw, 50vw';
 
@@ -41,11 +40,7 @@ const ProductCard = memo(function ProductCard({
   }
 
   function handleFavoritoClick(e) {
-    if (!isFavorito) destacarFavorito(e.currentTarget);
-    Promise.resolve(isFavorito
-      ? removeFavorito(p.url)
-      : addFavorito({ url: p.url, sitio: p.sitio, nombre: p.nombre })).catch(() => {});
-    onToggleFavorito?.(p);
+    alternarFavorito(e.currentTarget, p, isFavorito, onToggleFavorito);
   }
 
   return (
