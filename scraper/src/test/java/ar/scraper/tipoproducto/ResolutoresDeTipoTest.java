@@ -1,6 +1,7 @@
 package ar.scraper.tipoproducto;
 
 import ar.scraper.model.Product;
+import ar.scraper.model.atributos.AtributosCelular;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -207,6 +208,8 @@ class ResolutoresDeTipoTest {
         void nearMisses() {
             tiposDistintos(FUENTE, "Fuente Cooler Master MWE V3 650W 80 PLUS Bronze", "Fuente Cooler Master MWE V3 750W 80 PLUS Bronze");
             tiposDistintos(FUENTE, "Fuente Corsair RM850e 850W 80 Plus Gold", "Fuente Corsair RM850e 850W 80 Plus Platinum");
+            tiposDistintos(FUENTE, "Fuente Cooler Master MWE V3 850W Gold Full Modular", "Fuente Cooler Master 850w Gold Mwe V3 No Modular Fr");
+            mismoTipo(FUENTE, "Fuente Cooler Master MWE Gold 850W V3 NM FR (No Modular)", "Fuente Cooler Master 850w Gold Mwe V3 No Modular Fr");
             mismoTipo(FUENTE, "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.0", "Fuente Corsair RM850e 850W 80 Plus Gold ATX 3.1");
         }
 
@@ -354,6 +357,18 @@ class ResolutoresDeTipoTest {
             assertThat(tipo(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 Black")).isEmpty();
             assertThat(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 128GB"))
                     .isNotEqualTo(clave(CELULAR, SMARTPHONE, "Celular Samsung Galaxy A16 4GB 128GB"));
+        }
+
+        @Test
+        @DisplayName("the key of a phone comes from its name, so a stale stored attribute cannot change it")
+        void celularConAtributosViejos() {
+            Product celular = Product.builder().sitio("Fravega").nombre("Celular Motorola Edge 70 Pro 12GB 512GB Lily White")
+                    .url("https://t/edge70").precio(1).categoria(CELULAR).subCategoria(SMARTPHONE).build();
+            Product viejo = celular.toBuilder().atributos(new AtributosCelular(0, 0, 0)).build();
+            RegistroDeResolutoresDeTipo registro = RegistroDeResolutoresDeTipo.porDefecto();
+
+            assertThat(registro.resolver(celular)).isPresent();
+            assertThat(registro.resolver(viejo)).isEqualTo(registro.resolver(celular));
         }
 
         @Test

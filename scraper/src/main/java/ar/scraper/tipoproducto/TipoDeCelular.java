@@ -2,9 +2,7 @@ package ar.scraper.tipoproducto;
 
 import ar.scraper.atributos.ExtractorDeAtributosCelular;
 import ar.scraper.model.Product;
-import ar.scraper.model.atributos.Atributos;
 import ar.scraper.model.atributos.AtributosCelular;
-import ar.scraper.model.atributos.SinAtributos;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -54,7 +52,7 @@ public final class TipoDeCelular extends ResolutorPorModelo {
     @Override
     protected SortedSet<String> modelo(Product p, NombreNormalizado n) {
         Set<String> capacidades = new HashSet<>();
-        if (atributos(p) instanceof AtributosCelular celular) {
+        if (EXTRACTOR.extraer(p) instanceof AtributosCelular celular) {
             capacidades.add(String.valueOf(celular.ramGb()));
             capacidades.add(String.valueOf(celular.almacenamientoGb()));
         }
@@ -72,13 +70,9 @@ public final class TipoDeCelular extends ResolutorPorModelo {
         return cuarta ? "4g" : "5g";
     }
 
-    private static Atributos atributos(Product p) {
-        return p.atributos() instanceof SinAtributos ? EXTRACTOR.extraer(p) : p.atributos();
-    }
-
     @Override
     protected Optional<List<String>> facetas(Product p, NombreNormalizado n) {
-        if (!(atributos(p) instanceof AtributosCelular celular)) return Optional.empty();
+        if (!(EXTRACTOR.extraer(p) instanceof AtributosCelular celular)) return Optional.empty();
         if (celular.almacenamientoGb() <= 0) return Optional.empty();
         String almacenamiento = celular.almacenamientoGb() + "gb";
         String ram = celular.ramGb() > 0 ? celular.ramGb() + "gbram" : "";

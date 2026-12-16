@@ -13,7 +13,7 @@ public final class Unidades {
         poner("capmb", 1, "mb");
         poner("peso", 1000, "kg", "kgs", "kilo", "kilos");
         poner("peso", 1, "gr", "grs", "g", "gramos");
-        poner("peso", 453.6, "lb", "lbs");
+        poner("peso", 453.6, "lb", "lbs", "libra", "libras");
         poner("vol", 1, "ml", "cc");
         poner("vol", 1000, "l", "lt", "lts", "litro", "litros");
         poner("vol", 29.57, "oz");

@@ -73,7 +73,7 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
         if (n.tieneAlguna(excluidas()) || n.tieneAlguna(COMBOS) || COMBO.matcher(n.texto()).find()) {
             return Optional.empty();
         }
-        Optional<String> marcaDelNombre = marca(n).or(() -> marcaDeLaTienda(p, n));
+        Optional<String> marcaDelNombre = marca(p, n);
         if (marcaDelNombre.isEmpty()) return Optional.empty();
         SortedSet<String> modelo = modelo(p, n);
         if (exigeModelo() && modelo.isEmpty()) return Optional.empty();
@@ -87,7 +87,11 @@ abstract class ResolutorPorModelo implements ResolutorDeTipo {
                 clave.texto(), etiqueta(marca, modelo, facetas.get())));
     }
 
-    private Optional<String> marcaDeLaTienda(Product p, NombreNormalizado n) {
+    protected Optional<String> marca(Product p, NombreNormalizado n) {
+        return marca(n).or(() -> marcaDelProducto(p, n));
+    }
+
+    private Optional<String> marcaDelProducto(Product p, NombreNormalizado n) {
         return n.marcas().isEmpty() ? marca(NombreNormalizado.de(StringUtils.defaultString(p.marca()))) : Optional.empty();
     }
 

@@ -101,11 +101,13 @@ Paquete `ar.scraper.tipoproducto` (dominio puro, sin Spring ni Jackson). Es la s
 | GPU | **marca**, **chip con su tier** (`RTX 5070 Ti`, `RX 9070 XT`), **VRAM**, línea (Ventus, Gaming Trio…), `2X`, `V2` |
 | CPU | **chip** (`Ryzen 7 5700X`, `Core i5 14400F`, `Ultra 5 245K`, `9950X3D2`), caja/bandeja, con/sin cooler |
 | Motherboard | **marca**, **chipset**, palabras del modelo, WiFi, DDR |
-| Fuente | **marca**, **vatios**, modelo, certificación 80 Plus (la más alta que el nombre declara: `White … Gold` es Gold). Ni la versión ATX ni la de PCIe entran: es la misma fuente con ATX 3.0 que con 3.1 |
+| Fuente | **marca**, **vatios**, modelo, certificación 80 Plus (la más alta que el nombre declara: `White … Gold` es Gold). Ni la versión ATX ni la de PCIe entran: es la misma fuente con ATX 3.0 que con 3.1. `No modular` / `NM` sí: es otro artículo, también frente a quien lo calla |
 | Monitor | con código de modelo: marca + código; sin código: marca + pulgadas + resolución + Hz |
 | Cooler, Gabinete, Mouse, Teclado, Auricular, Joystick, Networking | **marca**, **código de modelo**, palabras del modelo, inalámbrico si se declara |
 | Notebook | **marca**, **código de modelo**, procesador, memorias, pulgadas, táctil si se declara (`touch`, `tactil`) |
 | Celular | **marca**, **modelo**, **almacenamiento declarado** (sin él abstiene), RAM declarada, red como faceta (`4g` si el nombre dice 4G o LTE y no 5G, `5g` si dice 5G y no 4G, vacía si dice ambas o ninguna), variante (`FE`, `Pro`, `Ultra`). Fuera de la clave: colores (lista propia de Celular, incluidos los nombres Pantone), `galaxy`, `moto`, NFC, tarjeta SIM, pantalla (`6.7`), el dígito suelto de la RAM (`8/256`) y los códigos de fábrica (`SM-A165M`, `XT2625`) |
+| Zapatilla, Botines, Borcego (`TipoDeCalzado`) | **marca** (`Product.marca`; Jordan es una marca, la publique quien la publique), **palabras del modelo con su versión** (`3.0` es `3`), género. Toda palabra de niñez (`Niño`, `Jr`, `Kids`) es `infantil`, y `unisex` es faceta vacía: no contradice a hombre ni a mujer. En Botines también la suela: `fg` (campo, FG, AG, MG), `tf` (sintético, TT, multitapón), `ic` (sala, futsal) o `sg`, del nombre y si no de la subcategoría. Deporte y material no entran |
+| Suplementos (`TipoDeSuplemento`: proteínas, creatina, BCAA, vitaminas, barras…) | **marca** (`Product.marca`), **tamaño** (peso redondeado a 10 g, así 2 lb y 907 g coinciden; o unidades; o volumen), palabras de la línea (`platinum`, `just`, `iso`, `creapure`). Sabor, envase y textos de venta no entran. Dos pesos distintos en un nombre, o un combo, abstienen |
 
 Nunca forman parte de la clave: el color, la velocidad en MB/s, la nota "(Similar 960GB)" / "simil X", `2280`, `M.2` y `PCIe`/`Gen` (salvo Gen5 en almacenamiento), `OC`, `bulk`, ni los códigos de pieza del fabricante. En los periféricos tampoco entran los plurales (`inalámbricos` es `inalámbrico`), `off white`, `camo`, los SKU numéricos y sufijos de catálogo (`910-005272`, `/BZUC`, `7.1`, `3.5mm`, `95Hs`) ni el nombre de la consola (`PlayStation 5` es `PS5`).
 
@@ -140,7 +142,7 @@ Precisión: 100 entidades multi-tienda al azar (al menos 4 por familia), todos l
 - Un modelo con código identifica al artículo aunque el nombre de una tienda se equivoque en un dato (`ViewSonic VX2418C` figura a 165 Hz y a 180 Hz): se unen.
 - Los precios de una misma entidad pueden diferir mucho (Oncity y Cetrogar publican varios artículos al doble): no es un error de la clave, es el dato de la tienda.
 - `tipo_producto` no se poda: si la clave de un producto cambia, la fila vieja queda sin ofertas.
-- Una familia sin resolutor (todas las de indumentaria, suplementos, hogar…) no tiene entidad: `tipo_producto_id` es NULL.
+- Una familia sin resolutor (la ropa, hogar, herramientas…) no tiene entidad: `tipo_producto_id` es NULL.
 
 
 ### Agrupado por entidad
@@ -151,11 +153,11 @@ Precisión: 100 entidades multi-tienda al azar (al menos 4 por familia), todos l
 2. **Absorción de entidades compatibles.** Dentro de `categoria + marca`, de la clave más rica a la más pobre (orden total: riqueza y después texto de la clave), una entidad entra a un grupo sólo si es compatible con la clave fusionada del grupo y **exactamente un** grupo califica. Con dos candidatos queda sola, así que ninguna entidad puentea dos contradictorias y el orden de entrada no importa. Compatible quiere decir: misma marca, ninguna faceta declarada en ambas con valores distintos, ninguna palabra de variante en la diferencia (`PalabrasDeVariante`: lista cerrada común más una por familia, en datos), y las palabras del modelo de una contenidas en las de la otra, con un ancla (dos palabras compartidas, o una con dígito que no sea de variante). Si cada lado nombra algo que el otro no (`MX Master` y `MX Anywhere`), no es una omisión: no se unen. Una faceta también puede ser de variante: en RAM, callar `RGB`, el armado del kit o `SODIMM` es otro módulo, y en almacenamiento lo es `gen5`.
 3. **Veto de tienda.** Un grupo veta a una entidad si para una tienda que ambos listan ningún par de precios queda dentro del 10%: una tienda que publica los dos artículos a precios muy distintos dice que el detalle es real. El veto sólo impide una unión: se mira después de contar los candidatos, así que nunca convierte una entidad ambigua en una unión con el otro grupo.
 4. **Sin entidad** (o de una familia sin agrupación por entidad) sigue el camino de siempre: identidad + Jaccard + `NameSpecs`. No se une a un grupo por entidad.
-5. **Reunión** (`ReunionPorEntidad`). Sobre los grupos por nombre, las ofertas de una misma entidad que quedaron repartidas se mudan al grupo que tiene más tiendas de esa entidad. Sólo se muda la oferta, no el grupo, y nunca hacia uno que tenga una oferta contradictoria.
+5. **Reunión** (`ReunionPorEntidad`). Sobre los grupos por nombre, las ofertas de una misma entidad que quedaron repartidas se mudan al grupo que tiene más tiendas de esa entidad. Con la oferta se mudan las de su grupo que son compatibles con ella y con el destino; el resto queda. Nunca se muda hacia un grupo que tenga una oferta contradictoria.
 
 `nombre` del grupo y el JSON no cambian. La etiqueta de la entidad es una bolsa de palabras ordenada alfabéticamente, peor que el nombre más corto, y por eso no se usa.
 
-**Familias sin absorción** (`AgrupadorPorTipo.CATEGORIAS_SIN_AGRUPACION`): Cooler, Fuente, Networking, Joystick, Gabinete, Teclado. El nombre de cada tienda agrega o calla palabras descriptivas (`LCD`, `TG`, `ARGB`, `Español`, el color de un DualSense) y la absorción separaba pares correctos, así que se agrupan por nombre y después pasan por la reunión.
+**Familias sin absorción** (`AgrupadorPorTipo.CATEGORIAS_SIN_AGRUPACION`): Cooler, Fuente, Networking, Joystick, Gabinete, Teclado, las tres de calzado y las de suplementos. El nombre de cada tienda agrega o calla palabras descriptivas (`LCD`, `TG`, `ARGB`, `Español`, el color de un DualSense) y la absorción separaba pares correctos, así que se agrupan por nombre y después pasan por la reunión.
 
 Cada familia declara en su resolutor el dato que contradice: pulgadas en un monitor con código (`G30H` de 24" y de 27"), DPI en un mouse (`Storm Grip` de 8000 y de 24000) y gama de CPU en una notebook (`Book4` i5 y Core 7). Si el nombre no trae marca, vale la que ya tiene el producto (la tienda Samsung publica `Galaxy Buds3 Pro`).
 
@@ -169,8 +171,21 @@ Cada familia declara en su resolutor el dato que contradice: pulgadas en un moni
 
 El resto de los rubros es idéntico a master (la partición de 135 662 grupos coincide). Leídos a mano: 71 uniones por absorción de la regla final, ninguna equivocada; 25 de misma entidad, ninguna; las de reunión (149 pares, por arrastre de lo que el grupo ya tenía) rondan el 90%. De los pares separados, cerca del 40% era correcto en master. NV3 1 TB: 7 tiendas en un grupo (master: 6 grupos, el mayor de 2).
 
+Los números de la tabla son de antes de sumar calzado y suplementos. Con la mudanza de ofertas compatibles y las fuentes no modulares aparte, tecnología suma 214 pares y pierde 26.
+
+#### Medición de calzado y suplementos contra master (mismas filas)
+
+| | Ofertas | Con entidad | Pares entre tiendas, master | Rama | Unidos | Separados |
+|---|---|---|---|---|---|---|
+| Calzado | 6 078 | 4 497 | 3 491 | 5 802 | 2 913 | 602 |
+| Suplementos | 1 274 | 453 | 25 | 71 | 46 | 0 |
+
+Los grupos de calzado que mezclan suelas o géneros contradictorios bajan de 36 a 9; los que quedan son grupos por nombre que ya venían mezclados.
+
 #### Límites conocidos del agrupado por entidad
 
+- Un modelo de calzado de una sola palabra (`Zenboost`) no alcanza como ancla: la oferta `unisex` no se muda con la de hombre. Dos claves idénticas sí se reúnen.
+- El género y la marca de la entidad de calzado son los del producto; si la tienda los publica mal, la entidad hereda el error.
 - Una entidad ambigua (la de un `A16 4GB 128GB` sin red, con grupos 4G y 5G) queda sola: es la regla, no un error.
 - Una oferta sin entidad no se une a un grupo por entidad (77 de los pares que master unía tienen un lado sin entidad).
 - Siguen separándose por error los casos en que una tienda calla una palabra de variante que la otra dice y no es una variante (`Fury Beast` con y sin `RGB` cuando es el mismo módulo, `M916 K1NG Pro` con y sin `4K`).
