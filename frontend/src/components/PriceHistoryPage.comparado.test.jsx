@@ -44,7 +44,7 @@ describe('PriceHistoryPage comparado', () => {
     await screen.findByText('Mínimo');
     await waitFor(() => expect(fetchComparado).toHaveBeenCalledWith(KEY));
     expect(screen.queryByRole('list', { name: /tiendas/i })).not.toBeInTheDocument();
-    expect(container.querySelector('.recharts-wrapper')).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector('.recharts-wrapper')).toBeInTheDocument());
   });
 
   it('con hermanos: una entrada de leyenda por tienda con su precio actual', async () => {
@@ -109,7 +109,7 @@ describe('PriceHistoryPage comparado', () => {
     await waitFor(() => expect(fetchComparado).toHaveBeenCalled());
     expect(screen.queryByRole('list', { name: /tiendas/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/error/i)).not.toBeInTheDocument();
-    expect(container.querySelector('.recharts-wrapper')).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector('.recharts-wrapper')).toBeInTheDocument());
   });
 
   it('mientras el comparado está pendiente se ve el gráfico de siempre', async () => {
@@ -117,6 +117,6 @@ describe('PriceHistoryPage comparado', () => {
     const { container } = renderPage();
 
     expect(await screen.findByText('Mínimo')).toBeInTheDocument();
-    expect(container.querySelector('.recharts-wrapper')).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector('.recharts-wrapper')).toBeInTheDocument());
   });
 });
