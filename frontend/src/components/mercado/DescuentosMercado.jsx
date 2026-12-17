@@ -28,7 +28,7 @@ function Tiendas({ descuentos, rubro }) {
 
 export default function DescuentosMercado({ vista, rubro }) {
   const d = vista?.descuentos;
-  if (!d || !d.tachados) return null;
+  if (!d?.tachados) return null;
   const { titulo, texto } = tituloDeDescuentos(d);
 
   return (

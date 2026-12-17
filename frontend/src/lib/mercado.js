@@ -380,8 +380,7 @@ export function textoDeHistorialCorto({ rubro, dias, hayAlternativa }) {
 }
 
 export function rangosDeFiltro(datos, rubro) {
-  const filtro = rubro || null;
-  return (datos?.rangos ?? []).filter(r => r.rubro === filtro);
+  return (datos?.rangos ?? []).filter(r => (r.rubro ?? '') === (rubro ?? ''));
 }
 
 const porMediana = (a, b) => a.precios.p50 - b.precios.p50;
