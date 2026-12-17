@@ -28,7 +28,7 @@ const GpuTrainingOverlay = lazy(() => import('./GpuTrainingOverlay'));
 const DetailPanel    = lazy(() => import('./DetailPanel'));
 const AgentChatPanel = lazy(() => import('./AgentChatPanel'));
 
-const TrendsPanel    = lazy(() => import('./TrendsPanel'));
+const MercadoPanel    = lazy(() => import('./mercado/MercadoPanel'));
 const OportunidadesPanel = lazy(() => import('./OportunidadesPanel'));
 const OportunidadesBadgePage = lazy(() => import('./OportunidadesBadgePage'));
 const PicksPanel     = lazy(() => import('./PicksPanel'));
@@ -326,7 +326,7 @@ function HistorialRoute() {
 }
 
 function MercadoRoute() {
-  return <TrendsPanel/>;
+  return <MercadoPanel/>;
 }
 
 function useAccionesDeProducto() {
