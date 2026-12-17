@@ -4,12 +4,14 @@ import { fetchUltimaCorridaFallida, startScrape } from '../api';
 import { clasificarFallidos } from '../lib/blockedSites';
 
 const CLAVE_OCULTA = 'failedLastRun.dismissedUuid';
+const FORMATO_UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function uuidOculto() {
   try { return localStorage.getItem(CLAVE_OCULTA); } catch { return null; }
 }
 
 function recordarOculto(uuid) {
+  if (!FORMATO_UUID.test(uuid)) return;
   try { localStorage.setItem(CLAVE_OCULTA, uuid); } catch { }
 }
 

@@ -95,10 +95,12 @@ describe('useFailedLastRun', () => {
   });
 
   describe('dismissal', () => {
+    const CORRIDA = '4f1a2b3c-0000-4000-8000-000000000001';
+    const OTRA_CORRIDA = '4f1a2b3c-0000-4000-8000-000000000002';
     const CON_UUID = uuid => ({ ...OFERTA, uuid });
 
     it('stays hidden after a reload for the same run', async () => {
-      fetchUltimaCorridaFallida.mockResolvedValue(CON_UUID('run-1'));
+      fetchUltimaCorridaFallida.mockResolvedValue(CON_UUID(CORRIDA));
       const first = renderHook(() => useFailedLastRun(true));
       await waitFor(() => expect(first.result.current.run).not.toBeNull());
       act(() => first.result.current.dismiss());
@@ -113,8 +115,8 @@ describe('useFailedLastRun', () => {
     });
 
     it('shows again for a different run', async () => {
-      localStorage.setItem('failedLastRun.dismissedUuid', 'run-1');
-      fetchUltimaCorridaFallida.mockResolvedValue(CON_UUID('run-2'));
+      localStorage.setItem('failedLastRun.dismissedUuid', CORRIDA);
+      fetchUltimaCorridaFallida.mockResolvedValue(CON_UUID(OTRA_CORRIDA));
 
       const { result } = renderHook(() => useFailedLastRun(true));
 
@@ -122,7 +124,7 @@ describe('useFailedLastRun', () => {
     });
 
     it('still renders and dismisses when storage throws', async () => {
-      fetchUltimaCorridaFallida.mockResolvedValue(CON_UUID('run-1'));
+      fetchUltimaCorridaFallida.mockResolvedValue(CON_UUID(CORRIDA));
       const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
       const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
       try {
