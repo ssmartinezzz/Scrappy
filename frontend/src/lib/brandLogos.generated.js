@@ -90,6 +90,7 @@ export const LOGO_FILES_BY_NAME = {
   "sporting": "sporting.svg",
   "sportline": "sportline.webp",
   "star nutrition": "star-nutrition.png",
+  "tazasrayuela": "tazasrayuela.png",
   "timberland": "timberland.png",
   "topper": "topper.svg",
   "tussy": "tussy.png",

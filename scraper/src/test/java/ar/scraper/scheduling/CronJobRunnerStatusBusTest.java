@@ -10,12 +10,14 @@ import io.qameta.allure.Story;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -28,11 +30,13 @@ import static org.mockito.Mockito.*;
 @Feature("Job Execution")
 @Story("Waiting for the scrape on the status bus")
 @DisplayName("CronJobRunner — wakes on the bus, no polling")
+@Timeout(30)
 class CronJobRunnerStatusBusTest {
 
     static final class CountingBus implements StatusEvents {
         final List<Consumer<StatusEvent>> listeners = new CopyOnWriteArrayList<>();
         final AtomicInteger subscribed = new AtomicInteger();
+        final CountDownLatch firstSubscription = new CountDownLatch(1);
 
         @Override
         public void publish(StatusEvent event) {
@@ -43,6 +47,7 @@ class CronJobRunnerStatusBusTest {
         public Subscription subscribe(Consumer<StatusEvent> listener) {
             listeners.add(listener);
             subscribed.incrementAndGet();
+            firstSubscription.countDown();
             return () -> {
                 listeners.remove(listener);
                 subscribed.decrementAndGet();
@@ -72,6 +77,7 @@ class CronJobRunnerStatusBusTest {
             throws Exception {
         Thread publisher = new Thread(() -> {
             try {
+                bus.firstSubscription.await();
                 Thread.sleep(publishAfterMs);
             } catch (InterruptedException e) {
                 return;
@@ -92,6 +98,7 @@ class CronJobRunnerStatusBusTest {
 
         Thread publisher = new Thread(() -> {
             try {
+                bus.firstSubscription.await();
                 Thread.sleep(300);
             } catch (InterruptedException e) {
                 return;
@@ -127,6 +134,7 @@ class CronJobRunnerStatusBusTest {
 
         Thread noise = new Thread(() -> {
             try {
+                bus.firstSubscription.await();
                 Thread.sleep(100);
                 bus.publish(new StatusEvent.ScrapeStatus(ScraperStatus.RUNNING, "1/3"));
                 bus.publish(new StatusEvent.ScrapeProgress(3, 1, 10, List.of()));

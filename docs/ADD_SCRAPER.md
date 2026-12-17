@@ -24,6 +24,8 @@ Antes de codear, determinar la plataforma del sitio:
   `/on/demandware.store/Sites-`?
 ¿`/shop`, `/shop/page/N` y             → Odoo website_sale: ver Caso 12  {macstation, gentech}
   `oe_product_cart` en el HTML?
+¿Cookie `EMPRETIENDA_SESSION` y     → Empretienda: ver Caso 13  {tazasrayuela}
+  endpoint `/v4/product`?
 ¿Otro?                          → Necesita Page custom
 ```
 
@@ -533,3 +535,14 @@ Sin solver accesible, `FlareSolverrClient.resolver` devuelve `Optional.empty()` 
 corta con `ScrapeResult` en error ("bloqueado por Cloudflare: no se pudo resolver el challenge"),
 nunca un 0 silencioso. Verificá el bypass con una corrida real y compará contra el total que el
 sitio declara (FullH4rd: 1869 de 1890 el 2026-10-12).
+
+## Caso 13: Sitio Empretienda
+
+Plataforma `empretienda` (`V177`), página `EmpretiendaPage`. Se reconoce por la cookie `EMPRETIENDA_SESSION`, las tarjetas `products-feed__product` y el endpoint `/v4/product`; no es Tiendanube. El alta necesita las cuatro copias del vocabulario y la fila de seed del Caso 5.
+
+- **Sesión y paginación**: la página abre primero `/productos/` y pide `/v4/product?filter_page=N&filter_order=0` con `fetch` same-origin, la cookie de sesión y el header `X-CSRF-TOKEN` del meta de la página. La numeración empieza en 0; llegan 12 productos por página y una página con menos de 12 es la última. Un 401 dentro del JSON (sesión expirada), HTTP no exitoso o una corrida sin ningún producto utilizable son errores, nunca un catálogo vacío silencioso. Una página repetida o el límite de 60 páginas quedan señalizados como truncamiento.
+- **URLs**: `p_link` es sólo el slug y pedirlo en la raíz da 404. El path de categoría sale de `categorias_flatten`: `c_link_full + "/" + p_link`. El CDN de las fotos sale de `cdn_products` y el archivo de `imagenes[0].i_link`; ninguno de los dos hosts se hardcodea. Un producto con una categoría que no está en esa lista no tiene URL: se saltea con un WARN que lo nombra y la corrida sigue.
+- **Categorías**: `EmpretiendaPage` implementa `ArbolDeCategorias` con `categorias_flatten` (`idCategorias` es el `origen_id`, `c_padre` el padre) y cada producto lleva su hoja. Curar las hojas en `sitio_categoria` es parte del alta; si los nombres de la tienda no dicen qué es el producto, sumar el sitio a `NormalizerService.SITIOS_DONDE_LA_HOJA_GANA`.
+- **Precio**: se usa `s_precio_oferta` si `s_oferta = 1`, o `p_precio_oferta` si `p_oferta = 1`; el precio regular queda como `precioOriginal` sólo si es mayor. Entre las variantes disponibles se elige la más barata; una variante agotada más barata no define el precio. Sin variantes disponibles se conserva la primera como referencia de precio.
+- **Stock**: alguna variante con `s_cantidad > 0` o `s_ilimitado != 0` → `true`; todas con cantidad e indicador de ilimitado informados, cantidades en 0 y sin stock ilimitado → `false`; array vacío o campos incompletos → `null`. Los agotados se conservan como productos.
+- **Medido en Tazas Rayuela** (2026-12-17): 161 productos únicos en 14 páginas, 161 con foto, 98 con stock y 63 sin stock, sin estados desconocidos ni truncamiento.

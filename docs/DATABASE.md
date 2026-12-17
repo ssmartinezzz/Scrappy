@@ -278,6 +278,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V174` | Retira `V170`: borra la tabla `grupo_precio_stats` y la columna `productos.ml_grupo`; el segmento (`V171`, `V173`) es la única población de precio que se persiste |
 | `V175` | Categorías `Corbata` (corbata, corbatín, moño) y `Body` (body, bodysuit, leotardo), rubro `indumentaria`; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V176` | Tabla `tipo_producto` (identidad de un artículo entre tiendas: `categoria` FK, `marca`, `modelo`, `clave` exacta, `etiqueta`, UNIQUE `(categoria, clave)`), columna `productos.tipo_producto_id` (FK, NULL = sin entidad) con índice parcial, función `tipo_producto_asegurar` y el trigger que lo anula si cambia la categoría |
+| `V177` | Plataforma `empretienda`, seed de `tazasrayuela` (`rubro_forzado = hogar`, `monomarca`) y su fila en `marca` |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7895,3 +7896,39 @@ DELETE FROM flyway_schema_history WHERE version = '176';
 ```
 
 Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` que no nombre `tipo_producto_id` ni `tipo_producto_asegurar` (la función falla al ejecutarse sin ellos). No depende del contenido de `V175`. Es el bloque más nuevo: en una cadena de rollbacks corre **primero**, antes que el de `V175` y el de `V174`.
+
+
+---
+
+## `V177` — plataforma Empretienda y seed de Tazas Rayuela
+
+Tazas Rayuela (`tazasrayuela.com.ar`) vende mates, tazas, cerámica y accesorios materos de marca propia sobre Empretienda. `sitio_plataforma_check` suma `empretienda`; la fila de `sitio` fuerza `hogar` y `monomarca`, y la fila `Tazas Rayuela` en `marca` permite el upsert de sus productos. También mapea 16 hojas de la tienda en `sitio_categoria` (categoría y sub); `Escarapelas` y el nodo padre `Productos de madera` quedan sin fila y decide el nombre. La lectura de catálogo y las reglas de stock están en [`ADD_SCRAPER.md`](./ADD_SCRAPER.md#caso-13-sitio-empretienda).
+
+### Rollback
+
+```sql
+-- >>> rollback:V177
+DELETE FROM sitio s WHERE s.sitio_key = 'tazasrayuela'
+  AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sitio_key = s.sitio_key)
+  AND NOT EXISTS (SELECT 1 FROM scrape_run_site r WHERE r.sitio_key = s.sitio_key)
+  AND NOT EXISTS (SELECT 1 FROM promo_financiacion f WHERE f.sitio_key = s.sitio_key);
+DELETE FROM marca m WHERE m.nombre = 'Tazas Rayuela'
+  AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.marca = m.nombre)
+  AND NOT EXISTS (SELECT 1 FROM sitio s WHERE s.sitio_key = 'tazasrayuela');
+DO $rollback$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM sitio WHERE plataforma = 'empretienda') THEN
+    ALTER TABLE sitio DROP CONSTRAINT sitio_plataforma_check;
+    ALTER TABLE sitio ADD CONSTRAINT sitio_plataforma_check
+        CHECK (plataforma IN ('tiendanube','shopify','vtex','vaypol','woocommerce',
+                              'monkyforce','maximus','fullh4rd','compragamer',
+                              'qloud','oscommerce','inpro','morashop','prestashop',
+                              'gamerfactory','ambiancedeco','hadriatica','kevingston','magento','sfcc','odoo'));
+  END IF;
+END
+$rollback$;
+DELETE FROM flyway_schema_history WHERE version = '177';
+-- <<< rollback:V177
+```
+
+Sin referencias, revierte el seed, la marca y el vocabulario; las hojas de `sitio_categoria` caen en cascada con el sitio. Con productos, corridas registradas o promos de financiación conserva el sitio, la marca y `empretienda` en el CHECK para no romper sus FK ni dejar una fila fuera de dominio. Es el bloque más nuevo: en una cadena de rollbacks corre primero, antes que el de `V176`.

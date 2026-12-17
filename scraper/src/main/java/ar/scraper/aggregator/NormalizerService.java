@@ -42,7 +42,7 @@ public class NormalizerService {
     private static final Set<String> OTROS_EQUIPOS_QUE_NO_CEDEN = Set.of(
             "Tablet", "Notebook", "Reloj", "Auricular", "Monitor", "TV y Audio", "PC", "Mini PC", "Consola", "Cámara",
             "Accesorio Apple", "Accesorio Gaming");
-    private static final Set<String> SITIOS_DONDE_LA_HOJA_GANA = Set.of("samsung", "prestigio", "naldo", "cetrogar", "oncity", "dexter", "moov", "fravega");
+    private static final Set<String> SITIOS_DONDE_LA_HOJA_GANA = Set.of("samsung", "prestigio", "naldo", "cetrogar", "oncity", "dexter", "moov", "fravega", "tazasrayuela");
     private static final Map<String, Set<String>> CATEGORIAS_QUE_PISAN_LA_HOJA = Map.of(
             "Fuente", Set.of("Bazar"),
             "GPU", Set.of("Motherboard", "CPU", "RAM"),
