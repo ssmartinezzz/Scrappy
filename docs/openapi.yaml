@@ -88,6 +88,147 @@ components:
       required: [error]
       properties:
         error: { $ref: "#/components/schemas/ApiErrorBody" }
+    MercadoPrecios:
+      type: object
+      required: [p10, p25, p50, p75, p90]
+      properties:
+        p10: { type: number }
+        p25: { type: number }
+        p50: { type: number }
+        p75: { type: number }
+        p90: { type: number }
+    MercadoDolar:
+      type: object
+      nullable: true
+      required: [actual, anterior, variacionPct, fecha, fechaAnterior]
+      properties:
+        actual: { type: number }
+        anterior: { type: number }
+        variacionPct: { type: number, description: Percent, not a fraction. }
+        fecha: { type: string, format: date }
+        fechaAnterior: { type: string, format: date }
+    MercadoInflacion:
+      type: object
+      nullable: true
+      description: Last observed monthly IPC variation; null in the 7-day view or without IPC data.
+      required: [mensualPct, fecha]
+      properties:
+        mensualPct: { type: number, description: Percent. }
+        fecha: { type: string, format: date }
+    MercadoSemana:
+      type: object
+      required: [fin, comparables, subenPct, bajanPct]
+      properties:
+        fin: { type: string, format: date }
+        comparables: { type: integer }
+        subenPct: { type: number }
+        bajanPct: { type: number }
+    MercadoRango:
+      type: object
+      required: [categoria, rubro, productos, tiendas, precios]
+      properties:
+        categoria: { type: string }
+        rubro: { type: string, nullable: true, description: "null = the category across every rubro." }
+        productos: { type: integer }
+        tiendas: { type: integer }
+        precios: { $ref: "#/components/schemas/MercadoPrecios" }
+    MercadoFila:
+      type: object
+      required: [clave, cambioPct, subenPct, comparables, tiendas]
+      properties:
+        clave: { type: string, description: A rubro key in the total view's `filas`, otherwise a category. }
+        cambioPct: { type: number }
+        subenPct: { type: number }
+        comparables: { type: integer }
+        tiendas: { type: integer }
+    MercadoTienda:
+      type: object
+      required: [sitio, tachados, confirmados, confirmadosPct]
+      properties:
+        sitio: { type: string }
+        tachados: { type: integer }
+        confirmados: { type: integer }
+        confirmadosPct: { type: number }
+    MercadoDescuentos:
+      type: object
+      required: [tachados, confirmados, dudosos, sinConfirmar, enMinimo, tiendas]
+      properties:
+        tachados: { type: integer }
+        confirmados: { type: integer }
+        dudosos: { type: integer }
+        sinConfirmar: { type: integer }
+        enMinimo: { type: integer }
+        tiendas:
+          type: array
+          items: { $ref: "#/components/schemas/MercadoTienda" }
+    MercadoVista:
+      type: object
+      required: [historialSuficiente, comparables, cambioPct, subenPct, bajanPct, igualPct, subaTipicaPct,
+                 bajaTipicaPct, semanas, filas, masSuben, masBajan, descuentos]
+      properties:
+        historialSuficiente: { type: boolean }
+        comparables: { type: integer }
+        cambioPct: { type: number, nullable: true }
+        subenPct: { type: number, nullable: true }
+        bajanPct: { type: number, nullable: true }
+        igualPct: { type: number, nullable: true }
+        subaTipicaPct: { type: number, nullable: true }
+        bajaTipicaPct: { type: number, nullable: true }
+        semanas:
+          type: array
+          description: Last 8 weeks, ascending. A rubro view omits weeks with fewer than 100 comparable products.
+          items: { $ref: "#/components/schemas/MercadoSemana" }
+        filas:
+          type: array
+          items: { $ref: "#/components/schemas/MercadoFila" }
+        masSuben:
+          type: array
+          items: { $ref: "#/components/schemas/MercadoFila" }
+        masBajan:
+          type: array
+          items: { $ref: "#/components/schemas/MercadoFila" }
+        descuentos: { $ref: "#/components/schemas/MercadoDescuentos" }
+    Mercado:
+      type: object
+      required: [dias, generado, precios, historialSuficiente, dolar, inflacion, rangos,
+                 rubrosSinHistorial, total, rubros]
+      properties:
+        dias: { type: integer, enum: [7, 30] }
+        generado: { type: string, format: date-time }
+        precios: { type: string, format: date }
+        historialSuficiente: { type: boolean }
+        dolar: { $ref: "#/components/schemas/MercadoDolar" }
+        inflacion: { $ref: "#/components/schemas/MercadoInflacion" }
+        rangos:
+          type: array
+          items: { $ref: "#/components/schemas/MercadoRango" }
+        rubrosSinHistorial:
+          type: array
+          items: { type: string }
+        total: { $ref: "#/components/schemas/MercadoVista" }
+        rubros:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/MercadoVista" }
+    MercadoResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/Mercado" }
+    MercadoPrecio:
+      type: object
+      required: [categoria, precio, productos, tiendas, masCarosPct, precios]
+      properties:
+        categoria: { type: string }
+        precio: { type: number }
+        productos: { type: integer }
+        tiendas: { type: integer }
+        masCarosPct: { type: number, description: Percent of the category's active products that cost strictly more than `precio`. }
+        precios: { $ref: "#/components/schemas/MercadoPrecios" }
+    MercadoPrecioResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/MercadoPrecio" }
   securitySchemes:
     bearerAuth:
       type: http
@@ -1019,6 +1160,60 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponse"
+
+  /api/mercado:
+    get:
+      tags: [ML]
+      summary: Market snapshot, price movement over 7 or 30 days, total and per rubro.
+      x-access: AUTHENTICATED
+      parameters:
+        - name: dias
+          in: query
+          required: false
+          schema: { type: integer, enum: [7, 30], default: 30 }
+      responses:
+        "200":
+          description: "Computed in the background and served from memory; see `docs/API_REFERENCE.md` for every definition."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MercadoResponse"
+        "204":
+          description: No snapshot built yet.
+        "400":
+          description: "`solicitud_invalida` — `dias` is neither 7 nor 30."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/mercado/precio:
+    get:
+      tags: [ML]
+      summary: Share of a category's active products that cost more than a price.
+      x-access: AUTHENTICATED
+      parameters:
+        - name: categoria
+          in: query
+          required: true
+          schema: { type: string }
+        - name: precio
+          in: query
+          required: true
+          schema: { type: number, exclusiveMinimum: 0 }
+      responses:
+        "200":
+          description: "Direct query over active products with `precio > 0` of the exact category."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MercadoPrecioResponse"
+        "400":
+          description: "`solicitud_invalida` — `precio` is not a finite positive number, or the category has no active products."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 
   /api/historial:
     get:

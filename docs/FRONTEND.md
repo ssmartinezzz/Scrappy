@@ -225,6 +225,39 @@ a nivel `AppLayout`, no rutas.
 
 ---
 
+## `/analisis/mercado`
+
+Responde "qué pasó con los precios": el cambio de los productos contra su propio precio de hace 7 o
+30 días, por rubro, y si vale la pena comprar ahora. Lo alimentan `GET /api/mercado?dias=7|30` (la
+foto entera) y `GET /api/mercado/precio` (el "¿Está caro?"); contrato en `docs/API_REFERENCE.md`.
+
+**Estado en la URL** (`lib/mercado.js`: `diasDeQuery`, `armarQuery`, `rubroDeMercado`): `?dias=7`
+(30 es el default y no se escribe) y `?rubro=<clave>`. Un valor inválido cae al default. Cambiar el
+período conserva el rubro; los cambios usan `replace`, así que no ensucian el historial.
+`useMercado` baja el período pedido y precarga el otro, de modo que alternar es instantáneo.
+
+**Qué muestra**, de arriba abajo: titular con la cifra (`tituloDeMercado`) y el selector de período;
+un gráfico de barras por rubro (o por categoría si hay rubro) con un área verde hasta la inflación (hasta
+cero en 7 días), la línea de inflación y la del dólar; 100 productos; semanas; los que más suben y
+bajan; "Cuánto sale lo normal" (rangos p10..p90 por categoría); "¿Está caro?"; descuentos por tienda con enlaces a
+`/analisis/oportunidades`. En 7 días no hay inflación (se mide por mes) y se compara sólo con el
+dólar. Un rubro sin historial suficiente muestra "Faltan días para comparar" y el enlace a 7 días.
+
+**Los umbrales tienen un único dueño**: `UMBRALES` en `lib/mercado.js` (igual ±0,05, "casi todos"
+99,5, mínimos de tiendas 500/100, filas iniciales 8, etc.). Las frases de cada bloque son funciones
+puras de ese archivo y se leen igual en pantalla, en la tabla `sr-only` y en el `<output>` único.
+
+**Archivos**: `components/mercado/` (`MercadoPanel` es el contenedor; el resto son bloques
+presentacionales), `hooks/useMercado.js`, `hooks/usePrecioDeMercado.js` (debounce 250 ms),
+`hooks/useReordenar.js` y `hooks/useContador.js` (movimiento). El estilo es `.mer-*` en `styles.css`.
+
+**Movimiento**: sólo `transform` y `opacity`. La entrada de 850 ms se juega una vez, con el primer
+dato (`entrada` en `MercadoPanel`); un cambio de período no la repite: las barras van de un valor al
+otro (320 ms) y el porcentaje del titular cuenta. Los bloques de 100 productos y semanas animan al
+entrar en pantalla (`useVisibleUnaVez`); sin `IntersectionObserver` quedan en su estado final.
+
+---
+
 ## Tema, tipografía y campos
 
 - **Fuente:** Geist / Geist Mono vía `@fontsource-variable/*`, empaquetadas en el

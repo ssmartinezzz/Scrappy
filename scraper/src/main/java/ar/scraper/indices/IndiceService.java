@@ -61,6 +61,10 @@ public class IndiceService {
         return serieDe(indice).variacionHace(1);
     }
 
+    public Optional<PuntoIndice> valorEn(Indice indice, LocalDate fecha) {
+        return serieDe(indice).valorEn(fecha);
+    }
+
     public ResumenIndice resumen(Indice indice) {
         Serie serie = serieDe(indice);
         if (serie.estaVacia()) return ResumenIndice.sinDatos(indice);
