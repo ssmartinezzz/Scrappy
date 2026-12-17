@@ -6,13 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MarcasPanel from './components/MarcasPanel';
 import OportunidadesPanel from './components/OportunidadesPanel';
 import PickCard from './components/PickCard';
-import { fetchData, fetchMarcasBrowser, fetchTendencias } from './api';
+import { fetchData, fetchMarcasBrowser } from './api';
 
 vi.mock('./api', async importOriginal => ({
   ...(await importOriginal()),
   fetchData: vi.fn(),
   fetchMarcasBrowser: vi.fn(),
-  fetchTendencias: vi.fn(),
 }));
 
 const PICK = { tipo: 'valor', nombre: 'Zapatilla Runner', sitio: 'freres', marca: 'Nike', precio: 1000, url: 'https://x/1' };
@@ -22,10 +21,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   fetchMarcasBrowser.mockResolvedValue({ marcas: [{ marca: 'Nike', count: 3, precioMin: 100, precioMax: 900 }], nextCursor: null, total: 1 });
   fetchData.mockResolvedValue({ productos: [PROD] });
-  fetchTendencias.mockResolvedValue({
-    state: 'ok',
-    data: { badgeCounts: {}, totalProductos: 1, topProductos: [{ ...PROD, badges: ['all_time_low'] }] },
-  });
 });
 
 async function activateWithKeyboard(user, control, key) {

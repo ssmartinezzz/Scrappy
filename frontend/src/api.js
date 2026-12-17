@@ -163,6 +163,26 @@ export async function fetchTendencias() {
   }
 }
 
+export async function fetchMercado(dias) {
+  try {
+    const r = await authedFetch(`${BASE}/api/mercado?dias=${dias}`);
+    if (r.status === 204) return { state: 'empty', data: null };
+    if (r.status === 503) return { state: 'failed', data: null };
+    if (r.ok) return { state: 'ok', data: await unwrap(r) };
+    console.error('[fetchMercado] respuesta inesperada:', r.status);
+    return { state: 'failed', data: null };
+  } catch (err) {
+    console.error('[fetchMercado] error de red:', err);
+    return { state: 'error', data: null };
+  }
+}
+
+export async function fetchPrecioDeMercado(categoria, precio) {
+  const query = new URLSearchParams({ categoria, precio: String(precio) });
+  const r = await authedFetch(`${BASE}/api/mercado/precio?${query}`);
+  return unwrap(r);
+}
+
 export async function fetchHistorial(url) {
   const r = await authedFetch(`${BASE}/api/historial?url=${encodeURIComponent(url)}`);
   return softUnwrap(r);
