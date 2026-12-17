@@ -113,3 +113,4 @@ result by eye and add white marks to `LOGOS_SOBRE_OSCURO`. Stores behind a WAF (
 | Frávega | `fravega.png` | https://www.fravega.com/static/manifest/icons/icon-192x192.png | store site |
 | Venex | `venex.png` | https://www.venex.com.ar/images/logo_venex_chico.png | store site (WAF: dropped in by hand) |
 | Fullh4rd | `fullh4rd.png` | https://fullh4rd.com.ar/img/logo-fh-lg.png | store site (WAF: dropped in by hand) |
+| Tazas Rayuela | `tazasrayuela.png` | https://d22fxaf9t8d39k.cloudfront.net/2b50d163d5cd08b8578d6e329a670ab5f58e26f2cda4470af5f61b8d3814ffaf96527.png | store site |

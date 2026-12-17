@@ -7,6 +7,7 @@ import ar.scraper.config.ScraperConfig.SiteConfig;
 import ar.scraper.pages.AmbiancedecoPage;
 import ar.scraper.pages.HadriaticaPage;
 import ar.scraper.pages.CatalogPage;
+import ar.scraper.pages.EmpretiendaPage;
 import ar.scraper.pages.FullH4rdPage;
 import ar.scraper.pages.GamerFactoryPage;
 import ar.scraper.pages.InproPage;
@@ -82,6 +83,7 @@ public class ScraperFactory {
             entry("magento",     paginated(MagentoPage::new)),
             entry("sfcc",        simple(SfccPage::new)),
             entry("odoo",        simple(OdooPage::new)),
+            entry("empretienda", simple(EmpretiendaPage::new)),
             entry(TIENDANUBE,    paginated(TiendanubePage::new)));
 
     private static final Set<String> GANAN_A_LA_URL = Set.of(

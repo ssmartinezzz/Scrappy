@@ -4,6 +4,7 @@ import ar.scraper.classification.SiteRegistry;
 import ar.scraper.config.ScraperConfig;
 import ar.scraper.config.ScraperConfig.SiteConfig;
 import ar.scraper.pages.BasePage;
+import ar.scraper.pages.EmpretiendaPage;
 import ar.scraper.pages.FullH4rdPage;
 import ar.scraper.pages.GamerFactoryPage;
 import ar.scraper.pages.KevingstonPage;
@@ -54,7 +55,8 @@ class ScraperFactoryPlatformTest {
             WooCommercePage.class, TechStorePage.class, FullH4rdPage.class, VaypolPage.class,
             QloudPage.class, OsCommercePage.class, InproPage.class, VtexPage.class, ShopifyPage.class,
             TiendanubePage.class, MonkyforcePage.class, MorashopPage.class, PrestashopPage.class,
-            GamerFactoryPage.class, KevingstonPage.class, MagentoPage.class, SfccPage.class, OdooPage.class);
+            GamerFactoryPage.class, KevingstonPage.class, MagentoPage.class, SfccPage.class, OdooPage.class,
+            EmpretiendaPage.class);
 
     private static final SiteRegistry SITE_REGISTRY = SiteRegistry.forTesting(Map.of(
             "forever", new SiteRegistry.Sitio("Forever", "forever", "shopify", false, null, "config"),
@@ -168,6 +170,7 @@ class ScraperFactoryPlatformTest {
                 Arguments.of("magento",     MagentoPage.class),
                 Arguments.of("sfcc",        SfccPage.class),
                 Arguments.of("odoo",        OdooPage.class),
+                Arguments.of("empretienda", EmpretiendaPage.class),
                 Arguments.of("tiendanube",  TiendanubePage.class));
     }
 
