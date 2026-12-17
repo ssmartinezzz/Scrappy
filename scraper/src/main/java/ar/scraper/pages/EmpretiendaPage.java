@@ -1,6 +1,7 @@
 package ar.scraper.pages;
 
 import ar.scraper.model.Product;
+import ar.scraper.model.SitioCategoriaNodo;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -8,13 +9,13 @@ import com.microsoft.playwright.Page;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class EmpretiendaPage extends StorePage implements CatalogPage {
+public class EmpretiendaPage extends StorePage implements CatalogPage, ArbolDeCategorias {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int POR_PAGINA = 12;
@@ -39,10 +40,12 @@ public class EmpretiendaPage extends StorePage implements CatalogPage {
             })
             """;
 
-    record Categoria(String nombre, String path) {}
+    record Categoria(String nombre, String path, Integer padre) {}
     record Configuracion(Map<Integer, Categoria> categorias, String cdn) {}
-    record Listado(List<Product> productos, int crudos) {}
+    record Listado(List<Product> productos, int crudos, List<String> sinCategoria) {}
     private record Oferta(double precio, Double original) {}
+
+    private Map<Integer, Categoria> categorias = Map.of();
 
     public EmpretiendaPage(Page page, int timeoutMs, String sitio, String baseUrl,
                            double precioMin, double precioMax) {
@@ -53,6 +56,20 @@ public class EmpretiendaPage extends StorePage implements CatalogPage {
     public List<Product> scrapeAll() {
         navegarExigiendoOk(baseUrl, 1);
         Configuracion config = parseConfiguracion((String) page.evaluate(CONFIGURACION_JS));
+        categorias = config.categorias();
+        List<Product> result = recorrer(config);
+        if (result.isEmpty()) throw new EmpretiendaPayloadException("el catálogo no dejó ningún producto utilizable");
+        return result;
+    }
+
+    @Override
+    public List<SitioCategoriaNodo> arbolDeCategorias() {
+        return categorias.entrySet().stream()
+                .map(e -> new SitioCategoriaNodo(e.getKey(), e.getValue().padre(), e.getValue().nombre(), false))
+                .toList();
+    }
+
+    private List<Product> recorrer(Configuracion config) {
         List<Product> result = new ArrayList<>();
         Set<String> vistas = new HashSet<>();
 
@@ -66,9 +83,10 @@ public class EmpretiendaPage extends StorePage implements CatalogPage {
                 registrarTruncamiento(pagina + 1, e);
                 return result;
             }
-            if (listado.crudos() == 0) {
-                if (pagina == 0) throw new EmpretiendaPayloadException("catálogo vacío en la primera página");
-                return result;
+            if (listado.crudos() == 0) return result;
+            if (!listado.sinCategoria().isEmpty()) {
+                log.warn("[{}] Empretienda p{}: {} productos salteados por categoría desconocida: {}",
+                        sitio, pagina, listado.sinCategoria().size(), listado.sinCategoria());
             }
             int anteriores = result.size();
             listado.productos().stream().filter(p -> vistas.add(p.url())).forEach(result::add);
@@ -90,14 +108,15 @@ public class EmpretiendaPage extends StorePage implements CatalogPage {
             JsonNode root = MAPPER.readTree(StringUtils.defaultString(json));
             String cdn = root.path("cdn").asText("").trim();
             JsonNode categorias = root.path("categorias");
-            Map<Integer, Categoria> result = new HashMap<>();
+            Map<Integer, Categoria> result = new LinkedHashMap<>();
             if (categorias.isArray()) {
                 for (JsonNode n : categorias) {
                     if (!n.path("idCategorias").isInt()) continue;
                     String nombre = n.path("c_nombre").asText("").trim();
                     String path = n.path("c_link_full").asText("").trim();
+                    Integer padre = n.path("c_padre").isInt() ? n.path("c_padre").asInt() : null;
                     if (!nombre.isEmpty() && path.startsWith("/")) {
-                        result.put(n.path("idCategorias").asInt(), new Categoria(nombre, path));
+                        result.put(n.path("idCategorias").asInt(), new Categoria(nombre, path, padre));
                     }
                 }
             }
@@ -124,13 +143,16 @@ public class EmpretiendaPage extends StorePage implements CatalogPage {
 
         JsonNode data = root.path("data");
         List<Product> productos = new ArrayList<>();
+        List<String> sinCategoria = new ArrayList<>();
         for (JsonNode n : data) {
             String nombre = n.path("p_nombre").asText("").trim();
             String slug = n.path("p_link").asText("").trim();
-            Categoria categoria = config.categorias().get(n.path("Categorias_idCategorias").asInt(-1));
+            int categoriaId = n.path("Categorias_idCategorias").asInt(-1);
+            Categoria categoria = config.categorias().get(categoriaId);
             if (nombre.isEmpty() || slug.isEmpty() || n.path("p_desactivado").asInt(0) == 1) continue;
             if (categoria == null) {
-                throw new EmpretiendaPayloadException("producto sin categoría conocida: " + nombre);
+                sinCategoria.add(nombre);
+                continue;
             }
 
             JsonNode fuentePrecio = variantePrecio(n);
@@ -147,10 +169,11 @@ public class EmpretiendaPage extends StorePage implements CatalogPage {
                     .categoria(categoria.nombre())
                     .genero("")
                     .talles(List.of())
+                    .sitioCategoriaOrigenId(categoriaId)
                     .enStock(enStock(n.path("stock")))
                     .build());
         }
-        return new Listado(productos, data.size());
+        return new Listado(productos, data.size(), sinCategoria);
     }
 
     private static JsonNode variantePrecio(JsonNode producto) {

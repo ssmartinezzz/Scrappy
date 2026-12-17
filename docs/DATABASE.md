@@ -7902,7 +7902,7 @@ Antes de correr el rollback hay que volver a una versión de `R__sp_upsert_run` 
 
 ## `V177` — plataforma Empretienda y seed de Tazas Rayuela
 
-Tazas Rayuela (`tazasrayuela.com.ar`) vende mates, tazas, cerámica y accesorios materos de marca propia sobre Empretienda. `sitio_plataforma_check` suma `empretienda`; la fila de `sitio` fuerza `hogar` y `monomarca`, y la fila `Tazas Rayuela` en `marca` permite el upsert de sus productos. La lectura de catálogo y las reglas de stock están en [`ADD_SCRAPER.md`](./ADD_SCRAPER.md#caso-13-sitio-empretienda).
+Tazas Rayuela (`tazasrayuela.com.ar`) vende mates, tazas, cerámica y accesorios materos de marca propia sobre Empretienda. `sitio_plataforma_check` suma `empretienda`; la fila de `sitio` fuerza `hogar` y `monomarca`, y la fila `Tazas Rayuela` en `marca` permite el upsert de sus productos. También mapea 16 hojas de la tienda en `sitio_categoria` (categoría y sub); `Escarapelas` y el nodo padre `Productos de madera` quedan sin fila y decide el nombre. La lectura de catálogo y las reglas de stock están en [`ADD_SCRAPER.md`](./ADD_SCRAPER.md#caso-13-sitio-empretienda).
 
 ### Rollback
 
@@ -7931,4 +7931,4 @@ DELETE FROM flyway_schema_history WHERE version = '177';
 -- <<< rollback:V177
 ```
 
-Sin referencias, revierte el seed, la marca y el vocabulario. Con productos, corridas registradas o promos de financiación conserva el sitio, la marca y `empretienda` en el CHECK para no romper sus FK ni dejar una fila fuera de dominio. Es el bloque más nuevo: en una cadena de rollbacks corre primero, antes que el de `V176`.
+Sin referencias, revierte el seed, la marca y el vocabulario; las hojas de `sitio_categoria` caen en cascada con el sitio. Con productos, corridas registradas o promos de financiación conserva el sitio, la marca y `empretienda` en el CHECK para no romper sus FK ni dejar una fila fuera de dominio. Es el bloque más nuevo: en una cadena de rollbacks corre primero, antes que el de `V176`.

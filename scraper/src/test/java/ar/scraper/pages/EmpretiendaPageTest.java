@@ -1,6 +1,7 @@
 package ar.scraper.pages;
 
 import ar.scraper.model.Product;
+import ar.scraper.model.SitioCategoriaNodo;
 import com.microsoft.playwright.Page;
 import org.junit.jupiter.api.Test;
 
@@ -23,8 +24,9 @@ class EmpretiendaPageTest {
     private static final String DOMINIO = "https://tazasrayuela.com.ar";
     private static final String CONFIG_JSON = """
             {"cdn":"https://d22fxaf9t8d39k.cloudfront.net/","categorias":[
-              {"idCategorias":3997007,"c_nombre":"Mates de calabaza","c_link_full":"/mates-de-calabaza"},
-              {"idCategorias":3997016,"c_nombre":"Termos","c_link_full":"/termos"}
+              {"idCategorias":3997007,"c_nombre":"Mates de calabaza","c_link_full":"/mates-de-calabaza","c_padre":null},
+              {"idCategorias":3997016,"c_nombre":"Termos","c_link_full":"/termos","c_padre":null},
+              {"idCategorias":2466300,"c_nombre":"Tazones","c_link_full":"/termos/tazones","c_padre":3997016}
             ]}
             """;
     private static final EmpretiendaPage.Configuracion CONFIG = EmpretiendaPage.parseConfiguracion(CONFIG_JSON);
@@ -160,11 +162,68 @@ class EmpretiendaPageTest {
     }
 
     @Test
-    void productoConCategoriaDesconocidaFallaEnVezDeCrearUnaUrlRota() {
-        String sinCategoria = producto(variante(1, 0, 77000)).replace("3997007", "9999999");
-        assertThatThrownBy(() -> parse(sinCategoria))
-                .isInstanceOf(EmpretiendaPayloadException.class)
-                .hasMessageContaining("categoría");
+    void productoConCategoriaDesconocidaSeSalteaSinPerderElRestoDeLaPagina() {
+        String sinCategoria = producto(variante(1, 0, 77000)).replace("3997007", "9999999")
+                .replace("Torpedo Roma cuero crudo", "Mate oculto");
+        EmpretiendaPage.Listado listado = EmpretiendaPage.parseListado(
+                "{\"status\":200,\"data\":[" + sinCategoria + "," + producto(variante(1, 0, 77000)) + "]}",
+                SITIO, DOMINIO, CONFIG, 0, 5_000_000);
+
+        assertThat(listado.productos()).extracting(Product::nombre).containsExactly("Torpedo Roma cuero crudo");
+        assertThat(listado.sinCategoria()).containsExactly("Mate oculto");
+        assertThat(listado.crudos()).isEqualTo(2);
+    }
+
+    @Test
+    void categoriaDesconocidaEnLaPrimeraPaginaNoCortaLasSiguientes() {
+        Page browser = mock(Page.class);
+        when(browser.evaluate(anyString())).thenReturn(CONFIG_JSON);
+        when(browser.evaluate(anyString(), any())).thenAnswer(inv -> {
+            int pagina = inv.getArgument(1, Integer.class);
+            if (pagina == 0) return listadoCompleto(0).replaceFirst("3997007", "9999999");
+            return pagina == 1 ? listadoCompleto(12) : "{\"status\":200,\"data\":[]}";
+        });
+        EmpretiendaPage pagina = scraper(browser);
+
+        assertThat(pagina.scrapeAll()).hasSize(23);
+        assertThat(pagina.truncamiento()).isNull();
+    }
+
+    @Test
+    void corridaSinNingunaCategoriaConocidaFallaEnVezDeDevolverVacio() {
+        Page browser = mock(Page.class);
+        when(browser.evaluate(anyString())).thenReturn(CONFIG_JSON);
+        when(browser.evaluate(anyString(), any())).thenReturn(
+                "{\"status\":200,\"data\":[" + producto(variante(1, 0, 77000)).replace("3997007", "9999999") + "]}");
+        EmpretiendaPage pagina = scraper(browser);
+
+        assertThatThrownBy(pagina::scrapeAll).isInstanceOf(EmpretiendaPayloadException.class);
+    }
+
+    @Test
+    void catalogoVacioEnLaPrimeraPaginaFalla() {
+        Page browser = mock(Page.class);
+        when(browser.evaluate(anyString())).thenReturn(CONFIG_JSON);
+        when(browser.evaluate(anyString(), any())).thenReturn("{\"status\":200,\"data\":[]}");
+        EmpretiendaPage pagina = scraper(browser);
+
+        assertThatThrownBy(pagina::scrapeAll).isInstanceOf(EmpretiendaPayloadException.class);
+    }
+
+    @Test
+    void exponeElArbolDeLaTiendaYEnlazaCadaProductoConSuHoja() {
+        Page browser = mock(Page.class);
+        when(browser.evaluate(anyString())).thenReturn(CONFIG_JSON);
+        when(browser.evaluate(anyString(), any())).thenReturn(
+                "{\"status\":200,\"data\":[" + producto(variante(1, 0, 77000)) + "]}");
+        EmpretiendaPage pagina = scraper(browser);
+
+        assertThat(pagina.scrapeAll()).singleElement()
+                .satisfies(p -> assertThat(p.sitioCategoriaOrigenId()).isEqualTo(3997007));
+        assertThat(pagina.arbolDeCategorias()).containsExactly(
+                new SitioCategoriaNodo(3997007, null, "Mates de calabaza", false),
+                new SitioCategoriaNodo(3997016, null, "Termos", false),
+                new SitioCategoriaNodo(2466300, 3997016, "Tazones", false));
     }
 
     @Test
