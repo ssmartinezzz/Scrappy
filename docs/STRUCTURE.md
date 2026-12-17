@@ -57,7 +57,7 @@ Scrappy/
         │   ├── App.java                    ← Entry point Spring Boot
         │   ├── config/                     ← ScraperConfig, RequiredEnvVarsGuard, un *Config por área que
         │   │                                  arma sus servicios de dominio con @Bean, y los adaptadores
-        │   │                                  de Spring (CronTicker, IndiceRefreshRunner, SpringCronSchedule),
+        │   │                                  de Spring (CronTicker, IndiceRefreshRunner, MercadoRefreshListener, SpringCronSchedule),
         │   │                                  TransactionConfig y CacheConfig/CacheNames (Caffeine acotado)
         │   ├── model/Product.java          ← Record de 19 campos (kernel compartido)
         │   ├── catalog/                    ← área: CatalogFilter/Page/Resumen, Facets, TalleOrder,
@@ -96,6 +96,13 @@ Scrappy/
         │   │                                  @PostConstruct, corre después de Flyway),
         │   │                                  ResumenIndice, IndicePort/FuenteIndicePort — reemplaza a
         │   │                                  InflacionService (ver Gotchas → Índices y señales)
+        │   ├── mercado/                    ← área: MercadoService (foto en memoria por período, 7 y 30
+        │   │                                  días, vuelo único) + MercadoRefreshJob (pausa de silencio
+        │   │                                  antes de recalcular; lo dispara config.MercadoRefreshListener
+        │   │                                  con ApplicationReadyEvent y CatalogoActualizado),
+        │   │                                  Mercado (la foto), MercadoPort (lo implementa
+        │   │                                  db.MercadoRepository, sin tragar errores), VistasDeMercado
+        │   │                                  — alimenta GET /api/mercado y /api/mercado/precio
         │   ├── feedback/                    ← área: OutfitItemRow, FeedbackPort — outfit_feedback_item
         │   │                                  + categoria_dismiss, una sola señal de gusto (lo
         │   │                                  implementa un @Repository package-private en db/)

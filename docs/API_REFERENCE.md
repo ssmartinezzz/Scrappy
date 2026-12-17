@@ -863,6 +863,71 @@ regenera la tabla entera.
 
 ---
 
+## GET /mercado?dias=7|30
+
+Foto del mercado: cuánto cambiaron los precios de los productos activos en los
+últimos `dias` (7 o 30; por defecto 30). **Nunca se calcula por request**: la
+arma `MercadoService` en un hilo virtual al arrancar y, después, cuando el
+catálogo cambia (`CatalogoActualizado`, con 30 s de silencio para que una
+corrida no dispare decenas de cálculos de ~7 s). Mientras se arma una nueva se
+sirve la anterior; si un cálculo falla se conserva la anterior. Sin foto todavía
+responde **204**; un `dias` distinto de 7 o 30 es 400 `solicitud_invalida`.
+Sólo mira filas con `activo IS NOT FALSE` y `precio > 0`.
+
+`precio_historico` guarda cambios de precio, no avistamientos: el precio en el
+día D es la última fila con `fecha <= D`. "Hoy" (`precios`) es la última `fecha`
+de la tabla. Todos los `*Pct` están en **porcentaje** (3.9 es 3,9%), sin
+redondear: el cliente formatea.
+
+`data`:
+
+| Campo | Tipo | |
+|---|---|---|
+| `dias` | `7 \| 30` | |
+| `generado` | `string` | UTC ISO-8601 del cálculo |
+| `precios` | `string` | `YYYY-MM-DD`, la fecha "hoy" de los precios |
+| `historialSuficiente` | `boolean` | `false` si la tabla no cubre `dias` días: las vistas vienen vacías (`comparables: 0`, números `null`), no en cero |
+| `dolar` | `{actual, anterior, variacionPct, fecha, fechaAnterior} \| null` | `USD_OFICIAL` último valor `<=` `precios` contra el último `<=` `precios - dias`; `null` si falta alguno |
+| `inflacion` | `{mensualPct, fecha} \| null` | última variación mensual observada de `IPC` (`IndiceService.resumen`). `null` en la vista de 7 días y si no hay IPC |
+| `rangos` | `{categoria, rubro, productos, tiendas, precios}[]` | `precios = {p10,p25,p50,p75,p90}`; categorías con >= 100 productos activos, sin "Otros", por `productos` descendente. Cada categoría sale una vez con `rubro: null` (todo el catálogo) y una vez por rubro donde tiene >= 100 productos: el cliente filtra por `rubro === X` (o `null` para el total) |
+| `rubrosSinHistorial` | `string[]` | rubros con productos activos que no llegan a la vista elegible (la nota bajo el gráfico, nunca dibujados) |
+| `total` | `Vista` | |
+| `rubros` | `{ [rubro]: Vista }` | los 12 rubros con al menos un producto activo, estén o no en `rubrosSinHistorial` |
+
+`Vista`:
+
+| Campo | Tipo | |
+|---|---|---|
+| `historialSuficiente` | `boolean` | en un rubro: `false` si no tiene >= 500 productos comparables **y** >= 25% de sus activos (en el total: `false` sólo con historial corto) |
+| `comparables` | `number` | productos con precio hoy y hace `dias` días, con la razón entre 0,2 y 5 |
+| `cambioPct` | `number \| null` | media geométrica `exp(avg(ln(1+r))) - 1`, `r = precio / precio_hace_N - 1` |
+| `subenPct` / `bajanPct` / `igualPct` | `number \| null` | `r > 0,5%` / `r < -0,5%` / el resto; suman 100 |
+| `subaTipicaPct` / `bajaTipicaPct` | `number \| null` | mediana de `r` entre los que subieron (positiva) / bajaron (**negativa**) |
+| `semanas` | `{fin, comparables, subenPct, bajanPct}[]` | las últimas 8 semanas de esa vista, orden ascendente por `fin` (`precios - 7k`); cada semana compara el precio en `fin` con el de 7 días antes. Son las mismas semanas para 7 y 30 días. Un rubro conserva las semanas que realmente tiene aunque su `historialSuficiente` sea `false`, pero **omite** la semana con menos de 100 `comparables` (un porcentaje sobre un puñado de productos es ruido); por eso puede traer menos de 8. El total las trae siempre |
+| `filas` | `{clave, cambioPct, subenPct, comparables, tiendas}[]` | en el total: los rubros elegibles, por `cambioPct` descendente. En un rubro: sus categorías (por rubro Y categoría), sin "Otros", >= 300 comparables y >= 7 tiendas, o >= 100 y >= 3 si así quedan menos de 3 |
+| `masSuben` / `masBajan` | `{clave, cambioPct, subenPct, comparables, tiendas}[]` | hasta 6 categorías con >= 300 comparables y >= 7 tiendas (sin reducción), sin "Otros"; `masSuben` sólo con `cambioPct > 0` (mayor primero), `masBajan` sólo con `< 0` (más negativa primero). En el total la categoría se agrupa sola; en un rubro, por rubro y categoría |
+| `descuentos` | `{tachados, confirmados, dudosos, sinConfirmar, enMinimo, tiendas}` | tachado = `precio_orig > precio * 1,005`; confirmado = badge `verified_deal`; dudoso = `fake_discount` sin `verified_deal`; `enMinimo` = filas activas con badge `all_time_low`. `tiendas`: `{sitio, tachados, confirmados, confirmadosPct}`, hasta 6, por `confirmadosPct` descendente, con >= 500 tachados en el total y >= 100 en un rubro |
+
+Tamaño medido (2026-12-17, 174.671 filas activas): ~102 KB a 30 días y ~113 KB a
+7 días sin comprimir, ~18 KB y ~20 KB con la compresión de Spring
+(`server.compression.enabled`). No usa `RespuestaGzip`: eso es para listas del
+catálogo cacheadas por vista.
+
+---
+
+## GET /mercado/precio?categoria=C&precio=P
+
+"¿Está caro?": de los productos activos con `precio > 0` de la categoría exacta
+`categoria`, qué porcentaje cuesta **estrictamente más** que `precio`. Consulta
+directa (~40 ms), no sale de la foto.
+
+`data`: `{ categoria, precio, productos, tiendas, masCarosPct, precios: {p10,p25,p50,p75,p90} }`.
+
+400 `solicitud_invalida` si `precio` no es un número finito y positivo, o si la
+categoría no tiene productos activos.
+
+---
+
 ## GET /historial?url=URL
 
 **`204 No Content`** cuando el producto no tiene puntos registrados: un
