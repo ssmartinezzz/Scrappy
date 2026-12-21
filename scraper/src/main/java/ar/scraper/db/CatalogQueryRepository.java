@@ -399,7 +399,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
         }
         if (noVacio(f.badge())) {
             cond.add("EXISTS (SELECT 1 FROM producto_badge b WHERE b.url = p.url "
-                    + "AND lower(b.badge) = lower(?))");
+                    + "AND b.badge = lower(?))");
             params.add(f.badge());
         }
         if (noVacio(f.segment())) {
@@ -481,12 +481,27 @@ class CatalogQueryRepository implements CatalogQueryPort {
             case "nombre_asc", "nombre" -> "ORDER BY lower(coalesce(p.nombre,'')) ASC, p.url ASC";
             case "composite", "ml_score" -> "ORDER BY p.ml_score DESC, p.url ASC";
             case "mercado_asc" -> "ORDER BY p.ml_score ASC NULLS LAST, p.url ASC";
-            case "baja_historica" -> "ORDER BY (SELECT (h.mx - p.precio) / NULLIF(h.mx, 0) FROM "
-                    + "(SELECT max(ph.precio) AS mx FROM precio_historico ph WHERE ph.url = p.url) h) "
-                    + "DESC NULLS LAST, p.url ASC";
+            case "baja_historica" -> ORDER_BY_BAJA_HISTORICA;
             case "desc_pct" -> "ORDER BY " + PCT_DESCUENTO + " DESC NULLS LAST, p.url ASC";
             default -> "ORDER BY p.precio ASC, p.url ASC";
         };
+    }
+
+    private static final String ORDER_BY_BAJA_HISTORICA =
+            "ORDER BY (h.mx - p.precio) / NULLIF(h.mx, 0) DESC NULLS LAST, p.url ASC";
+
+    private static String sqlUrls(Where where, String orderBy, boolean cercar) {
+        String pagina = "\n" + orderBy + "\nLIMIT ? OFFSET ?";
+        if (ORDER_BY_BAJA_HISTORICA.equals(orderBy)) {
+            return "WITH c AS MATERIALIZED (SELECT p.url, p.precio FROM productos p WHERE " + where.sql() + "), "
+                    + "maximos AS (SELECT c.url, max(ph.precio) AS mx FROM c "
+                    + "JOIN precio_historico ph ON ph.url = c.url GROUP BY c.url) "
+                    + "SELECT p.url FROM c p LEFT JOIN maximos h ON h.url = p.url" + pagina;
+        }
+        String desde = cercar
+                ? "(SELECT p.* FROM productos p WHERE " + where.sql() + " OFFSET 0) p"
+                : "productos p WHERE " + where.sql();
+        return "SELECT p.url FROM " + desde + pagina;
     }
 
     private static final String PCT_DESCUENTO = "((p.precio_orig - p.precio) / p.precio_orig)";
@@ -524,11 +539,7 @@ class CatalogQueryRepository implements CatalogQueryPort {
 
     private List<Product> leerUrlsYProductos(Where where, String orderBy, int size, int offset, boolean cercar) {
         List<String> urls = new ArrayList<>();
-        String desde = cercar
-                ? "(SELECT p.* FROM productos p WHERE " + where.sql() + " OFFSET 0) p"
-                : "productos p WHERE " + where.sql();
-        String sqlUrls = "SELECT p.url FROM " + desde + "\n" + orderBy + "\nLIMIT ? OFFSET ?";
-        jdbc.query(sqlUrls, ps -> {
+        jdbc.query(sqlUrls(where, orderBy, cercar), ps -> {
             int i = bind(ps, where.params());
             ps.setInt(i++, size);
             ps.setInt(i, offset);

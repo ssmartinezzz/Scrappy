@@ -766,7 +766,9 @@ ascendente, donde 0 es el más barato). `composite`/`ml_score` ordenan el mismo 
 el menos barato primero; no son lo mismo que `mercado_asc`.
 `baja_historica` ordena por la caída relativa contra el máximo histórico propio del producto
 (`precio_historico`): un producto de $100 que cayó 90% va antes que uno de $900 que cayó 10%. Sin
-historial va al final. Sólo ese orden toca `precio_historico`; el total no cambia.
+historial va al final. Sólo ese orden toca `precio_historico`; el total no cambia. El máximo se calcula en
+una sola pasada sobre los productos filtrados, no con una subconsulta por fila: en un disco mecánico y con la
+caché fría, esa subconsulta pasaba el minuto.
 
 **Promos de pago (`medios`, `mejorPromo`).** Cada fila trae `medios`: los medios de pago canónicos que aceptan las
 promos vigentes de la fila (las suyas más las de su sitio), con Mercado Pago, Transferencia y Santander primero y el resto
