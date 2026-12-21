@@ -123,6 +123,13 @@ describe('fetchData query serialisation', () => {
     expect(calledUrl().searchParams.get('precioMin')).toBe('0');
   });
 
+  it('hands the abort signal to the request', async () => {
+    const { signal } = new AbortController();
+    await fetchData({ sitio: 'midway' }, { signal });
+
+    expect(global.fetch.mock.calls.at(-1)[1].signal).toBe(signal);
+  });
+
   it('returns null instead of throwing when the backend answers not-ok', async () => {
     global.fetch.mockResolvedValue({ ok: false, status: 500 });
 

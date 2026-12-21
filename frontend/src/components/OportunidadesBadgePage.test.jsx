@@ -26,7 +26,7 @@ function respuestaListado(f) {
 
 function renderPage(url, props = {}) {
   const onProductClick = props.onProductClick ?? vi.fn();
-  render(
+  const { unmount } = render(
     <MemoryRouter initialEntries={[url]}>
       <Where />
       <Routes>
@@ -35,7 +35,7 @@ function renderPage(url, props = {}) {
       </Routes>
     </MemoryRouter>,
   );
-  return { onProductClick };
+  return { onProductClick, unmount };
 }
 
 const llamadas = () => fetchData.mock.calls.map(c => c[0]);
@@ -176,6 +176,20 @@ describe('OportunidadesBadgePage failures and races', () => {
     renderPage('/analisis/oportunidades/all_time_low');
 
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+
+  it('aborts the pending request when the rubro changes and when leaving the page', async () => {
+    const user = userEvent.setup();
+    fetchData.mockImplementation(() => new Promise(() => {}));
+    const { unmount } = renderPage('/analisis/oportunidades/all_time_low?rubro=hogar');
+    const abortados = () => fetchData.mock.calls.map(([, opciones]) => opciones.signal.aborted);
+    await waitFor(() => expect(abortados()).toEqual([false]));
+
+    await user.click(screen.getByRole('button', { name: 'Tecnología' }));
+    await waitFor(() => expect(abortados()).toEqual([true, false]));
+
+    unmount();
+    expect(abortados()).toEqual([true, true]);
   });
 
   it('discards the answer of a rubro that is no longer selected', async () => {
