@@ -693,6 +693,11 @@ En una multimarca nunca (V19, D3): `?marca=<tienda>` devuelve un result set
 vacío, sin el viejo fallback marca→sitio. `q` busca en `nombre` **y** en
 `marca`.
 
+`categoria` (lista) deja sólo los productos de esas categorías, con match exacto
+sin distinguir mayúsculas: cada una trae la cantidad que muestra `/api/facets`.
+`Zapatilla` no incluye `Zapatilla urbana` ni `Zapatilla running`; para verlas
+juntas se repite el parámetro.
+
 `excluirCategoria` (lista) es el inverso de `categoria`: saca esas categorías
 (match exacto, sin distinguir mayúsculas). Las filas **sin** categoría se
 quedan: `NULL <> ALL(...)` es `NULL` y descartaría justo a las que no se

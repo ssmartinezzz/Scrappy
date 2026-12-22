@@ -283,6 +283,7 @@ components:
       name: categoria
       in: query
       schema: { type: array, items: { type: string } }
+      description: "Keeps only the products whose category equals one of these values (case-insensitive), so each value returns the count `/api/facets` lists for it. `Zapatilla` does not include `Zapatilla urbana`: repeat the parameter to ask for both."
     Q:
       name: q
       in: query

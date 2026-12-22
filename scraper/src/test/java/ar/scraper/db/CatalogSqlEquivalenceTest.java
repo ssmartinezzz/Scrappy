@@ -60,7 +60,7 @@ class CatalogSqlEquivalenceTest extends PostgresTestBase {
     }
 
     @Test
-    @DisplayName("categoria: prefijo en las dos direcciones, nunca prefijo pelado")
+    @DisplayName("categoria: sólo la elegida, nunca la que comparte la primera palabra")
     void filtroCategoria() {
         verificarEquivalencia(CatalogFilter.todo().conCategorias(List.of("Zapatilla")));
         verificarEquivalencia(CatalogFilter.todo().conCategorias(List.of("Zapatilla Running")));
@@ -176,12 +176,8 @@ class CatalogSqlEquivalenceTest extends PostgresTestBase {
             if (f.precioMax() != null && unitario > f.precioMax()) return false;
             if (noVacio(f.genero()) && !safe(p.genero()).equalsIgnoreCase(f.genero())) return false;
             if (noVacia(f.categorias())) {
-                String prodCat = safe(p.categoria()).toLowerCase();
-                boolean match = f.categorias().stream().anyMatch(sel -> {
-                    String s = sel.toLowerCase();
-                    return prodCat.equals(s) || prodCat.startsWith(s + " ") || s.startsWith(prodCat + " ");
-                });
-                if (!match) return false;
+                String prodCat = safe(p.categoria()).trim();
+                if (f.categorias().stream().noneMatch(prodCat::equalsIgnoreCase)) return false;
             }
             if (noVacia(f.subCategorias())
                     && f.subCategorias().stream().noneMatch(sel -> safe(p.subCategoria()).equalsIgnoreCase(sel)))

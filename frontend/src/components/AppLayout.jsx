@@ -102,7 +102,7 @@ function filterParams(f) {
     ['badge', f.badge, f.badge],
     ['segment', f.segment, f.segment],
     ['genero', f.genero, f.genero],
-    ['categorias', f.categorias.length > 0, f.categorias],
+    ['categoria', f.categorias.length > 0, f.categorias],
     ['talle', f.talles.length > 0, f.talles],
     ['gymrat', f.gymrat, true],
     ['pack', f.pack, true],

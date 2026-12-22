@@ -475,11 +475,8 @@ class CatalogQueryRepository implements CatalogQueryPort {
             params.add(f.genero());
         }
         if (noVacia(f.categorias())) {
-            cond.add("EXISTS (SELECT 1 FROM unnest(?) AS sel(v) WHERE "
-                    + "lower(coalesce(p.categoria,'')) = sel.v "
-                    + "OR lower(coalesce(p.categoria,'')) LIKE sel.v || ' %' "
-                    + "OR sel.v LIKE lower(coalesce(p.categoria,'')) || ' %')");
-            params.add(new TextArray(escaparLike(enMinusculas(f.categorias()))));
+            cond.add("lower(btrim(coalesce(p.categoria,''))) = ANY(?)");
+            params.add(new TextArray(enMinusculas(f.categorias())));
         }
         if (noVacia(f.excluirCategorias())) {
             cond.add("(p.categoria IS NULL OR lower(btrim(p.categoria)) <> ALL(?))");
@@ -652,16 +649,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
     private static List<String> enMinusculas(List<String> valores) {
         List<String> out = new ArrayList<>(valores.size());
         for (String v : valores) out.add(v != null ? v.toLowerCase(Locale.ROOT) : "");
-        return out;
-    }
-
-    private static String escaparLike(String valor) {
-        return valor.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-    }
-
-    private static List<String> escaparLike(List<String> valores) {
-        List<String> out = new ArrayList<>(valores.size());
-        for (String v : valores) out.add(escaparLike(v));
         return out;
     }
 }

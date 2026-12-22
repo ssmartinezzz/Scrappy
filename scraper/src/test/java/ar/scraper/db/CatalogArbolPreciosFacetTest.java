@@ -1,5 +1,6 @@
 package ar.scraper.db;
 
+import ar.scraper.catalog.CatalogFilter;
 import ar.scraper.catalog.CategoriaFaceta;
 import ar.scraper.catalog.Facets;
 import ar.scraper.catalog.FranjaDePrecio;
@@ -19,6 +20,7 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.Assertions.tuple;
 
 @DisplayName("/api/facets — category tree, price histogram and uncapped brands, SQL path")
@@ -44,6 +46,10 @@ class CatalogArbolPreciosFacetTest extends PostgresTestBase {
 
     private void guardar(Product... productos) {
         assertThat(db.upsertProductos(List.of(productos)).nuevos()).isEqualTo(productos.length);
+    }
+
+    private long totalDe(String... categorias) {
+        return repo.buscar(CatalogFilter.todo().conCategorias(List.of(categorias)), "precio_asc", 1, 50).total();
     }
 
     private static String url(int i) {
@@ -104,6 +110,25 @@ class CatalogArbolPreciosFacetTest extends PostgresTestBase {
         facetas.categorias().forEach((categoria, n) -> assertThat(facetas.arbolCategorias().stream()
                 .filter(c -> c.categoria().equals(categoria)).mapToLong(CategoriaFaceta::n).sum()).isEqualTo(n));
         assertThat(facetas.categorias()).containsEntry("Remera", 3L);
+    }
+
+    @Test
+    @DisplayName("filtering by a category returns the count its facet shows, even next to one sharing its first word")
+    void filtrarPorCategoriaDaElConteoDeLaFaceta() {
+        guardar(producto(1, "Zapatilla", "", "indumentaria", 1000),
+                producto(2, "Zapatilla Running", "", "indumentaria", 1000),
+                producto(3, "Zapatilla Running", "", "indumentaria", 1000),
+                producto(4, "Remera", "", "indumentaria", 1000),
+                producto(5, "Remera", "", "indumentaria", 1000));
+        jdbc.update("INSERT INTO categoria (nombre) VALUES ('rEMERA') ON CONFLICT DO NOTHING");
+        jdbc.update("UPDATE productos SET categoria = 'rEMERA' WHERE url = ?", url(5));
+
+        assertThat(repo.facetas().categorias())
+                .containsOnly(entry("Zapatilla", 1L), entry("Zapatilla running", 2L), entry("Remera", 2L))
+                .allSatisfy((categoria, n) -> assertThat(totalDe(categoria)).isEqualTo(n));
+        assertThat(totalDe("Zapatilla", "Zapatilla running")).isEqualTo(3L);
+        assertThat(totalDe("Zapa")).isZero();
+        assertThat(totalDe("%")).isZero();
     }
 
     @Test
