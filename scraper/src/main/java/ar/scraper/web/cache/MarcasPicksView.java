@@ -94,10 +94,21 @@ final class MarcasPicksView {
         return List.copyOf(result);
     }
 
+    private static String rubroMasFrecuente(List<Product> prods) {
+        return prods.stream()
+            .collect(java.util.stream.Collectors.groupingBy(
+                p -> StringUtils.defaultIfBlank(p.rubro(), "indumentaria"), java.util.stream.Collectors.counting()))
+            .entrySet().stream()
+            .max(java.util.Map.Entry.<String, Long>comparingByValue()
+                .thenComparing(java.util.Map.Entry.comparingByKey(Comparator.reverseOrder())))
+            .map(java.util.Map.Entry::getKey)
+            .orElse("indumentaria");
+    }
+
     private static MarcasPicksDtos.Marca toMarca(String marca, List<Product> prods) {
         double[] sortedP = prods.stream().mapToDouble(Product::precio).sorted().toArray();
         double mediana   = sortedP[sortedP.length / 2];
-        String rubroVal  = prods.get(0).rubro() != null ? prods.get(0).rubro() : "indumentaria";
+        String rubroVal  = rubroMasFrecuente(prods);
 
         String topCats = prods.stream()
             .filter(p -> StringUtils.isNotBlank(p.categoria()))

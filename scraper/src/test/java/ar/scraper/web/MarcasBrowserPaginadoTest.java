@@ -93,6 +93,19 @@ class MarcasBrowserPaginadoTest {
     }
 
     @Test
+    @DisplayName("rubro is the most common one among the brand's products, not the first product's")
+    void rubroEsElMasFrecuente() {
+        List<Product> ps = new ArrayList<>();
+        for (String rubro : new String[]{"belleza", "indumentaria", "indumentaria"}) {
+            ps.add(Product.builder().sitio("S").nombre("Remera").precio(100).url("https://t/" + ps.size())
+                    .marca("Under Armour").categoria("Remera").rubro(rubro).build());
+        }
+        catalogo(ps);
+
+        assertThat(pagina("nombre", null, null).path("marcas").get(0).path("rubro").asText()).isEqualTo("indumentaria");
+    }
+
+    @Test
     @DisplayName("nombre is alphabetical, accent- and case-insensitive")
     void nombreEsAlfabeticoSinAcentosNiMayusculas() {
         List<Product> ps = new ArrayList<>();
