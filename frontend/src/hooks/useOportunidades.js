@@ -7,18 +7,18 @@ const SIN_VALORES = {};
 
 const alcance = rubro => ({ rubro, excluirCategoria: EXCLUIR_CATEGORIAS });
 
-async function contar(rubro, filtros) {
+async function contar(rubro, filtros, signal) {
   try {
-    const r = await fetchData({ ...alcance(rubro), ...filtros, size: 1 });
+    const r = await fetchData({ ...alcance(rubro), ...filtros, size: 1 }, { signal });
     return r ? (r.meta?.total ?? 0) : null;
   } catch {
     return null;
   }
 }
 
-async function leerPrincipales(rubro) {
+async function leerPrincipales(rubro, signal) {
   const respuestas = await Promise.all(SENALES_POSITIVAS.map(s => (
-    fetchData({ badge: s.badge, ...alcance(rubro), orden: s.orden, size: TAMANO_PRINCIPAL })
+    fetchData({ badge: s.badge, ...alcance(rubro), orden: s.orden, size: TAMANO_PRINCIPAL }, { signal })
   )));
   if (respuestas.some(r => !r)) throw new Error('oportunidades');
   return respuestas;
@@ -35,12 +35,12 @@ function armarPrincipal(respuestas) {
   return { listas, totales, segmentosStats };
 }
 
-async function leerTodo(rubro, aplicar) {
-  const total = contar(rubro, {});
+async function leerTodo(rubro, aplicar, signal) {
+  const principal = armarPrincipal(await leerPrincipales(rubro, signal));
+  const total = contar(rubro, {}, signal);
   SENALES_OTRAS.forEach(s => {
-    void contar(rubro, { badge: s.badge }).then(n => { if (n !== null) aplicar({ [s.badge]: n }); });
+    void contar(rubro, { badge: s.badge }, signal).then(n => { if (n !== null) aplicar({ [s.badge]: n }); });
   });
-  const principal = armarPrincipal(await leerPrincipales(rubro));
   const sinNada = SENALES_POSITIVAS.every(s => principal.totales[s.badge] === 0);
   if (sinNada) {
     const n = await total;
@@ -59,6 +59,7 @@ export function useOportunidades(rubro) {
 
   useEffect(() => {
     let vigente = true;
+    const pedidos = new AbortController();
     setCargando(true);
     setPrincipal(previo => (previo?.error ? null : previo));
     const aplicar = cambio => {
@@ -67,11 +68,11 @@ export function useOportunidades(rubro) {
         rubro, valores: { ...(previo.rubro === rubro ? previo.valores : SIN_VALORES), ...cambio },
       }));
     };
-    leerTodo(rubro, aplicar).then(
+    leerTodo(rubro, aplicar, pedidos.signal).then(
       r => { if (vigente) { aplicar(SIN_VALORES); setPrincipal(r); setCargando(false); } },
       () => { if (vigente) { aplicar(SIN_VALORES); setPrincipal({ error: true }); setCargando(false); } },
     );
-    return () => { vigente = false; };
+    return () => { vigente = false; pedidos.abort(); };
   }, [rubro, intento]);
 
   return { principal, extra: extra.valores, cargando, reintentar: () => setIntento(n => n + 1) };

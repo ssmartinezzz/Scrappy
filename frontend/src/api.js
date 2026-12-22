@@ -118,13 +118,13 @@ export async function limpiarMl() {
   return authedFetch(`${BASE}/api/db/ml`, { method: 'DELETE' });
 }
 
-export async function fetchData(filters) {
+export async function fetchData(filters, { signal } = {}) {
   const p = new URLSearchParams();
   Object.entries(filters).forEach(([k, v]) => {
     if (Array.isArray(v)) v.forEach(vi => p.append(k, vi));
     else if (v !== '' && v !== null && v !== undefined) p.set(k, String(v));
   });
-  const r = await authedFetch(`${BASE}/api/data?${p}`);
+  const r = await authedFetch(`${BASE}/api/data?${p}`, signal ? { signal } : undefined);
   const { data, page } = await unwrapCatalogPage(r);
   if (!data) return null;
   return {

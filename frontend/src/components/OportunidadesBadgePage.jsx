@@ -20,6 +20,7 @@ function useListado(badge, rubro, orden) {
   const generacion = useRef(0);
   const ocupado = useRef(false);
   const siguiente = useRef(0);
+  const pedidos = useRef(null);
 
   const cargar = useCallback(async (pagina, reemplazar) => {
     if (ocupado.current) return;
@@ -29,7 +30,7 @@ function useListado(badge, rubro, orden) {
     try {
       data = await fetchData({
         badge, rubro, excluirCategoria: EXCLUIR_CATEGORIAS, orden, page: pagina, size: PAGE_SIZE,
-      });
+      }, { signal: pedidos.current?.signal });
     } catch {
       data = null;
     }
@@ -53,20 +54,26 @@ function useListado(badge, rubro, orden) {
     });
   }, [badge, rubro, orden]);
 
-  const reiniciar = useCallback(() => {
+  const descartar = useCallback(() => {
     generacion.current += 1;
+    pedidos.current?.abort();
+  }, []);
+
+  const reiniciar = useCallback(() => {
+    descartar();
+    pedidos.current = new AbortController();
     ocupado.current = false;
     siguiente.current = 0;
     setCargando(true);
     setError(false);
     setEstado({ prods: [], total: 0, hayMas: true, segmentosStats: SIN_NADA });
     cargar(0, true);
-  }, [cargar]);
+  }, [cargar, descartar]);
 
   useEffect(() => {
     reiniciar();
-    return () => { generacion.current += 1; };
-  }, [reiniciar]);
+    return descartar;
+  }, [reiniciar, descartar]);
 
   const cargarMas = useCallback(() => cargar(siguiente.current, false), [cargar]);
   return { ...estado, cargando, error, reiniciar, cargarMas };

@@ -70,7 +70,8 @@ La página pide esas cuatro señales (32 filas cada una, `hooks/useOportunidades
 el total del rubro y las cifras de En demanda, Caro para el mercado y Descuento dudoso llegan después
 y **nunca bloquean ni rompen la página**: si uno falla, sólo se oculta su pieza. Si falla una de las
 cuatro, es la pantalla de error con "Reintentar". Un cambio de rubro con pedidos en vuelo descarta
-las respuestas viejas (en la página y en el drill-down); mientras llega el nuevo, el contenido
+las respuestas viejas (en la página y en el drill-down) y, igual que al salir de la ruta, aborta los pedidos: el
+browser abre 6 conexiones por origen y los abandonados dejaban a la página siguiente esperando en la cola; mientras llega el nuevo, el contenido
 anterior queda al 50% con `aria-busy`. "Donde coinciden más señales" elige con
 `elegirDestacados` los productos con dos o más señales positivas (por cantidad, luego pesos
 ahorrados, luego url; uno por categoría y por nombre+tienda); cada fila (`armarFila`) saca a los

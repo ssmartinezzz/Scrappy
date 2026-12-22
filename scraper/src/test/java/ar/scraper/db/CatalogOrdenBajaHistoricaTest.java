@@ -48,6 +48,23 @@ class CatalogOrdenBajaHistoricaTest extends PostgresTestBase {
         assertThat(page.total()).isEqualTo(4);
     }
 
+    @Test
+    @DisplayName("combined with a badge filter it pages through the same order, whatever the badge casing")
+    void withABadgeFilterItPagesInTheSameOrder() {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource());
+        jdbc.update("INSERT INTO producto_badge (url, posicion, badge) "
+                + "SELECT url, 0, 'all_time_low' FROM productos WHERE url <> 'https://s.com/a-cayo-poco'");
+        CatalogFilter filtro = CatalogFilter.todo().conBadge("ALL_TIME_LOW");
+
+        var primera = repo.buscar(filtro, "baja_historica", 1, 2);
+        var segunda = repo.buscar(filtro, "baja_historica", 2, 2);
+
+        assertThat(primera.total()).isEqualTo(3);
+        assertThat(primera.productos()).extracting(Product::url)
+                .containsExactly("https://s.com/b-cayo-mucho", "https://s.com/d-plano");
+        assertThat(segunda.productos()).extracting(Product::url).containsExactly("https://s.com/c-sin-historial");
+    }
+
     private void historia(JdbcTemplate jdbc, String url, double max, double actual) {
         jdbc.update("INSERT INTO precio_historico (url, precio, fecha) VALUES (?, ?, DATE '2026-10-01')", url, max);
         jdbc.update("INSERT INTO precio_historico (url, precio, fecha) VALUES (?, ?, DATE '2026-10-20')", url, actual);

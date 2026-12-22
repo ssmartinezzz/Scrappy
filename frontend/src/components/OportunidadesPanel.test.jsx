@@ -200,6 +200,33 @@ describe('OportunidadesPanel rubro chips', () => {
     expect(screen.getByRole('heading', { name: 'Mínimo histórico' })).toBeInTheDocument();
   });
 
+  it('aborts every pending request when the rubro changes and when leaving the page', async () => {
+    const user = userEvent.setup();
+    fetchData.mockImplementation(() => new Promise(() => {}));
+    const { unmount } = renderPanel('/analisis/oportunidades?rubro=hogar');
+    const abortados = rubro => fetchData.mock.calls
+      .filter(([f]) => f.rubro === rubro).map(([, opciones]) => opciones.signal.aborted);
+    await waitFor(() => expect(abortados('hogar')).toEqual(Array(4).fill(false)));
+
+    await user.click(screen.getByRole('button', { name: 'Tecnología' }));
+    await waitFor(() => expect(abortados('tecnologia')).toEqual(Array(4).fill(false)));
+    expect(abortados('hogar')).toEqual(Array(4).fill(true));
+
+    unmount();
+    expect(abortados('tecnologia')).toEqual(Array(4).fill(true));
+  });
+
+  it('leaves the secondary counts for after the four signals, so they never compete with them', async () => {
+    const pendientes = [];
+    fetchData.mockImplementation(f => new Promise(resolver => { pendientes.push(() => resolver(respuesta(f))); }));
+    renderPanel();
+    await waitFor(() => expect(pendientes).toHaveLength(4));
+    expect(llamadas().every(f => f.size === 32)).toBe(true);
+
+    await act(async () => { pendientes.forEach(r => r()); });
+    await waitFor(() => expect(llamadas().filter(f => f.size === 1)).toHaveLength(4));
+  });
+
   it('discards the answers of a rubro that is no longer selected', async () => {
     const user = userEvent.setup();
     const pendientes = {};
