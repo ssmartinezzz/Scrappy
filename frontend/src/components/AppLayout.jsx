@@ -12,6 +12,8 @@ import Topbar        from './Topbar';
 import PrimaryNav    from './nav/PrimaryNav';
 import SearchHero    from './SearchHero';
 import CatalogoFilterBar from './CatalogoFilterBar';
+import SinResultados from './filtros/SinResultados';
+import { useEsperaAgrupada } from '../hooks/useEsperaAgrupada';
 import useStickyFilterBar from '../hooks/useStickyFilterBar';
 import ProductGrid   from './ProductGrid';
 import RouteFallback from './RouteFallback';
@@ -44,6 +46,7 @@ const UsuariosAdminPanel = lazy(() => import('./UsuariosAdminPanel'));
 const PriceHistoryPage  = lazy(() => import('./PriceHistoryPage'));
 
 const PAGE_SIZE = 48;
+const ESPERA_AGRUPADA_MS = 250;
 
 const init = {
   view:         'grid',
@@ -70,6 +73,7 @@ const init = {
   precioMax:    undefined,
   orden:        'precio_desc',
   pag:          0,
+  agrupar:      false,
   hasMore:      true,
   prods:        [],
   totalProds:   0,
@@ -122,10 +126,19 @@ function filterParams(f) {
   return params;
 }
 
+function aplicarFiltro(state, { payload, agrupar }) {
+  if (Object.entries(payload).every(([campo, valor]) => Object.is(state[campo], valor))) return state;
+  const subsViejas = 'categorias' in payload && !('subCategoria' in payload);
+  return {
+    ...state, ...payload, ...(subsViejas && { subCategoria: [] }),
+    pag: 0, prods: [], hasMore: true, agrupar: !!agrupar,
+  };
+}
+
 function reducer(state, action) {
   switch (action.type) {
     case 'SET':          return { ...state, ...action.payload };
-    case 'SET_FILTER':   return { ...state, ...action.payload, pag: 0, prods: [], hasMore: true };
+    case 'SET_FILTER':   return aplicarFiltro(state, action);
     case 'RESET_FILTERS': return {
       ...state,
       busq:'', sitioFiltro:'', rubroFiltro:'', marca:[], badge:'',
@@ -133,23 +146,23 @@ function reducer(state, action) {
       gymSubcats:{}, gymSubcatFiltro:null, pack:false, subCategoria:[],
       precioMin:undefined, precioMax:undefined,
       fit:'', estampado:'', deporte:'', escote:'', colorDominante:'',
-      pag:0, prods:[], hasMore:true,
+      pag:0, prods:[], hasMore:true, agrupar:false,
     };
     case 'TOGGLE_TALLE': {
       const t = state.talles;
-      return { ...state, talles: toggleIn(t, action.v), pag:0, prods:[], hasMore:true };
+      return { ...state, talles: toggleIn(t, action.v), pag:0, prods:[], hasMore:true, agrupar:true };
     }
     case 'TOGGLE_CAT': {
       const c = state.categorias;
-      return { ...state, categorias: toggleIn(c, action.v), pag:0, prods:[], hasMore:true };
+      return { ...state, categorias: toggleIn(c, action.v), subCategoria:[], pag:0, prods:[], hasMore:true, agrupar:true };
     }
     case 'TOGGLE_MARCA': {
       const m = state.marca;
-      return { ...state, marca: toggleIn(m, action.v), pag:0, prods:[], hasMore:true };
+      return { ...state, marca: toggleIn(m, action.v), pag:0, prods:[], hasMore:true, agrupar:true };
     }
     case 'TOGGLE_SUBCAT': {
       const sc = state.subCategoria;
-      return { ...state, subCategoria: toggleIn(sc, action.v), pag:0, prods:[], hasMore:true };
+      return { ...state, subCategoria: toggleIn(sc, action.v), pag:0, prods:[], hasMore:true, agrupar:true };
     }
     case 'TOGGLE_COMPARAR': {
       const exists = state.comparar.some(p => p.url === action.prod.url);
@@ -210,7 +223,7 @@ function reducer(state, action) {
       const incoming  = (action.payload.prods || []).filter(p => !seenUrls.has(p.url));
       const newProds  = [...state.prods, ...incoming];
       const capped    = newProds.length > MAX_PRODS ? newProds.slice(-MAX_PRODS) : newProds;
-      const total     = action.payload.total || state.totalProds;
+      const total     = action.payload.total ?? state.totalProds;
 
       const gymSubcats = {};
       capped.filter(p => p.gymrat).forEach(p => {
@@ -306,6 +319,7 @@ function CatalogoRoute() {
         onToggleFavorito={handleToggleFavorito}
         onLoadMore={loadNextPage}
         cargando={cargandoPrimera}
+        vacio={<SinResultados />}
       />
     </>
   );
@@ -491,6 +505,8 @@ export default function AppLayout() {
   const setFilter = payload => dispatch({ type:'SET_FILTER', payload });
   const loadingRef = useRef(false);
   const loadSeqRef = useRef(0);
+  const pedidoRef = useRef(null);
+  const agendar = useEsperaAgrupada(ESPERA_AGRUPADA_MS);
   const [cargandoPrimera, setCargandoPrimera] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
@@ -638,7 +654,11 @@ export default function AppLayout() {
 
   useLayoutEffect(() => {
     if (S.pag !== 0) return;
-    loadFirstPage();
+    pedidoRef.current?.abort();
+    loadSeqRef.current += 1;
+    loadingRef.current = true;
+    setCargandoPrimera(true);
+    agendar(loadFirstPage, S.agrupar);
   }, [S.busq, S.sitioFiltro, S.rubroFiltro, S.marca, S.badge,
       S.segment, S.genero, S.categorias, S.talles, S.gymrat, S.pack,
       S.precioMin, S.precioMax, S.orden, S.subCategoria,
@@ -682,14 +702,18 @@ export default function AppLayout() {
 
   const loadPage = useCallback(async (page) => {
     const seq = ++loadSeqRef.current;
+    const pedido = new AbortController();
+    pedidoRef.current = pedido;
     loadingRef.current = true;
     setCargandoPrimera(page === 0);
     try {
-      const data = await fetchData(buildParams(page));
+      const data = await fetchData(buildParams(page), { signal: pedido.signal });
       if (seq !== loadSeqRef.current || !data) return;
       dispatch({ type:'APPEND_PRODS', payload:{
         prods: data.productos||[], total: data.meta?.total||0, meta: data.meta||{}
       }});
+    } catch (error) {
+      if (!pedido.signal.aborted) throw error;
     } finally {
       if (seq === loadSeqRef.current) {
         loadingRef.current = false;
@@ -701,7 +725,7 @@ export default function AppLayout() {
   const loadFirstPage = useCallback(() => loadPage(0), [loadPage]);
 
   const loadNextPage = useCallback(async () => {
-    if (loadingRef.current || !S.hasMore) return;
+    if (loadingRef.current || !S.hasMore || S.pag === 0) return;
     await loadPage(S.pag);
   }, [loadPage, S.pag, S.hasMore]);
 

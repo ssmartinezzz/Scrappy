@@ -19,7 +19,7 @@ export function sentinelNeedsFill(rect, innerHeight, margin) {
 
 export default function ProductGrid({
   prods, view, meta, catStats, hasMore, total,
-  comparar, favoritos, onOpenDetail, onToggleComparar, onToggleFavorito, onLoadMore, cargando = false, senal,
+  comparar, favoritos, onOpenDetail, onToggleComparar, onToggleFavorito, onLoadMore, cargando = false, senal, vacio,
 }) {
   const [loading, setLoading] = useState(false);
   const sinProds = !prods?.length;
@@ -119,10 +119,12 @@ export default function ProductGrid({
   if (sinProds && !cargando && !loading) {
     return (
       <div className="grid-wrap">
-        <div className="empty-state">
-          <div className="empty-icon">🔍</div>
-          <div className="empty-msg">No hay productos con estos filtros</div>
-        </div>
+        {vacio ?? (
+          <div className="empty-state">
+            <div className="empty-icon">🔍</div>
+            <div className="empty-msg">No hay productos con estos filtros</div>
+          </div>
+        )}
       </div>
     );
   }
