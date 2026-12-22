@@ -319,12 +319,13 @@ public class CatalogoController {
 
         CatalogResumen resumen = catalogQuery.resumen(cota);
         if (resumen.total() == 0) {
-            return ResponseEntity.ok(ApiResponse.ok(CatalogoDtos.FacetsDto.vacio().conSegmentos(List.of())));
+            return ResponseEntity.ok(ApiResponse.ok(CatalogoDtos.FacetsDto.vacio().conDetalle(List.of(), List.of(), List.of())));
         }
 
         Facets facets = catalogQuery.facetas(cota);
         return ResponseEntity.ok(ApiResponse.ok(CatalogoDtos.FacetsDto.of(
-                facets, null, resumen.gymrat(), resumen.packs()).conSegmentos(facets.segmentos())));
+                facets, null, resumen.gymrat(), resumen.packs())
+                .conDetalle(facets.segmentos(), facets.arbolCategorias(), facets.precios())));
     }
 
     @GetMapping("/csv")

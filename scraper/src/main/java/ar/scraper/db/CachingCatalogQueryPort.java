@@ -86,7 +86,8 @@ class CachingCatalogQueryPort implements CatalogQueryPort {
         return f.talles().isEmpty() && f.generos().isEmpty() && f.categorias().isEmpty()
                 && f.marcas().isEmpty() && f.badges().isEmpty() && f.subCategorias().isEmpty()
                 && f.fits().isEmpty() && f.estampados().isEmpty() && f.escotes().isEmpty()
-                && f.colorDominantes().isEmpty() && f.deportes().isEmpty() && f.segmentos().isEmpty();
+                && f.colorDominantes().isEmpty() && f.deportes().isEmpty() && f.segmentos().isEmpty()
+                && f.arbolCategorias().isEmpty() && f.precios().isEmpty();
     }
 
     private <T> T conCache(String kind, Optional<Instant> desde, Predicate<T> esFallback, Supplier<T> compute) {

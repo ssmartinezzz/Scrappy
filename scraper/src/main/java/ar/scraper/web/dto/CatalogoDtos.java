@@ -1,6 +1,8 @@
 package ar.scraper.web.dto;
 
+import ar.scraper.catalog.CategoriaFaceta;
 import ar.scraper.catalog.Facets;
+import ar.scraper.catalog.FranjaDePrecio;
 import ar.scraper.catalog.SegmentoFaceta;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.json.ProductJson;
@@ -76,21 +78,26 @@ public final class CatalogoDtos {
         private long gymratCount;
         private long packCount;
         private List<SegmentoFaceta> segmentos;
+        private List<CategoriaFaceta> arbolCategorias;
+        private List<FranjaDePrecio> precios;
 
         public static FacetsDto vacio() {
             Map<String, Long> m = Map.of();
-            return new FacetsDto(m, m, m, m, m, m, m, m, m, m, m, null, 0, 0, null);
+            return new FacetsDto(m, m, m, m, m, m, m, m, m, m, m, null, 0, 0, null, null, null);
         }
 
-        public FacetsDto conSegmentos(List<SegmentoFaceta> arbol) {
-            segmentos = arbol;
+        public FacetsDto conDetalle(List<SegmentoFaceta> arbolDeSegmentos, List<CategoriaFaceta> categoriasEnArbol,
+                                    List<FranjaDePrecio> franjas) {
+            segmentos = arbolDeSegmentos;
+            arbolCategorias = categoriasEnArbol;
+            precios = franjas;
             return this;
         }
 
         public static FacetsDto of(Facets f, Map<String, Long> rubros, long gymrat, long packs) {
             return new FacetsDto(f.talles(), f.generos(), f.categorias(), f.marcas(), f.badges(),
                     f.subCategorias(), f.fits(), f.estampados(), f.escotes(), f.colorDominantes(), f.deportes(),
-                    rubros, gymrat, packs, null);
+                    rubros, gymrat, packs, null, null, null);
         }
     }
 
