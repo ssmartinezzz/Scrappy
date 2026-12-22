@@ -2463,6 +2463,10 @@ paths:
         - name: q
           in: query
           schema: { type: string }
+        - name: marca
+          in: query
+          description: "One brand by its exact name, ignoring case and outer spaces (`?marca=adidas`). No match is a 200 with an empty `marcas`."
+          schema: { type: string }
         - name: sort
           in: query
           description: "`nombre` is A-Z (Spanish collation, accent- and case-insensitive); `count` is most products first; `precio_asc` / `precio_desc` sort by average price. Every order is total (the brand name breaks ties). Anything else is a 400."

@@ -67,7 +67,7 @@ class MarcasPicksCacheTest {
         var respuesta = endpoints.marcasBrowser("Indumentaria", "NIKE", "count", "abc", 10);
 
         assertThat(respuesta.getStatusCode().value()).isEqualTo(200);
-        verify(paginas).marcasPagina(MarcasKey.de(7, "indumentaria", "nike", "count"), "abc", 10);
+        verify(paginas).marcasPagina(MarcasKey.de(7, "indumentaria", "nike", "count"), null, "abc", 10);
     }
 
     @Test

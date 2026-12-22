@@ -73,6 +73,25 @@ class MarcasBrowserPaginadoTest {
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
+    private List<String> porMarca(String marca) {
+        List<String> vistas = new ArrayList<>();
+        Wire.data(controller.marcasBrowser(null, null, marca, "nombre", null, null)).path("marcas")
+                .forEach(n -> vistas.add(n.path("marca").asText()));
+        return vistas;
+    }
+
+    @Test
+    @DisplayName("marca is an exact match, ignoring case and outer spaces; blank means no filter")
+    void marcaEsCoincidenciaExacta() {
+        List<Product> ps = new ArrayList<>();
+        for (String m : new String[]{"Adidas", "Adidas Originals", "Nike"}) add(ps, m, 100, 2);
+        catalogo(ps);
+
+        assertThat(porMarca(" aDiDaS ")).containsExactly("Adidas");
+        assertThat(porMarca("adi")).isEmpty();
+        assertThat(porMarca(" ")).containsExactly("Adidas", "Adidas Originals", "Nike");
+    }
+
     @Test
     @DisplayName("nombre is alphabetical, accent- and case-insensitive")
     void nombreEsAlfabeticoSinAcentosNiMayusculas() {

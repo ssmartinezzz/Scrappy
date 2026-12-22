@@ -129,6 +129,12 @@ final class MarcasPicksView {
                 topCats, pick);
     }
 
+    static List<MarcaRank> filtrarPorMarca(List<MarcaRank> ranking, String marca) {
+        if (StringUtils.isBlank(marca)) return ranking;
+        String buscada = marca.trim();
+        return ranking.stream().filter(m -> m.marca().getMarca().equalsIgnoreCase(buscada)).toList();
+    }
+
     static MarcasPicksDtos.MarcasPagina paginaMarcas(List<MarcaRank> ranking, String sort, String cursor, int limit) {
         String orden = StringUtils.defaultIfBlank(sort, ORDEN_NOMBRE);
         Comparator<MarcaRank> cmp = ordenDeMarcas(orden);

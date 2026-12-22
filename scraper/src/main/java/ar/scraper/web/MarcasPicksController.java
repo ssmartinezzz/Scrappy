@@ -33,12 +33,18 @@ public class MarcasPicksController {
     @GetMapping("/marcas-browser")
     public ResponseEntity<ApiResponse<MarcasPicksDtos.MarcasPagina>> marcasBrowser(@RequestParam(required = false) String rubro,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) String marca,
             @RequestParam(defaultValue = "nombre") String sort,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
         if (service.getLastResult() == null) return ResponseEntity.noContent().build();
         return ResponseEntity.ok(ApiResponse.ok(paginas.marcasPagina(
-                MarcasKey.de(service.snapshotVersion(), rubro, q, sort), cursor, limit == null ? 48 : limit)));
+                MarcasKey.de(service.snapshotVersion(), rubro, q, sort), marca, cursor, limit == null ? 48 : limit)));
+    }
+
+    public ResponseEntity<ApiResponse<MarcasPicksDtos.MarcasPagina>> marcasBrowser(String rubro, String q, String sort,
+            String cursor, Integer limit) {
+        return marcasBrowser(rubro, q, null, sort, cursor, limit);
     }
 
     @GetMapping(value = "/mejores", produces = MediaType.APPLICATION_JSON_VALUE)
