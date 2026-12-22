@@ -693,6 +693,11 @@ En una multimarca nunca (V19, D3): `?marca=<tienda>` devuelve un result set
 vacío, sin el viejo fallback marca→sitio. `q` busca en `nombre` **y** en
 `marca`.
 
+`categoria` (lista) deja sólo los productos de esas categorías, con match exacto
+sin distinguir mayúsculas: cada una trae la cantidad que muestra `/api/facets`.
+`Zapatilla` no incluye `Zapatilla urbana` ni `Zapatilla running`; para verlas
+juntas se repite el parámetro.
+
 `excluirCategoria` (lista) es el inverso de `categoria`: saca esas categorías
 (match exacto, sin distinguir mayúsculas). Las filas **sin** categoría se
 quedan: `NULL <> ALL(...)` es `NULL` y descartaría justo a las que no se
@@ -719,6 +724,21 @@ padre (`null` en las categorías, que son la raíz) y `n` cuenta los productos a
 mismo conjunto que devuelve `?segmento=<slug>` de `/data` y `/grupos`; así un cliente descubre qué slugs existen y cuántos
 resultados da cada uno. Sólo viene en `/api/facets`: el `meta.facets` de `/api/data` no lo trae, para no sumar el árbol entero
 a cada página. Sale del mismo barrido de `productos` que el resto de las facetas y se cachea con ellas (misma versión del catálogo).
+
+**Árbol de categorías (`GET /api/facets` → `arbolCategorias`).** `[{ categoria, rubro, n, subs: [{ valor, n }] }]`: una entrada por
+par (rubro, categoría) sobre las mismas filas activas que el resto de las facetas, así que una categoría presente en varios
+rubros aparece una vez por cada uno. `categoria` viene escrita igual que en `categorias` (sirve como valor del parámetro
+`categorias`), `rubro` en minúsculas y sin espacios (`indumentaria` si está vacío). Entradas y `subs` van por `n`
+descendente y después por nombre; las categorías y subs vacías no aparecen (el `n` de la categoría sí cuenta sus productos
+sin sub).
+
+**Histograma de precios (`GET /api/facets` → `precios`).** `[{ desde, hasta, n }]`: 22 franjas contiguas en escala
+logarítmica de 1000 a 5000000 ARS, cada una `[desde, hasta)`, sobre el precio unitario (`precio / cantidadUnidades`, el
+mismo que filtran `precioMin`/`precioMax`). Lo que queda fuera del rango cuenta en la primera o la última franja, los
+precios 0 o negativos no cuentan, las franjas vacías traen `n` 0 y con el catálogo vacío la lista es `[]`.
+
+`arbolCategorias` y `precios` sólo vienen en `/api/facets`, no en `meta.facets`. `marcas` trae todas las marcas, la de más
+productos primero (en los dos endpoints).
 
 **Búsqueda por palabras (`q` de `/api/data` y `/api/grupos`).** `q` son palabras sueltas (hasta 20), en cualquier orden, sin
 distinguir mayúsculas ni acentos, y todas tienen que estar en `nombre` o `marca` del mismo producto. En `/api/grupos` un grupo

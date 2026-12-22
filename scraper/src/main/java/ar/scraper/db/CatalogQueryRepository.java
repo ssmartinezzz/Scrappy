@@ -9,7 +9,9 @@ import ar.scraper.catalog.CatalogQueryPort;
 import ar.scraper.catalog.CatalogResumen;
 import ar.scraper.catalog.EstadoStock;
 import ar.scraper.catalog.PoliticaStock;
+import ar.scraper.catalog.ArbolDeCategorias;
 import ar.scraper.catalog.ArbolDeSegmentos;
+import ar.scraper.catalog.EscalaDePrecios;
 import ar.scraper.catalog.Facets;
 import ar.scraper.catalog.SegmentoFaceta;
 import ar.scraper.model.Product;
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 
 @Repository
@@ -158,11 +161,12 @@ class CatalogQueryRepository implements CatalogQueryPort {
                     contarHija("producto_talle", "talle", cota));
             Map<String, Long> badges = contarHija("producto_badge", "badge", cota);
 
-            List<Map<String, Long>> filas = contarProductosPorFaceta(cota);
+            Conteos conteos = contarProductosPorFaceta(cota);
+            List<Map<String, Long>> filas = conteos.porFaceta();
 
             Map<String, Long> generos = filas.get(0);
             Map<String, Long> categorias = filas.get(1);
-            Map<String, Long> marcas = limitar(filas.get(2), 30);
+            Map<String, Long> marcas = filas.get(2);
             Map<String, Long> subCategorias = ordenarPorClave(filas.get(3));
             Map<String, Long> fits = filas.get(4);
             Map<String, Long> estampados = filas.get(5);
@@ -171,7 +175,8 @@ class CatalogQueryRepository implements CatalogQueryPort {
 
             return new Facets(
                     talles, generos, categorias, marcas, badges, subCategorias,
-                    fits, estampados, escotes, colores, filas.get(8), segmentos(filas.get(9)));
+                    fits, estampados, escotes, colores, filas.get(8), segmentos(filas.get(9)),
+                    ArbolDeCategorias.armar(conteos.hojas()), EscalaDePrecios.armar(conteos.porFranja()));
         } catch (Exception e) {
             LOG.error("[DB] Error calculando facetas: {}", e.getMessage(), e);
             return new Facets(
@@ -189,20 +194,24 @@ class CatalogQueryRepository implements CatalogQueryPort {
         return ArbolDeSegmentos.armar(nodos, directos);
     }
 
-    private List<Map<String, Long>> contarProductosPorFaceta(Cota cota) {
+    private Conteos contarProductosPorFaceta(Cota cota) {
         String[] exprs = FACET_EXPRS;
-        StringBuilder select = new StringBuilder("SELECT ");
+        List<String> columnas = new ArrayList<>(List.of(exprs));
+        int rubro = columnas.size();
+        columnas.add(RUBRO_EXPR);
+        int franja = columnas.size();
+        columnas.add(FRANJA_EXPR);
+
+        List<String> claves = new ArrayList<>(columnas.size());
         StringBuilder groupingSets = new StringBuilder();
-        for (int i = 0; i < exprs.length; i++) {
-            if (i > 0) {
-                select.append(", ");
-                groupingSets.append(", ");
-            }
-            select.append("GROUPING(k").append(i).append(") AS g").append(i).append(", k").append(i);
-            groupingSets.append("(k").append(i).append(')');
-        }
-        String sql = select + ", COUNT(*) AS cnt FROM (SELECT "
-                + joinAliased(exprs) + " FROM productos " + JOINS_VISUAL
+        for (int i = 0; i < columnas.size(); i++) claves.add("k" + i);
+        for (int i = 0; i < exprs.length; i++) groupingSets.append("(k").append(i).append("), ");
+        groupingSets.append("(k").append(rubro).append(", k").append(CATEGORIA).append(", k").append(SUB_CATEGORIA)
+                .append("), (k").append(franja).append(')');
+
+        String todas = String.join(", ", claves);
+        String sql = "SELECT GROUPING(" + todas + ") AS agrupado, " + todas + ", COUNT(*) AS cnt FROM (SELECT "
+                + joinAliased(columnas) + " FROM productos " + JOINS_VISUAL
                 + " WHERE activo" + cota.sqlAnd("") + ") x"
                 + " GROUP BY GROUPING SETS (" + groupingSets + ")";
 
@@ -210,18 +219,31 @@ class CatalogQueryRepository implements CatalogQueryPort {
         for (int i = 0; i < exprs.length; i++) crudo.add(new java.util.LinkedHashMap<>());
         List<List<Map.Entry<String, Long>>> porFaceta = new ArrayList<>(exprs.length);
         for (int i = 0; i < exprs.length; i++) porFaceta.add(new ArrayList<>());
+        List<ArbolDeCategorias.Hoja> hojas = new ArrayList<>();
+        Map<Integer, Long> porFranja = new HashMap<>();
 
-        int cntCol = exprs.length * 2 + 1;
+        Map<Integer, Integer> facetaPorMascara = new HashMap<>();
+        for (int i = 0; i < exprs.length; i++) facetaPorMascara.put(mascara(columnas.size(), i), i);
+        int mascaraArbol = mascara(columnas.size(), rubro, CATEGORIA, SUB_CATEGORIA);
+        int mascaraFranja = mascara(columnas.size(), franja);
+
+        int cntCol = columnas.size() + 2;
         jdbc.query(sql, ps -> cota.bind(ps, 1), rs -> {
-            for (int i = 0; i < exprs.length; i++) {
-                int gCol = i * 2 + 1;
-                int kCol = i * 2 + 2;
-                if (rs.getInt(gCol) != 0) continue;
-                String clave = rs.getString(kCol);
-                if (StringUtils.isBlank(clave)) break;
-                porFaceta.get(i).add(Map.entry(clave, rs.getLong(cntCol)));
-                break;
+            int agrupado = rs.getInt(1);
+            long n = rs.getLong(cntCol);
+            if (agrupado == mascaraArbol) {
+                hojas.add(new ArbolDeCategorias.Hoja(rs.getString(CATEGORIA + 2), rs.getString(rubro + 2),
+                        rs.getString(SUB_CATEGORIA + 2), n));
+                return;
             }
+            if (agrupado == mascaraFranja) {
+                int indice = rs.getInt(franja + 2);
+                if (!rs.wasNull()) porFranja.put(indice, n);
+                return;
+            }
+            int faceta = facetaPorMascara.get(agrupado);
+            String clave = rs.getString(faceta + 2);
+            if (StringUtils.isNotBlank(clave)) porFaceta.get(faceta).add(Map.entry(clave, n));
         });
         for (int i = 0; i < exprs.length; i++) {
             List<Map.Entry<String, Long>> entradas = porFaceta.get(i);
@@ -231,14 +253,24 @@ class CatalogQueryRepository implements CatalogQueryPort {
             Map<String, Long> destino = crudo.get(i);
             for (Map.Entry<String, Long> e : entradas) destino.put(e.getKey(), e.getValue());
         }
-        return crudo;
+        return new Conteos(crudo, hojas, porFranja);
     }
 
-    private static String joinAliased(String[] exprs) {
+    private record Conteos(List<Map<String, Long>> porFaceta, List<ArbolDeCategorias.Hoja> hojas,
+                           Map<Integer, Long> porFranja) {
+    }
+
+    private static int mascara(int columnas, int... agrupadas) {
+        int mascara = (1 << columnas) - 1;
+        for (int i : agrupadas) mascara &= ~(1 << (columnas - 1 - i));
+        return mascara;
+    }
+
+    private static String joinAliased(List<String> exprs) {
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < exprs.length; i++) {
+        for (int i = 0; i < exprs.size(); i++) {
             if (i > 0) sb.append(", ");
-            sb.append(exprs[i]).append(" AS k").append(i);
+            sb.append(exprs.get(i)).append(" AS k").append(i);
         }
         return sb.toString();
     }
@@ -262,6 +294,14 @@ class CatalogQueryRepository implements CatalogQueryPort {
             "btrim(deporte)",
             "productos.segmento_id",
     };
+
+    private static final int CATEGORIA = 1;
+    private static final int SUB_CATEGORIA = 3;
+    private static final String RUBRO_EXPR = "coalesce(nullif(lower(btrim(rubro)),''),'indumentaria')";
+    private static final String FRANJA_EXPR =
+            "CASE WHEN precio > 0 THEN width_bucket((precio / GREATEST(cantidad_unidades, 1))::float8, ARRAY["
+                    + EscalaDePrecios.cortes().stream().map(String::valueOf).collect(Collectors.joining(","))
+                    + "]::float8[]) END";
 
     @Override
     public CatalogResumen resumen() {
@@ -326,12 +366,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
             conteo.put(rs.getString(1), rs.getLong(2));
         });
         return conteo;
-    }
-
-    private static Map<String, Long> limitar(Map<String, Long> conteo, int max) {
-        Map<String, Long> out = new java.util.LinkedHashMap<>();
-        conteo.entrySet().stream().limit(max).forEach(e -> out.put(e.getKey(), e.getValue()));
-        return out;
     }
 
     private static Map<String, Long> ordenarPorClave(Map<String, Long> conteo) {
@@ -441,11 +475,8 @@ class CatalogQueryRepository implements CatalogQueryPort {
             params.add(f.genero());
         }
         if (noVacia(f.categorias())) {
-            cond.add("EXISTS (SELECT 1 FROM unnest(?) AS sel(v) WHERE "
-                    + "lower(coalesce(p.categoria,'')) = sel.v "
-                    + "OR lower(coalesce(p.categoria,'')) LIKE sel.v || ' %' "
-                    + "OR sel.v LIKE lower(coalesce(p.categoria,'')) || ' %')");
-            params.add(new TextArray(escaparLike(enMinusculas(f.categorias()))));
+            cond.add("lower(btrim(coalesce(p.categoria,''))) = ANY(?)");
+            params.add(new TextArray(enMinusculas(f.categorias())));
         }
         if (noVacia(f.excluirCategorias())) {
             cond.add("(p.categoria IS NULL OR lower(btrim(p.categoria)) <> ALL(?))");
@@ -618,16 +649,6 @@ class CatalogQueryRepository implements CatalogQueryPort {
     private static List<String> enMinusculas(List<String> valores) {
         List<String> out = new ArrayList<>(valores.size());
         for (String v : valores) out.add(v != null ? v.toLowerCase(Locale.ROOT) : "");
-        return out;
-    }
-
-    private static String escaparLike(String valor) {
-        return valor.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-    }
-
-    private static List<String> escaparLike(List<String> valores) {
-        List<String> out = new ArrayList<>(valores.size());
-        for (String v : valores) out.add(escaparLike(v));
         return out;
     }
 }

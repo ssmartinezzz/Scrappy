@@ -12,10 +12,40 @@ Outfits `/outfits` · PCs `/pcs` · Historial de precios `/historial/:key`.
 `/tendencias` redirige a `/analisis/mercado`. `/grupos` se borró (2026-11-14) y redirige a
 `/catalogo`: comparar tiendas vive en el gráfico de `/historial/:key` (abajo).
 
-El panel "Más filtros" del catálogo tiene una sección **Deporte** con un chip por deporte
-presente en `facets.deportes` (single-select: otro clic lo desmarca). Manda
-`?deporte=<codigo>` a `/api/data`, suma al contador del panel y lo limpia "Limpiar".
-Las etiquetas viven en `lib/deportes.js`; un código desconocido se muestra tal cual.
+## Filtros de `/catalogo`
+
+`components/CatalogoFilterBar.jsx` es la barra pegada bajo el buscador: píldoras **Categoría**, **Marca** y
+**Más filtros**, el control de género, el total y la fila de chips aplicados con "Limpiar todo". Los paneles
+viven en `components/filtros/` y la lógica pura en `lib/filtros/`. La categoría viaja a `/api/data` como `categoria`, repetido por cada una.
+
+| Ancho | Categoría y Marca | Más filtros | Género |
+|---|---|---|---|
+| 900 px o más | popover bajo la píldora | cajón derecho | en la barra |
+| menos de 900 px | hoja inferior (se cierra arrastrando el tirador) | hoja inferior | dentro de Más filtros |
+
+Los tres son diálogos Radix (foco atrapado, `Escape`, el foco vuelve a la píldora), se cargan con `lazy` y se
+precargan al apoyar el puntero, el dedo o el foco.
+
+| Panel | De dónde sale y cómo se llega a todo |
+|---|---|
+| Categoría | `facets.arbolCategorias` (por `rubro`, no por regex del nombre). Indumentaria se agrupa en Calzado, Arriba, Abajo, Accesorios y **Otras** (lo que no matchea). "Ver las N" abre el resto. Mirar un rubro no filtra |
+| Subcategorías | dentro de Categoría, sólo con **exactamente una** categoría elegida; cambiar las categorías las borra. Reemplazan a "Actividad" |
+| Marca | `facets.marcas` completo: las que más productos tienen, índice A-Z (`#` para lo que no empieza con letra) y buscador |
+| Precio | histograma `facets.precios` (escala logarítmica) con dos manijas y campos Desde/Hasta; una manija en el extremo es "sin límite" |
+| Talle | `lib/filtros/talles.js`: Calzado (36 a 46 primero), Ropa y "Ver otros talles" |
+| Resto | señales de precio (`badge`), gama (`segment`), estampado, escote, calce (`fit`), deporte, "Ropa para entrenar" (`gymrat`, con sus sub-chips locales) y "Packs y combos" |
+
+- `arbolCategorias` y `precios` vienen sólo de `/api/facets`, no de `meta.facets` de `/api/data`. Sin ellos,
+  Categoría usa `facets.categorias` bajo indumentaria y Precio muestra sólo los campos.
+- El **Color** no está en el panel (el dato no es confiable). El estado y `colorDominante` siguen, y un color
+  activo aparece como chip removible.
+- **Varios toques, un pedido:** los cambios hechos desde los filtros salen 250 ms después del último
+  (`SET_FILTER` con `agrupar`, o las acciones `TOGGLE_*`) y abortan el pedido anterior. Primera carga, búsqueda,
+  orden, paginado y "Limpiar todo" no esperan.
+- Sin resultados y con filtros puestos, la grilla muestra los chips para sacarlos.
+- Deporte: las etiquetas viven en `lib/deportes.js`; un código desconocido se muestra tal cual.
+
+## Otras rutas y vistas
 
 **`/picks` tiene una card "Gymrat" al final del carrusel de rubros** (y un chip
 equivalente en la fila de rubros de la grilla). No es un rubro: `lib/rubros.js` sigue
