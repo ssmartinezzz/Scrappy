@@ -114,3 +114,33 @@ result by eye and add white marks to `LOGOS_SOBRE_OSCURO`. Stores behind a WAF (
 | Venex | `venex.png` | https://www.venex.com.ar/images/logo_venex_chico.png | store site (WAF: dropped in by hand) |
 | Fullh4rd | `fullh4rd.png` | https://fullh4rd.com.ar/img/logo-fh-lg.png | store site (WAF: dropped in by hand) |
 | Tazas Rayuela | `tazasrayuela.png` | https://d22fxaf9t8d39k.cloudfront.net/2b50d163d5cd08b8578d6e329a670ab5f58e26f2cda4470af5f61b8d3814ffaf96527.png | store site |
+| AMPK | `ampk.webp` | https://ampk.com.ar/ | brand site |
+| Bandai | `bandai.svg` | https://commons.wikimedia.org/wiki/File:Logo_Bandai.svg | wikimedia Commons |
+| Banpresto | `banpresto.png` | https://commons.wikimedia.org/wiki/File:Banprestologo.png | wikimedia Commons |
+| Barbie | `barbie.svg` | https://commons.wikimedia.org/wiki/File:Barbie_Logo.svg | wikimedia Commons |
+| BSN | `bsn.svg` | https://www.gobsn.com/ | brand site (white mark: `LOGOS_SOBRE_OSCURO`) |
+| Calvin Klein | `calvin-klein.svg` | https://commons.wikimedia.org/wiki/File:Calvin_klein_logo_web23.svg | wikimedia Commons |
+| Ditoys | `ditoys.png` | https://ditoys.com.ar/ | brand site |
+| Duravit | `duravit.png` | https://duravit.com.ar/ (the toy maker, not the bathroom brand) | brand site |
+| Fisher Price | `fisher-price.svg` | https://commons.wikimedia.org/wiki/File:Fisher-Price_2019.svg | wikimedia Commons |
+| Funko | `funko.svg` | https://funko.com/ | brand site |
+| Hasbro | `hasbro.svg` | https://commons.wikimedia.org/wiki/File:Hasbro_logo.svg | wikimedia Commons |
+| Hot Wheels | `hot-wheels.svg` | https://commons.wikimedia.org/wiki/File:Hot_wheels_textlogo.svg | wikimedia Commons |
+| LEGO | `lego.svg` | https://commons.wikimedia.org/wiki/File:LEGO_logo.svg | wikimedia Commons |
+| Matchbox | `matchbox.svg` | https://commons.wikimedia.org/wiki/File:Matchbox_Logo.svg | wikimedia Commons |
+| Nerf | `nerf.png` | https://commons.wikimedia.org/wiki/File:Nerf_orange_logo.png | wikimedia Commons |
+| Olympikus | `olympikus.svg` | https://commons.wikimedia.org/wiki/File:Logotipo_da_Olympikus_(2021).svg | wikimedia Commons |
+| Ruibal | `ruibal.png` | https://www.ruibalgames.com/ | brand site |
+| Sanei | `sanei.png` | https://www.san-ei-boeki.co.jp/ | brand site |
+| Squishmallows | `squishmallows.png` | https://shop.jazwares.com/pages/squishmallows/ | brand site |
+| Tiny Love | `tiny-love.png` | https://tinylove.com/ | brand site |
+| Top Toys | `top-toys.png` | https://www.toptoys.com.ar/tt/ | brand site |
+| Zuru | `zuru.svg` | https://zuru.com/ | brand site |
+| Good Smile | `good-smile.svg` | https://www.goodsmile.com/en | brand site |
+| Granger | `granger.png` | https://www.grangernutricion.com/ | brand site (white mark: `LOGOS_SOBRE_OSCURO`) |
+| Hoka | `hoka.svg` | https://en.wikipedia.org/wiki/File:Hoka_(brand)_logo.svg | wikipedia |
+| Mattel | `mattel.svg` | https://commons.wikimedia.org/wiki/File:Mattel_(2019).svg | wikimedia Commons |
+| Pinypon | `pinypon.png` | https://www.pinypon.es/ | brand site |
+| Rasti | `rasti.png` | https://www.rasti.com.ar/ | brand site |
+| Xtrenght | `xtrenght.png` | https://xtrenght-nutrition.com/ | brand site (white mark: `LOGOS_SOBRE_OSCURO`) |
+| Play Doh | `play-doh.svg` | https://commons.wikimedia.org/wiki/File:Play_doh_craftbrand_logo.svg | wikimedia Commons |

@@ -56,7 +56,8 @@ describe.each([['{Enter}'], [' ']])('clickable cards are keyboard-operable (key 
   it('MarcasPanel brand card and the product cards of its detail', async () => {
     const onProductClick = vi.fn();
     const user = userEvent.setup();
-    render(<MarcasPanel onProductClick={onProductClick} />);
+    fetchData.mockImplementation(async f => ({ productos: f.badge ? [] : [PROD] }));
+    render(<MemoryRouter><MarcasPanel onProductClick={onProductClick} /></MemoryRouter>);
     await activateWithKeyboard(user, await screen.findByRole('button', { name: /Nike/ }), key);
     const product = await screen.findByRole('button', { name: /Remera Basic/ });
     await waitFor(() => expect(fetchData).toHaveBeenCalled());

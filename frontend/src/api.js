@@ -320,7 +320,7 @@ export async function fetchMarcasBrowser(params = {}) {
   const p = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => { if (v) p.set(k, v); });
   const r = await authedFetch(`${BASE}/api/marcas-browser?${p}`);
-  return softUnwrap(r, { marcas: [], nextCursor: null, total: 0 });
+  return (await unwrap(r)) ?? { marcas: [], nextCursor: null, total: 0 };
 }
 
 export async function fetchMlEstado() {

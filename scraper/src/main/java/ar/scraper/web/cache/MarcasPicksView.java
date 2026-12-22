@@ -94,10 +94,21 @@ final class MarcasPicksView {
         return List.copyOf(result);
     }
 
+    private static String rubroMasFrecuente(List<Product> prods) {
+        return prods.stream()
+            .collect(java.util.stream.Collectors.groupingBy(
+                p -> StringUtils.defaultIfBlank(p.rubro(), "indumentaria"), java.util.stream.Collectors.counting()))
+            .entrySet().stream()
+            .max(java.util.Map.Entry.<String, Long>comparingByValue()
+                .thenComparing(java.util.Map.Entry.comparingByKey(Comparator.reverseOrder())))
+            .map(java.util.Map.Entry::getKey)
+            .orElse("indumentaria");
+    }
+
     private static MarcasPicksDtos.Marca toMarca(String marca, List<Product> prods) {
         double[] sortedP = prods.stream().mapToDouble(Product::precio).sorted().toArray();
         double mediana   = sortedP[sortedP.length / 2];
-        String rubroVal  = prods.get(0).rubro() != null ? prods.get(0).rubro() : "indumentaria";
+        String rubroVal  = rubroMasFrecuente(prods);
 
         String topCats = prods.stream()
             .filter(p -> StringUtils.isNotBlank(p.categoria()))
@@ -127,6 +138,12 @@ final class MarcasPicksView {
         return new MarcasPicksDtos.Marca(marca, prods.size(), rubroVal, img,
                 (long) mediana, (long) sortedP[0], (long) sortedP[sortedP.length - 1],
                 topCats, pick);
+    }
+
+    static List<MarcaRank> filtrarPorMarca(List<MarcaRank> ranking, String marca) {
+        if (StringUtils.isBlank(marca)) return ranking;
+        String buscada = marca.trim();
+        return ranking.stream().filter(m -> m.marca().getMarca().equalsIgnoreCase(buscada)).toList();
     }
 
     static MarcasPicksDtos.MarcasPagina paginaMarcas(List<MarcaRank> ranking, String sort, String cursor, int limit) {

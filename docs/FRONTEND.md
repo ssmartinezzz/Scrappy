@@ -88,10 +88,16 @@ favorito y comparar funcionando contra el estado de la app (las dos rutas recibe
 una prop opcional `senal` (string): la última línea de la card pasa a ser el ahorro o la
 siguiente señal distinta de la de la sección; sin la prop nada cambia y la card sigue memoizada.
 
+**En `/marcas` la URL es el estado** (`?rubro=&orden=&q=&marca=`, sin los valores
+por defecto). Abrir una marca agrega historial (`marca`, sin distinguir
+mayúsculas) y los filtros lo reemplazan. La categoría y el orden de productos de
+una marca no van en la URL, y su encabezado describe la marca entera, sin el
+filtro de rubro de la grilla.
+
 **Logos de `/marcas` son archivos del repo** (`frontend/public/brand-logos/`,
 mapa marca → archivo en `src/lib/brandLogos.js`, fuentes y licencias en el
 `README.md` de la carpeta). Clearbit, que se usaba antes, ya no resuelve
-(NXDOMAIN, 2026-10-22). Una marca sin entrada cae al badge de iniciales; un
+(NXDOMAIN, 2026-10-22). Una marca sin entrada muestra su nombre sobre la placa; un
 logo blanco va en `LOGOS_SOBRE_OSCURO` para que se dibuje sobre placa oscura.
 
 **Un solo header fijo** (`.app-header` en `AppLayout`): Topbar + nav, `position: fixed`

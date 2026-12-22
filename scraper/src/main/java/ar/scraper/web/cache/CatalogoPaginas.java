@@ -40,7 +40,12 @@ public class CatalogoPaginas {
     }
 
     public MarcasPicksDtos.MarcasPagina marcasPagina(MarcasKey k, String cursor, int limite) {
-        return MarcasPicksView.paginaMarcas(derivados.marcas(k), k.sort(), cursor, limite);
+        return marcasPagina(k, null, cursor, limite);
+    }
+
+    public MarcasPicksDtos.MarcasPagina marcasPagina(MarcasKey k, String marca, String cursor, int limite) {
+        return MarcasPicksView.paginaMarcas(MarcasPicksView.filtrarPorMarca(derivados.marcas(k), marca), k.sort(),
+                cursor, limite);
     }
 
     public MarcasPicksDtos.PicksPagina picks(MejoresKey k, String categoria, String cursor, int limite) {

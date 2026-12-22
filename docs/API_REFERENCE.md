@@ -842,7 +842,7 @@ vacía. Los productos sin url no se pueden direccionar y quedan afuera.
 ## GET /marcas-browser
 
 Todas las marcas con al menos 2 productos (ya no hay tope de 100), paginadas por cursor. Parámetros: `rubro`, `q`
-(subcadena de la marca), `sort`, `cursor` (el `nextCursor` de la página anterior) y `limit` (48 por defecto, entre 1 y
+(subcadena de la marca), `marca` (nombre exacto sin distinguir mayúsculas, `?marca=adidas`; si no existe, lista vacía), `sort`, `cursor` (el `nextCursor` de la página anterior) y `limit` (48 por defecto, entre 1 y
 100). `sort` es `nombre` (por defecto: A–Z, colación en español sin distinguir acentos ni mayúsculas), `count` (más
 productos primero), `precio_asc` o `precio_desc` (precio medio). Todo orden es total: el nombre de la marca desempata.
 `data` es `{ marcas[], nextCursor, total }`; `nextCursor` es `null` en la última página y `total` es la cantidad de marcas

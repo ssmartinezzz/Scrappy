@@ -73,6 +73,38 @@ class MarcasBrowserPaginadoTest {
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
+    private List<String> porMarca(String marca) {
+        List<String> vistas = new ArrayList<>();
+        Wire.data(controller.marcasBrowser(null, null, marca, "nombre", null, null)).path("marcas")
+                .forEach(n -> vistas.add(n.path("marca").asText()));
+        return vistas;
+    }
+
+    @Test
+    @DisplayName("marca is an exact match, ignoring case and outer spaces; blank means no filter")
+    void marcaEsCoincidenciaExacta() {
+        List<Product> ps = new ArrayList<>();
+        for (String m : new String[]{"Adidas", "Adidas Originals", "Nike"}) add(ps, m, 100, 2);
+        catalogo(ps);
+
+        assertThat(porMarca(" aDiDaS ")).containsExactly("Adidas");
+        assertThat(porMarca("adi")).isEmpty();
+        assertThat(porMarca(" ")).containsExactly("Adidas", "Adidas Originals", "Nike");
+    }
+
+    @Test
+    @DisplayName("rubro is the most common one among the brand's products, not the first product's")
+    void rubroEsElMasFrecuente() {
+        List<Product> ps = new ArrayList<>();
+        for (String rubro : new String[]{"belleza", "indumentaria", "indumentaria"}) {
+            ps.add(Product.builder().sitio("S").nombre("Remera").precio(100).url("https://t/" + ps.size())
+                    .marca("Under Armour").categoria("Remera").rubro(rubro).build());
+        }
+        catalogo(ps);
+
+        assertThat(pagina("nombre", null, null).path("marcas").get(0).path("rubro").asText()).isEqualTo("indumentaria");
+    }
+
     @Test
     @DisplayName("nombre is alphabetical, accent- and case-insensitive")
     void nombreEsAlfabeticoSinAcentosNiMayusculas() {
