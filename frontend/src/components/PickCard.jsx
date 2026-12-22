@@ -6,8 +6,8 @@ import FotoPick from './picks/FotoPick';
 const DIFERENCIA_MINIMA = 5;
 
 function bajoElMedio(precio, mediana) {
-  if (!(mediana > 0) || !(precio > 0)) return 0;
-  const pct = Math.round((mediana - precio) / mediana * 100);
+  const comparable = mediana > 0 && precio > 0;
+  const pct = comparable ? Math.round((mediana - precio) / mediana * 100) : 0;
   return pct > DIFERENCIA_MINIMA ? pct : 0;
 }
 

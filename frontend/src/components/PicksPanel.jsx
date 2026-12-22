@@ -146,7 +146,7 @@ function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, depo
       <div className="pic">
         <Volver destino={destino} onVolver={onBack} />
         {buscando
-          ? <p className="mar-sub" role="status">Cargando…</p>
+          ? <output className="mar-sub">Cargando…</output>
           : <Aviso titulo="No encontramos esta categoría" texto="Puede que ya no exista o que el enlace esté desactualizado." />}
       </div>
     </div>

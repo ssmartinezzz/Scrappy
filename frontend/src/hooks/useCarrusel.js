@@ -85,7 +85,17 @@ export function useCarrusel(total, posicion) {
     delete viewportRef.current.dataset.viaja;
   };
 
+  const { indice, visibles } = lugar;
+  const hayAntes = indice > 0;
+  const hayDespues = indice + visibles < total;
+  const anterior = () => irA(indice - visibles);
+  const siguiente = () => irA(indice + visibles);
+
   const eventos = {
+    onKeyDown: e => {
+      if (e.key === 'ArrowLeft' && hayAntes) { e.preventDefault(); anterior(); }
+      if (e.key === 'ArrowRight' && hayDespues) { e.preventDefault(); siguiente(); }
+    },
     onScroll: actualizar,
     onWheel: cortarViaje,
     onTouchStart: cortarViaje,
@@ -129,5 +139,5 @@ export function useCarrusel(total, posicion) {
     },
   };
 
-  return { viewportRef, eventos, irA, ...lugar };
+  return { viewportRef, eventos, anterior, siguiente, hayAntes, hayDespues, indice, visibles };
 }

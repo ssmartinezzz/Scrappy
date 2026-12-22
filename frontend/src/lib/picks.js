@@ -68,8 +68,8 @@ const precioUnitario = pick => pick.precioUnitario ?? pick.precio;
 
 export function fotoDeCategoria(cat) {
   const conFoto = (cat?.picks || []).filter(p => p.img);
-  if (conFoto.length === 0 || !(cat.mediana > 0)) return conFoto[0]?.img || cat?.imgCat || '';
-  const lejania = p => Math.abs(precioUnitario(p) - cat.mediana);
+  if (conFoto.length === 0) return cat?.imgCat || '';
+  const lejania = p => (cat.mediana > 0 ? Math.abs(precioUnitario(p) - cat.mediana) : 0);
   return conFoto.reduce((mejor, p) => (lejania(p) < lejania(mejor) ? p : mejor)).img;
 }
 

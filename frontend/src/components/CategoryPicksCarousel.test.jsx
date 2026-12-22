@@ -47,6 +47,17 @@ describe('CategoryPicksCarousel', () => {
     expect(screen.getByRole('status')).toHaveTextContent('1 a 4 de 13');
   });
 
+  it('moves with the arrow keys while a card has focus', async () => {
+    const user = userEvent.setup();
+    montar();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'r0' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('status')).toHaveTextContent('5 a 8 de 13');
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(screen.getByRole('status')).toHaveTextContent('1 a 4 de 13');
+  });
+
   it('ends on the last card and disables the next arrow', async () => {
     const user = userEvent.setup();
     montar();

@@ -86,9 +86,9 @@ export default function VistaRubro({ clave, rubro, titulo, cats, byRubro, entrad
           <h1 className="mar-h1" tabIndex={-1}>{titulo}</h1>
           {generos && <Segmento etiqueta="Género" opciones={generos} valor={genero} onElegir={onGenero} />}
         </div>
-        <p className="mar-sub" role="status">
+        <output className="mar-sub">
           {resumen({ cargando, buscando, cats, encontradas: resultados.length, texto, esGymrat })}
-        </p>
+        </output>
       </header>
       <Buscador etiqueta={`Buscar en ${titulo}`} ejemplo={esGymrat ? 'Buscá una categoría' : 'Buscá una categoría o un tipo'} tipos={tiposDeEjemplo}
         texto={texto} onTexto={setTexto} onBorrar={borrar} />

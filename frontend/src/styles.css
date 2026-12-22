@@ -892,7 +892,6 @@ body { overflow-x: hidden; }
   scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; user-select: none; }
 .picks-carousel-viewport::-webkit-scrollbar { display: none; }
 .picks-carousel-viewport[data-viaja] { scroll-snap-type: none; }
-.picks-carousel-viewport:focus-visible { outline: 2px solid var(--p); outline-offset: -2px; border-radius: 12px; }
 .picks-carousel-track { display: flex; gap: 16px; width: max-content; }
 .picks-carousel-item { position: relative; flex: none; width: 290px; scroll-snap-align: start; }
 .pic-carrusel-rubros .picks-carousel-item { width: 312px; }
@@ -901,7 +900,7 @@ body { overflow-x: hidden; }
 .picks-carousel-pie { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
 .picks-carousel-barra { flex: 1; max-width: 360px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--s3); }
 .picks-carousel-barra span { display: block; height: 100%; min-width: 4px; width: calc(var(--avance) * 100%); border-radius: 2px; background: var(--p); }
-.picks-carousel-lugar { font: 400 14px/1.4 var(--font); color: var(--t3); font-variant-numeric: tabular-nums; }
+.picks-carousel-lugar { display: block; font: 400 14px/1.4 var(--font); color: var(--t3); font-variant-numeric: tabular-nums; }
 .picks-carousel-flechas { display: none; gap: 8px; margin-left: auto; }
 .picks-carousel-flecha { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 999px; background: var(--s2); color: var(--t1); cursor: pointer; }
 .picks-carousel-flecha-p { background: var(--p); color: var(--on-accent); }
@@ -1592,7 +1591,7 @@ button.mer-fila:focus-visible { outline: 2px solid var(--p); outline-offset: 2px
 @media (min-width: 768px) { .mar-cabecera { flex-direction: row; align-items: center; justify-content: space-between; } }
 .mar-h1 { font: 700 28px/1.1 var(--font); letter-spacing: -.02em; color: var(--t1); }
 @media (min-width: 768px) { .mar-h1 { font-size: 44px; } }
-.mar-sub { margin-top: 8px; min-height: 1.4em; font: 400 14px/1.4 var(--font); color: var(--t3); }
+.mar-sub { display: block; margin-top: 8px; min-height: 1.4em; font: 400 14px/1.4 var(--font); color: var(--t3); }
 @media (min-width: 768px) { .mar-sub { font-size: 16px; } }
 .mar-solo-ancho { display: none; }
 @media (min-width: 560px) { .mar-solo-ancho { display: inline; } }
