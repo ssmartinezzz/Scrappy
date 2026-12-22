@@ -136,3 +136,10 @@ result by eye and add white marks to `LOGOS_SOBRE_OSCURO`. Stores behind a WAF (
 | Tiny Love | `tiny-love.png` | https://tinylove.com/ | brand site |
 | Top Toys | `top-toys.png` | https://www.toptoys.com.ar/tt/ | brand site |
 | Zuru | `zuru.svg` | https://zuru.com/ | brand site |
+| Good Smile | `good-smile.svg` | https://www.goodsmile.com/en | brand site |
+| Granger | `granger.png` | https://www.grangernutricion.com/ | brand site (white mark: `LOGOS_SOBRE_OSCURO`) |
+| Hoka | `hoka.svg` | https://en.wikipedia.org/wiki/File:Hoka_(brand)_logo.svg | wikipedia |
+| Mattel | `mattel.svg` | https://commons.wikimedia.org/wiki/File:Mattel_(2019).svg | wikimedia Commons |
+| Pinypon | `pinypon.png` | https://www.pinypon.es/ | brand site |
+| Rasti | `rasti.png` | https://www.rasti.com.ar/ | brand site |
+| Xtrenght | `xtrenght.png` | https://xtrenght-nutrition.com/ | brand site (white mark: `LOGOS_SOBRE_OSCURO`) |

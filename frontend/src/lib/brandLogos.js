@@ -88,12 +88,19 @@ export const BRAND_LOGO_FILES = {
   "top toys": "top-toys.png",
   "zuru": "zuru.svg",
   "tazas rayuela": "tazasrayuela.png",
+  "good smile": "good-smile.svg",
+  "granger": "granger.png",
+  "hoka": "hoka.svg",
+  "mattel": "mattel.svg",
+  "pinypon": "pinypon.png",
+  "rasti": "rasti.png",
+  "xtrenght": "xtrenght.png",
 };
 
 export const SITIO_LOGO_MARCA = { underarmour: 'under armour', dcshoes: 'dc' };
 
 export const LOGOS_SOBRE_OSCURO = new Set([
-  'barnes', 'bsn', 'bulks', 'crudda', 'foreverbstrd', 'labs nutrition', 'mervick', 'mrplacadeco', 'vayzenhome',
+  'barnes', 'bsn', 'bulks', 'crudda', 'foreverbstrd', 'granger', 'labs nutrition', 'mervick', 'mrplacadeco', 'vayzenhome', 'xtrenght',
   'armytech', 'ayrun', 'entreno', 'equus', 'hadriatica', 'macstation', 'notebookspro', 'oneplaceworld', 'prestigio', 'sommiercenter', 'sporting', 'vaypol',
 ]);
 
