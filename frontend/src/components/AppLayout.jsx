@@ -317,8 +317,8 @@ function PicksRoute() {
 }
 
 function MarcasRoute() {
-  const { dispatch } = useOutletContext();
-  return <MarcasPanel onProductClick={prod => dispatch({ type:'OPEN_DETAIL', prod })}/>;
+  const { S, ...acciones } = useAccionesDeProducto();
+  return <MarcasPanel favoritos={S.favoritos} comparar={S.comparar} {...acciones}/>;
 }
 
 function HistorialRoute() {

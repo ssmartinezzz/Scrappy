@@ -120,22 +120,3 @@ export function getBrandLogoUrl(marca) {
 export function logoSobreOscuro(marca) {
   return LOGOS_SOBRE_OSCURO.has(clave(marca));
 }
-
-export function getBrandInitials(marca) {
-  if (!marca) return '?';
-  const words = marca.trim().split(/\s+/).filter(Boolean);
-  return words
-    .slice(0, 3)
-    .map(w => w[0].toUpperCase())
-    .join('');
-}
-
-export function getBrandColor(marca) {
-  const str = marca || '';
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash * 31 + str.codePointAt(i)) >>> 0;
-  }
-  const hue = hash % 360;
-  return `hsl(${hue}, 58%, 38%)`;
-}
