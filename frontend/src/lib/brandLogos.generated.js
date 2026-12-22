@@ -98,6 +98,7 @@ export const LOGO_FILES_BY_NAME = {
   "optimum nutrition": "optimum-nutrition.svg",
   "penalty": "penalty.svg",
   "pinypon": "pinypon.png",
+  "play doh": "play-doh.svg",
   "prestigio": "prestigio.svg",
   "puma": "puma.svg",
   "quiksilver": "quiksilver.png",

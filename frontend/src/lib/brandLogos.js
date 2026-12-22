@@ -94,6 +94,7 @@ export const BRAND_LOGO_FILES = {
   "mattel": "mattel.svg",
   "pinypon": "pinypon.png",
   "rasti": "rasti.png",
+  "play doh": "play-doh.svg",
   "xtrenght": "xtrenght.png",
 };
 

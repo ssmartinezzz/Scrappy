@@ -143,3 +143,4 @@ result by eye and add white marks to `LOGOS_SOBRE_OSCURO`. Stores behind a WAF (
 | Pinypon | `pinypon.png` | https://www.pinypon.es/ | brand site |
 | Rasti | `rasti.png` | https://www.rasti.com.ar/ | brand site |
 | Xtrenght | `xtrenght.png` | https://xtrenght-nutrition.com/ | brand site (white mark: `LOGOS_SOBRE_OSCURO`) |
+| Play Doh | `play-doh.svg` | https://commons.wikimedia.org/wiki/File:Play_doh_craftbrand_logo.svg | wikimedia Commons |
