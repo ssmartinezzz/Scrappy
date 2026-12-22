@@ -1,5 +1,6 @@
 export const CIERRE_MS = 220;
 export const VIAJE_MS = 320;
+export const DESLIZA_MS = 240;
 export const MARGEN_CIERRE_MS = 120;
 export const ESPERA_ESQUELETO_MS = 300;
 export const VIAJE_CURVA = 'cubic-bezier(.32,.72,0,1)';

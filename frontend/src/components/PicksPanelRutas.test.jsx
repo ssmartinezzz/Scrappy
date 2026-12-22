@@ -23,7 +23,7 @@ const POR_RUBRO = {
 };
 
 const ruta = () => screen.getByTestId('ruta').textContent;
-const titulo = () => screen.findByRole('heading', { level: 2 });
+const titulo = () => screen.findByRole('heading', { level: 1 });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -66,7 +66,7 @@ describe('PicksPanel — every step is a path', () => {
     renderPicks('/picks/indumentaria');
 
     expect(await screen.findByText('Remera')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Indumentaria/ })).toHaveClass('active');
+    expect(screen.getByRole('button', { name: /Indumentaria/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('spells the neutral rubro as /picks/todos', async () => {

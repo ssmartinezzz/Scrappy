@@ -1,0 +1,33 @@
+export const PASTEL_RUBRO = {
+  indumentaria: '#DDD3F0',
+  tecnologia: '#CFE0F3',
+  suplementos: '#CDE8D6',
+  oficina: '#F0E7B9',
+  construccion: '#DAD9D5',
+  hogar: '#F3D5DE',
+  deporte: '#C8E7E8',
+  juguetes: '#F6EFA9',
+  libros: '#D3D6F4',
+  belleza: '#F1D3EC',
+  electrodomesticos: '#D2E3E0',
+  celulares: '#DDE9C2',
+  gymrat: '#EBCDD1',
+};
+
+const PASTEL_NEUTRO = PASTEL_RUBRO.construccion;
+
+const PASTEL_TIPO = {
+  valor: '#CDE8D6',
+  top: '#CDE8D6',
+  premium: '#F0E7B9',
+  histLow: '#DDD3F0',
+  oferta: '#F3D5DE',
+};
+
+export function pastelDeRubro(rubro) {
+  return PASTEL_RUBRO[rubro] ?? PASTEL_NEUTRO;
+}
+
+export function pastelDeTipo(tipo) {
+  return PASTEL_TIPO[tipo] ?? PASTEL_NEUTRO;
+}

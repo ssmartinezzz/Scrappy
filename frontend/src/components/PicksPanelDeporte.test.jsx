@@ -81,7 +81,7 @@ describe('PicksPanel — deporte filter', () => {
     expect(screen.queryByText('Calza B')).not.toBeInTheDocument();
     expect(screen.queryByText('Calza D')).not.toBeInTheDocument();
     expect(fetchMejoresPicks).toHaveBeenCalledWith('Calza', expect.objectContaining({ deporte: 'running', cursor: null }));
-    expect(screen.getByText(/^2 productos ·/)).toBeInTheDocument();
+    expect(screen.getByText(/^2 productos,/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Running (2)' })).toHaveClass('active');
 
     fetchMejoresPicks.mockClear();

@@ -1,119 +1,46 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Card, CardHeader, CardDescription, CardContent } from './ui/card';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCarrusel } from '../hooks/useCarrusel';
+import { escalon } from '../lib/motion';
 
-const DESKTOP_QUERY = '(min-width: 1024px)';
-const TABLET_MIN_QUERY = '(min-width: 640px)';
+const numero = n => n.toLocaleString('es-AR');
 
-function computeItemsPerView() {
-  if (typeof window === 'undefined') return 3;
-  if (window.matchMedia(DESKTOP_QUERY).matches) return 3;
-  if (window.matchMedia(TABLET_MIN_QUERY).matches) return 2;
-  return 1;
+function lugarDe(indice, visibles, total) {
+  if (visibles <= 1) return `${numero(indice + 1)} de ${numero(total)}`;
+  return `${numero(indice + 1)} a ${numero(indice + visibles)} de ${numero(total)}`;
 }
 
-function computeIsMobile() {
-  return typeof window !== 'undefined' && !window.matchMedia(TABLET_MIN_QUERY).matches;
-}
-
-export default function CategoryPicksCarousel({ title, subtitle, items, renderItem, className, trailing }) {
-  const [itemsPerView, setItemsPerView] = useState(computeItemsPerView);
-  const [mobile, setMobile] = useState(computeIsMobile);
-  const [page, setPage] = useState(0);
-
-  useEffect(() => {
-    const desktopMq = window.matchMedia(DESKTOP_QUERY);
-    const tabletMinMq = window.matchMedia(TABLET_MIN_QUERY);
-    const onChange = () => {
-      setItemsPerView(computeItemsPerView());
-      setMobile(computeIsMobile());
-    };
-    desktopMq.addEventListener('change', onChange);
-    tabletMinMq.addEventListener('change', onChange);
-    return () => {
-      desktopMq.removeEventListener('change', onChange);
-      tabletMinMq.removeEventListener('change', onChange);
-    };
-  }, []);
-
-  const safeItems = items || [];
-  const pageCount = Math.max(1, Math.ceil(safeItems.length / itemsPerView));
-
-  useEffect(() => {
-    setPage(p => Math.min(p, pageCount - 1));
-  }, [pageCount]);
-
-  const canPrev = page > 0;
-  const canNext = page < pageCount - 1;
-
-  const goPrev = useCallback(() => setPage(p => (p > 0 ? p - 1 : p)), []);
-  const goNext = useCallback(() => setPage(p => (p < pageCount - 1 ? p + 1 : p)), [pageCount]);
-
-  const handleKeyDown = useCallback(e => {
-    if (mobile) return;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
-    if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
-  }, [mobile, goPrev, goNext]);
-
-  const trailingAt = Math.max(0, safeItems.length - 1 - itemsPerView);
-  const showChevrons = !mobile && safeItems.length > itemsPerView;
-
-  const trackStyle = mobile
-    ? undefined
-    : {
-        '--per-view': itemsPerView,
-        '--gap': '16px',
-        transform: `translateX(calc(-1 * ${page} * 100%))`,
-      };
-
-  const showHeader = Boolean(subtitle) || showChevrons;
-  const cardClass = ['picks-carousel', className].filter(Boolean).join(' ');
+export default function CategoryPicksCarousel({ title, items, renderItem, className, trailing, total, posicion }) {
+  const { viewportRef, eventos, anterior, siguiente, hayAntes, hayDespues, indice, visibles } = useCarrusel(items.length, posicion);
+  const totalReal = Math.max(total ?? 0, items.length);
+  const centinelaEn = Math.max(0, items.length - 1 - visibles);
 
   return (
-    <Card className={cardClass}>
-      {showHeader && (
-        <CardHeader className="picks-carousel-header">
-          <div className="picks-carousel-headrow">
-            {subtitle && (
-              <CardDescription className="picks-carousel-subtitle">{subtitle}</CardDescription>
-            )}
-            {showChevrons && (
-              <div className="picks-carousel-chevrons">
-                <button type="button" className="picks-carousel-chevron picks-carousel-chevron-prev"
-                  aria-label="Previous" disabled={!canPrev} onClick={goPrev}>
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-                    <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </button>
-                <button type="button" className="picks-carousel-chevron picks-carousel-chevron-next"
-                  aria-label="Next" disabled={!canNext} onClick={goNext}>
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-                    <path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </button>
-              </div>
-            )}
-          </div>
-        </CardHeader>
-      )}
-
-      <CardContent className="picks-carousel-content">
-        <section
-          className={`picks-carousel-viewport${mobile ? ' picks-carousel-viewport-snap' : ''}`}
-          aria-roledescription="carousel"
-          aria-label={title}
-          tabIndex={0}
-          onKeyDown={handleKeyDown}
-        >
-          <div className="picks-carousel-track" style={trackStyle}>
-            {safeItems.map((item, i) => (
-              <div key={item.key ?? item.url} className="picks-carousel-item">
-                {renderItem(item, i)}
-                {i === trailingAt && trailing}
-              </div>
-            ))}
-          </div>
-        </section>
-      </CardContent>
-    </Card>
+    <div className={['picks-carousel', className].filter(Boolean).join(' ')}>
+      <section className="picks-carousel-viewport" aria-roledescription="carrusel" aria-label={title}
+        ref={viewportRef} {...eventos}>
+        <div className="picks-carousel-track">
+          {items.map((item, i) => (
+            <div key={item.key ?? item.url} className="picks-carousel-item celda-entra" style={{ '--i': escalon(i) }}>
+              {renderItem(item, i)}
+              {i === centinelaEn && trailing}
+            </div>
+          ))}
+        </div>
+      </section>
+      <div className="picks-carousel-pie">
+        <div className="picks-carousel-barra" aria-hidden="true">
+          <span style={{ '--avance': (indice + visibles) / totalReal }} />
+        </div>
+        <output className="picks-carousel-lugar">{lugarDe(indice, visibles, totalReal)}</output>
+        <div className="picks-carousel-flechas">
+          <button type="button" className="picks-carousel-flecha" aria-label="Anterior" disabled={!hayAntes} onClick={anterior}>
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <button type="button" className="picks-carousel-flecha picks-carousel-flecha-p" aria-label="Siguiente" disabled={!hayDespues} onClick={siguiente}>
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

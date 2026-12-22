@@ -84,14 +84,14 @@ describe('CategoryPicksView — carousel / list toggle', () => {
     expect(carrusel()).toHaveTextContent('Producto 1');
     expect(carrusel()).toHaveTextContent('Producto 3');
     expect(container.querySelector('.picks-grid')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Vista carrusel' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Carrusel' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('switches to a list holding the highlights and the loaded pages, with no carousel, and remembers it', async () => {
     fetchMejoresPicks.mockResolvedValueOnce({ picks: [pick(3)], nextCursor: null, total: 3 });
     const { container, unmount } = renderView();
 
-    await act(async () => { screen.getByRole('button', { name: 'Vista lista' }).click(); });
+    await act(async () => { screen.getByRole('button', { name: 'Grilla' }).click(); });
     await tocarCentinela();
     expect(await screen.findByText('Producto 3')).toBeInTheDocument();
 
@@ -103,12 +103,12 @@ describe('CategoryPicksView — carousel / list toggle', () => {
 
     unmount();
     renderView();
-    expect(screen.getByRole('button', { name: 'Vista lista' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Grilla' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('falls back to the carousel when the stored mode is unknown', () => {
     localStorage.setItem('picks:viewMode', 'mosaico');
     renderView();
-    expect(screen.getByRole('button', { name: 'Vista carrusel' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Carrusel' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

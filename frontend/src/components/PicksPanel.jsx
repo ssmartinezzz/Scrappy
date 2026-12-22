@@ -1,39 +1,23 @@
-import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { fetchMejores, fmt } from '../api';
-import { SEMANTIC } from '../lib/colors';
-import { CategoryCard } from './ui/category-card';
-import { RubroCard } from './ui/rubro-card';
-import CategoryPicksView, { tagline } from './CategoryPicksView';
-import CategoryPicksCarousel from './CategoryPicksCarousel';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { fetchMejores } from '../api';
+import CategoryPicksView from './CategoryPicksView';
+import Aviso from './marcas/Aviso';
+import VistaRubro from './picks/VistaRubro';
+import VistaRubros from './picks/VistaRubros';
+import Volver from './picks/Volver';
+import { useBusquedaUrl } from '../hooks/useBusquedaUrl';
 import { RUBROS, rubroLabel } from '../lib/rubros';
 import { subChipsDe, chipPorSlug } from '../lib/subcategorias';
 import { canonicalFromSlug, slugify } from '../lib/cat';
+import { ORDENES_DE_PICKS } from '../lib/picks';
 
-
-const INITIAL_BATCH = 9;
-const BATCH_STEP     = 9;
-
-const RUBRO_THEME = {
-  indumentaria: '14 62% 47%',
-  tecnologia:   '222 40% 30%',
-  suplementos:  '147 46% 33%',
-  oficina:      '36 60% 30%',
-  construccion: '20 18% 38%',
-  hogar:        '340 35% 42%',
-  deporte:      '203 62% 34%',
-  juguetes:     '45 78% 38%',
-  libros:       '262 38% 40%',
-  belleza:      '322 38% 42%',
-  electrodomesticos: '178 46% 30%',
-  celulares:    '95 45% 34%',
-  gymrat:       '0 68% 38%',
-};
 const RUBROS_ENTRADA = RUBROS.filter(r => r.key);
 
 const GYMRAT = 'gymrat';
-const GYMRAT_ENTRADA = { key: GYMRAT, icon: '🏋', label: 'Gymrat' };
+const GYMRAT_ENTRADA = { key: GYMRAT, label: 'Gymrat' };
 const ENTRADAS = [...RUBROS_ENTRADA, GYMRAT_ENTRADA];
+const CHIPS = [...RUBROS, GYMRAT_ENTRADA];
 
 const GENEROS = [{ key: 'hombre', label: 'Hombre' }, { key: 'mujer', label: 'Mujer' }];
 
@@ -72,150 +56,6 @@ const cargarPicks = (key, genero) => {
   if (key !== GYMRAT) return fetchMejores(key);
   return fetchMejores('', genero ? { gymrat: true, genero } : { gymrat: true });
 };
-
-function CategoryBanner({ cat, onClick }) {
-  const pick1 = cat.picks?.[0];
-  const img   = cat.imgCat || pick1?.img || '';
-
-  return (
-    <CategoryCard
-      imageUrl={img}
-      title={cat.categoria}
-      subtitle={tagline(cat.categoria, pick1, cat.mediana)}
-      count={cat.count || 0}
-      onClick={() => onClick(cat)}
-    >
-      {pick1 && (
-        <p className="mt-2 font-mono text-sm font-extrabold" style={{ color: SEMANTIC.positive }}>
-          desde ${fmt(pick1.precio)}
-          {pick1.esPack && (
-            <span className="card-price-unit"> · ${fmt(pick1.precioUnitario)} c/u · x{pick1.cantidadUnidades}</span>
-          )}
-        </p>
-      )}
-    </CategoryCard>
-  );
-}
-
-function CategorySearchBar({ value, onChange }) {
-  return (
-    <input
-      className="picks-search"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder="Buscar categoría..."
-      aria-label="Buscar categoría"
-    />
-  );
-}
-
-function resumenRubro(cats) {
-  const lista = cats || [];
-  const conImagen = lista.find(c => c.imgCat || c.picks?.[0]?.img);
-  return {
-    img: conImagen ? (conImagen.imgCat || conImagen.picks[0].img) : '',
-    categorias: lista.length,
-    productos: lista.reduce((acc, c) => acc + (c.count || 0), 0),
-  };
-}
-
-function RubroCarousel({ byRubro, cargando, onSelect }) {
-  return (
-    <div className="picks-immersive">
-      <div className="picks-header">
-        <div className="picks-title">Picks</div>
-        <div className="picks-subtitle">Elegí un rubro, o Gymrat para todo lo de gym</div>
-      </div>
-
-      <div className="picks-main">
-        <CategoryPicksCarousel
-          title="Rubros"
-          subtitle={cargando ? 'Cargando…' : undefined}
-          items={ENTRADAS}
-          className="picks-rubro-carousel"
-          renderItem={r => {
-            const { img, categorias, productos } = resumenRubro(byRubro[r.key]);
-            let picksStats = `${categorias} categorías · ${productos.toLocaleString('es-AR')} productos`;
-            if (!categorias) picksStats = cargando ? 'Cargando…' : 'Sin picks todavía';
-            return (
-              <RubroCard
-                imageUrl={img}
-                icon={r.icon}
-                title={r.label}
-                themeColor={RUBRO_THEME[r.key]}
-                stats={picksStats}
-                onClick={() => onSelect(r.key)}
-              />
-            );
-          }}
-        />
-      </div>
-    </div>
-  );
-}
-
-function PicksGallery({ cats, busq, onSelectCat, subtitulo = 'Un producto por categoría' }) {
-  const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH);
-  const sentinelRef = useRef(null);
-
-  const filtered = useMemo(() => (
-    (busq
-      ? cats.filter(c => c.categoria.toLowerCase().includes(busq.toLowerCase()))
-      : [...cats]
-    ).sort((a, b) => a.categoria.localeCompare(b.categoria, 'es', { sensitivity: 'base' }))
-  ), [cats, busq]);
-
-  useEffect(() => {
-    setVisibleCount(INITIAL_BATCH);
-  }, [filtered]);
-
-  const visible = filtered.slice(0, visibleCount);
-
-  useEffect(() => {
-    if (visibleCount >= filtered.length) return;
-    const el = sentinelRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries[0].isIntersecting) {
-          setVisibleCount(v => Math.min(v + BATCH_STEP, filtered.length));
-        }
-      },
-      { rootMargin: '600px', threshold: 0 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [visibleCount, filtered.length]);
-
-  return (
-    <div className="picks-immersive">
-      <div className="picks-header">
-        <div className="picks-title">Picks</div>
-        <div className="picks-subtitle">{subtitulo}</div>
-      </div>
-
-      <div className="picks-main">
-        {filtered.length === 0 && proximos.length === 0 ? (
-          <div className="picks-empty">
-            Sin resultados para "{busq}". Probá otra búsqueda.
-          </div>
-        ) : (
-          <>
-            <div className="picks-grid">
-              {visible.map(cat => (
-                <CategoryBanner key={cat.categoria} cat={cat} onClick={onSelectCat} />
-              ))}
-            </div>
-            {visibleCount < filtered.length && (
-              <div ref={sentinelRef} className="picks-sentinel" />
-            )}
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function usePicksPorRubro(clave, rubro, genero) {
   const [byRubro, setByRubro] = useState({});
@@ -260,25 +100,16 @@ function useRedireccionLegado(legado, resumenListo, byRubro) {
   return destino;
 }
 
-function migasDe(rubro, generoRuta, navigate) {
-  const migas = [{ label: 'Picks', onClick: () => navigate('/picks') }];
-  if (rubro === GYMRAT) {
-    migas.push({ label: GYMRAT_ENTRADA.label, onClick: () => navigate(rutaDe(GYMRAT)) });
-    if (generoRuta) migas.push({
-      label: GENEROS.find(g => g.key === generoRuta)?.label ?? generoRuta,
-      onClick: () => navigate(rutaDe(GYMRAT, generoRuta)),
-    });
-  } else {
-    migas.push({ label: rubro === '' ? 'Todos' : rubroLabel(rubro), onClick: () => navigate(rutaDe(rubro)) });
-  }
-  return migas;
+function tituloDe(rubro) {
+  if (rubro === GYMRAT) return GYMRAT_ENTRADA.label;
+  return rubro === '' ? 'Todos los rubros' : rubroLabel(rubro);
 }
 
 const pickFiltersDe = (rubro, genero) => (rubro === GYMRAT
   ? { rubro: '', gymrat: true, genero }
   : { rubro: rubro || '', gymrat: false, genero: '' });
 
-function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, deporte, onNavegar, migas, onBack, onProductClick }) {
+function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, deporte, onNavegar, destino, onBack, onProductClick }) {
   const subChips = cat && rubro !== GYMRAT ? subChipsDe(cat) : undefined;
   const chip = subSlug ? chipPorSlug(subChips, subSlug) : undefined;
   const subHuerfano = Boolean(cat && subSlug && !chip);
@@ -297,7 +128,7 @@ function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, depo
   }, [deporteHuerfano, onDeporteChange]);
   if (cat) return (
     <div className="picks-scroll picks-scroll--detalle">
-      <CategoryPicksView cat={cat} onBack={onBack} migas={migas}
+      <CategoryPicksView cat={cat} onBack={onBack} destino={destino}
                           onProductClick={onProductClick}
                           subChips={subChips}
                           sub={subValor}
@@ -310,31 +141,58 @@ function DetalleCategoria({ cat, buscando, rubro, genero, subSlug, capSlug, depo
                           pickFilters={pickFiltersDe(rubro, genero)}/>
     </div>
   );
-  if (buscando) return (
-    <div className="picks-scroll">
-      <div className="picks-state-msg">Cargando…</div>
-    </div>
-  );
   return (
     <div className="picks-scroll">
-      <div className="picks-catdetail">
-        <button onClick={onBack} className="picks-back-btn">← Volver</button>
-        <div className="picks-state-msg">
-          No encontramos esta categoría. Puede que ya no exista o que el enlace esté desactualizado.
-        </div>
+      <div className="pic">
+        <Volver destino={destino} onVolver={onBack} />
+        {buscando
+          ? <output className="mar-sub">Cargando…</output>
+          : <Aviso titulo="No encontramos esta categoría" texto="Puede que ya no exista o que el enlace esté desactualizado." />}
       </div>
     </div>
   );
 }
 
+function useVuelta(vista, clave) {
+  const raizRef = useRef(null);
+  const previa = useRef(vista);
+  const guardado = useRef({ clave: null, top: 0, busqueda: '' });
+
+  useLayoutEffect(() => {
+    const anterior = previa.current;
+    previa.current = vista;
+    if (anterior === vista) return;
+    const raiz = raizRef.current;
+    const scroll = raiz.querySelector('.picks-scroll');
+    scroll.scrollTop = vista === `grilla:${guardado.current.clave}` ? guardado.current.top : 0;
+    if (anterior.startsWith('grilla:') && vista.startsWith('grilla:')) return;
+    raiz.querySelector('h1')?.focus({ preventScroll: true });
+  }, [vista]);
+
+  const guardar = useCallback(busqueda => {
+    guardado.current = { clave, top: raizRef.current.querySelector('.picks-scroll').scrollTop, busqueda };
+  }, [clave]);
+  const busquedaDe = useCallback(() => (guardado.current.clave === clave ? guardado.current.busqueda : ''), [clave]);
+
+  return { raizRef, guardar, busquedaDe };
+}
+
+function vistaDe(rubro, clave, catSlug) {
+  if (rubro === null) return 'rubros';
+  return catSlug || rubro === undefined ? 'detalle' : `grilla:${clave}`;
+}
+
 export default function PicksPanel({ onProductClick }) {
   const { '*': resto } = useParams();
   const navigate = useNavigate();
-  const { search } = useLocation();
-  const deporte = new URLSearchParams(search).get('deporte') || '';
+  const { state } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const deporte = params.get('deporte') || '';
+  const q = params.get('q') ?? '';
+  const pedido = params.get('orden');
+  const orden = ORDENES_DE_PICKS.some(o => o.v === pedido) ? pedido : ORDENES_DE_PICKS[0].v;
   const { rubro, genero: generoRuta, catSlug, subSlug, capSlug, legado, renombrado } = leerRuta(resto);
   const genero = generoRuta || GENEROS[0].key;
-  const [busq, setBusq] = useState('');
 
   const clave = rubro == null ? null : claveCache(rubro, genero);
   const { byRubro, resumenListo } = usePicksPorRubro(clave, rubro, genero);
@@ -343,81 +201,73 @@ export default function PicksPanel({ onProductClick }) {
     if (renombrado) navigate(renombrado, { replace: true });
   }, [renombrado, navigate]);
 
-  const abrirRubro = useCallback(key => {
-    setBusq('');
-    navigate(rutaDe(key));
-  }, [navigate]);
+  const cambiar = useCallback((nombre, valor, omitir) => {
+    setParams(previo => {
+      const siguiente = new URLSearchParams(previo);
+      if (valor === omitir) siguiente.delete(nombre);
+      else siguiente.set(nombre, valor);
+      return siguiente;
+    }, { replace: true, state });
+  }, [setParams, state]);
+  const busqueda = useBusquedaUrl(q, !catSlug && rubro !== undefined, cambiar);
+  const { olvidar, texto } = busqueda;
+  const posicionRubros = useRef(0);
+  const { raizRef, guardar, busquedaDe } = useVuelta(vistaDe(rubro, clave, catSlug), clave);
+
+  const irARubro = useCallback((key, gen) => {
+    olvidar();
+    const conOrden = orden === ORDENES_DE_PICKS[0].v ? '' : `?orden=${orden}`;
+    navigate(rutaDe(key, gen) + conOrden);
+  }, [olvidar, navigate, orden]);
+
+  const abrirCategoria = useCallback((key, categoria, sub) => {
+    const siguiente = new URLSearchParams(params);
+    if (texto.trim()) siguiente.set('q', texto);
+    else siguiente.delete('q');
+    guardar(siguiente.size > 0 ? `?${siguiente}` : '');
+    olvidar();
+    navigate(rutaDe(key, key === GYMRAT ? generoRuta : '', categoria, sub));
+  }, [params, texto, guardar, olvidar, navigate, generoRuta]);
 
   const cats = clave === null ? [] : byRubro[clave];
-  const loading = clave !== null && !cats;
 
-  if (rubro === undefined) return (
-    <DetalleCategoria buscando={!resumenListo || Boolean(destinoLegado)}
-                      onBack={() => navigate('/picks')} onProductClick={onProductClick}/>
-  );
-
-  if (catSlug) {
-    const catActual = canonicalFromSlug(catSlug, cats);
+  function contenido() {
+    if (rubro === undefined) return (
+      <DetalleCategoria buscando={!resumenListo || Boolean(destinoLegado)} destino="Rubros"
+                        onBack={() => navigate('/picks')} onProductClick={onProductClick}/>
+    );
+    if (catSlug) {
+      const catActual = canonicalFromSlug(catSlug, cats);
+      return (
+        <DetalleCategoria cat={catActual} buscando={!cats} rubro={rubro} genero={genero}
+                          subSlug={rubro === GYMRAT ? undefined : subSlug}
+                          capSlug={rubro === GYMRAT ? undefined : capSlug}
+                          deporte={deporte}
+                          onNavegar={(sub, cap, opts, dep = deporte) => navigate(rutaDe(rubro, generoRuta, catActual?.categoria, sub, cap, dep), opts)}
+                          destino={tituloDe(rubro)}
+                          onBack={() => navigate(rutaDe(rubro, generoRuta) + busquedaDe())} onProductClick={onProductClick}/>
+      );
+    }
+    if (rubro === null) return (
+      <div className="picks-scroll">
+        <VistaRubros entradas={ENTRADAS} rubros={RUBROS_ENTRADA} byRubro={byRubro} cargando={!resumenListo}
+          busqueda={busqueda} posicion={posicionRubros} onRubro={irARubro} onAbrir={abrirCategoria} />
+      </div>
+    );
     return (
-    <DetalleCategoria cat={catActual} buscando={loading} rubro={rubro} genero={genero}
-                      subSlug={rubro === GYMRAT ? undefined : subSlug}
-                      capSlug={rubro === GYMRAT ? undefined : capSlug}
-                      deporte={deporte}
-                      onNavegar={(sub, cap, opts, dep = deporte) => navigate(rutaDe(rubro, generoRuta, catActual?.categoria, sub, cap, dep), opts)}
-                      migas={migasDe(rubro, generoRuta, navigate)}
-                      onBack={() => navigate(rutaDe(rubro, generoRuta))} onProductClick={onProductClick}/>
+      <div className="picks-scroll">
+        <VistaRubro clave={clave} rubro={rubro} titulo={tituloDe(rubro)} cats={cats} byRubro={byRubro}
+          entradas={RUBROS_ENTRADA} chips={CHIPS}
+          generos={rubro === GYMRAT ? GENEROS : undefined} genero={genero}
+          orden={orden} busqueda={busqueda}
+          onVolver={() => navigate('/picks')}
+          onRubro={irARubro}
+          onGenero={g => irARubro(GYMRAT, g)}
+          onOrden={v => cambiar('orden', v, ORDENES_DE_PICKS[0].v)}
+          onAbrir={(categoria, sub, key = rubro) => abrirCategoria(key, categoria, sub)} />
+      </div>
     );
   }
 
-  if (rubro === null) return (
-    <div className="picks-panel">
-      <div className="picks-scroll">
-        <RubroCarousel byRubro={byRubro} cargando={!resumenListo} onSelect={abrirRubro} />
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="picks-panel">
-      <div className="picks-rubro-bar">
-        <button onClick={() => navigate('/picks')} className="picks-rubro-back"
-          aria-label="Volver a los rubros">← Rubros</button>
-        {RUBROS.map(r => (
-          <button key={r.key} onClick={() => abrirRubro(r.key)}
-            className={`picks-rubro-btn${rubro===r.key ? ' active' : ''}`}
-          >{r.icon} {r.label}</button>
-        ))}
-        <button onClick={() => abrirRubro(GYMRAT)}
-          className={`picks-rubro-btn${rubro===GYMRAT ? ' active' : ''}`}
-        >{GYMRAT_ENTRADA.icon} {GYMRAT_ENTRADA.label}</button>
-        {rubro === GYMRAT && (
-          <div className="picks-genero" role="group" aria-label="Género">
-            {GENEROS.map(g => (
-              <button key={g.key} onClick={() => navigate(rutaDe(GYMRAT, g.key))}
-                className={`picks-rubro-btn${genero===g.key ? ' active' : ''}`}
-              >{g.label}</button>
-            ))}
-          </div>
-        )}
-        <CategorySearchBar value={busq} onChange={setBusq} />
-      </div>
-
-      <div className="picks-scroll">
-        {loading && (
-          <div className="picks-state-msg">
-            Cargando…
-          </div>
-        )}
-        {!loading && cats.length === 0 && (
-          <div className="picks-state-msg">
-            Sin datos. Ejecutá un scraping primero.
-          </div>
-        )}
-        {!loading && cats.length > 0 && (
-          <PicksGallery cats={cats} busq={busq} onSelectCat={c => navigate(rutaDe(rubro, generoRuta, c.categoria))}
-            subtitulo={rubro === GYMRAT ? 'Marcas de gym' : undefined} />
-        )}
-      </div>
-    </div>
-  );
+  return <div className="picks-panel" ref={raizRef}>{contenido()}</div>;
 }

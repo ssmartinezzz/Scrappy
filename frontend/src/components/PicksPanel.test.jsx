@@ -53,7 +53,7 @@ describe('PicksPanel — Gymrat', () => {
     await user.click(await screen.findByRole('button', { name: 'Gymrat' }));
     await screen.findByText('Creatina Gym');
 
-    expect(screen.getByRole('button', { name: /Gymrat/ })).toHaveClass('active');
+    expect(screen.getByRole('button', { name: /Gymrat/ })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
@@ -67,6 +67,7 @@ describe('PicksPanel — gallery order', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Gymrat' }));
     await screen.findByText('Bombacha');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Ordenar por' }), 'A–Z');
 
     const orden = ['Álbum', 'Bombacha', 'Calza', 'Zapatilla'].map(n => screen.getByText(n));
     for (let i = 0; i < orden.length - 1; i++) {

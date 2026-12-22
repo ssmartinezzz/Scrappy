@@ -799,227 +799,176 @@ body { overflow-x: hidden; }
 .supl-card-price { font: 700 .92rem/1 var(--mono); color: var(--g); font-variant-numeric: tabular-nums; }
 .supl-card-marca { font: .62rem/1 var(--mono); color: var(--t4); text-transform: uppercase; letter-spacing: .03em; }
 
-/* ===== PICKS IMMERSIVE GALLERY (/picks view only) =====
-   Editorial surface that reuses the SAME light/warm palette as the rest of
-   the dashboard (var(--bg)/--s1../--t1../--bd/--bd2 from :root) — no scoped
-   color override. Category cards (CategoryBanner in PicksPanel.jsx) render
-   via the shadcn-style ui/category-card.jsx primitive (Tailwind utility
-   classes, not .picks-card* — see below), sitting in a dynamic multi-column
-   grid (see .picks-grid) whose column count recomputes from viewport width
-   instead of one fixed card per row. */
-.picks-immersive {
-  background: var(--bg);
-  color: var(--t1);
-  min-height: 100%;
-}
-
-.picks-header { display: flex; flex-direction: column; gap: 4px;
-  padding: .75rem 1.25rem 0; }
-.picks-title { font: 800 .9rem/1.2 var(--font); color: var(--t1); }
-.picks-subtitle { font: .65rem/1.4 var(--font); color: var(--t4); margin-top: 2px; }
-
-.picks-search { padding: 6px 12px; border-radius: 20px; border: 1.5px solid var(--bd2);
-  background: var(--s2); color: var(--t1); font: .78rem var(--font); outline: none;
-  flex: 1; min-width: 120px;
-  transition: border-color .15s, box-shadow .15s; }
-.picks-search::placeholder { color: var(--t4); }
-.picks-search:focus-visible { border-color: var(--p); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 35%, transparent); }
-
-.picks-main { min-width: 0; padding: 1rem 1.25rem; }
-
-/* Dynamic column count — mobile-first breakpoints. Base gives 2-up at 375px
-   (2*160+10=330 <= 335px content width). Bumps to 220 at sm for tablet and
-   280 at lg for desktop, preserving ~3-4 columns at 1440px (pre-change feel). */
-.picks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-@media (min-width: 560px) {
-  .picks-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-}
-@media (min-width: 900px) {
-  .picks-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-}
-
-.picks-sentinel { height: 1px; margin-top: 4px; }
-
-/* ===== PICKS DETAIL + PANEL CHROME ===== */
-/* Panel shell + rubro chrome */
+/* ===== PICKS ===== */
 .picks-panel { display: flex; flex-direction: column; height: 100%; }
-.picks-scroll { flex: 1; overflow-y: auto; }
-.picks-state-msg { color: var(--t4); text-align: center; padding: 3rem; }
-.picks-rubro-bar { padding: .65rem 1.25rem; background: var(--s1);
-  border-bottom: 1px solid var(--bd); display: flex; gap: 8px; align-items: center;
-  flex-wrap: wrap; flex-shrink: 0; }
-.picks-rubro-btn { padding: 4px 10px; border-radius: 16px; border: none; cursor: pointer;
-  font-size: .72rem; font-weight: 700; background: var(--s2); color: var(--t4); }
-.picks-rubro-btn.active { background: var(--p); color: var(--on-accent); }
-.picks-genero { display: flex; gap: 4px; padding-left: 8px; border-left: 1px solid var(--bd2); }
-.picks-rubro-back { padding: 4px 10px; border-radius: 16px; border: 1px solid var(--bd2);
-  background: var(--s2); color: var(--t2); font: 700 .72rem var(--font); cursor: pointer;
-  flex-shrink: 0; }
-.picks-rubro-back:hover { background: var(--s3); color: var(--t1); }
-.picks-rubro-back:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; }
-
-.picks-subchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 1rem; padding: 0; border: 0; min-inline-size: 0; }
-.picks-catdetail-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 0 0 1rem; }
-.picks-catdetail-toolbar .picks-subchips { margin: 0; flex: 1 1 auto; }
-.picks-view-toggle { display: flex; gap: 8px; margin: 0 0 0 auto; padding: 0; border: 0; min-inline-size: 0; }
-.picks-view-btn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
-  border-radius: 8px; border: 1.5px solid var(--bd2); background: var(--s2); color: var(--t3); cursor: pointer; }
-.picks-view-btn.active { background: var(--p); color: var(--on-accent); }
-.picks-view-btn:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; }
-
-/* CatDetail header */
-.picks-catdetail { padding: 1rem 1.25rem; max-width: 1400px; margin: 0 auto; }
-.picks-back-btn { background: none; border: none; cursor: pointer; color: var(--p2);
-  font-size: .8rem; margin-bottom: 12px; padding: 0; display: flex; align-items: center; gap: 5px; }
-/* Sticky bar of the category detail: back + breadcrumb, reachable while the list scrolls. The detail is not its own
-   scroll container (.picks-scroll--detalle), so the bar sticks to the page scroll, right under the fixed app header. */
+.picks-scroll { flex: 1; overflow-x: hidden; overflow-y: auto; container-type: inline-size; }
 .picks-scroll--detalle { overflow: visible; }
-/* Mobile first: 44px touch targets (Apple HIG minimum) and phone-readable text; desktop tightens at 900px. */
-.picks-crumbbar { position: sticky; top: var(--sticky-offset); z-index: var(--z-chrome-sub);
-  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 56px;
-  margin: -1rem -1.25rem .9rem; padding: .4rem 1.25rem;
-  padding-left: max(1.25rem, env(safe-area-inset-left)); padding-right: max(1.25rem, env(safe-area-inset-right));
-  background: var(--s1); border-bottom: 1px solid var(--bd); box-shadow: 0 2px 8px rgb(0 0 0 / .12); }
-.picks-crumbbar .picks-back-btn { margin-bottom: 0; font-weight: 700; font-size: 1rem; min-height: 44px; padding: 0 4px; }
-.picks-crumbs { display: flex; flex-wrap: wrap; align-items: center; list-style: none; font-size: .95rem; color: var(--t4); }
-.picks-crumbs li { display: flex; align-items: center; }
-.picks-crumbs li + li::before { content: '›'; margin: 0 8px; color: var(--t4); }
-.picks-crumb { background: none; border: none; padding: 0 2px; min-height: 44px; cursor: pointer; font: inherit; color: var(--t3); }
+.picks-sentinel { height: 1px; }
+.picks-empty { padding: 56px 16px; font: 400 14px/1.45 var(--font); color: var(--t3); text-align: center; }
+.pic { position: relative; display: flex; flex-direction: column; gap: 12px; max-width: 1264px; margin: 0 auto; padding: 8px 16px 56px; }
+.pic h1:focus { outline: none; }
+.pic-titulo { min-width: 0; }
+.pic-titulo-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.pic-buscar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; margin: 0 -16px; padding: 4px 16px 8px; background: var(--bg); color: var(--t3); }
+.pic-buscar > svg { position: absolute; left: 32px; pointer-events: none; }
+.pic-buscar-input { width: 100%; height: 48px; padding: 0 48px 0 44px; border-radius: 12px; font: 400 14px/1 var(--font); }
+.pic-buscar-input::placeholder { color: var(--t3); opacity: 1; text-overflow: ellipsis; }
+.pic-buscar-input::-webkit-search-cancel-button { display: none; }
+.pic-buscar-input:focus, .pic-buscar-input:not(:placeholder-shown) { border: 2px solid var(--p); }
+.pic-buscar-borrar { position: absolute; right: 20px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--t2); cursor: pointer; }
+.pic-buscar-borrar:focus-visible { outline: 2px solid var(--p); outline-offset: -2px; }
+.pic-chips { min-width: 0; }
+.pic-chips .opo-chips { margin: 0 -16px; }
+.pic-orden { position: absolute; top: 8px; right: 16px; }
+.pic-cuerpo { min-width: 0; }
+.opo-chips-desliza { position: relative; }
+.opo-chips-desliza .opo-chip.activo { position: relative; z-index: 0; background: none; }
+.opo-chips-desliza .opo-chip.activo::before { content: ''; position: absolute; z-index: -1; top: 0; left: 0; width: 100%; height: 100%; border-radius: inherit; background: var(--p); }
+.pic-segmento { flex: none; display: inline-flex; gap: 4px; margin: 0; padding: 4px; border: 0; border-radius: 12px; min-inline-size: 0; background: var(--s2); }
+.pic-segmento button { height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: none; color: var(--t2); font: 600 14px/1 var(--font); cursor: pointer;
+  transition: background var(--dur-fade) ease-out; }
+.pic-segmento button.active { background: var(--p); color: var(--on-accent); }
+.pic-segmento button:focus-visible, .pic-chip:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; }
+.pic-seccion { display: flex; flex-direction: column; gap: 16px; margin-top: 40px; }
+.pic-grilla { display: flex; flex-direction: column; gap: 24px; margin: 0; padding: 4px 0 0; list-style: none; }
+.pic-grilla > li { min-width: 0; }
+.pic-tile { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; gap: 16px; }
+.pic-placa { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--plate-line); border-radius: 12px; background: var(--plate); }
+.pic-foto { display: block; width: 100%; height: 100%; padding: 8%; object-fit: contain; user-select: none; }
+.pic-sin-foto { display: grid; place-items: center; width: 100%; height: 100%; color: #716756; }
+.pic-tile-datos { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pic-tile-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pic-tile-nombre { min-width: 0; font: 600 16px/20px var(--font); }
+.pic-abrir { max-width: 100%; padding: 0; border: 0; background: none; font: inherit; color: var(--t1); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.pic-abrir::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.pic-abrir:focus-visible { outline: none; }
+.pic-abrir:focus-visible::after { outline: 3px solid var(--p); outline-offset: 4px; }
+.pic-tile-cuenta { flex: none; font: 400 12px/20px var(--font); color: var(--t3); font-variant-numeric: tabular-nums; }
+.pic-tile-precio { font: 400 13px/18px var(--font); color: var(--t3); font-variant-numeric: tabular-nums; }
+.pic-tile-precio strong { font-size: 14px; font-weight: 700; color: var(--t1); }
+.pic-atajos { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; }
+.pic-atajo { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: var(--s2); color: var(--t1); font: 600 13px/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background var(--dur-fade) ease-out; }
+.pic-atajo-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pic-atajo-cuenta { font-weight: 400; color: var(--t3); }
+.pic-atajo:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; }
+.pic-atajo-coincide { background: var(--pastel); color: #26231F; }
+.pic-atajo-coincide .pic-atajo-cuenta { color: inherit; }
+.pic-atajos-mas { flex: none; font: 600 13px/1 var(--font); color: var(--t3); }
+.pic-hueso { display: block; border-color: transparent; border-radius: 4px; background: var(--s2); }
+.pic-placa.pic-hueso { border-radius: 12px; }
+.pic-hueso-nombre { width: 55%; height: 20px; }
+.pic-hueso-precio { width: 75%; height: 18px; }
+.pic-hueso-atajo { width: 90%; height: 32px; border-radius: 999px; }
+.pic-grilla.grid-skeleton { margin-top: 0; }
+.pic-otros { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pic-otro { position: relative; display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px; border: 1px solid var(--bd); border-radius: 12px; background: var(--s1); }
+.pic-otro-placa { flex: none; width: 72px; height: 72px; overflow: hidden; border-radius: 8px; background: var(--plate); }
+.pic-otro-datos { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.pic-otro-datos .pic-atajos { max-width: 100%; }
+.pic-otro-nombre { font: 600 16px/20px var(--font); }
+.pic-detalle .pic-segmento { position: absolute; top: 4px; right: 16px; z-index: 3; }
+.pic-barra { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.pic-filtros { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
+.pic-filtro { display: flex; gap: 8px; margin: 0 -16px; padding: 2px 16px; border: 0; min-inline-size: 0; overflow-x: auto; scrollbar-width: none; }
+.pic-filtro::-webkit-scrollbar { display: none; }
+.pic-chip { flex: none; height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--s2); color: var(--t2); font: 600 14px/1 var(--font); white-space: nowrap;
+  cursor: pointer; transition: background var(--dur-fade) ease-out; }
+.pic-chip-cuenta { font-weight: 400; }
+.pic-chip.active { background: var(--p); color: var(--on-accent); }
+.pic-volver-fijo { position: sticky; top: var(--sticky-offset); z-index: 3; margin: 0 -16px; padding: 0 16px; background: var(--bg); }
+.picks-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
+.pic-producto { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--t1); text-align: left; cursor: pointer; }
+.pic-producto:focus-visible { outline: 3px solid var(--p); outline-offset: 4px; }
+.pic-producto .pic-placa { margin-bottom: 8px; }
+.pic-etiqueta { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 16px); padding: 6px 12px; border-radius: 999px; background: var(--pastel); color: #26231F; font: 600 13px/16px var(--font); }
+.pic-producto-nombre { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 40px; font: 500 15px/20px var(--font); overflow-wrap: anywhere; }
+.pic-producto-precio { font: 700 22px/28px var(--font); font-variant-numeric: tabular-nums; }
+.pic-producto-baja { font: 600 13px/18px var(--font); color: var(--g); }
+.pic-producto-dato { font: 400 13px/18px var(--font); color: var(--t3); }
+.picks-carousel { --borde: 16px; min-width: 0; }
+.picks-carousel-viewport { margin: 0 calc((100cqw - 100%) / -2) 0 -16px; padding: 8px var(--borde) 8px 16px; scroll-padding-left: 16px; overflow-x: auto;
+  scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; user-select: none; }
+.picks-carousel-viewport::-webkit-scrollbar { display: none; }
+.picks-carousel-viewport[data-viaja] { scroll-snap-type: none; }
+.picks-carousel-track { display: flex; gap: 16px; width: max-content; }
+.picks-carousel-item { position: relative; flex: none; width: 290px; scroll-snap-align: start; }
+.pic-carrusel-rubros .picks-carousel-item { width: 312px; }
+.picks-carousel-item > .picks-sentinel { position: absolute; top: 0; left: 0; right: 0; }
+.pic-carrusel-productos .pic-placa { aspect-ratio: 290 / 330; }
+.picks-carousel-pie { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.picks-carousel-barra { flex: 1; max-width: 360px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--s3); }
+.picks-carousel-barra span { display: block; height: 100%; min-width: 4px; width: calc(var(--avance) * 100%); border-radius: 2px; background: var(--p); }
+.picks-carousel-lugar { display: block; font: 400 14px/1.4 var(--font); color: var(--t3); font-variant-numeric: tabular-nums; }
+.picks-carousel-flechas { display: none; gap: 8px; margin-left: auto; }
+.picks-carousel-flecha { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 999px; background: var(--s2); color: var(--t1); cursor: pointer; }
+.picks-carousel-flecha-p { background: var(--p); color: var(--on-accent); }
+.picks-carousel-flecha:disabled { opacity: .4; cursor: not-allowed; }
+.picks-carousel-flecha:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; }
+.pic-rubro { position: relative; display: flex; flex-direction: column; height: 500px; padding: 10px; border-radius: 16px; background: var(--pastel); color: #26231F; }
+.pic-rubro-placa { flex: 1; min-height: 0; overflow: hidden; border-radius: 10px; background: #FFFFFF; }
+.pic-rubro-titulo { margin: 16px 8px 0; font: 700 26px/1.15 var(--font); letter-spacing: -.01em; }
+.pic-rubro .pic-abrir { color: inherit; }
+.pic-rubro .pic-abrir::after { border-radius: 16px; }
+.pic-rubro-detalle { margin: 4px 8px 0; font: 500 13px/18px var(--font); }
+.pic-rubro .pic-atajos { height: 40px; margin: 12px 8px 8px; }
+.pic-rubro .pic-atajo { background: rgb(255 255 255 / .72); color: inherit; }
+@media (min-width: 560px) {
+  .pic-otros { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px 20px; }
+  .picks-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 20px; }
+}
+@media (min-width: 768px) {
+  .pic { display: grid; grid-template-columns: minmax(0, 1fr) 148px 172px; grid-template-areas: 'volver volver volver' 'titulo buscar buscar' 'chips chips orden' 'cuerpo cuerpo cuerpo'; align-items: center; gap: 20px; padding: 24px 24px 72px; }
+  .pic-volver { grid-area: volver; }
+  .pic-titulo { grid-area: titulo; }
+  .pic-buscar { grid-area: buscar; position: relative; z-index: auto; margin: 0; padding: 0; background: none; }
+  .pic-buscar > svg { left: 16px; }
+  .pic-buscar-borrar { right: 4px; }
+  .pic-chips { grid-area: chips; }
+  .pic-chips .opo-chips { margin: 0; }
+  .pic-orden { grid-area: orden; position: static; align-self: start; }
+  .pic-cuerpo { grid-area: cuerpo; }
+  .pic-grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 20px; }
+  .pic-tile { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .pic-tile .pic-placa { aspect-ratio: 3 / 2; }
+  .pic-tile .pic-atajo { height: 32px; }
+  .pic-segmento button { height: 36px; }
+  .pic-detalle .pic-segmento { position: static; }
+  .pic-detalle { display: flex; flex-direction: column; align-items: stretch; }
+  .pic-volver-fijo { margin: 0 -24px; padding: 0 24px; }
+  .pic-barra { flex-direction: row; justify-content: space-between; gap: 24px; }
+  .pic-filtro { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
+  .pic-chip { height: 36px; }
+  .picks-carousel { --borde: 24px; }
+  .picks-carousel-item { width: 285px; }
+  .pic-carrusel-rubros .picks-carousel-item { width: 284px; }
+  .pic-carrusel-productos .pic-placa { aspect-ratio: 285 / 276; }
+  .picks-carousel-barra { flex: 0 1 360px; }
+  .picks-carousel-flechas { display: flex; }
+}
 @media (min-width: 900px) {
-  .picks-crumbbar { min-height: 48px; }
-  .picks-crumbbar .picks-back-btn { font-size: .9rem; min-height: 36px; }
-  .picks-crumbs { font-size: .85rem; }
-  .picks-crumb { min-height: 36px; }
+  .pic { grid-template-columns: minmax(0, 1fr) 268px 172px; padding: 32px 32px 72px; }
+  .pic-volver-fijo { margin: 0 -32px; padding: 0 32px; }
+  .picks-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-.picks-crumb:hover { color: var(--p2); text-decoration: underline; }
-.picks-crumb:focus-visible, .picks-crumbbar .picks-back-btn:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; }
-.picks-crumb-actual { color: var(--t1); font-weight: 700; }
-.picks-catdetail-title { font-size: 1.1rem; font-weight: 900; color: var(--t1); margin-bottom: 2px; }
-.picks-catdetail-meta { font-size: .72rem; color: var(--t4); margin-bottom: 4px; }
-.picks-catdetail-tagline { font-size: .78rem; color: var(--p2); margin-bottom: 1.2rem; font-style: italic; }
-
-/* CatDetail pick item — card VERTICAL (foto arriba, texto abajo). Rendered
-   inside CategoryPicksCarousel's track (see .picks-carousel-* below); the
-   grid wrapper that used to hold these (.picks-pick-list) is gone — the
-   carousel track owns layout now. */
-.picks-pick-item { display: flex; flex-direction: column; background: var(--s2);
-  border-radius: 16px; overflow: hidden; border: 1.5px solid; cursor: pointer;
-  transition: all .15s; height: 100%; }
-.picks-pick-imgwrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--s3); }
-.picks-pick-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.picks-pick-imgph { width: 100%; height: 100%; display: flex; align-items: center;
-  justify-content: center; font-size: 2.2rem; color: var(--t4); }
-.picks-pick-rank { position: absolute; top: 8px; left: 8px; font-size: 1.15rem; line-height: 1;
-  background: rgba(0,0,0,.55); border-radius: 9px; padding: 4px 7px; backdrop-filter: blur(2px); }
-.picks-pick-body { display: flex; flex-direction: column; gap: 4px; padding: .8rem .9rem 1rem; flex: 1; }
-.picks-pick-label { font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
-.picks-pick-name { font-size: .9rem; font-weight: 600; color: var(--t1); line-height: 1.25;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.picks-pick-meta { font-size: .7rem; color: var(--t4); }
-.picks-pick-badge { color: var(--p2); margin-left: 5px; }
-.picks-pick-pct { font-size: .7rem; }
-.picks-pick-pricerow { margin-top: auto; padding-top: .5rem; display: flex; flex-direction: column; gap: 1px; }
-.picks-pick-price-val { font-size: 1.12rem; font-weight: 800; color: var(--t1); }
-.picks-pick-score { font-size: .62rem; color: var(--t4); }
-
-/* ===== CategoryPicksCarousel — generic responsive card carousel =====
-   Hybrid strategy (design ADR-4): translateX paging on tablet/desktop
-   (JS-computed --per-view via matchMedia), native CSS scroll-snap on mobile
-   (<640px, .picks-carousel-viewport-snap). Item sizing via --per-view/--gap
-   custom properties (ADR-5) so the flex track is transparent to the inner
-   .picks-pick-item's aspect-ratio. Shell chrome (bg/border/radius/padding)
-   comes from ui/card.jsx's Card/CardHeader/CardContent (ADR-6) — the rules
-   below are layout-only additions on top of that shell. */
-.picks-carousel { margin-top: .4rem; }
-.picks-carousel-headrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.picks-carousel-subtitle { flex: 1; min-width: 0; font-size: .78rem; color: var(--t3); }
-.picks-carousel-chevrons { display: flex; gap: 6px; flex-shrink: 0; }
-
-.picks-carousel-viewport { overflow: hidden; }
-.picks-carousel-track { display: flex; gap: var(--gap, 16px);
-  transition: transform .35s ease; }
-@media (prefers-reduced-motion: reduce) {
-  .picks-carousel-track { transition: none; }
+@media (min-width: 1200px) { .pic-grilla { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (hover: hover) {
+  .pic-atajo:not(.pic-atajo-coincide):hover, .pic-chip:not(.active):hover, .pic-segmento button:not(.active):hover { background: var(--s3); }
+  .pic-rubro .pic-atajo:hover { background: #FFFFFF; }
+  .pic-otro:hover { border-color: var(--t4); }
 }
-.picks-carousel-item { flex: 0 0 calc((100% - (var(--per-view, 3) - 1) * var(--gap, 16px)) / var(--per-view, 3));
-  min-width: 0; position: relative; }
-/* At the card's foot the sentinel sat below the fold on a 900px screen, so paging the carousel never loaded a page. */
-.picks-carousel-item > .picks-sentinel { position: absolute; top: 0; left: 0; right: 0; margin: 0; }
-
-/* Mobile: native swipe/scroll-snap instead of JS transform paging — strictly
-   better touch semantics than the fixed-column grid it replaces (no PR #51
-   regression). Items peek the next card (~85% width). */
-.picks-carousel-viewport-snap { overflow-x: auto; scroll-snap-type: x mandatory;
-  scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
-@media (prefers-reduced-motion: reduce) {
-  .picks-carousel-viewport-snap { scroll-behavior: auto; }
+.pic-funde { animation: mar-funde var(--dur-fade) ease-out backwards; }
+@media (prefers-reduced-motion: no-preference) {
+  .picks-carousel-barra span { transition: width var(--dur-pane) var(--ease-pane); }
+  .pic-tile, .pic-rubro, .pic-producto, .pic-foto { transition: transform var(--dur-card) var(--ease-out-soft); }
+  :is(.pic-tile, .pic-rubro):has(.pic-abrir:focus-visible), .pic-producto:focus-visible { transform: translateY(-4px); }
+  :is(.pic-tile, .pic-rubro):has(.pic-abrir:focus-visible) .pic-foto, .pic-producto:focus-visible .pic-foto { transform: scale(1.04); }
 }
-.picks-carousel-viewport-snap .picks-carousel-track { transform: none !important; transition: none; }
-.picks-carousel-viewport-snap .picks-carousel-item { flex: 0 0 85%; scroll-snap-align: start; }
-
-/* Chevrons now sit in the CardHeader row (not absolutely positioned over the
-   track) — simple circular buttons using the same tokens as before. */
-.picks-carousel-chevron { width: 32px; height: 32px; border-radius: 999px;
-  border: 1px solid var(--bd); background: var(--s1); color: var(--t1);
-  display: flex; align-items: center; justify-content: center; cursor: pointer;
-  box-shadow: 0 1px 4px rgba(0,0,0,.12); transition: opacity .15s, background .15s; }
-.picks-carousel-chevron:hover:not(:disabled) { background: var(--s3); }
-.picks-carousel-chevron:disabled { opacity: .35; cursor: not-allowed; }
-.picks-carousel-chevron:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; }
-
-.picks-empty { color: var(--t4); text-align: center; padding: 3.5rem 1rem; font: .8rem var(--font); }
-
-
-/* ===== RUBRO ENTRY CARDS (ui/rubro-card.jsx, /picks carousel step) =====
-   Full-bleed cover + a gradient veil built from --rubro-theme, an HSL triple
-   the consumer sets per rubro. Lives here rather than in Tailwind arbitrary
-   values because every rule below is a gradient/shadow over that custom
-   property, which reads as noise inline. */
-.picks-rubro-carousel .picks-carousel-item { display: flex; }
-.rubro-card {
-  --rubro-theme: 14 62% 47%;
-  position: relative; display: flex; width: 100%; overflow: hidden;
-  aspect-ratio: 4 / 5; max-height: 520px; min-height: 300px;
-  border-radius: var(--rc); cursor: pointer; isolation: isolate;
-  padding: 0; border: 0; margin: 0; font: inherit; color: inherit; text-align: inherit;
-  background: hsl(var(--rubro-theme));
-  box-shadow: 0 6px 24px -14px hsl(var(--rubro-theme) / .7);
-  transition: transform .35s ease, box-shadow .35s ease;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.pic-tile, .pic-rubro, .pic-producto):hover { transform: translateY(-4px); }
+  :is(.pic-tile, .pic-rubro, .pic-producto):hover .pic-foto { transform: scale(1.04); }
 }
-.rubro-card:hover { transform: translateY(-4px);
-  box-shadow: 0 18px 46px -18px hsl(var(--rubro-theme) / .75); }
-.rubro-card:focus-visible { outline: 2px solid var(--p); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) {
-  .rubro-card, .rubro-card-img, .rubro-card-arrow { transition: none; }
-  .rubro-card:hover { transform: none; }
-}
-
-.rubro-card-img { position: absolute; inset: 0; background-size: cover;
-  background-position: center; transition: transform .5s ease; }
-.rubro-card:hover .rubro-card-img { transform: scale(1.07); }
-.rubro-card-veil { position: absolute; inset: 0;
-  background: linear-gradient(to top,
-    hsl(var(--rubro-theme) / .95) 0%,
-    hsl(var(--rubro-theme) / .62) 38%,
-    hsl(var(--rubro-theme) / .12) 72%,
-    transparent 100%); }
-
-.rubro-card-body { position: relative; display: flex; flex-direction: column;
-  justify-content: flex-end; width: 100%; padding: 1.4rem; color: #fff; gap: 4px; }
-.rubro-card-title { font: 800 clamp(1.4rem, 1.1rem + 1vw, 1.9rem)/1.15 var(--font); letter-spacing: -.01em;
-  text-shadow: 0 1px 10px rgba(0,0,0,.35); }
-.rubro-card-stats { font: 600 .9rem/1.35 var(--font); color: rgba(255,255,255,.82); }
-.rubro-card-cta { margin-top: 1.1rem; display: flex; align-items: center;
-  justify-content: space-between; gap: 8px;
-  padding: .75rem 1rem; border-radius: var(--rb);
-  background: hsl(var(--rubro-theme) / .35); border: 1px solid rgba(255,255,255,.28);
-  backdrop-filter: blur(6px);
-  font: 700 .9rem var(--font); letter-spacing: .02em;
-  transition: background .3s ease, border-color .3s ease; }
-.rubro-card:hover .rubro-card-cta { background: hsl(var(--rubro-theme) / .55);
-  border-color: rgba(255,255,255,.45); }
-.rubro-card-arrow { flex-shrink: 0; transition: transform .3s ease; }
-.rubro-card:hover .rubro-card-arrow { transform: translateX(3px); }
 
 /* ===== FAVORITOS CAROUSEL (favoritos-carousel-view) =====
    FavoritosPanel.jsx keeps its 100%-inline-style convention; these two
@@ -1642,7 +1591,7 @@ button.mer-fila:focus-visible { outline: 2px solid var(--p); outline-offset: 2px
 @media (min-width: 768px) { .mar-cabecera { flex-direction: row; align-items: center; justify-content: space-between; } }
 .mar-h1 { font: 700 28px/1.1 var(--font); letter-spacing: -.02em; color: var(--t1); }
 @media (min-width: 768px) { .mar-h1 { font-size: 44px; } }
-.mar-sub { margin-top: 8px; min-height: 1.4em; font: 400 14px/1.4 var(--font); color: var(--t3); }
+.mar-sub { display: block; margin-top: 8px; min-height: 1.4em; font: 400 14px/1.4 var(--font); color: var(--t3); }
 @media (min-width: 768px) { .mar-sub { font-size: 16px; } }
 .mar-solo-ancho { display: none; }
 @media (min-width: 560px) { .mar-solo-ancho { display: inline; } }

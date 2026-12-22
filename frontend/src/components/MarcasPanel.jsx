@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useBusquedaUrl } from '../hooks/useBusquedaUrl';
 import { useGrillaMarcas } from '../hooks/useGrillaMarcas';
 import { useInfoMarca } from '../hooks/useInfoMarca';
 import { RUBRO_KEYS } from '../lib/rubros';
@@ -8,40 +9,11 @@ import Aviso from './marcas/Aviso';
 import MarcaDetalle, { VolverAMarcas } from './marcas/MarcaDetalle';
 import MarcasGrilla, { ORDENES_DE_MARCAS } from './marcas/MarcasGrilla';
 
-const ESPERA_BUSQUEDA_MS = 350;
 const SIN_FAVORITOS = [];
 const SIN_COMPARAR = [];
 const nada = () => {};
 
 const igual = (a, b) => a.toLowerCase() === b.toLowerCase();
-
-function useBusqueda(q, activa, cambiar) {
-  const [texto, setTexto] = useState(q);
-  const escrito = useRef(q);
-
-  useEffect(() => {
-    if (q === escrito.current) return;
-    escrito.current = q;
-    setTexto(q);
-  }, [q]);
-
-  useEffect(() => {
-    if (!activa || texto === escrito.current) return undefined;
-    const t = setTimeout(() => {
-      escrito.current = texto;
-      cambiar('q', texto, '');
-    }, ESPERA_BUSQUEDA_MS);
-    return () => clearTimeout(t);
-  }, [texto, activa, cambiar]);
-
-  const borrar = useCallback(() => {
-    escrito.current = '';
-    setTexto('');
-    cambiar('q', '', '');
-  }, [cambiar]);
-
-  return { texto, setTexto, borrar };
-}
 
 export default function MarcasPanel({
   onProductClick = nada,
@@ -69,7 +41,7 @@ export default function MarcasPanel({
     }, { replace: true, state: location.state });
   }, [setParams, location.state]);
 
-  const busqueda = useBusqueda(q, !enMarca, cambiar);
+  const busqueda = useBusquedaUrl(q, !enMarca, cambiar);
   const grilla = useGrillaMarcas({ rubro, orden, q }, !enMarca);
   const enLista = enMarca ? grilla.marcas.find(m => igual(m.marca, buscada)) : undefined;
   const marca = useInfoMarca(buscada, grilla.rubro === '' ? enLista : undefined);
