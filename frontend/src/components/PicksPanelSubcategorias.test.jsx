@@ -70,7 +70,7 @@ describe('PicksPanel — sub-category level of the URL', () => {
     expect(await screen.findByText('Disco B')).toBeInTheDocument();
     expect(fetchMejoresPicks).toHaveBeenCalledWith('Almacenamiento', expect.objectContaining({ subCategoria: 'hdd', cursor: null }));
     expect(fetchMejoresPicks).not.toHaveBeenCalledWith('Almacenamiento', expect.objectContaining({ subCategoria: 'ssd' }));
-    expect(screen.getByText(/^1 producto ·/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 producto,/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'SSD' }));
     expect(await screen.findByText('Disco A')).toBeInTheDocument();

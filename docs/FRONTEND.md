@@ -17,8 +17,8 @@ presente en `facets.deportes` (single-select: otro clic lo desmarca). Manda
 `?deporte=<codigo>` a `/api/data`, suma al contador del panel y lo limpia "Limpiar".
 Las etiquetas viven en `lib/deportes.js`; un código desconocido se muestra tal cual.
 
-**`/picks` tiene una card "Gymrat" al final del carrusel de rubros** (y una solapa
-equivalente en la barra de la galería). No es un rubro: `lib/rubros.js` sigue
+**`/picks` tiene una card "Gymrat" al final del carrusel de rubros** (y un chip
+equivalente en la fila de rubros de la grilla). No es un rubro: `lib/rubros.js` sigue
 siendo el dominio de la base. La card pide `fetchMejores('', { gymrat: true })`
 → `GET /api/mejores?gymrat=true`, que junta los productos `gymrat` de las marcas
 gym (Bulks, Fuark, Fursten, Baesics, Monkyforce y Under Armour; ver
@@ -34,7 +34,14 @@ Gymrat sin género.
 `/picks/gymrat/<hombre|mujer>[/<categoria>]`. `PicksPanel` lee todo de la URL y `App.jsx` lo monta en
 **una sola** ruta `picks/*`: rutas separadas lo remontarían y perdería la cache por rubro. Un link viejo
 `/picks/<categoria>` (primer segmento que no es rubro) se redirige con `replace` al rubro dueño de la categoría.
-El detalle muestra **todos** los productos de la categoría como carrusel **o** como lista, nunca ambos; el
+La landing y la grilla tienen buscador (`?q=`) y la grilla orden (`?orden=nombre`; por defecto, más productos primero y
+`Otros` al final). La búsqueda corre en el cliente sobre lo ya cargado (`lib/picks.js`): compara desde el inicio de cada
+palabra, sin acentos, contra la categoría y sus subcategorías, y debajo ofrece las coincidencias de otros rubros. Cada
+tarjeta tiene atajos que abren la subcategoría. La foto de una categoría es la del pick con precio más cercano a la
+mediana; la de un rubro sale de `CATEGORIA_DE_PORTADA`. Los colores por rubro y por etiqueta son los pasteles de
+`lib/pasteles.js`, con tinta `#26231F` en los dos temas. Los dos carruseles (`CategoryPicksCarousel` + `useCarrusel`)
+usan scroll nativo con snap; la barra cuenta contra el total real y el centinela sigue paginando.
+El detalle muestra **todos** los productos de la categoría como carrusel **o** como grilla, nunca ambos; el
 toggle se recuerda en `localStorage` (`picks:viewMode`), igual que `/favoritos`.
 `celulares` (`V140`) es el último rubro de `lib/rubros.js` (ícono 📱); sus chips son `celulares/Celular` con la sub `Smartphone` y, desde `V161`, `celulares/Accesorio de Celular` con `Funda`, `Protector`, `Cargador`, `Batería Externa`, `Cable`, `Soporte` y `Repuesto` (los accesorios dejaron `Celular`). `V161` también mueve los chips `Tinta`, `Tóner` y `Filamento` de `tecnologia/Impresión` a `tecnologia/Insumo de Impresión`, y saca `Malla` de `Reloj` y `Pasta térmica` de `Cooler`. `electrodomesticos` (`V139`) es el anterior; sus chips son `electrodomesticos/Pequeño Electrodoméstico` y `electrodomesticos/TV y Audio` (las 8 subs que se mudaron; `tecnologia/TV y Audio` conserva las 10 porque las tiendas con rubro forzado siguen teniéndolas). `tecnologia/Networking` (`V141`, antes `tecnologia/Red`) tiene ocho chips con las etiquetas de `NetworkingReglas` (`Router`, `Mesh`, `Access Point`, `Switch`, `Repetidor`, `Placa y Adaptador`, `Cable de Red`, `Conector`); `tecnologia/Cable` perdió su chip `red`. `oficina/Mousepad y Mat` (`V142`, reemplaza a `Mousepad` y `Mat Escritorio`) tiene siete chips con las etiquetas de `MousepadReglas` (`Antifatiga`, `Apoyamuñecas`, `Mousepad Ergonómico`, `Mat de Escritorio`, `Mousepad RGB`, `Mousepad XL`, `Mousepad`) y `oficina/Escritorio` un solo chip, `Motorizado`; `tecnologia` ya no tiene chips de pads. `tecnologia/Reloj` (`V143`) tiene cuatro chips (`deportivo`, `malla`, `smartwatch`, `analógico`: se guardan en minúscula, la etiqueta lleva mayúscula) e `indumentaria/Reloj`, uno solo, `analógico`: el reloj común es `indumentaria` en las tiendas sin rubro forzado. `V144` suma cinco categorías de `electrodomesticos` con chips en Title Case: `Lavarropas` (`Lavarropas`, `Lavavajillas`, `Secarropas`), `Cocina y Horno` (`Cocina`, `Horno`, `Microondas`, `Anafe`), `Heladera` (`Heladera`, `Freezer`, `Cava`, `Exhibidora`), `Calefactor` (`Caloventor`, `Convector`, `Estufa`, `Panel`, `Radiador`, `Tiro Balanceado`, `Sin Salida`) y `Termotanque` (`Eléctrico`, `A Gas`); ninguna tienda forzada las tiene, así que no hay chips bajo otro rubro. `Artículo de Bebé` (`juguetes`), `Salud` (`belleza`) y `Librería` (`oficina`) son categorías de rubros que ya existen y no tienen subs: aparecen en el listado de su rubro sin chips, y `rubros.js` no cambia.
 Los chips de subcategoría salen de `subCategorias` en `/api/mejores` (tabla `sub_categoria_chip`; `lib/subcategorias.js` sólo los convierte y busca por slug) y el

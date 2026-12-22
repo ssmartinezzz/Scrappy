@@ -1,47 +1,24 @@
-import * as React from 'react';
-import { ArrowRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { losQueEntran } from '../../lib/picks';
+import FotoPick from '../picks/FotoPick';
 
-const RubroCard = React.forwardRef(({
-  className,
-  imageUrl,
-  title,
-  icon,
-  stats,
-  cta = 'Ver picks',
-  themeColor,
-  onClick,
-  ...props
-}, ref) => {
-return (
-    <button
-      ref={ref}
-      type="button"
-      aria-label={title}
-      onClick={onClick}
-      style={{ '--rubro-theme': themeColor }}
-      className={cn('rubro-card', className)}
-      {...props}
-    >
-      {imageUrl && (
-        <div className="rubro-card-img" style={{ backgroundImage: `url("${imageUrl}")` }} />
-      )}
-      <div className="rubro-card-veil" />
+const ANCHO_ATAJOS = 250;
 
-      <div className="rubro-card-body">
-        <h3 className="rubro-card-title">
-          <span aria-hidden="true">{icon}</span> {title}
-        </h3>
-        {stats && <p className="rubro-card-stats">{stats}</p>}
-
-        <div className="rubro-card-cta">
-          <span>{cta}</span>
-          <ArrowRight className="rubro-card-arrow h-4 w-4" aria-hidden="true" />
-        </div>
+export function RubroCard({ titulo, foto, detalle, pastel, atajos, onAbrir, onAtajo }) {
+  const entran = atajos.slice(0, losQueEntran(atajos, ANCHO_ATAJOS, 0));
+  return (
+    <div className="pic-rubro" style={{ '--pastel': pastel }}>
+      <div className="pic-rubro-placa"><FotoPick url={foto} sizes="300px" /></div>
+      <h2 className="pic-rubro-titulo">
+        <button type="button" className="pic-abrir" onClick={onAbrir}>{titulo}</button>
+      </h2>
+      <p className="pic-rubro-detalle">{detalle}</p>
+      <div className="pic-atajos">
+        {entran.map(categoria => (
+          <button key={categoria} type="button" className="pic-atajo" onClick={() => onAtajo(categoria)}>
+            <span className="pic-atajo-nombre">{categoria}</span>
+          </button>
+        ))}
       </div>
-    </button>
+    </div>
   );
-});
-RubroCard.displayName = 'RubroCard';
-
-export { RubroCard };
+}

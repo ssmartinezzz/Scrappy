@@ -1,28 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LayoutGrid, List } from 'lucide-react';
-import { fetchMejoresPicks, fmt } from '../api';
+import { fetchMejoresPicks } from '../api';
 import { deporteLabel } from '../lib/deportes';
+import { dinero } from '../lib/precioProducto';
 import PickCard from './PickCard';
 import CategoryPicksCarousel from './CategoryPicksCarousel';
-
-export function tagline(cat, pick, mediana) {
-  if (!pick) return '';
-  const badge = pick.badge;
-  const pctil = pick.pctil;
-  const unitVal = pick.precioUnitario ?? pick.precio;
-  const pct = mediana > 0 ? ((mediana - unitVal) / mediana * 100).toFixed(0) : null;
-
-  if (badge === 'all_time_low')  return 'Nunca estuvo tan barato — mínimo histórico';
-  if (badge === 'verified_deal') return 'Descuento verificado estadísticamente';
-  if (pct && pct >= 25)  return `Un ${pct}% más barato que la media de ${cat}`;
-  if (pct && pct >= 10)  return `Por debajo de la media — buena relación precio/calidad`;
-  if (pctil && pctil <= 15) return `Percentil ${pctil}° — entre los más accesibles`;
-  if (pick.segment === 'premium') return 'La opción premium más accesible ahora mismo';
-  return `El mejor precio/calidad en ${cat} en este momento`;
-}
+import Segmento from './picks/Segmento';
+import Volver from './picks/Volver';
 
 const productos = n => `${n.toLocaleString('es-AR')} ${n === 1 ? 'producto' : 'productos'}`;
 
+const MODOS = [{ key: 'carousel', label: 'Carrusel' }, { key: 'list', label: 'Grilla' }];
 const VIEW_MODE_KEY = 'picks:viewMode';
 
 function leerModo() {
@@ -51,7 +38,34 @@ function useFiltro(valorControlado, onChange, alCambiar) {
   return [valor, elegir, setLocal];
 }
 
-export default function CategoryPicksView({ cat, onBack, onProductClick, pickFilters, subChips, migas, sub: subControlado, onSubChange,
+function Chips({ etiqueta, opciones, valor, onElegir }) {
+  return (
+    <fieldset className="pic-filtro" aria-label={etiqueta}>
+      {opciones.map(o => (
+        <button key={o.valor || 'todos'} type="button" onClick={() => onElegir(o.valor)} title={o.titulo}
+          aria-pressed={valor === o.valor} className={`pic-chip${valor === o.valor ? ' active' : ''}`}>
+          {o.texto}{o.cuenta > 0 && <span className="pic-chip-cuenta" aria-hidden="true"> {o.cuenta.toLocaleString('es-AR')}</span>}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+function opcionesDeSub(chips, subs) {
+  const cuentas = new Map((subs || []).map(s => [s.valor, s.count]));
+  return [
+    { valor: '', texto: 'Todos' },
+    ...chips.map(c => {
+      const valor = c.value ?? c;
+      const cuenta = cuentas.get(valor) ?? 0;
+      return { valor, texto: c.label ?? c, cuenta, titulo: cuenta > 0 ? productos(cuenta) : undefined };
+    }),
+  ];
+}
+
+const conCuenta = (texto, count) => (typeof count === 'number' ? `${texto} (${count})` : texto);
+
+export default function CategoryPicksView({ cat, onBack, onProductClick, pickFilters, subChips, destino = 'Picks', sub: subControlado, onSubChange,
   capacidad: capControlada, onCapacidadChange, deportes, deporte: deporteControlado, onDeporteChange }) {
   const [capElegida, setCapacidad, setCapLocal] = useFiltro(capControlada, onCapacidadChange, () => {});
   const limpiarCapacidad = () => { if (onCapacidadChange === undefined) setCapLocal(''); };
@@ -124,105 +138,48 @@ export default function CategoryPicksView({ cat, onBack, onProductClick, pickFil
   }, [capHuerfana]);
 
   const todos = filtrado ? extra : [...(cat.picks || []), ...extra];
-  const firstPick = todos[0];
+  const cuenta = filtrado && total !== null ? total : (cat.count || 0);
   const centinela = fin ? null : <div ref={setSentinel} className="picks-sentinel" />;
-  const modoBtn = (modo, etiqueta, Icono) => (
-    <button type="button" className={`picks-view-btn${viewMode === modo ? ' active' : ''}`}
-      aria-pressed={viewMode === modo} aria-label={etiqueta} title={etiqueta} onClick={() => elegirModo(modo)}>
-      <Icono size={18} aria-hidden="true" />
-    </button>
-  );
+  const tarjeta = pick => <PickCard key={pick.url} pick={pick} mediana={cat.mediana} onClick={onProductClick}/>;
 
   return (
-    <div className="picks-catdetail">
-      <nav className="picks-crumbbar" aria-label="Ubicación">
-        <button onClick={onBack} className="picks-back-btn">
-          ← Volver
-        </button>
-        <ol className="picks-crumbs">
-          {(migas || []).map(m => (
-            <li key={m.label}>
-              <button type="button" className="picks-crumb" onClick={m.onClick}>{m.label}</button>
-            </li>
-          ))}
-          <li aria-current="page" className="picks-crumb-actual">{cat.categoria}</li>
-        </ol>
-      </nav>
+    <div className="pic pic-detalle">
+      <div className="pic-volver-fijo"><Volver destino={destino} onVolver={onBack} /></div>
+      <header className="pic-titulo">
+        <h1 className="mar-h1" tabIndex={-1}>{cat.categoria}</h1>
+        <p className="mar-sub">{productos(cuenta)}{cat.mediana > 0 && `, precio del medio ${dinero(cat.mediana)}`}</p>
+      </header>
 
-      <h2 className="picks-catdetail-title">
-        {cat.categoria}
-      </h2>
-      <p className="picks-catdetail-meta">
-        {productos(filtrado && total !== null ? total : (cat.count || 0))} · mediana ${fmt(cat.mediana)}
-      </p>
-      {firstPick && (
-        <p className="picks-catdetail-tagline">
-          "{tagline(cat.categoria, firstPick, cat.mediana)}"
-        </p>
-      )}
-
-      <div className="picks-catdetail-toolbar">
-        {subChips?.length > 0 && (
-          <fieldset className="picks-subchips" aria-label="Subcategoría">
-            {['', ...subChips].map(chip => {
-              const valor = chip.value ?? chip;
-              return (
-                <button key={valor || 'todos'} type="button" onClick={() => setSub(valor)}
-                  className={`picks-rubro-btn${sub === valor ? ' active' : ''}`}
-                >{valor ? (chip.label ?? chip) : 'Todos'}</button>
-              );
-            })}
-          </fieldset>
-        )}
-        {deportes?.length > 0 && (
-          <fieldset className="picks-subchips" aria-label="Deporte">
-            {[{ valor: '' }, ...deportes].map(d => (
-              <button key={d.valor || 'todos'} type="button" onClick={() => setDeporte(d.valor)}
-                className={`picks-rubro-btn${deporte === d.valor ? ' active' : ''}`}
-              >{d.valor ? `${deporteLabel(d.valor)} (${d.count})` : 'Todos los deportes'}</button>
-            ))}
-          </fieldset>
-        )}
-        {sub && capacidades.length > 0 && (
-          <fieldset className="picks-subchips" aria-label={cubetas.titulo || 'Capacidad'}>
-            {[{ slug: '', label: 'Todas' }, ...capacidades].map(c => (
-              <button key={c.slug || 'todas'} type="button" onClick={() => setCapacidad(c.slug)}
-                className={`picks-rubro-btn${capacidad === c.slug ? ' active' : ''}`}
-              >{c.label}{c.slug && typeof c.count === 'number' ? ` (${c.count})` : ''}</button>
-            ))}
-          </fieldset>
-        )}
-        <fieldset className="picks-view-toggle" aria-label="Modo de vista">
-          {modoBtn('carousel', 'Vista carrusel', LayoutGrid)}
-          {modoBtn('list', 'Vista lista', List)}
-        </fieldset>
+      <div className="pic-barra">
+        <div className="pic-filtros">
+          {subChips?.length > 0 && (
+            <Chips etiqueta="Subcategoría" opciones={opcionesDeSub(subChips, cat.subCategorias)} valor={sub} onElegir={v => setSub(v)} />
+          )}
+          {deportes?.length > 0 && (
+            <Chips etiqueta="Deporte" valor={deporte} onElegir={v => setDeporte(v)}
+              opciones={[{ valor: '', texto: 'Todos los deportes' },
+                ...deportes.map(d => ({ valor: d.valor, texto: conCuenta(deporteLabel(d.valor), d.count) }))]} />
+          )}
+          {sub && capacidades.length > 0 && (
+            <Chips etiqueta={cubetas.titulo || 'Capacidad'} valor={capacidad} onElegir={v => setCapacidad(v)}
+              opciones={[{ valor: '', texto: 'Todas' },
+                ...capacidades.map(c => ({ valor: c.slug, texto: conCuenta(c.label, c.count) }))]} />
+          )}
+        </div>
+        <Segmento etiqueta="Modo de vista" opciones={MODOS} valor={viewMode} onElegir={elegirModo} />
       </div>
 
-      {todos.length === 0 && fin && (
-        <div className="picks-empty">
-          {mensajeVacio(capacidad, deporte, sub)}
-        </div>
-      )}
-
-      {todos.length > 0 && viewMode === 'carousel' && (
-        <CategoryPicksCarousel
-          title={cat.categoria}
-          items={todos}
-          trailing={centinela}
-          renderItem={pick => (
-            <PickCard pick={pick} mediana={cat.mediana} onClick={onProductClick}/>
-          )}
-        />
-      )}
-
-      {todos.length > 0 && viewMode === 'list' && (
-        <div className="picks-grid">
-          {todos.map(pick => (
-            <PickCard key={pick.url} pick={pick} mediana={cat.mediana} onClick={onProductClick}/>
-          ))}
-        </div>
-      )}
-      {(todos.length === 0 || viewMode === 'list') && centinela}
+      <div className="pic-cuerpo">
+        {todos.length === 0 && fin && (
+          <p className="picks-empty">{mensajeVacio(capacidad, deporte, sub)}</p>
+        )}
+        {todos.length > 0 && viewMode === 'carousel' && (
+          <CategoryPicksCarousel key={listaKey} title={cat.categoria} className="pic-carrusel-productos" items={todos}
+            total={cuenta} trailing={centinela} renderItem={tarjeta} />
+        )}
+        {todos.length > 0 && viewMode === 'list' && <div className="picks-grid">{todos.map(tarjeta)}</div>}
+        {(todos.length === 0 || viewMode === 'list') && centinela}
+      </div>
     </div>
   );
 }
