@@ -2,7 +2,7 @@ import { useState } from 'react';
 import FilaCheck from './FilaCheck';
 import { numero } from '../../lib/filtros/texto';
 
-const EN_CHIPS = ['Accesorios', 'Otras'];
+const EN_CHIPS = new Set(['Accesorios', 'Otras']);
 const FILAS = 7;
 const CHIPS = 4;
 const FILAS_SIN_GRUPOS = 21;
@@ -35,8 +35,8 @@ export default function GruposCategorias({ grupos, elegidas, onAlternar }) {
   const [todas, setTodas] = useState(false);
   const total = grupos.reduce((suma, g) => suma + g.categorias.length, 0);
   const unico = grupos.length === 1;
-  const columnas = grupos.filter(g => !EN_CHIPS.includes(g.grupo));
-  const sueltas = grupos.filter(g => EN_CHIPS.includes(g.grupo));
+  const columnas = grupos.filter(g => !EN_CHIPS.has(g.grupo));
+  const sueltas = grupos.filter(g => EN_CHIPS.has(g.grupo));
   const tope = unico ? FILAS_SIN_GRUPOS : FILAS;
   const mostradas = columnas.map(g => ({ ...g, visibles: visibles(g.categorias, tope, elegidas, todas) }));
   const chips = sueltas.map(g => ({ ...g, visibles: visibles(g.categorias, CHIPS, elegidas, todas) }));

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -171,10 +171,12 @@ describe('catalog filters', () => {
       const pildora = await boton(nombre);
       pildora.focus();
       await abrir(nombre);
+      expect(pildora).toHaveClass('fil-pildora-abierta');
       await userEvent.keyboard('{Escape}');
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(pildora).toHaveFocus();
+      expect(pildora).not.toHaveClass('fil-pildora-abierta');
     }
   });
 
@@ -281,11 +283,9 @@ describe('catalog filters', () => {
     await abrir(/^Marca/);
     const asa = screen.getByTestId('asa');
     const dedo = clientY => ({ touches: [{ clientX: 0, clientY }], changedTouches: [{ clientX: 0, clientY }] });
-    await act(async () => {
-      fireEvent.touchStart(asa, dedo(100));
-      fireEvent.touchMove(asa, dedo(400));
-      fireEvent.touchEnd(asa, dedo(400));
-    });
+    fireEvent.touchStart(asa, dedo(100));
+    fireEvent.touchMove(asa, dedo(400));
+    fireEvent.touchEnd(asa, dedo(400));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

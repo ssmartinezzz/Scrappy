@@ -48,7 +48,7 @@ export default function PanelFiltro({ disparador, titulo, variante, ancho, preca
   return (
     <Dialog.Root open={abierto} onOpenChange={cambiar}>
       <Dialog.Trigger ref={botonRef} asChild onPointerEnter={precargar} onTouchStart={precargar} onFocus={precargar}>
-        {disparador(abierto)}
+        {disparador}
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fil-fondo" data-modo={modo} />

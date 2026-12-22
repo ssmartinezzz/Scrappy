@@ -12,7 +12,8 @@ import { capitalizar, plural } from '../lib/filtros/texto';
 import { pastelDeRubro } from '../lib/pasteles';
 import { cn } from '@/lib/utils';
 
-const Pildora = forwardRef(function Pildora({ texto, cuenta, abierto, icono, ...props }, ref) {
+const Pildora = forwardRef(function Pildora({ texto, cuenta, icono, ...props }, ref) {
+  const abierto = props['data-state'] === 'open';
   const Flecha = abierto ? ChevronUp : ChevronDown;
   return (
     <button type="button" ref={ref} {...props}
@@ -29,7 +30,7 @@ function Disparador({ panel, texto, cuenta, icono, variante, ancho, pastel }) {
   const { Panel, precargar } = panel;
   return (
     <PanelFiltro titulo={texto} variante={variante} ancho={ancho} precargar={precargar} pastel={pastel}
-      disparador={abierto => <Pildora texto={texto} cuenta={cuenta} icono={icono} abierto={abierto} />}>
+      disparador={<Pildora texto={texto} cuenta={cuenta} icono={icono} />}>
       {props => <Panel {...props} />}
     </PanelFiltro>
   );
