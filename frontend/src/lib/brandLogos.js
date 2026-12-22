@@ -65,12 +65,35 @@ export const BRAND_LOGO_FILES = {
   "vayzenhome": "vayzenhome.png",
   "mrplacadeco": "mrplacadeco.png",
   "ambiancedeco": "ambiancedeco.png",
+  "ampk": "ampk.webp",
+  "bandai": "bandai.svg",
+  "banpresto": "banpresto.png",
+  "barbie": "barbie.svg",
+  "bsn": "bsn.svg",
+  "calvin klein": "calvin-klein.svg",
+  "ditoys": "ditoys.png",
+  "duravit": "duravit.png",
+  "fisher price": "fisher-price.svg",
+  "funko": "funko.svg",
+  "hasbro": "hasbro.svg",
+  "hot wheels": "hot-wheels.svg",
+  "lego": "lego.svg",
+  "matchbox": "matchbox.svg",
+  "nerf": "nerf.png",
+  "olympikus": "olympikus.svg",
+  "ruibal": "ruibal.png",
+  "sanei": "sanei.png",
+  "squishmallows": "squishmallows.png",
+  "tiny love": "tiny-love.png",
+  "top toys": "top-toys.png",
+  "zuru": "zuru.svg",
+  "tazas rayuela": "tazasrayuela.png",
 };
 
 export const SITIO_LOGO_MARCA = { underarmour: 'under armour', dcshoes: 'dc' };
 
 export const LOGOS_SOBRE_OSCURO = new Set([
-  'barnes', 'bulks', 'crudda', 'foreverbstrd', 'labs nutrition', 'mervick', 'mrplacadeco', 'vayzenhome',
+  'barnes', 'bsn', 'bulks', 'crudda', 'foreverbstrd', 'labs nutrition', 'mervick', 'mrplacadeco', 'vayzenhome',
   'armytech', 'ayrun', 'entreno', 'equus', 'hadriatica', 'macstation', 'notebookspro', 'oneplaceworld', 'prestigio', 'sommiercenter', 'sporting', 'vaypol',
 ]);
 
