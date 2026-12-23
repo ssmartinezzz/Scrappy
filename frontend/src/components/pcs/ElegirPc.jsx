@@ -70,7 +70,7 @@ function Avisos({ error, vacia }) {
     <>
       <AvisoDeError mensaje={error} />
       {vacia && (
-        <p role="status" className="text-center text-[.9rem] text-t3">No se encontró ningún componente.</p>
+        <output className="block text-center text-[.9rem] text-t3">No se encontró ningún componente.</output>
       )}
     </>
   );
