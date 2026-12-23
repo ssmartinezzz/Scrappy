@@ -11,7 +11,7 @@ const MEDIDAS = {
   escritorio: {
     escala: 1.12,
     marco: 'rounded-[16px]',
-    tira: 'overflow-x-scroll overflow-y-hidden [scrollbar-width:thin] [scrollbar-color:var(--t4)_transparent]',
+    tira: 'sup-tira overflow-x-scroll overflow-y-hidden',
     lista: 'px-[12px]',
     lugar: 'w-[194px]',
     piso: 'h-[158px]',

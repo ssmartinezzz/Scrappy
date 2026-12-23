@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router-dom';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AppLayout, { appLayoutReducer } from './AppLayout';
 import { useAuth } from '../auth/AuthProvider';
+import './AgentChatPanel';
+import './DetailPanel';
 
 vi.mock('../auth/AuthProvider', () => ({ useAuth: vi.fn() }));
 
@@ -44,10 +46,6 @@ function renderLayout() {
 }
 
 describe('AppLayout — detail panel opened outside the catalog route', () => {
-  beforeAll(async () => {
-    await import('./DetailPanel');
-  });
-
   beforeEach(() => {
     useAuth.mockReturnValue({ user: { username: 'u', roles: ['USER'] }, isAdmin: false });
     global.fetch = vi.fn().mockImplementation((url) => {
@@ -93,11 +91,6 @@ describe('AppLayout — detail panel opened outside the catalog route', () => {
 });
 
 describe('AppLayout — detalle abierto desde Para ti', () => {
-  beforeAll(async () => {
-    await import('./DetailPanel');
-    await import('./AgentChatPanel');
-  });
-
   beforeEach(() => {
     AL_VER.mockReset();
     useAuth.mockReturnValue({ user: { username: 'u', roles: ['USER'] }, isAdmin: false });
@@ -156,10 +149,6 @@ describe('AppLayout — detalle abierto desde Para ti', () => {
 });
 
 describe('AppLayout — el panel sale antes de desmontarse', () => {
-  beforeAll(async () => {
-    await import('./DetailPanel');
-  });
-
   beforeEach(() => {
     useAuth.mockReturnValue({ user: { username: 'u', roles: ['USER'] }, isAdmin: false });
     global.fetch = vi.fn().mockImplementation((url) => {

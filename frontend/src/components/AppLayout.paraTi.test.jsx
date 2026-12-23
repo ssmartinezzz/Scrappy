@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AppLayout, { RecomendadosPanelRoute } from './AppLayout';
+import './DetailPanel';
+import './RecomendadosPanel';
 import { useAuth } from '../auth/AuthProvider';
 import { fetchRecomendados, sendRecomendadosEventos } from '../api';
 
@@ -40,11 +42,6 @@ function renderLayout() {
 }
 
 describe('Para ti dentro del layout', () => {
-  beforeAll(async () => {
-    await import('./DetailPanel');
-    await import('./RecomendadosPanel');
-  });
-
   beforeEach(() => {
     useAuth.mockReturnValue({ user: { username: 'u', roles: ['USER'] }, isAdmin: false });
     fetchRecomendados.mockResolvedValue({ items: [ITEM], total: 1 });

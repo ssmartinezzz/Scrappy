@@ -86,7 +86,7 @@ function Fila({ entrada, elegida, onTocar }) {
       aria-label={nombreConCantidad(entrada)}
       style={elegida ? { background: entrada.pastel, color: 'var(--tinta-pastel)' } : undefined}
       className={cn(
-        'flex min-h-[52px] w-full cursor-pointer items-center gap-[14px] rounded-[10px] px-[12px] text-left text-[1rem]',
+        'flex min-h-[52px] w-full scroll-mt-[var(--alto-fijo,0px)] cursor-pointer items-center gap-[14px] rounded-[10px] px-[12px] text-left text-[1rem]',
         '[touch-action:manipulation]',
         'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-t1',
         elegida ? 'font-bold' : 'text-t1'
