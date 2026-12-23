@@ -50,6 +50,20 @@ class SupplementComboMarcaPreferidaTest {
     }
 
     @Test
+    @DisplayName("Integralmedica weighs as much as BSN: it beats a cheaper ENA and $/g decides between both")
+    void integralmedicaPesaLoMismoQueBsn() {
+        var ena      = suplemento("Whey ENA 1kg", 10000, "ENA");
+        var bsn      = suplemento("BSN Whey 1kg", 60000, "BSN");
+        var integral = suplemento("INTEGRALMEDICA Whey 100% Pure 900 gr", 45000, "Integralmedica");
+
+        assertThat(pick(List.of(ena, integral)).marca()).isEqualTo("Integralmedica");
+        assertThat(pick(List.of(ena, bsn, integral)).marca()).isEqualTo("Integralmedica");
+
+        var bsnBarata = suplemento("BSN Whey 1kg", 30000, "BSN");
+        assertThat(pick(List.of(ena, bsnBarata, integral)).marca()).isEqualTo("BSN");
+    }
+
+    @Test
     @DisplayName("A preferred brand still beats an unlisted one, however cheap")
     void laMarcaPreferidaSigueGanandoleALaDesconocida() {
         var generica = suplemento("Whey Generica 5kg", 10000, "");

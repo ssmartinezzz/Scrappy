@@ -45,9 +45,10 @@ tiene stock. Para Creatina, Magnesio y el resto es un no-op.
 ## Marca preferida
 
 La **marca preferida tiene dos escalones**. Arriba, **BSN** (marca, o la
-**línea** Syntha-6): si hay stock gana siempre, sin mirar el $/g — pedido
+**línea** Syntha-6) e **Integralmedica**, con el mismo peso: entre ellas decide
+el $/g. Si alguna tiene stock le gana siempre al resto, sin mirar el $/g — pedido
 explícito del usuario (2026-09-17), porque con el conjunto plano no salía
-nunca: es la más cara por gramo de las cinco en las dos categorías de proteína
+nunca: BSN es la más cara por gramo de las cinco originales en las dos categorías de proteína
 ($209/g contra $77/g de la Star isolada). Abajo, un CONJUNTO sin orden: ENA ·
 Gold Nutrition · Star Nutrition · Xtrenght compiten entre sí y **el precio por
 unidad de medida decide**. Sigue siendo un filtro DURO contra las no listadas
@@ -65,8 +66,8 @@ que con una sola whey de ENA en el pool, Star, Gold y BSN quedaban descartadas
 (`SUBTIPOS_CON_ROTACION_DE_MARCA`, pedido del usuario 2026-09-29). Excluir sólo
 URLs no alcanzaba: con varios potes de BSN, cada click caía en otro BSN. Ahora
 se cuenta cuántas veces se mostró cada marca preferida y gana la menos vista
-—BSN primero en el empate, el resto por $/g—: BSN → la mejor $/g sin mostrar → … → BSN
-(otro pote)… Una marca sin stock se saltea.
+—en el empate, primero BSN e Integralmedica y después el resto, cada escalón por
+$/g—: Integralmedica → BSN → la mejor $/g sin mostrar → … (otro pote)… Una marca sin stock se saltea.
 
 ## Syntha-6 y `BrandExtractor`
 

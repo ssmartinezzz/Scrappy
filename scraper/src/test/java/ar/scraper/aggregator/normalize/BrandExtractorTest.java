@@ -104,6 +104,7 @@ class BrandExtractorTest {
         assertThat(extractor.extraer("Creatina Universal Nutrition 300g", "Morashop")).isEqualTo("Universal Nutrition");
         assertThat(extractor.extraer("Bcaa ETH Nutrition 200g", "Morashop")).isEqualTo("ETH Nutrition");
         assertThat(extractor.extraer("Pre Entreno BSN N.O.-Xplode", "Morashop")).isEqualTo("BSN");
+        assertThat(extractor.extraer("INTEGRALMEDICA Creatina 300 gr", "Entreno")).isEqualTo("Integralmedica");
         assertThat(extractor.extraer("Quemador Nutrex Lipo-6", "Morashop")).isEqualTo("Nutrex");
         assertThat(extractor.extraer("Suplemento Leguilab Colageno", "Morashop")).isEqualTo("Leguilab");
         assertThat(extractor.extraer("Vitaminas Innovanaturals Multi", "Morashop")).isEqualTo("Innovanaturals");
