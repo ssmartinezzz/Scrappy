@@ -79,11 +79,11 @@ export function useArmadorSuplementos() {
   function generar() {
     if (elegidos.length === 0) return;
     setResultado(null);
-    pedir({});
+    void pedir({});
   }
 
   function regenerar() {
-    pedir(vistos);
+    void pedir(vistos);
   }
 
   function volver() {

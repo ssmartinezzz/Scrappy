@@ -13,7 +13,7 @@ export function Avisos({ error, vacia, mensajeVacio }) {
   return (
     <>
       <AvisoDeError mensaje={error} />
-      {vacia && <p role="status" className="text-center text-[.9rem] text-t3">{mensajeVacio}</p>}
+      {vacia && <output className="block text-center text-[.9rem] text-t3">{mensajeVacio}</output>}
     </>
   );
 }
