@@ -1,10 +1,40 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { asomar, nombreConCantidad } from '../../lib/suplementos';
+
+function useFondoDeslizante(pestanasRef, activo, pastel) {
+  const fondoRef = useRef(null);
+  const puestoRef = useRef({});
+
+  useLayoutEffect(() => {
+    function colocar() {
+      const pestana = pestanasRef.current.get(activo);
+      const fondo = fondoRef.current;
+      if (!pestana || !fondo) return;
+      const lugar = [pestana.offsetLeft, pestana.offsetTop, pestana.offsetWidth, pestana.offsetHeight];
+      const firma = `${activo}|${lugar.join()}`;
+      if (puestoRef.current.firma === firma) return;
+      const [x, y, ancho, alto] = lugar;
+      fondo.toggleAttribute('data-anima', !!puestoRef.current.activo && puestoRef.current.activo !== activo);
+      Object.assign(fondo.style, {
+        transform: `translate(${x}px, ${y}px)`, width: `${ancho}px`, height: `${alto}px`, backgroundColor: pastel,
+      });
+      puestoRef.current = { activo, firma };
+    }
+    colocar();
+    if (typeof ResizeObserver !== 'function') return undefined;
+    const observador = new ResizeObserver(colocar);
+    pestanasRef.current.forEach(pestana => observador.observe(pestana));
+    return () => observador.disconnect();
+  });
+
+  return fondoRef;
+}
 
 export function PestanasDeGrupo({ grupos, activo, onIr }) {
   const tiraRef = useRef(null);
   const pestanasRef = useRef(new Map());
+  const fondoRef = useFondoDeslizante(pestanasRef, activo, grupos.find(g => g.titulo === activo)?.pastel);
 
   useEffect(() => {
     const pestana = pestanasRef.current.get(activo);
@@ -13,8 +43,13 @@ export function PestanasDeGrupo({ grupos, activo, onIr }) {
 
   return (
     <nav aria-label="Grupos">
-      <div ref={tiraRef} className="flex gap-[8px] overflow-x-auto px-[16px] py-[16px] [scrollbar-width:none]">
-        {grupos.map(({ titulo, pastel }) => {
+      <div ref={tiraRef} className="relative flex gap-[8px] overflow-x-auto px-[16px] py-[16px] [scrollbar-width:none]">
+        <span
+          ref={fondoRef}
+          aria-hidden="true"
+          className="sup-pildora-fondo pointer-events-none absolute left-0 top-0 z-[1] rounded-full"
+        />
+        {grupos.map(({ titulo }) => {
           const elegida = titulo === activo;
           return (
             <button
@@ -26,14 +61,14 @@ export function PestanasDeGrupo({ grupos, activo, onIr }) {
               }}
               onClick={() => onIr(titulo)}
               aria-current={elegida ? 'true' : undefined}
-              style={elegida ? { background: pastel, color: 'var(--tinta-pastel)' } : undefined}
+              style={elegida ? { color: 'var(--tinta-pastel)' } : undefined}
               className={cn(
-                'min-h-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-[16px] text-[.95rem]',
+                'sup-pildora min-h-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-[16px] text-[.95rem]',
                 'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-t1',
                 elegida ? 'border-transparent font-bold' : 'border-border bg-s1 text-t1'
               )}
             >
-              {titulo}
+              <span className="relative z-[2]">{titulo}</span>
             </button>
           );
         })}

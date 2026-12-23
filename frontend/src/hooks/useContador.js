@@ -3,9 +3,11 @@ import { porcentaje } from '../lib/indices';
 import { VIAJE_MS, reduceMovimiento } from '../lib/motion';
 
 const suavizar = t => 1 - (1 - t) ** 3;
-const texto = valor => `${porcentaje(valor)}%`;
+const porcentual = valor => `${porcentaje(valor)}%`;
 
-export function useContador(valor) {
+export function useContador(
+  valor, { formato = porcentual, duracion = VIAJE_MS, curva = suavizar, retomar = false } = {},
+) {
   const nodo = useRef(null);
   const mostrado = useRef(valor);
   useLayoutEffect(() => {
@@ -16,11 +18,14 @@ export function useContador(valor) {
     const inicio = performance.now();
     let cuadro = 0;
     const paso = ahora => {
-      const t = Math.min(1, (ahora - inicio) / VIAJE_MS);
-      celda.nodeValue = texto(desde + (valor - desde) * suavizar(t));
+      const t = Math.min(1, (ahora - inicio) / duracion);
+      const visible = t < 1 ? desde + (valor - desde) * curva(t) : valor;
+      if (retomar) mostrado.current = visible;
+      celda.nodeValue = formato(visible);
       if (t < 1) cuadro = requestAnimationFrame(paso);
     };
-    celda.nodeValue = texto(desde);
+    if (retomar) mostrado.current = desde;
+    celda.nodeValue = formato(desde);
     cuadro = requestAnimationFrame(paso);
     return () => cancelAnimationFrame(cuadro);
   }, [valor]);
