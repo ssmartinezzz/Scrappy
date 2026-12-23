@@ -7,8 +7,7 @@ export default function TiraDeVuelta({ pastel, diferencia, accion, onVolver, dis
   }
 
   return (
-    <div
-      role="status"
+    <output
       className={cn('mt-[8px] flex flex-wrap items-center justify-between gap-[8px] rounded-[12px] px-[14px] py-[4px]', className)}
       style={{ background: pastel, color: 'var(--tinta-pastel)' }}
     >
@@ -21,6 +20,6 @@ export default function TiraDeVuelta({ pastel, diferencia, accion, onVolver, dis
       >
         {accion}
       </button>
-    </div>
+    </output>
   );
 }
