@@ -83,6 +83,22 @@ final class AccesorioDeEquipoReglas {
                     + VENTA + "coolers? (?:para|p|de) (?:el )?gabinetes? "),
             Regla.de("Cooler", "^(?!.* (?:water|aio|liquida|liquido|liquid|watercooling|watercooler|coreliquid|masterliquid|ryuo|ryujin) ) "
                     + VENTA + "(?:cooler )?(?:ventiladores|ventilador|fans|fan) ")),
+        Contexto.de(" i[3579] ",
+            Regla.de("Pequeño Electrodoméstico", "^ " + VENTA + "(?:recortadoras?|afeitadoras?|cortadoras?) "),
+            Regla.de("Reloj", "^ " + VENTA + "(?:smart ?watch|reloj(?:es)?) "),
+            Regla.de("PC", "^ " + VENTA + "(?:dell |lenovo |hp )?(?:all in one|optiplex|thinkcentre|elitedesk|prodesk) ")),
+        Contexto.de(" (?:procesador|procesadora|multiprocesadora) ",
+            Regla.de("Repuesto de Electrodoméstico", "^ " + VENTA + "(?:accesorios?|amasador(?:es)?|repuestos?) "),
+            Regla.de("Pequeño Electrodoméstico", "^ " + VENTA + "(?:procesadora|multiprocesadora|procesador (?:de alimentos|liliana)) ")),
+        Contexto.de(" (?:streaming|streamer|google tv|android tv|tv box) ",
+            Regla.de("TV y Audio", "^ " + VENTA + "(?:convertidor(?:es)?|conversor(?:es)?|reproductor(?:es)?|tv box) ")),
+        Contexto.de(" (?:antiadherentes?|teflon) ",
+            Regla.de("Bazar", "^ " + VENTA_KIT + "(?:laminas?|tapetes?|bandejas?|muffin) ")),
+        Contexto.de(" (?:ssd|hdd|nvme|discos?|carry disk) ",
+            Regla.de("Cable", "^ " + VENTA + "(?:carry disk|gavetas? (?:sata|pcie|usb)|carcasas? (?:de |para )?discos?|caja ssd) "),
+            Regla.de("Otros", "^ " + VENTA + "fundas? (?=.* ssd )")),
+        Contexto.de(" (?:holder|icue link|nautilus) ",
+            Regla.de("Otros", "^ " + VENTA + "(?:vertical graphics card holder|conectores|modulo pantalla) ")),
         Contexto.de(" (?:moldes?|tazas? medidoras?) ",
             Regla.de("Bazar", "^ " + VENTA_KIT + "(?:moldes? (?:budineras?|tortera|de silicona)|tazas? medidoras?) ")));
 
