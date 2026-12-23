@@ -786,6 +786,11 @@ a.nav-pildora[aria-current='page'] { background: color-mix(in srgb, var(--p) 12%
 .pc-pieza[data-entra='gabinete'] { animation-name: pc-aparece; }
 .pc-pieza[data-entra='gpu'] { animation-name: pc-desde-derecha; animation-duration: var(--dur-star); }
 .pc-funde { animation: pc-aparece var(--dur-late) var(--ease-out-soft) backwards; }
+.sup-tira::-webkit-scrollbar { height: 8px; }
+.sup-tira::-webkit-scrollbar-thumb { background: var(--t4); border-radius: 4px; }
+@supports not selector(::-webkit-scrollbar) {
+  .sup-tira { scrollbar-width: thin; scrollbar-color: var(--t4) transparent; }
+}
 .sup-envase { transition: opacity var(--dur-late) var(--ease-out-soft); }
 [data-armando] .sup-envase { opacity: .45; }
 .sup-lugar[data-entra] .sup-envase { animation: pc-cae var(--dur-pane) var(--ease-spring) backwards; }

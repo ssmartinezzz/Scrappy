@@ -15,6 +15,7 @@ export function useGrupoEnVista(desplazamientoRef, fijoRef, titulos, fijo) {
   useEffect(() => {
     const contenedor = desplazamientoRef.current;
     const orden = claves.split('|');
+    contenedor.style.setProperty('--alto-fijo', `${alturaDe(fijoRef, fijo)}px`);
 
     function mirar() {
       if (ancladoRef.current === contenedor.scrollTop) return;

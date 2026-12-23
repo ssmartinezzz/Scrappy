@@ -75,6 +75,7 @@
 | `new LeadingNounRules("", …)` lanza `NullPointerException` | Con un vocabulario vacío el split da una fila sin campos y `regla(...)` lee `f[2]`, que es `null`. Latente: todos los vocabularios que se le pasan son constantes no vacías, así que hoy no hay entrada que lo dispare. Si alguna vez se arma un vocabulario desde datos, validar que no sea vacío (o saltear las filas en blanco) antes de construir las reglas |
 | `recomendacion_evento` no tiene purga por retención | `V150` guarda una fila por impresión, detalle, `ver`, favorito, like y dislike de cada usuario y nada las borra salvo el `ON DELETE CASCADE` de la cuenta. Con tráfico real crece sin tope; falta una purga por ventana (como la del outbox de `notificacion_precio`) antes de que el feed la lea |
 | `EgressProxy` conecta al upstream antes de validar los headers | `serve()` abre el TCP al destino permitido y recién después `originForm()` rechaza un header malformado con 400: el upstream ve una conexión vacía. No se reenvía ningún byte, pero se toca el destino por un request inválido. Arreglo: validar los headers antes de `upstream.connect`. Lo cubre `EgressProxyProtocolTest.aMalformedHeaderLineIsAnswered400AndNothingIsForwarded` |
+| El armador de PCs no controla que el radiador entre en el gabinete | Con datos reales, una PC de gama alta de $2.500.000 lleva un cooler líquido de 420 mm con un gabinete micro ATX de $22.499. `radiadorMm` sólo se usa para ordenar coolers (`EjesTecnicos`); ninguna regla lo cruza con el tamaño del gabinete. |
 
 ### Necesitan datos, no código
 
