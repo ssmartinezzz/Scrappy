@@ -243,4 +243,23 @@ class CoolerSpecsReaderTest {
     void heatpipesAbstieneSinSenal() {
         assertThat(leer("CPU Cooler Raptor Cryo RGB - 3P").heatpipes()).isZero();
     }
+
+    @Test
+    @DisplayName("un cooler para gabinete, un bracket o una controladora no son un cooler de CPU")
+    void losAccesoriosNoSonUnCoolerDeCpu() {
+        assertThat(leer("COOLER PARA GABINETE COOLER MASTER MF120 LITE ARGB").tipoCooler())
+                .isEqualTo(TipoCooler.DESCONOCIDO);
+        assertThat(leer("Bracket Cooler Master Soporte Para Fan Cooler LGA1700").tipoCooler())
+                .isEqualTo(TipoCooler.DESCONOCIDO);
+        assertThat(leer("Controladora Cooler Master A1 Gen 2 ARGB P/Fan Coolers").tipoCooler())
+                .isEqualTo(TipoCooler.DESCONOCIDO);
+    }
+
+    @Test
+    @DisplayName("un nombre que lidera con fan cooler pero nombra la CPU es un cooler de aire")
+    void unFanCoolerCpuEsAire() {
+        assertThat(leer("Fan Cooler CPU AMD Wraith Stealth AM4 AM5").tipoCooler()).isEqualTo(TipoCooler.AIRE);
+        assertThat(leer("Fan Cooler CPU Thermaltake Astria 400 ARGB Light Intel y AMD").claseDisipador())
+                .isEqualTo(ClaseDisipador.TORRE);
+    }
 }

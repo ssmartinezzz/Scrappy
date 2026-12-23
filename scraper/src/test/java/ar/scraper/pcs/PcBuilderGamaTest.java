@@ -325,4 +325,31 @@ class PcBuilderGamaTest {
         assertThat(sinGama.picks()).extracting(PcPick::url)
                 .containsExactlyElementsOf(conGama.picks().stream().map(PcPick::url).toList());
     }
+
+    @Test
+    @DisplayName("the cooler slot never takes a case fan or a bracket, not even as the cheapest one over its share")
+    void elSlotDeCoolerNoAceptaUnFanDeGabinete() {
+        List<Product> catalogo = List.of(
+                producto("Fan Cooler Sentey F75 ARGB PMW 120MM", 8_990, "Cooler", "https://t/fan"),
+                producto("COOLER PARA GABINETE COOLER MASTER MF120 LITE ARGB", 14_805, "Cooler", "https://t/fan-gabinete"),
+                producto("Bracket Cooler Master Soporte Para Fan Cooler LGA1700", 5_490, "Cooler", "https://t/bracket"),
+                producto("Cpu Cooler Amd Performance AM4", 30_000, "Cooler", "https://t/cooler-cpu"));
+
+        PcBuild build = builder.armar(catalogo, 100_000, false, Set.of(), Gama.ALTA);
+
+        assertThat(build.picks()).filteredOn(p -> p.slot().equals("cooler"))
+                .extracting(PcPick::url).containsExactly("https://t/cooler-cpu");
+    }
+
+    @Test
+    @DisplayName("with only case fans in stock the cooler slot reports no compatible part instead of picking one")
+    void sinCoolerDeCpuElSlotQuedaSinCompatible() {
+        List<Product> catalogo = List.of(
+                producto("Fan Cooler Sentey F75 ARGB PMW 120MM", 8_990, "Cooler", "https://t/fan"));
+
+        PcBuild build = builder.armar(catalogo, 0, false, Set.of(), Gama.ALTA);
+
+        assertThat(build.sinCompatible()).contains("cooler");
+        assertThat(build.mensajes()).containsEntry("cooler", "no es un cooler para CPU");
+    }
 }

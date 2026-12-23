@@ -73,7 +73,14 @@ final class AccesorioDeEquipoReglas {
             Regla.de("Celular", "^ " + VENTA_KIT + "fuentes? (?:de alimentacion )?(?=.* (?:cargador|puertos? usb|pd port) )" + DE_PC),
             Regla.de("Accesorio para Mascota", "^ " + VENTA_KIT + "bebederos? "),
             Regla.de("TV y Audio", "^ " + VENTA_KIT + "amplificador(?:es)? ")),
-        Contexto.de(" gabinete ",
+        Contexto.de(" (?:argb|rgb) ",
+            Regla.de("Otros", "^ " + VENTA + "(?:controladoras? (?!.* (?:led|luces|tiras?) )|accesorios? (?=.* underglow ))")),
+        Contexto.de(" pc ",
+            Regla.de("Herramienta Manual", "^ " + VENTA + "(?:kit|set) (?:de )?herramientas? ")),
+        Contexto.de(" gabinetes? ",
+            Regla.de("Otros", "^ " + VENTA + "(?:pedal(?:es)?|pedaleras?|amplificador(?:es)?|bafles?) "),
+            Regla.de("Cooler", "^(?!.* (?:water|aio|liquida|liquido|liquid|watercooling|watercooler|coreliquid|masterliquid|ryuo|ryujin) ) "
+                    + VENTA + "coolers? (?:para|p|de) (?:el )?gabinetes? "),
             Regla.de("Cooler", "^(?!.* (?:water|aio|liquida|liquido|liquid|watercooling|watercooler|coreliquid|masterliquid|ryuo|ryujin) ) "
                     + VENTA + "(?:cooler )?(?:ventiladores|ventilador|fans|fan) ")),
         Contexto.de(" (?:moldes?|tazas? medidoras?) ",

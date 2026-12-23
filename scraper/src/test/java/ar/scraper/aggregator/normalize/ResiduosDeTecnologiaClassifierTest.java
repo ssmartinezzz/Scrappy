@@ -201,4 +201,26 @@ class ResiduosDeTecnologiaClassifierTest {
     void chargingBases(String nombre, String categoria) {
         assertThat(cat(nombre)).isEqualTo(categoria);
     }
+
+    @ParameterizedTest(name = "[{index}] \"{0}\" -> {1}/{2}")
+    @CsvSource(delimiter = '|', value = {
+        "COOLER PARA GABINETE COOLER MASTER MF120 LITE ARGB                   | Cooler                  | gabinete",
+        "COOLER PARA GABINETE COOLER MASTER FAN A120 FC                       | Cooler                  | gabinete",
+        "Kit Herramientas Corsair Diy Pc                                      | Herramienta Manual      | Juego y Set",
+        "CONTROLADORA ARGB COOLERMASTER INTERNA USB                           | Otros                   | ",
+        "ACCESORIOS NZXT HUE 2 RGB UNDERGLOW AH-2UGKK-A1                      | Otros                   | ",
+        "Centro de Planchado Ricchezze 35409070                               | Pequeño Electrodoméstico | Plancha de Ropa",
+        "Pedal Flamma FS07 Cab Sim Simulador de Gabinete Parlante Amarillo    | Otros                   | ",
+        "Pedal M-Vave Ir Box Simulador De Gabinetes Para Guitarra Y Bajo      | Otros                   | ",
+        "Amplificador de Guitarra Marshall Mg412acf Gabinete Angular 120w 4x12 Color Negro | Otros       | ",
+        "Kit Gabinete Kelyx Modelo Lc728-12 Fuente 500w Tec/mouse             | Gabinete                | Con fuente",
+        "Evolabs Luma X Evo-320ab - Gabinete Gaming Con 4 Ventiladores Argb   | Gabinete                | ",
+        "Outlet Gabinete Gamdias Athena M3 C/Coolers x4 ARGB Blanco           | Gabinete                | ",
+        "Gabinete XYZ QUBEX Black 4x120mm Pulsar ARGB Fans Inc. Controladora USB-C Dual Chamber | Gabinete | Panorámico",
+    })
+    void whatIsNotACaseLeavesGabineteEvenWhenItWasStoredThere(String nombre, String categoria, String sub) {
+        String cat = catConRaw("Gabinete", nombre);
+        assertThat(cat).isEqualTo(categoria);
+        assertThat(subs.resolver(nombre, cat)).isEqualTo(sub == null ? "" : sub.strip());
+    }
 }
