@@ -226,7 +226,60 @@ public class PcBuilder {
         }
         return new PcBuild(picks, sinStock, sinCompatible, presupuesto, totalEstimado, mensajes,
                 referencias(picks, excluir.isEmpty() ? pools : c -> memo.pool(catalogo, c, Set.of()),
-                        contexto, usoResuelto));
+                        contexto, usoResuelto),
+                presupuesto > 0 && totalEstimado > presupuesto
+                        ? cambioMasBarato(elegidos, slots, pools, contextoPrevioAMother, contexto,
+                                totalEstimado, presupuesto)
+                        : Optional.empty());
+    }
+
+    private Optional<CambioMasBarato> cambioMasBarato(Map<String, Product> elegidos, List<SlotDeArmado> slots,
+            Function<String, List<Product>> pools, ContextoDeArmado contextoPrevio, ContextoDeArmado contexto,
+            double total, double presupuesto) {
+        CambioMasBarato mejor = null;
+        for (Map.Entry<String, Product> e : elegidos.entrySet()) {
+            Product actual = e.getValue();
+            double techo = actual.precio() - (total - presupuesto);
+            if (techo <= 0) continue;
+            SlotDeArmado slot = slots.get(indiceDe(slots, e.getKey()));
+            ContextoDeArmado contextoDelSlot = "mother".equals(slot.nombre()) ? contextoPrevio : contexto;
+            List<Product> candidatos = pools.apply(slot.categoria()).stream()
+                    .filter(p -> p.precio() <= techo)
+                    .filter(p -> elegidos.values().stream().noneMatch(otro -> otro.url().equals(p.url())))
+                    .filter(p -> primeraQueVeta(slot, p, contextoDelSlot).isEmpty())
+                    .filter(p -> tieneDatoClave(slot.categoria(), contexto.specsDe(p)))
+                    .filter(p -> encajaConElResto(slot, p, elegidos, slots, contextoPrevio))
+                    .toList();
+            if (candidatos.isEmpty()) continue;
+            Product cambio = slot.criterio().elegir(candidatos, contextoDelSlot);
+            double totalNuevo = total - actual.precio() + cambio.precio();
+            if (mejor == null || totalNuevo > mejor.total()) {
+                mejor = new CambioMasBarato(toPick(slot.nombre(), cambio, contexto.specsDe(cambio)), totalNuevo);
+            }
+        }
+        return Optional.ofNullable(mejor);
+    }
+
+    private static boolean tieneDatoClave(String categoria, TechSpecs specs) {
+        return switch (categoria) {
+            case "Fuente" -> specs.watts() > 0;
+            case "RAM" -> specs.capacidadGb() > 0;
+            case "Almacenamiento" -> specs.capacidadGb() > 0 && specs.tipoAlmacenamiento().esConocido();
+            case "CPU" -> !specs.socket().isEmpty();
+            case "GPU" -> specs.gama() != Gama.DESCONOCIDA;
+            default -> true;
+        };
+    }
+
+    private boolean encajaConElResto(SlotDeArmado slot, Product cambio, Map<String, Product> elegidos,
+            List<SlotDeArmado> slots, ContextoDeArmado contextoPrevio) {
+        if ("cpu".equals(slot.nombre())) {
+            return elegidos.containsKey("cooler") || !CpuSpecsReader.diceSinCooler(cambio.nombre());
+        }
+        if (!"mother".equals(slot.nombre())) return true;
+        TechSpecs specs = contextoPrevio.specsDe(cambio);
+        return contextoPrevio.specsDe(elegidos.get("mother")).socket().equals(specs.socket())
+                && dejaIntactosLosDemas(elegidos, slots, contextoPrevio.conMother(specs));
     }
 
     private Product motherConElSobrante(Map<String, Product> elegidos, List<SlotDeArmado> slots,
