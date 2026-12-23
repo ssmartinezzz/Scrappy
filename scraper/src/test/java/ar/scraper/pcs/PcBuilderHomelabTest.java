@@ -233,4 +233,16 @@ class PcBuilderHomelabTest {
                 .isEqualTo("https://t/lga1700");
         assertThat(build.sinCompatible()).doesNotContain("cpu", "mother");
     }
+
+    @Test
+    @DisplayName("homelab does not pick a bigger SAS disk over one that plugs into a consumer board")
+    void homelabNoEligeUnDiscoSas() {
+        List<Product> catalogo = new java.util.ArrayList<>(catalogoCompleto());
+        catalogo.add(producto("Disco Rigido HDD SAS 12TB Seagate Constellation (NO SON COMPATIBLES CON SATA)",
+                150_000, "Almacenamiento", "https://t/sas"));
+
+        PcBuild build = builder.armar(catalogo, 0, false, Set.of(), null, PreferenciasDeArmado.NINGUNA, Uso.HOMELAB);
+
+        assertThat(build.picks()).extracting(PcPick::url).contains("https://t/hdd").doesNotContain("https://t/sas");
+    }
 }

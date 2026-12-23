@@ -176,6 +176,10 @@ que el bracket y el service de la fase 8:
   del eje, el producto se hunde solo y sigue siendo elegible como último
   recurso. `externo`/`externa` sola cubre las 18; `portable`/`portatil` no suma
   ninguna por su cuenta y por eso no entra al vocabulario.
+- **Un disco SAS ganaba el slot de datos de homelab.** Una mother de consumo no
+  tiene conector SAS, y el nombre elegido lo aclaraba ("NO SON COMPATIBLES CON
+  SATA"). `AlmacenamientoSpecsReader` abstiene la tecnología si el nombre dice
+  `sas`, igual que con un externo.
 
 - **El slot `cooler` sólo acepta un cooler de CPU** (`ReglaCoolerDeCpu`,
   2026-12-23). Cuando ningún candidato entra en la cuota gana el más barato, y

@@ -27,7 +27,7 @@ public final class AlmacenamientoSpecsReader implements LectorDeSpecs {
     }
 
     private static TipoAlmacenamiento tipo(Tokens tokens) {
-        if (esExterno(tokens)) return TipoAlmacenamiento.DESCONOCIDO;
+        if (esExterno(tokens) || tokens.has("sas")) return TipoAlmacenamiento.DESCONOCIDO;
         if (tokens.has("nvme") || tieneM2(tokens)) return TipoAlmacenamiento.NVME;
         if (tokens.has("ssd")) return TipoAlmacenamiento.SSD;
         if (tokens.has("hdd")) return TipoAlmacenamiento.HDD;
