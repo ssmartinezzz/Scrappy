@@ -13,7 +13,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.1.3</version>
         <relativePath/>
     </parent>
 
@@ -42,16 +42,9 @@
              either, so this is pinned for the same reason as BouncyCastle. -->
         <nimbus.jwt.version>9.37.3</nimbus.jwt.version>
         <!-- Flyway (incl. flyway-database-postgresql) and the PostgreSQL driver are managed
-             by Boot. Three managed versions are overridden to their first patch without
-             HIGH/CRITICAL advisories (the Dependency Audit gate):
-             - Tomcat: Boot 4.1.1 manages 11.0.24 (CVSS 9.8, fixed in 11.0.25; CVSS 9.1, fixed in 11.0.29);
-             - Jackson 3 (tools.jackson, Spring's HTTP layer): 3.1.5 (7.5, fixed in 3.1.7);
-             - Jackson 2 (com.fasterxml.jackson, used directly by the code): 2.21.5, 2.21.7
-               carries the fixes.
-             Drop each override once Boot manages that version or newer. -->
+             by Boot. Tomcat is overridden for the Dependency Audit gate: Boot 4.1.3 manages
+             11.0.27 (CVSS 9.1, fixed in 11.0.29). Drop it once Boot manages that or newer. -->
         <tomcat.version>11.0.30</tomcat.version>
-        <jackson-bom.version>3.1.7</jackson-bom.version>
-        <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
         <!-- opencsv 5.9 drags in commons-beanutils 1.9.4 (CVSS 8.8, fixed in 1.11.0). -->
         <commons-beanutils.version>1.11.0</commons-beanutils.version>
         <!-- Boot's BOM does not manage ArchUnit either, so it is pinned
