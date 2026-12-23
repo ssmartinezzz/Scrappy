@@ -1,6 +1,6 @@
 # Combo de suplementos
 
-> Subtipos, pick por categoría, marca y $/g, y rotación de "Regenerar". Separado de [`docs/OUTFITS.md`](./OUTFITS.md) (2026-09-29).
+> Subtipos, pick por categoría, marca y $/g, y rotación de "Cambiar todo". Separado de [`docs/OUTFITS.md`](./OUTFITS.md) (2026-09-29).
 
 ## Subtipos y ranking
 
@@ -31,10 +31,24 @@ admite; `desconocido` queda): ver `docs/API_REFERENCE.md` → GET /data.
 El catálogo se recorre una vez por snapshot: `IndiceDeSuplementos` agrupa los suplementos
 por subtipo y se rehace cuando la lista recibida es otra instancia o cambió de tamaño.
 La `cantidad` de `GET /api/suplementos/tipos` sale del mismo índice: cuenta el pool del subtipo,
-antes de las preferencias de categoría y marca (que ordenan el pick, y "Regenerar" puede rotar).
+antes de las preferencias de categoría y marca (que ordenan el pick, y cambiarlo puede rotar).
 
 La pantalla `/suplementos` no ofrece los tipos con `cantidad` 0. Las claves de tipo no cambian;
 los rótulos, el envase del estante y el nombre corto salen de `frontend/src/lib/suplementos.js`.
+
+## Stack armado
+
+Todo pedido desde el resultado usa `GET /api/suplementos/builder` con `excluir`:
+
+| Acción | `tipos` | `presupuesto` | `excluir` |
+|---|---|---|---|
+| Cambiar | el del ítem | presupuesto menos el resto del stack | hasta 20 URLs vistas del tipo, la actual al final |
+| Cambiar todo | los del stack | el del stack | unas 40 en total, repartidas; al menos la actual de cada tipo |
+| Sumar | el agregado | presupuesto menos el total | ninguna |
+
+El tope de URLs evita pasar los 8 KB de cabecera de Tomcat. `presupuesto=0` es "sin límite", así
+que con presupuesto se manda al menos 1. Si Cambiar devuelve el mismo producto, reintenta una vez
+excluyendo sólo el actual.
 
 ## Tamaño
 
@@ -96,9 +110,9 @@ problema: `mejorGrupoDeMarca` se quedaba con la primera marca **con stock**, as�
 que con una sola whey de ENA en el pool, Star, Gold y BSN quedaban descartadas
 **antes de que el $/g las mirara**.
 
-## "Regenerar"
+## "Cambiar" y "Cambiar todo"
 
-**"Regenerar" rota de marca** en Proteína en Polvo y Creatina
+**Volver a pedir rota de marca** en Proteína en Polvo y Creatina
 (`SUBTIPOS_CON_ROTACION_DE_MARCA`, pedido del usuario 2026-09-29). Excluir sólo
 URLs no alcanzaba: con varios potes de BSN, cada click caía en otro BSN. Ahora
 se cuenta cuántas veces se mostró cada marca preferida y gana la menos vista

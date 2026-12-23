@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchSuplementosBuilder, fetchSuplementosTipos } from '../api';
-import { TIPOS_INICIALES, agrupar, alternar, anotarVistos, ofrecidos } from '../lib/suplementos';
+import {
+  TIPOS_INICIALES, agrupar, alternar, anotarVistos, excluirDeCambio, excluirDeTodo, ofrecidos, presupuestoRestante,
+  sugerencias, totalDe,
+} from '../lib/suplementos';
 
 const SIN_TIPOS = 'No se pudieron cargar los suplementos.';
 const SIN_CONEXION = 'Error al conectar con el servidor.';
@@ -38,13 +41,37 @@ function useTipos(setSeleccion) {
   return { grupos, errorDeTipos: fallo ? SIN_TIPOS : null, reintentar };
 }
 
+async function pedirStack(pedido, signal) {
+  const data = await fetchSuplementosBuilder(pedido, { signal });
+  if (!data) throw new Error(SIN_CONEXION);
+  return { picks: data.picks ?? [], sinStock: data.sinStock ?? [] };
+}
+
+async function pedirUno(tipo, presupuesto, excluir, signal) {
+  const { picks } = await pedirStack({ tipos: [tipo], presupuesto, excluir }, signal);
+  return picks.find(p => p.tipo === tipo);
+}
+
+async function buscarOtro(actual, presupuesto, excluir, signal) {
+  const distinto = async lista => {
+    const pick = await pedirUno(actual.tipo, presupuesto, lista, signal);
+    return pick?.url === actual.url ? undefined : pick;
+  };
+  const primero = await distinto(excluir);
+  if (primero || signal.aborted || excluir.length <= 1) return primero;
+  return distinto([actual.url]);
+}
+
 export function useArmadorSuplementos() {
   const [seleccion, setSeleccion] = useState(TIPOS_INICIALES);
   const [presupuesto, setPresupuesto] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [enCurso, setEnCurso] = useState(null);
   const [error, setError] = useState(null);
   const [resultado, setResultado] = useState(null);
   const [vistos, setVistos] = useState({});
+  const [aviso, setAviso] = useState(null);
+  const [vuelta, setVuelta] = useState(null);
+  const [sumado, setSumado] = useState(null);
   const controlRef = useRef(null);
   const tipos = useTipos(setSeleccion);
 
@@ -52,44 +79,105 @@ export function useArmadorSuplementos() {
 
   const porTipo = new Map(tipos.grupos.flatMap(g => g.tipos).map(t => [t.tipo, t]));
   const elegidos = seleccion.map(tipo => porTipo.get(tipo)).filter(Boolean);
+  const loading = enCurso?.accion === 'armar';
 
-  async function pedir(previos) {
+  function cortar() {
     controlRef.current?.abort();
+    setEnCurso(null);
+    setError(null);
+    setAviso(null);
+    setVuelta(null);
+    setSumado(null);
+  }
+
+  async function ejecutar(curso, accion) {
+    cortar();
     controlRef.current = new AbortController();
     const { signal } = controlRef.current;
-    setLoading(true);
-    setError(null);
+    setEnCurso(curso);
     try {
-      const data = await fetchSuplementosBuilder({
-        tipos: elegidos.map(e => e.tipo),
-        presupuesto: presupuesto ? Number(presupuesto) : 0,
-        excluir: Object.values(previos).flat(),
-      }, { signal });
-      if (signal.aborted) return;
-      const picks = data?.picks ?? [];
-      setResultado({ picks, sinStock: data?.sinStock ?? [] });
-      setVistos(anotarVistos(previos, picks));
+      await accion(signal);
     } catch {
       if (!signal.aborted) setError(SIN_CONEXION);
     } finally {
-      if (!signal.aborted) setLoading(false);
+      if (!signal.aborted) setEnCurso(null);
     }
   }
 
   function generar() {
     if (elegidos.length === 0) return;
     setResultado(null);
-    pedir({});
+    const monto = presupuesto ? Number(presupuesto) : 0;
+    ejecutar({ accion: 'armar' }, async signal => {
+      const data = await fetchSuplementosBuilder(
+        { tipos: elegidos.map(e => e.tipo), presupuesto: monto, excluir: [] },
+        { signal },
+      );
+      if (signal.aborted) return;
+      const picks = data?.picks ?? [];
+      setResultado({ picks, sinStock: data?.sinStock ?? [], presupuesto: monto });
+      setVistos(anotarVistos({}, picks));
+    });
   }
 
-  function regenerar() {
-    pedir(vistos);
+  function cambiarTodo() {
+    ejecutar({ accion: 'todo' }, async signal => {
+      const { picks, sinStock } = resultado;
+      const enStack = [...picks.map(p => p.tipo), ...sinStock];
+      const nuevo = await pedirStack({
+        tipos: enStack,
+        presupuesto: resultado.presupuesto,
+        excluir: excluirDeTodo(vistos, enStack, picks),
+      }, signal);
+      if (signal.aborted) return;
+      setResultado({ ...nuevo, presupuesto: resultado.presupuesto });
+      setVistos(anotarVistos(vistos, nuevo.picks));
+    });
+  }
+
+  function reemplazar(pick) {
+    setResultado(previo => ({ ...previo, picks: previo.picks.map(p => (p.tipo === pick.tipo ? pick : p)) }));
+  }
+
+  function cambiar(tipo) {
+    ejecutar({ accion: 'cambiar', tipo }, async signal => {
+      const actual = resultado.picks.find(p => p.tipo === tipo);
+      const resto = presupuestoRestante(resultado.presupuesto, totalDe(resultado.picks) - actual.precio);
+      const nuevo = await buscarOtro(actual, resto, excluirDeCambio(vistos[tipo], actual.url), signal);
+      if (signal.aborted) return;
+      if (!nuevo) {
+        setAviso({ accion: 'cambiar', tipo });
+        return;
+      }
+      reemplazar(nuevo);
+      setVistos(anotarVistos(vistos, [nuevo]));
+      setVuelta({ tipo, anterior: actual });
+    });
+  }
+
+  function sumar(tipo) {
+    ejecutar({ accion: 'sumar', tipo }, async signal => {
+      const resto = presupuestoRestante(resultado.presupuesto, totalDe(resultado.picks));
+      const nuevo = await pedirUno(tipo, resto, [], signal);
+      if (signal.aborted) return;
+      if (!nuevo) {
+        setAviso({ accion: 'sumar', tipo });
+        return;
+      }
+      setResultado(previo => ({ ...previo, picks: [...previo.picks, nuevo] }));
+      setVistos(anotarVistos(vistos, [nuevo]));
+      setSeleccion(previa => (previa.includes(tipo) ? previa : [...previa, tipo]));
+      setSumado(tipo);
+    });
+  }
+
+  function deshacer() {
+    cortar();
+    reemplazar(vuelta.anterior);
   }
 
   function volver() {
-    controlRef.current?.abort();
-    setLoading(false);
-    setError(null);
+    cortar();
     setResultado(null);
   }
 
@@ -98,20 +186,30 @@ export function useArmadorSuplementos() {
   }
 
   const armado = resultado !== null && (resultado.picks.length > 0 || resultado.sinStock.length > 0);
+  const enStack = armado ? [...resultado.picks.map(p => p.tipo), ...resultado.sinStock] : [];
 
   return {
     ...tipos,
     elegidos,
+    porTipo,
+    sugeridos: armado ? sugerencias([...porTipo.values()], enStack) : [],
     tocar,
     presupuesto,
     setPresupuesto,
     loading,
+    enCurso,
     error,
     resultado,
     armado,
     vacia: !loading && !error && resultado !== null && !armado,
+    aviso,
+    vuelta,
+    sumado,
     generar,
-    regenerar,
+    cambiarTodo,
+    cambiar,
+    sumar,
+    deshacer,
     volver,
   };
 }

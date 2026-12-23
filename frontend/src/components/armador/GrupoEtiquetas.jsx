@@ -1,13 +1,15 @@
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
 
-function Etiqueta({ texto, nombre, cantidad, elegida, separada, onTocar, pastel }) {
+export function Etiqueta({ texto, nombre, cantidad, elegida, separada, ocupada, onTocar, pastel }) {
   return (
     <button
       type="button"
       onClick={onTocar}
       aria-pressed={elegida}
       aria-label={nombre}
+      aria-busy={ocupada}
+      aria-disabled={ocupada}
       style={elegida ? { background: pastel, color: 'var(--tinta-pastel)' } : undefined}
       className={cn(
         'inline-flex min-h-[44px] cursor-pointer items-center rounded-full border px-[16px] text-[.9rem]',

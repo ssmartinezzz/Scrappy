@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PASTEL_GRUPO, pastelDeGrupo } from './pasteles';
 import {
-  agrupar, alternar, anotarVistos, asomar, nombreConCantidad, presentacion, textoDeArmado,
+  agrupar, alternar, anotarVistos, asomar, nombreConCantidad, presentacion, textoDeArmado, excluirDeCambio, excluirDeTodo, precioPorUnidad, presupuestoRestante,
 } from './suplementos';
 
 describe('presentacion', () => {
@@ -66,5 +66,54 @@ describe('asomar', () => {
     const contenedor = { ...caja(0, 390), scrollLeft: 100 };
     asomar(contenedor, caja(left, right));
     expect(contenedor.scrollLeft).toBe(esperado);
+  });
+});
+
+const urls = (prefijo, cuantas) => Array.from({ length: cuantas }, (_, i) => `${prefijo}-${i}`);
+
+describe('exclusiones', () => {
+  it('un cambio manda las 20 más recientes, con la actual al final', () => {
+    const excluidas = excluirDeCambio(urls('u', 30), 'u-3');
+
+    expect(excluidas).toHaveLength(20);
+    expect(excluidas.at(-1)).toBe('u-3');
+    expect(excluidas[0]).toBe('u-11');
+  });
+
+  it('cambiar todo reparte 40 entre los tipos', () => {
+    const vistos = { a: urls('a', 30), b: urls('b', 30), c: urls('c', 2) };
+
+    const excluidas = excluirDeTodo(vistos, ['a', 'b', 'c'], [{ tipo: 'a', url: 'a-0' }]);
+
+    expect(excluidas.filter(u => u.startsWith('a-'))).toHaveLength(13);
+    expect(excluidas.filter(u => u.startsWith('b-'))).toHaveLength(13);
+    expect(excluidas.filter(u => u.startsWith('c-'))).toHaveLength(2);
+    expect(excluidas).toContain('a-0');
+  });
+
+  it('con más de 40 tipos manda al menos la actual de cada uno', () => {
+    const tipos = urls('t', 43);
+    const picks = tipos.map(tipo => ({ tipo, url: `${tipo}-actual` }));
+    const vistos = Object.fromEntries(tipos.map(t => [t, [`${t}-vieja`]]));
+
+    expect(excluirDeTodo(vistos, tipos, picks)).toEqual(picks.map(p => p.url));
+  });
+});
+
+describe('precio y presupuesto', () => {
+  it.each([
+    [{ valor: 22545, cada: 100, unidad: 'g' }, '$22.545 cada\u00a0100\u00a0g'],
+    [{ valor: 229, cada: 1, unidad: 'cápsula' }, '$229 por\u00a0cápsula'],
+    [null, ''],
+  ])('precio por unidad %j', (precio, texto) => {
+    expect(precioPorUnidad(precio)).toBe(texto);
+  });
+
+  it.each([
+    [0, 5000, 0],
+    [10000, 4000, 6000],
+    [10000, 20000, 1],
+  ])('presupuesto %i con %i gastado deja %i', (presupuesto, gastado, resto) => {
+    expect(presupuestoRestante(presupuesto, gastado)).toBe(resto);
   });
 });

@@ -1,8 +1,17 @@
+import { fmt } from '../api';
 import { PASTEL_GRUPO, pastelDeGrupo } from './pasteles';
 
 export const TIPOS_INICIALES = Object.freeze(['Proteína en Polvo', 'Creatina', 'Magnesio']);
 
 const SIN_GRUPO = 'Otros';
+const EXCLUIDAS_POR_CAMBIO = 20;
+const EXCLUIDAS_EN_TOTAL = 40;
+const SUGERENCIAS_MAXIMAS = 7;
+const PRIORIDAD_DE_SUGERENCIA = [
+  'Barra Proteica', 'Alfajor Proteico', 'Maple / Sirope', 'Pasta de Maní', 'Omega 3', 'Glutamina', 'Hidratación',
+  'Creatina', 'Proteína en Polvo', 'Magnesio', 'Colágeno', 'BCAA', 'Pre-Workout', 'Cookies Proteicas',
+  'Multivitamínico',
+];
 
 const ficha = (chip, envase, { corto = chip, nombre = chip, fila = chip } = {}) =>
   ({ chip, corto, nombre, fila, envase });
@@ -93,6 +102,52 @@ export function anotarVistos(previos, picks) {
     siguientes[tipo] = yaVistos.includes(url) ? [url] : [...yaVistos, url];
   }
   return siguientes;
+}
+
+export function sugerencias(tipos, enStack) {
+  const puesto = ({ tipo }) => {
+    const i = PRIORIDAD_DE_SUGERENCIA.indexOf(tipo);
+    return i < 0 ? PRIORIDAD_DE_SUGERENCIA.length : i;
+  };
+  return tipos
+    .filter(t => !enStack.includes(t.tipo))
+    .sort((a, b) => puesto(a) - puesto(b))
+    .slice(0, SUGERENCIAS_MAXIMAS);
+}
+
+export function totalDe(picks) {
+  return picks.reduce((suma, p) => suma + p.precio, 0);
+}
+
+export function presupuestoRestante(presupuesto, gastado) {
+  return presupuesto > 0 ? Math.max(1, presupuesto - gastado) : 0;
+}
+
+export function saldoDelStack(total, presupuesto) {
+  if (!(presupuesto > 0)) return null;
+  const excedido = total > presupuesto;
+  const monto = fmt(Math.abs(presupuesto - total));
+  return { excedido, texto: `${excedido ? 'Te pasaste' : 'Te quedan'} $${monto}` };
+}
+
+export function precioPorUnidad(precioUnitario) {
+  if (!precioUnitario) return '';
+  const { valor, cada, unidad } = precioUnitario;
+  return cada === 1 ? `$${fmt(valor)} por\u00a0${unidad}` : `$${fmt(valor)} cada\u00a0${cada}\u00a0${unidad}`;
+}
+
+function recientes(vistos, actual, cupo) {
+  const lista = actual ? [...vistos.filter(url => url !== actual), actual] : vistos;
+  return lista.slice(-cupo);
+}
+
+export function excluirDeCambio(vistos = [], actual) {
+  return recientes(vistos, actual, EXCLUIDAS_POR_CAMBIO);
+}
+
+export function excluirDeTodo(vistos, tipos, picks) {
+  const cupo = Math.max(1, Math.floor(EXCLUIDAS_EN_TOTAL / tipos.length));
+  return tipos.flatMap(tipo => recientes(vistos[tipo] ?? [], picks.find(p => p.tipo === tipo)?.url, cupo));
 }
 
 export function asomar(contenedor, elemento) {
