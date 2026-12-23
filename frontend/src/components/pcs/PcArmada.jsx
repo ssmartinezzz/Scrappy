@@ -4,6 +4,7 @@ import { partesElegidas } from '../../lib/pcArmada';
 import BenchmarkChart from '../BenchmarkChart';
 import IlustracionPc from '../IlustracionPc';
 import AvisoDeError from '../armador/AvisoDeError';
+import CabeceraMobile from '../armador/CabeceraMobile';
 import AvisoExcedente from './AvisoExcedente';
 import BarraPresupuesto from './BarraPresupuesto';
 import BotonGuardar, { errorDeGuardado } from './BotonGuardar';
@@ -107,17 +108,7 @@ function Mobile({ armador, tituloRef }) {
 
   return (
     <div className="flex flex-col gap-[16px] px-[16px] py-[12px]">
-      <div className="flex items-center justify-between gap-[12px]">
-        <Titulo tituloRef={tituloRef} className="text-[1.5rem] font-extrabold" />
-        <button
-          type="button"
-          onClick={volver}
-          disabled={loading}
-          className="min-h-[44px] cursor-pointer text-[.95rem] font-bold text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
-        >
-          Editar pedido
-        </button>
-      </div>
+      <CabeceraMobile tituloRef={tituloRef} titulo="Tu PC" accion="Editar pedido" onAccion={volver} disabled={loading} />
       {!conPicks && <AvisoDeError mensaje={error} />}
       {conPicks && <AvisoExcedente armador={armador} escritorio={false} />}
       <ListaPartes armador={armador} escritorio={false} />

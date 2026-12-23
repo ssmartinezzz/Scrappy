@@ -7,27 +7,13 @@ import {
   socketActual, specsDe, tituloFaltante,
 } from '../../lib/pcArmada';
 import { sitioLabel } from '../../lib/sitios';
-import { BOTON_NEUTRO, BOTON_OSCURO } from './botones';
+import BotonCambiar from '../armador/BotonCambiar';
+import TiraDeVuelta from '../armador/TiraDeVuelta';
+import { BOTON_OSCURO } from './botones';
 import FotoParte, { DibujoDeSlot } from './FotoParte';
 import SelectorDeCambio from './SelectorDeCambio';
 
 const CON_PLATAFORMA = new Set(['mother', 'cpu']);
-
-function BotonCambiar({ slot, ocupado, bloqueado, onCambiar }) {
-  return (
-    <button
-      type="button"
-      data-cambiar
-      onClick={ocupado ? undefined : e => onCambiar(slot, e.currentTarget)}
-      disabled={bloqueado}
-      aria-disabled={ocupado || undefined}
-      aria-label={ocupado ? undefined : `Cambiar ${nombreConArticulo(slot)}`}
-      className={cn(BOTON_NEUTRO, 'min-h-[44px] w-[120px] shrink-0 px-[8px]', ocupado && 'cursor-progress')}
-    >
-      {ocupado ? 'Buscando...' : 'Cambiar'}
-    </button>
-  );
-}
 
 function FilaParte({ pick, escritorio, boton, ocupado }) {
   const precio = <p className="text-[1.05rem] font-extrabold tabular-nums text-t1">${fmt(pick.precio)}</p>;
@@ -58,32 +44,6 @@ function FilaParte({ pick, escritorio, boton, ocupado }) {
       {escritorio && <div className="shrink-0 text-right">{precio}</div>}
       {escritorio && boton}
     </div>
-  );
-}
-
-function TiraDeVuelta({ armador }) {
-  const { vuelta } = armador;
-
-  function volver(evento) {
-    evento.currentTarget.closest('li').querySelector('[data-cambiar]').focus();
-    armador.deshacer();
-  }
-
-  return (
-    <output
-      className="pc-funde mt-[8px] flex flex-wrap items-center justify-between gap-[8px] rounded-[12px] px-[14px] py-[4px]"
-      style={{ background: pastelDeParte(parteDeSlot(vuelta.slot)), color: 'var(--tinta-pastel)' }}
-    >
-      <span className="text-[.9rem]">{diferenciaDePrecio(vuelta.antes, vuelta.despues)}</span>
-      <button
-        type="button"
-        onClick={volver}
-        disabled={armador.loading}
-        className="min-h-[44px] cursor-pointer text-[.9rem] font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--tinta-pastel)]"
-      >
-        {accionDeVuelta(vuelta)}
-      </button>
-    </output>
   );
 }
 
@@ -149,14 +109,28 @@ export default function ListaPartes({ armador, escritorio }) {
                 escritorio={escritorio}
                 ocupado={cambiando === slot}
                 boton={(
-                  <BotonCambiar slot={slot} ocupado={cambiando === slot} bloqueado={loading} onCambiar={alCambiar} />
+                  <BotonCambiar
+                    nombre={nombreConArticulo(slot)}
+                    ocupado={cambiando === slot}
+                    bloqueado={loading}
+                    onCambiar={boton => alCambiar(slot, boton)}
+                  />
                 )}
               />
             ) : (
               <ParteFaltante slot={slot} mensaje={mensaje} armador={armador} />
             )}
             {aviso?.slot === slot && <output className="block pc-funde mt-[8px] text-[.85rem] text-warning">{aviso.texto}</output>}
-            {vuelta?.slot === slot && <TiraDeVuelta armador={armador} />}
+            {vuelta?.slot === slot && (
+              <TiraDeVuelta
+                className="pc-funde"
+                pastel={pastelDeParte(parteDeSlot(slot))}
+                diferencia={diferenciaDePrecio(vuelta.antes, vuelta.despues)}
+                accion={accionDeVuelta(vuelta)}
+                onVolver={armador.deshacer}
+                disabled={loading}
+              />
+            )}
           </li>
         ))}
       </ul>
