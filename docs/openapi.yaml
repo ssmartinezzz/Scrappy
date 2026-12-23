@@ -1791,6 +1791,21 @@ paths:
             other pick still compatible, total never above presupuesto) and demotes OUTLET boards.
             No effect without presupuesto. Any other value is a 400.
           schema: { type: string, enum: [ahorrar, gastar], default: ahorrar }
+        - name: fijar
+          in: query
+          description: >-
+            Swap mode. Comma-separated `slot:url` pairs to keep exactly as they are (slot is the
+            `slot` of a pick, e.g. `ram:https://...`). Only the slots left out are chosen again, with
+            the budget the pinned parts leave, and `excluir` becomes strict: an excluded URL never
+            comes back. A pinned part that cannot stay is reported in sinStock or sinCompatible with
+            its mensaje; it is never replaced. An unknown or repeated slot is a 400.
+          schema: { type: string }
+        - name: excluirSocket
+          in: query
+          description: >-
+            Socket (e.g. `AM5`) the new motherboard and CPU must not have, to move to another
+            platform. Parts whose socket cannot be read are left out too. A malformed value is a 400.
+          schema: { type: string }
         - $ref: "#/components/parameters/IncluirSinStock"
       responses:
         "200":

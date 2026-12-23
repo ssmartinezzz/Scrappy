@@ -60,6 +60,18 @@ public final class CuotasDePresupuesto {
         return new CuotasDePresupuesto(repartidas, shares, media, total);
     }
 
+    public CuotasDePresupuesto conFijados(Map<String, Double> precios, double presupuesto) {
+        if (precios.isEmpty() || presupuesto <= 0) return this;
+        double libre = normalizadas.entrySet().stream()
+                .filter(e -> !precios.containsKey(e.getKey())).mapToDouble(Map.Entry::getValue).sum();
+        double gastado = precios.values().stream().mapToDouble(Double::doubleValue).sum() / presupuesto;
+        double factor = libre > 0 ? Math.max(0, 1 - gastado) / libre : 0;
+        Map<String, Double> repartidas = new HashMap<>(normalizadas);
+        repartidas.replaceAll((nombre, cuota) -> precios.containsKey(nombre)
+                ? precios.get(nombre) / presupuesto : cuota * factor);
+        return new CuotasDePresupuesto(repartidas, shares, media, total);
+    }
+
     public double cuota(String slot, double presupuesto) {
         return normalizadas.getOrDefault(slot, 0.0) * presupuesto;
     }

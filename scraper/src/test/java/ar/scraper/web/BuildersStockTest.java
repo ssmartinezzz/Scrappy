@@ -72,7 +72,7 @@ class BuildersStockTest {
 
     private String urlDelCpu(boolean incluirSinStock) {
         var resp = pcs().builder(0, false, "", "", "", "", "", "", null, null, null, "", "", null, "", null, "",
-                incluirSinStock);
+                incluirSinStock, "", "");
         for (JsonNode pick : Wire.data(resp).get("picks")) {
             if ("cpu".equals(pick.get("slot").asText())) return pick.get("url").asText();
         }
