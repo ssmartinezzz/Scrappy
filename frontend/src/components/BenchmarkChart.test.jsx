@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import BenchmarkChart, { nombreModelo } from '@/components/BenchmarkChart';
@@ -25,43 +25,44 @@ describe('nombreModelo', () => {
 });
 
 describe('BenchmarkChart', () => {
-  it('compara el pick con la mejor de su gama y la del catálogo, en la escala del slot', () => {
+  it('compara el pick con el mejor del catálogo en una sola barra', () => {
     render(<BenchmarkChart referencias={{ cpu: cpuGaming }} />);
-    const cpu = within(screen.getByRole('group', { name: /CPU/ }));
 
-    expect(cpu.getByText(/índice gaming/i)).toBeInTheDocument();
-    const filas = cpu.getAllByRole('meter');
-    expect(filas.map(f => f.getAttribute('aria-label'))).toEqual([
-      'Tu CPU: Ryzen 5 7600X',
-      'Mejor de gama media: Ryzen 5 7600X3D',
-      'Mejor del catálogo: Ryzen 7 9850X3D',
-    ]);
-    expect(filas.map(f => f.getAttribute('aria-valuenow'))).toEqual(['673', '806', '1000']);
-    expect(filas[2]).toHaveAttribute('aria-valuemax', '1000');
+    const barra = screen.getByRole('meter', { name: 'Procesador: Ryzen 5 7600X' });
+    expect(barra).toHaveAttribute('aria-valuenow', '673');
+    expect(barra).toHaveAttribute('aria-valuemax', '1000');
+    expect(screen.getByText('673 / 1000')).toBeInTheDocument();
+    expect(screen.getAllByRole('meter')).toHaveLength(1);
   });
 
-  it('un pick sin benchmark lo dice, sin barra, y las referencias siguen', () => {
+  it('un pick sin benchmark lo dice, sin barra', () => {
     const sinPuntaje = { ...cpuGaming, pick: { modelo: 'ryzen-5-4500', puntaje: 0 } };
     render(<BenchmarkChart referencias={{ cpu: sinPuntaje }} />);
-    const cpu = within(screen.getByRole('group', { name: /CPU/ }));
 
-    expect(cpu.getByText('sin benchmark')).toBeInTheDocument();
-    expect(cpu.getAllByRole('meter')).toHaveLength(2);
+    expect(screen.getByText('Sin benchmark')).toBeInTheDocument();
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
   });
 
-  it('una referencia nula no se dibuja', () => {
+  it('sin mejor del catálogo el máximo es el propio pick', () => {
     render(<BenchmarkChart referencias={{ gpu: {
       escala: 'gpu', pick: { modelo: 'rtx-5070', puntaje: 600 }, mejorDeGama: null, mejorDelCatalogo: null,
     } }} />);
 
-    const gpu = within(screen.getByRole('group', { name: /Placa de video/ }));
-    expect(gpu.getAllByRole('meter')).toHaveLength(1);
-    expect(gpu.getByText(/1440p/)).toBeInTheDocument();
+    expect(screen.getByRole('meter', { name: 'Placa de video: RTX 5070' })).toHaveAttribute('aria-valuemax', '600');
+    expect(screen.getByText('600 / 600')).toBeInTheDocument();
   });
 
-  it('homelab rotula la escala de Blender', () => {
+  it('el máximo nunca queda debajo del pick', () => {
+    const pasado = { ...cpuGaming, pick: { modelo: 'ryzen-7-9950x3d', puntaje: 1100 } };
+    render(<BenchmarkChart referencias={{ cpu: pasado }} />);
+
+    expect(screen.getByText('1100 / 1100')).toBeInTheDocument();
+  });
+
+  it('la escala no se muestra', () => {
     render(<BenchmarkChart referencias={{ cpu: { ...cpuGaming, escala: 'blender' } }} />);
-    expect(screen.getByText(/Blender/)).toBeInTheDocument();
+
+    expect(screen.queryByText(/blender|gaming/i)).not.toBeInTheDocument();
   });
 
   it('sin referencias no renderiza nada', () => {

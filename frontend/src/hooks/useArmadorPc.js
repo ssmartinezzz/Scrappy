@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchIndices, fetchPcPreferencia, fetchPcsBuilder, fmt, savePcPreferencia } from '../api';
+import { aplicarCambio } from '../lib/pcArmada';
 import { ELECCION_INICIAL, aPeticion, aPreferencia, desdePreferencia } from '../lib/pcs';
 
 const VISTOS_POR_SLOT = 4;
@@ -26,7 +27,8 @@ export function useArmadorPc(onSavePc) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const [pedido, setPedido] = useState(ELECCION_INICIAL);
+  const [guardado, setGuardado] = useState({ data: null, estado: '' });
   const [vistos, setVistos] = useState({});
 
   useEffect(() => {
@@ -52,21 +54,17 @@ export function useArmadorPc(onSavePc) {
     return () => { vivo = false; };
   }, []);
 
-  async function generar(acumulando = false) {
+  async function pedir(nueva, previos) {
     setLoading(true);
     setError(null);
-    if (!acumulando) {
-      setData(null);
-      if (eleccion.gama) savePcPreferencia(aPreferencia(eleccion)).catch(() => {});
-    }
-    const previos = acumulando ? vistos : {};
     try {
-      const resp = await fetchPcsBuilder({ ...aPeticion(eleccion), excluir: Object.values(previos).flat() });
+      const resp = await fetchPcsBuilder({ ...aPeticion(nueva), excluir: Object.values(previos).flat() });
       if (!resp) {
         setError('No se pudo armar la PC.');
         return;
       }
       setData(resp);
+      setPedido(nueva);
       setVistos(acumularVistos(previos, resp.picks ?? []));
     } catch {
       setError('Error al conectar con el servidor.');
@@ -75,21 +73,48 @@ export function useArmadorPc(onSavePc) {
     }
   }
 
+  function armarCon(nueva) {
+    if (nueva.gama) savePcPreferencia(aPreferencia(nueva)).catch(() => {});
+    return pedir(nueva, {});
+  }
+
+  function generar() {
+    setData(null);
+    return armarCon(eleccion);
+  }
+
+  function regenerar() {
+    return pedir(eleccion, vistos);
+  }
+
+  function rearmar(nueva) {
+    setEleccion(nueva);
+    return armarCon(nueva);
+  }
+
+  function usarCambioMasBarato() {
+    const { pick } = data.cambioMasBarato;
+    if (!(vistos[pick.slot] ?? []).includes(pick.url)) setVistos(acumularVistos(vistos, [pick]));
+    setData(aplicarCambio(data));
+  }
+
   async function guardar() {
-    if (!data || !onSavePc || saving) return;
-    setSaving(true);
-    const { presupuesto, conGpu } = aPeticion(eleccion);
+    if (!data || !onSavePc) return;
+    const marcar = estado => setGuardado({ data, estado });
+    marcar('guardando');
+    const { presupuesto, conGpu } = aPeticion(pedido);
     try {
-      await onSavePc({
+      const ok = await onSavePc({
         nombre: `PC $${fmt(data.totalEstimado)}`,
         picks: data.picks,
         presupuesto,
         conGpu,
-        gama: eleccion.gama || null,
+        gama: pedido.gama || null,
         totalEstimado: data.totalEstimado,
       });
-    } finally {
-      setSaving(false);
+      marcar(ok === false ? 'error' : 'guardada');
+    } catch {
+      marcar('error');
     }
   }
 
@@ -108,9 +133,13 @@ export function useArmadorPc(onSavePc) {
     error,
     data,
     armada,
-    vacia: data !== null && !armada,
-    saving,
+    vacia: !loading && !error && data !== null && !armada,
+    pedido,
+    estadoGuardado: guardado.data === data ? guardado.estado : '',
     generar,
+    regenerar,
+    rearmar,
+    usarCambioMasBarato,
     guardar,
     volver,
   };

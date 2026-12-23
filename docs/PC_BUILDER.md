@@ -85,10 +85,17 @@ del lado del servidor. `PcsPanel` sólo compone: `useArmadorPc` (estado),
 `lib/pcs.js` (opciones y wire), `ElegirPc` y `PcArmada`. Se elige con etiquetas
 (tocar de nuevo saca; no hay `Cualquiera`), presupuesto y **Armar la PC**; la
 placa de video es un grupo propio (`Sumar placa`, `NVIDIA`, `AMD Radeon`). El
-resultado reemplaza la elección, con Regenerar (`excluir` por slot), Guardar y
-**Armar otra**; `sinStock` y `sinCompatible` se pintan como placeholders
-distintos con su `mensaje`. La preferencia se persiste en Armar, no en
-Regenerar.
+resultado reemplaza la elección; la preferencia se persiste al armar (también
+al rearmar desde un faltante), no en Regenerar.
+
+El resultado (`PcArmada`, lógica en `lib/pcArmada.js`) muestra total, barra
+contra el presupuesto armado, lista por slot con foto o dibujo de la pieza,
+compatibilidad (sólo lo que los datos prueban), rendimiento y Guardar, Armar
+otra y Regenerar (`excluir` por slot). Con `excedente`, `cambioMasBarato` se
+aplica en el cliente, sin pedir nada. Cada `sinStock`/`sinCompatible` es una
+tarjeta con su `mensaje` y, si algo se pidió para ese slot, un botón que lo
+saca y rearma sin salir del resultado. En mobile: **Editar pedido** y barra
+inferior con total y Guardar PC.
 
 **Fase 4** persiste el build (`saved_pcs` + `saved_pc_item`, molde
 `saved_outfits`, `gama_id` nullable desde `V35`) con Guardar en `/pcs` y

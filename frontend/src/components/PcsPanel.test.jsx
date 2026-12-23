@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PcsPanel from '@/components/PcsPanel';
 import { fetchPcPreferencia, fetchPcsBuilder, fmt, savePcPreferencia } from '@/api';
+import { sitioLabel } from '@/lib/sitios';
 
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal()),
@@ -35,6 +36,8 @@ function respuesta(overrides = {}) {
     ...overrides,
   };
 }
+
+const linea = (...specs) => [...specs, `en ${sitioLabel('rockethard')}`].join(', ');
 
 function llamada(n) {
   return fetchPcsBuilder.mock.calls[n][0];
@@ -184,8 +187,9 @@ describe('PcsPanel — placeholders y specs', () => {
     render(<PcsPanel />);
     await armar(user);
 
+    expect(screen.getByText('Sin procesador')).toBeInTheDocument();
     expect(screen.getByText('Sin stock')).toBeInTheDocument();
-    expect(screen.getByText('Sin compatible')).toBeInTheDocument();
+    expect(screen.getByText('Sin placa de video')).toBeInTheDocument();
     expect(screen.getByText(/ninguna opción compatible con la mother elegida/i)).toBeInTheDocument();
   });
 
@@ -199,7 +203,7 @@ describe('PcsPanel — placeholders y specs', () => {
     render(<PcsPanel />);
     await armar(user);
 
-    expect(screen.getByText('AM4 · DDR4 · 650 W')).toBeInTheDocument();
+    expect(screen.getByText(linea('AM4', 'DDR4'))).toBeInTheDocument();
   });
 
   it('el total muestra totalEstimado', async () => {
@@ -367,9 +371,9 @@ describe('PcsPanel — mensajes por slot', () => {
     render(<PcsPanel />);
     await armar(user);
 
-    expect(screen.getByText('no hay productos en la categoría Cooler')).toBeInTheDocument();
-    expect(screen.getByText('ningún CPU de gama alta compatible con el socket AM4')).toBeInTheDocument();
-    expect(screen.getByText('Cooler')).toBeInTheDocument();
+    expect(screen.getByText('No hay productos en la categoría Cooler')).toBeInTheDocument();
+    expect(screen.getByText('Ningún CPU de gama alta compatible con el socket AM4')).toBeInTheDocument();
+    expect(screen.getByText('Sin cooler')).toBeInTheDocument();
   });
 
   it('sin motivo del servidor, sinCompatible cae al texto genérico', async () => {
@@ -453,7 +457,7 @@ describe('PcsPanel — resumenSpecs de los ejes profundos', () => {
     render(<PcsPanel />);
     await armar(user);
 
-    expect(screen.getByText('LGA1700 · INTEL · gen 14')).toBeInTheDocument();
+    expect(screen.getByText(linea('LGA1700', 'gen 14'))).toBeInTheDocument();
   });
 
   it('CPU AMD muestra la generación como "serie N000"', async () => {
@@ -469,7 +473,7 @@ describe('PcsPanel — resumenSpecs de los ejes profundos', () => {
     render(<PcsPanel />);
     await armar(user);
 
-    expect(screen.getByText('AM5 · AMD · serie 9000')).toBeInTheDocument();
+    expect(screen.getByText(linea('AM5', 'serie 9000'))).toBeInTheDocument();
   });
 
   it('Motherboard muestra el tier de chipset y wifi=true, sin generación', async () => {
@@ -485,10 +489,10 @@ describe('PcsPanel — resumenSpecs de los ejes profundos', () => {
     render(<PcsPanel />);
     await armar(user);
 
-    expect(screen.getByText('AM5 · DDR5 · AMD · B · WiFi')).toBeInTheDocument();
+    expect(screen.getByText(linea('AM5', 'DDR5', 'WiFi'))).toBeInTheDocument();
   });
 
-  it('RAM muestra el kit como "Nx" y cooler líquido como "AIO"', async () => {
+  it('RAM muestra los módulos y el cooler líquido como "Líquida"', async () => {
     const user = userEvent.setup();
     fetchPcsBuilder.mockResolvedValue(respuesta({
       picks: [
@@ -509,8 +513,8 @@ describe('PcsPanel — resumenSpecs de los ejes profundos', () => {
     render(<PcsPanel />);
     await armar(user);
 
-    expect(screen.getByText('DDR5 · 2x')).toBeInTheDocument();
-    expect(screen.getByText('AIO')).toBeInTheDocument();
+    expect(screen.getByText(linea('DDR5', '2 módulos'))).toBeInTheDocument();
+    expect(screen.getByText(linea('Líquida'))).toBeInTheDocument();
   });
 
   it('cooler de aire muestra "aire", y abstención total no agrega nada a la línea', async () => {
@@ -534,8 +538,9 @@ describe('PcsPanel — resumenSpecs de los ejes profundos', () => {
     render(<PcsPanel />);
     await armar(user);
 
-    expect(screen.getByText('aire')).toBeInTheDocument();
-    expect(screen.queryByText(/gen \d|serie \d|AIO|X\/Z/)).not.toBeInTheDocument();
+    expect(screen.getByText(linea('Aire'))).toBeInTheDocument();
+    expect(screen.getByText(linea())).toBeInTheDocument();
+    expect(screen.queryByText(/gen \d|serie \d|Líquida ·|X\/Z/)).not.toBeInTheDocument();
   });
 });
 
@@ -555,8 +560,8 @@ describe('PcsPanel — gráfico de rendimiento', () => {
     render(<PcsPanel />);
     await armar(user);
 
-    const grafico = await screen.findByRole('region', { name: 'Rendimiento del armado' });
-    expect(within(grafico).getByRole('meter', { name: 'Tu CPU: Ryzen 7 9800X3D' })).toBeInTheDocument();
+    const grafico = await screen.findByRole('region', { name: 'Rendimiento' });
+    expect(within(grafico).getByRole('meter', { name: 'Procesador: Ryzen 7 9800X3D' })).toBeInTheDocument();
   });
 
   it('una respuesta sin referencias no dibuja el gráfico', async () => {
@@ -564,7 +569,7 @@ describe('PcsPanel — gráfico de rendimiento', () => {
     render(<PcsPanel />);
     await armar(user);
 
-    expect(screen.queryByRole('region', { name: 'Rendimiento del armado' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Rendimiento' })).not.toBeInTheDocument();
   });
 });
 

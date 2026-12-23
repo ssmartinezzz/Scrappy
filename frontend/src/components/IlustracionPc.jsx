@@ -264,9 +264,42 @@ function Fuente({ conMother, detalle, g }) {
   );
 }
 
+const RECORTES = {
+  cpu: { vista: '113 72 66 66', detalle: true, dibujo: c => <Cpu {...c} /> },
+  cooler: { vista: '88 46 116 116', detalle: true, dibujo: c => <Cooler {...c} /> },
+  ram: { vista: '188 46 124 124', detalle: true, dibujo: c => <Ram {...c} /> },
+  disco: { vista: '96 119 112 112', detalle: true, dibujo: c => <Disco {...c} /> },
+  gpu: { vista: '19 74 310 310', detalle: false, dibujo: c => <Gpu conFuente={false} {...c} /> },
+  fuente: { vista: '23 305 182 182', detalle: false, dibujo: c => <Fuente conMother={false} {...c} /> },
+  mother: { vista: '14 24 320 320', detalle: false, dibujo: c => <Mother puesta conCpu={false} {...c} /> },
+  gabinete: {
+    vista: '0 0 420 466',
+    detalle: false,
+    dibujo: c => (
+      <>
+        <Gabinete puesto g={c.g} />
+        <BahiaDeFuente gabinete {...c} />
+      </>
+    ),
+  },
+};
+
+const grosorPara = detalle => grosor => (detalle ? grosor : grosor * GROSOR_COMPACTO);
+
+export function DibujoParte({ parte, className }) {
+  const recorte = RECORTES[parte];
+  if (!recorte) return null;
+  const { vista, detalle, dibujo } = recorte;
+  return (
+    <svg viewBox={vista} className={className} aria-hidden="true" focusable="false">
+      {dibujo({ detalle, g: grosorPara(detalle) })}
+    </svg>
+  );
+}
+
 export default function IlustracionPc({ partes = [], detalle = true, className }) {
   const puestas = new Set(partes);
-  const g = grosor => (detalle ? grosor : grosor * GROSOR_COMPACTO);
+  const g = grosorPara(detalle);
   const comun = { detalle, g };
   return (
     <svg viewBox="0 0 420 466" className={className} aria-hidden="true" focusable="false">

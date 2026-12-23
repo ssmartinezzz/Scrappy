@@ -1,19 +1,6 @@
 import { useState } from 'react';
 import { fmt } from '../api';
-
-const SLOT_LABELS = {
-  mother: 'Motherboard',
-  cpu: 'CPU',
-  ram: 'RAM',
-  gabinete: 'Gabinete',
-  fuente: 'Fuente',
-  gpu: 'Placa de video',
-  almacenamiento: 'Almacenamiento',
-};
-
-function slotLabel(slot) {
-  return SLOT_LABELS[slot] ?? slot;
-}
+import { etiquetaSlot } from '../lib/pcArmada';
 
 export default function SavedPcCard({ pc, onDelete, onRename }) {
   const [editing, setEditing] = useState(false);
@@ -96,7 +83,7 @@ export default function SavedPcCard({ pc, onDelete, onRename }) {
                 fontSize:'.62rem', fontWeight:700, color:'var(--on-accent)', background:'var(--p)',
                 borderRadius:999, padding:'2px 8px', textTransform:'uppercase',
                 letterSpacing:'.04em', whiteSpace:'nowrap', flexShrink:0,
-              }}>{slotLabel(p.slot)}</span>
+              }}>{etiquetaSlot(p.slot)}</span>
               <div style={{
                 flex:1, minWidth:0, fontSize:'.78rem', fontWeight:600, color:'var(--t1)',
                 overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis',
