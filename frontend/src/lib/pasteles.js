@@ -14,6 +14,17 @@ export const PASTEL_RUBRO = {
   gymrat: '#EBCDD1',
 };
 
+export const PASTEL_PARTE = {
+  mother: '#DDD3F0',
+  cpu: '#F6EFA9',
+  cooler: '#C8E7E8',
+  ram: '#CFE0F3',
+  gpu: '#F3D5DE',
+  disco: '#DDE9C2',
+  fuente: '#F0E7B9',
+  gabinete: '#DAD9D5',
+};
+
 const PASTEL_NEUTRO = PASTEL_RUBRO.construccion;
 
 const PASTEL_TIPO = {
