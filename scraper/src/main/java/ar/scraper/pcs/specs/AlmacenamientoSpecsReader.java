@@ -32,6 +32,7 @@ public final class AlmacenamientoSpecsReader implements LectorDeSpecs {
         if (tokens.has("ssd")) return TipoAlmacenamiento.SSD;
         if (tokens.has("hdd")) return TipoAlmacenamiento.HDD;
         String padded = tokens.padded();
+        if (padded.contains(" disco solido ")) return TipoAlmacenamiento.SSD;
         if (padded.contains(" disco duro ") || padded.contains(" disco rigido ")) return TipoAlmacenamiento.HDD;
         return TipoAlmacenamiento.DESCONOCIDO;
     }
