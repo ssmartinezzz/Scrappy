@@ -55,6 +55,11 @@ public class SupplementCombo {
                 .collect(Collectors.toList());
     }
 
+    Map<String, Integer> contarCandidatos(List<Product> productos) {
+        return indice.porSubtipo(productos).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().size()));
+    }
+
     List<OutfitService.SupplementPick> armarComboSuplementos(List<Product> productos) {
         return armarComboSuplementos(productos, 0);
     }

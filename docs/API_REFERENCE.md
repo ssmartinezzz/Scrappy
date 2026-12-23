@@ -843,6 +843,10 @@ detalle hidrata el pick por `/api/producto/{key}` y enlaza `/historial/{key}`.
 
 ## Picks de suplementos (`/suplementos/builder`, `/outfits`)
 
+`GET /suplementos/tipos` devuelve `tipos: [{ tipo, grupo, cantidad }]`. `cantidad` es cuántos productos puede elegir el
+armador para ese tipo con los parámetros por defecto (mismo filtro de stock y mismos candidatos que el builder, sin
+`presupuesto` ni `excluir`); 0 si no hay ninguno y `null` si no hay catálogo cargado.
+
 Cada pick trae `tipo`, `sitio`, `nombre`, `precio`, `url`, `img`, `marca` y, `null` si el tamaño no se conoce:
 
 ```json

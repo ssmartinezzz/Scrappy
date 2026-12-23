@@ -30,6 +30,11 @@ admite; `desconocido` queda): ver `docs/API_REFERENCE.md` → GET /data.
 
 El catálogo se recorre una vez por snapshot: `IndiceDeSuplementos` agrupa los suplementos
 por subtipo y se rehace cuando la lista recibida es otra instancia o cambió de tamaño.
+La `cantidad` de `GET /api/suplementos/tipos` sale del mismo índice: cuenta el pool del subtipo,
+antes de las preferencias de categoría y marca (que ordenan el pick, y "Regenerar" puede rotar).
+
+La pantalla `/suplementos` no ofrece los tipos con `cantidad` 0. Las claves de tipo no cambian;
+los rótulos, el envase del estante y el nombre corto salen de `frontend/src/lib/suplementos.js`.
 
 ## Tamaño
 

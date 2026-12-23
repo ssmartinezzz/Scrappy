@@ -1653,11 +1653,15 @@ paths:
   /api/suplementos/tipos:
     get:
       tags: [Outfits]
-      summary: Offerable supplement subtypes + selector group (pure taxonomy).
+      summary: Offerable supplement subtypes, selector group and candidate count.
+      description: >-
+        `data.tipos` entries are {tipo, grupo, cantidad}. `cantidad` is a nullable integer: the
+        products the builder can pick for that type with default parameters; null when no
+        catalog is loaded. See docs/API_REFERENCE.md.
       x-access: AUTHENTICATED
       responses:
         "200":
-          description: Subtype list. Responds without a loaded catalog.
+          description: Subtype list. Responds without a loaded catalog (counts null).
           content:
             application/json:
               schema:

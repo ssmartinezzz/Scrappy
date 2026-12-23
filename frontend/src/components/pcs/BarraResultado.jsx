@@ -1,5 +1,5 @@
 import { fmt } from '../../api';
-import AvisoDeError from './AvisoDeError';
+import AvisoDeError from '../armador/AvisoDeError';
 import BarraPresupuesto from './BarraPresupuesto';
 import BotonGuardar, { errorDeGuardado } from './BotonGuardar';
 import { enDolares, resto } from './totales';

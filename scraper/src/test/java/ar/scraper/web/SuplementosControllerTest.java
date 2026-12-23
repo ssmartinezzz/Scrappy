@@ -5,8 +5,10 @@ import ar.scraper.outfits.OutfitService;
 
 
 import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
+import ar.scraper.atributos.SuplementosConAtributos;
 import ar.scraper.catalog.Facets;
 import ar.scraper.model.Product;
+import ar.scraper.outfits.RecommendationService;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Epic;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -80,6 +83,46 @@ class SuplementosControllerTest {
         tipos.forEach(t -> expuestos.add(t.get("tipo").asText()));
 
         assertThat(expuestos).containsAll(OutfitService.TIPOS_SUPLEMENTO);
+    }
+
+    @Test
+    void suplementosTipos_countsAreNullWithoutACatalog() {
+        when(service.getLastResult()).thenReturn(null);
+
+        JsonNode tipos = Wire.data(controller.suplementosTipos()).get("tipos");
+
+        tipos.forEach(t -> assertThat(t.get("cantidad").isNull()).isTrue());
+        verifyNoInteractions(outfitService);
+    }
+
+    @Test
+    void suplementosTipos_countsWhatTheBuilderCouldPick() {
+        when(service.getLastResult()).thenReturn(mockResult(List.of(
+                suplemento("Creatina A 300g", "https://t/a", true),
+                suplemento("Creatina B 300g", "https://t/b", null),
+                suplemento("Creatina C 300g", "https://t/c", false))));
+        var real = new SuplementosController(service, new OutfitService(new RecommendationService()));
+
+        JsonNode tipos = Wire.data(real.suplementosTipos()).get("tipos");
+
+        assertThat(cantidadDe(tipos, "Creatina")).isEqualTo(2);
+        assertThat(cantidadDe(tipos, "Magnesio")).isZero();
+    }
+
+    private static int cantidadDe(JsonNode tipos, String nombre) {
+        for (JsonNode t : tipos) {
+            if (nombre.equals(t.get("tipo").asText())) return t.get("cantidad").asInt();
+        }
+        throw new AssertionError("missing type " + nombre);
+    }
+
+    private static Product suplemento(String nombre, String url, Boolean enStock) {
+        return SuplementosConAtributos.de(Product.builder()
+                .sitio("entreno").nombre(nombre).precio(1000).url(url).imagenUrl("img")
+                .categoria("Creatina").genero("unisex").talles(List.of()).ml(Product.MlScore.EMPTY)
+                .marca("ENA").rubro("suplementos").enStock(enStock)
+                .stockChequeadoAt(enStock == null ? null : Instant.now())
+                .build());
     }
 
     @Test

@@ -6,9 +6,8 @@ import {
   REFRIGERACIONES, SOBRANTES, USOS, alternar, elegirPlaca, elegirUso, fijar, partesPedidas, resumenPedido,
 } from '../../lib/pcs';
 import IlustracionPc from '../IlustracionPc';
-import { MoneyInput } from '../ui/money-input';
-import AvisoDeError from './AvisoDeError';
-import GrupoEtiquetas from './GrupoEtiquetas';
+import { Avisos, BarraDeArmado, BotonArmar, CampoPresupuesto, alEnviar } from '../armador/FormularioArmado';
+import GrupoEtiquetas from '../armador/GrupoEtiquetas';
 
 function gruposDe(eleccion, tocar, escritorio) {
   const etiqueta = (clave, texto, elegida, cambio, extra) => ({
@@ -87,51 +86,12 @@ function useEntradas(eleccion, setEleccion, escritorio) {
   return { entran: entrada.escritorio === escritorio ? entrada.partes : [], tocar, terminar };
 }
 
-function Avisos({ error, vacia }) {
-  return (
-    <>
-      <AvisoDeError mensaje={error} />
-      {vacia && (
-        <p role="status" className="text-center text-[.9rem] text-t3">No se encontró ningún componente.</p>
-      )}
-    </>
-  );
-}
-
 export function FormularioPresupuesto({ armador, escritorio }) {
   const { eleccion, setEleccion, loading, error, vacia, generar } = armador;
-
-  function enviar(e) {
-    e.preventDefault();
-    if (!loading) generar();
-  }
-
-  const campo = (
-    <MoneyInput
-      id="presupuesto"
-      sinSufijo
-      value={eleccion.presupuesto}
-      onChange={valor => setEleccion(fijar('presupuesto', valor))}
-      className={cn(
-        'pr-[12px] text-left font-semibold sm:text-base',
-        escritorio ? 'h-[48px] border-border bg-s1' : 'h-[28px] min-h-0 border-0 bg-transparent py-0'
-      )}
-    />
-  );
-  const boton = (
-    <button
-      type="submit"
-      disabled={loading}
-      className={cn(
-        'inline-flex min-h-[48px] items-center justify-center rounded-btn px-[24px] text-[.95rem] font-bold',
-        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-        loading ? 'cursor-not-allowed bg-s3 text-t3' : 'cursor-pointer bg-primary text-on-accent hover:bg-primary2',
-        !escritorio && 'min-h-[52px] flex-1'
-      )}
-    >
-      {loading ? 'Armando...' : 'Armar la PC'}
-    </button>
-  );
+  const enviar = alEnviar(loading, generar);
+  const cambiar = valor => setEleccion(fijar('presupuesto', valor));
+  const avisos = <Avisos error={error} vacia={vacia} mensajeVacio="No se encontró ningún componente." />;
+  const boton = <BotonArmar loading={loading} escritorio={escritorio}>Armar la PC</BotonArmar>;
 
   if (escritorio) {
     return (
@@ -140,30 +100,22 @@ export function FormularioPresupuesto({ armador, escritorio }) {
           <label htmlFor="presupuesto" className="mb-[6px] block text-[.85rem] font-semibold text-t1">
             Presupuesto total
           </label>
-          {campo}
+          <CampoPresupuesto valor={eleccion.presupuesto} onCambiar={cambiar} escritorio />
         </div>
         {boton}
-        <Avisos error={error} vacia={vacia} />
+        {avisos}
       </form>
     );
   }
 
   return (
-    <form
+    <BarraDeArmado
       onSubmit={enviar}
-      className="flex shrink-0 flex-col gap-[8px] border-t border-border bg-s1 px-[16px] pt-[12px] pb-[calc(12px+env(safe-area-inset-bottom))]"
-    >
-      <Avisos error={error} vacia={vacia} />
-      <div className="flex items-stretch gap-[12px]">
-        <div className="w-[150px] shrink-0 rounded-btn border border-border bg-s1 pt-[4px]">
-          <label htmlFor="presupuesto" className="block px-[12px] text-[.72rem] leading-[1.2] text-t3">
-            Presupuesto
-          </label>
-          {campo}
-        </div>
-        {boton}
-      </div>
-    </form>
+      valor={eleccion.presupuesto}
+      onCambiar={cambiar}
+      avisos={avisos}
+      boton={boton}
+    />
   );
 }
 

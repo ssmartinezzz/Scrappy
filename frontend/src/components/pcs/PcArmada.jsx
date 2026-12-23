@@ -3,7 +3,7 @@ import { fmt } from '../../api';
 import { partesElegidas } from '../../lib/pcArmada';
 import BenchmarkChart from '../BenchmarkChart';
 import IlustracionPc from '../IlustracionPc';
-import AvisoDeError from './AvisoDeError';
+import AvisoDeError from '../armador/AvisoDeError';
 import AvisoExcedente from './AvisoExcedente';
 import BarraPresupuesto from './BarraPresupuesto';
 import BotonGuardar, { errorDeGuardado } from './BotonGuardar';
