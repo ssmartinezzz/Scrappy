@@ -3,6 +3,7 @@ import { ELECCION_INICIAL } from './pcs';
 import {
   aplicarCambio, barraPresupuesto, capacidad, compatibilidad, filasArmado, partesElegidas, propuesta, quitar,
   specsDe,
+  avisoDeCambio, pedidoDeCambio, socketActual,
 } from './pcArmada';
 
 const pick = (slot, specs = {}, extra = {}) => ({ slot, nombre: `${slot} x`, url: slot, precio: 100, specs, ...extra });
@@ -141,5 +142,28 @@ describe('quitar', () => {
     ['gpu', { uso: 'homelab', marcaGpu: 'amd' }],
   ])('%s sin nada visible que sacar', (slot, pedido) => {
     expect(quitar(slot, eleccion(pedido))).toBeNull();
+  });
+});
+
+describe('cambiar una parte', () => {
+  const pieza = (slot, url, specs = {}) => ({ slot, url, specs });
+
+  it('la actual va siempre al final y entran a lo sumo 8', () => {
+    const vistos = { ram: Array.from({ length: 8 }, (_, i) => `u${i}`) };
+
+    const { excluir } = pedidoDeCambio([pieza('ram', 'u0')], { slot: 'ram', plataforma: false }, vistos);
+
+    expect(excluir).toEqual(['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u0']);
+  });
+
+  it('el socket sale de la mother y si falta del procesador', () => {
+    expect(socketActual([pieza('mother', 'm', { socket: 'AM5' }), pieza('cpu', 'c', { socket: 'AM4' })])).toBe('AM5');
+    expect(socketActual([pieza('mother', 'm'), pieza('cpu', 'c', { socket: 'AM4' })])).toBe('AM4');
+    expect(socketActual([pieza('mother', 'm')])).toBe('');
+  });
+
+  it('el aviso usa el género de cada parte', () => {
+    expect(avisoDeCambio({ slot: 'gabinete' }, undefined, {})).toBe('No hay otro gabinete compatible');
+    expect(avisoDeCambio({ slot: 'fuente' }, undefined, {})).toBe('No hay otra fuente compatible');
   });
 });

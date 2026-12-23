@@ -12,17 +12,17 @@ export function nombreModelo(clave) {
 }
 
 const SLOTS = {
-  minipc: { etiqueta: 'Mini PC', parte: null, otra: 'otra Mini PC' },
-  cpu: { etiqueta: 'Procesador', parte: 'cpu', otra: 'otro procesador' },
-  cooler: { etiqueta: 'Cooler', parte: 'cooler', otra: 'otro cooler' },
-  mother: { etiqueta: 'Mother', parte: 'mother', otra: 'otra mother' },
-  ram: { etiqueta: 'Memoria', parte: 'ram', otra: 'otra memoria' },
-  gpu: { etiqueta: 'Placa de video', parte: 'gpu', otra: 'otra placa de video' },
-  almacenamiento: { etiqueta: 'Disco', parte: 'disco', otra: 'otro disco' },
-  sistema: { etiqueta: 'Disco de sistema', parte: 'disco', otra: 'otro disco de sistema' },
-  datos: { etiqueta: 'Disco de datos', parte: 'disco', otra: 'otro disco de datos' },
-  fuente: { etiqueta: 'Fuente', parte: 'fuente', otra: 'otra fuente' },
-  gabinete: { etiqueta: 'Gabinete', parte: 'gabinete', otra: 'otro gabinete' },
+  minipc: { etiqueta: 'Mini PC', parte: null, otra: 'otra Mini PC', la: 'la Mini PC' },
+  cpu: { etiqueta: 'Procesador', parte: 'cpu', otra: 'otro procesador', la: 'el procesador' },
+  cooler: { etiqueta: 'Cooler', parte: 'cooler', otra: 'otro cooler', la: 'el cooler' },
+  mother: { etiqueta: 'Mother', parte: 'mother', otra: 'otra mother', la: 'la mother' },
+  ram: { etiqueta: 'Memoria', parte: 'ram', otra: 'otra memoria', la: 'la memoria' },
+  gpu: { etiqueta: 'Placa de video', parte: 'gpu', otra: 'otra placa de video', la: 'la placa de video' },
+  almacenamiento: { etiqueta: 'Disco', parte: 'disco', otra: 'otro disco', la: 'el disco' },
+  sistema: { etiqueta: 'Disco de sistema', parte: 'disco', otra: 'otro disco de sistema', la: 'el disco de sistema' },
+  datos: { etiqueta: 'Disco de datos', parte: 'disco', otra: 'otro disco de datos', la: 'el disco de datos' },
+  fuente: { etiqueta: 'Fuente', parte: 'fuente', otra: 'otra fuente', la: 'la fuente' },
+  gabinete: { etiqueta: 'Gabinete', parte: 'gabinete', otra: 'otro gabinete', la: 'el gabinete' },
 };
 const ORDEN = Object.keys(SLOTS);
 const DISCOS = ['almacenamiento', 'sistema', 'datos'];
@@ -30,6 +30,10 @@ const CON_CAPACIDAD = ['ram', ...DISCOS];
 
 export function etiquetaSlot(slot) {
   return SLOTS[slot]?.etiqueta ?? slot;
+}
+
+export function nombreConArticulo(slot) {
+  return SLOTS[slot]?.la ?? slot;
 }
 
 export function parteDeSlot(slot) {
@@ -46,16 +50,16 @@ function posicion(slot) {
   return i < 0 ? ORDEN.length : i;
 }
 
-function frase(texto) {
+export function frase(texto) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 export function filasArmado({ picks = [], sinStock = [], sinCompatible = [], mensajes = {} }) {
   return [
-    ...picks.map(pick => ({ clave: `${pick.slot}-${pick.url}`, slot: pick.slot, pick })),
-    ...sinStock.map(slot => ({ clave: `sin-stock-${slot}`, slot, mensaje: frase(mensajes[slot] || 'Sin stock') })),
+    ...picks.map(pick => ({ clave: pick.slot, slot: pick.slot, pick })),
+    ...sinStock.map(slot => ({ clave: slot, slot, mensaje: frase(mensajes[slot] || 'Sin stock') })),
     ...sinCompatible.map(slot => ({
-      clave: `sin-compatible-${slot}`,
+      clave: slot,
       slot,
       mensaje: frase(mensajes[slot] || 'ninguna opción compatible con la mother elegida'),
     })),
@@ -148,14 +152,15 @@ export function barraPresupuesto(total, presupuesto) {
   return { dentro, excedida };
 }
 
-function datoDelCambio(nuevo, actual) {
+export function datoDelCambio(nuevo, actual) {
   const specs = nuevo.specs ?? {};
   const previas = actual?.specs ?? {};
   if (CON_CAPACIDAD.includes(nuevo.slot) && specs.capacidadGb && specs.capacidadGb !== previas.capacidadGb) {
     return capacidad(specs.capacidadGb);
   }
   if (nuevo.slot === 'fuente' && specs.watts && specs.watts !== previas.watts) return watts(specs.watts);
-  if ((nuevo.slot === 'cpu' || nuevo.slot === 'gpu') && specs.modelo) return nombreModelo(specs.modelo);
+  const esChip = nuevo.slot === 'cpu' || nuevo.slot === 'gpu';
+  if (esChip && specs.modelo && specs.modelo !== previas.modelo) return nombreModelo(specs.modelo);
   return '';
 }
 
@@ -237,4 +242,71 @@ export function quitar(slot, eleccion) {
     return { accion: 'Sacar la potencia', eleccion: { ...eleccion, gama: '' } };
   }
   return null;
+}
+
+const PLATAFORMA = ['mother', 'cpu', 'cooler', 'ram'];
+const EXCLUIDAS_MAXIMAS = 8;
+const LISTA = new Intl.ListFormat('es', { type: 'conjunction' });
+
+function pickDe(picks, slot) {
+  return picks.find(p => p.slot === slot);
+}
+
+export function socketActual(picks) {
+  return pickDe(picks, 'mother')?.specs?.socket || pickDe(picks, 'cpu')?.specs?.socket || '';
+}
+
+export function resumenPlataforma(picks) {
+  const partes = PLATAFORMA.map(slot => pickDe(picks, slot)).filter(Boolean);
+  const nombres = LISTA.format(partes.map(p => etiquetaSlot(p.slot).toLowerCase()));
+  const socket = socketActual(picks);
+  const ddr = pickDe(picks, 'mother')?.specs?.ddr || pickDe(picks, 'ram')?.specs?.ddr;
+  return { partes, nombres: frase(nombres), conocidos: [socket, ddr].filter(Boolean).join(', ') };
+}
+
+export function anotarVistos(vistos, picks) {
+  const siguientes = { ...vistos };
+  for (const { slot, url } of picks) {
+    const previas = siguientes[slot] ?? [];
+    if (url && !previas.includes(url)) siguientes[slot] = [...previas, url].slice(-EXCLUIDAS_MAXIMAS);
+  }
+  return siguientes;
+}
+
+export function pedidoDeCambio(picks, { slot, plataforma }, vistos) {
+  const fuera = plataforma ? PLATAFORMA : [slot];
+  const fijar = picks.filter(p => !fuera.includes(p.slot)).map(p => ({ slot: p.slot, url: p.url }));
+  if (plataforma) return { fijar, excluir: [], excluirSocket: socketActual(picks) };
+  const actual = pickDe(picks, slot).url;
+  const excluir = [...(vistos[slot] ?? []).filter(url => url !== actual), actual].slice(-EXCLUIDAS_MAXIMAS);
+  return { fijar, excluir, excluirSocket: '' };
+}
+
+export function revisarCambio(picks, respuesta, { slot, plataforma }) {
+  const nuevos = respuesta.picks ?? [];
+  const cambiables = plataforma ? PLATAFORMA : [slot];
+  const faltan = picks.map(p => p.slot).filter(s => !pickDe(nuevos, s) && !(plataforma && s === 'cooler'));
+  const nuevo = pickDe(nuevos, slot);
+  return {
+    fijaPerdida: faltan.find(s => !cambiables.includes(s)),
+    encontrada: Boolean(nuevo) && nuevo.url !== pickDe(picks, slot).url && faltan.length === 0,
+  };
+}
+
+export function avisoDeCambio({ slot, plataforma }, fijaPerdida, mensajes) {
+  if (fijaPerdida && mensajes?.[fijaPerdida]) return frase(mensajes[fijaPerdida]);
+  const otra = plataforma ? 'otra plataforma' : SLOTS[slot]?.otra ?? 'otra parte';
+  return `No hay ${otra} compatible`;
+}
+
+export function diferenciaDePrecio(antes, despues) {
+  const diferencia = Math.round(despues.totalEstimado - antes.totalEstimado);
+  if (diferencia === 0) return 'Mismo precio';
+  const monto = Math.abs(diferencia).toLocaleString('es-AR');
+  return `Pagás $${monto} ${diferencia < 0 ? 'menos' : 'más'}`;
+}
+
+export function accionDeVuelta({ slot, plataforma, antes, despues }) {
+  const dato = plataforma ? '' : datoDelCambio(pickDe(antes.picks, slot), pickDe(despues.picks, slot));
+  return dato ? `Volver a ${dato}` : 'Deshacer';
 }

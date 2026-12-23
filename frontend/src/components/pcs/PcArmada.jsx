@@ -32,14 +32,6 @@ function Total({ data, cotizacionUsd }) {
   );
 }
 
-function Regenerar({ armador, className }) {
-  return (
-    <button type="button" onClick={armador.regenerar} disabled={armador.loading} className={cn(BOTON_NEUTRO, className)}>
-      {armador.loading ? 'Buscando...' : 'Regenerar'}
-    </button>
-  );
-}
-
 function Acciones({ armador, puedeGuardar }) {
   return (
     <div className="flex flex-col gap-[12px]">
@@ -49,7 +41,6 @@ function Acciones({ armador, puedeGuardar }) {
         <button type="button" onClick={armador.volver} disabled={armador.loading} className={BOTON_NEUTRO}>
           Armar otra
         </button>
-        <Regenerar armador={armador} />
       </div>
     </div>
   );
@@ -126,7 +117,6 @@ function Mobile({ armador, tituloRef }) {
       <ListaPartes armador={armador} escritorio={false} />
       <Compatibilidad picks={picks} />
       <BenchmarkChart referencias={data.referencias} />
-      <Regenerar armador={armador} />
     </div>
   );
 }
