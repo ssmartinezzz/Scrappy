@@ -22,6 +22,8 @@ public class SupplementCombo {
 
     private final RecommendationService recommendationService;
 
+    private final IndiceDeSuplementos indice = new IndiceDeSuplementos();
+
     public static final Set<String> TIPOS_COMBO_OUTFIT = TaxonomiaDeSuplementos.TIPOS_COMBO_OUTFIT;
 
     private static String normalizar(String s) {
@@ -69,11 +71,7 @@ public class SupplementCombo {
             List<Product> productos, double presupuesto, Set<String> tipos, Set<String> excluirUrls) {
         if (productos == null) productos = List.of();
         final Set<String> excluir = excluirUrls != null ? excluirUrls : Set.of();
-        List<Product> suplementos = productos.stream()
-                .filter(p -> AtributosSuplemento.aplicaA(p.categoria(), p.rubro()))
-                .collect(Collectors.toList());
-
-        Map<String, List<Product>> porTipo = clasificarPorSubtipo(suplementos);
+        Map<String, List<Product>> porTipo = indice.porSubtipo(productos);
 
         List<OutfitService.SupplementPick> combo = new ArrayList<>();
         double remainingBudget = presupuesto;
@@ -112,16 +110,6 @@ public class SupplementCombo {
             combo.add(toSupplementPick(subtipo.tipo(), elegido));
         }
         return combo;
-    }
-
-    private Map<String, List<Product>> clasificarPorSubtipo(List<Product> suplementos) {
-        Map<String, List<Product>> porTipo = new HashMap<>();
-        for (Product p : suplementos) {
-            if (p.atributos() instanceof AtributosSuplemento a && a.conSubtipo()) {
-                porTipo.computeIfAbsent(a.subtipo(), k -> new ArrayList<>()).add(p);
-            }
-        }
-        return porTipo;
     }
 
     private Product elegirPick(List<Product> candidatos, Map<String, Integer> vistasPorMarca) {

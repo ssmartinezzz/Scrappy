@@ -28,6 +28,9 @@ se persiste en `producto_attr_suplemento` (`V154`, vocabulario de `V178`) y
 con `sin_stock` fresco se descartan antes del pick (`incluirSinStock=true` los
 admite; `desconocido` queda): ver `docs/API_REFERENCE.md` → GET /data.
 
+El catálogo se recorre una vez por snapshot: `IndiceDeSuplementos` agrupa los suplementos
+por subtipo y se rehace cuando la lista recibida es otra instancia o cambió de tamaño.
+
 ## Tamaño
 
 En orden:
