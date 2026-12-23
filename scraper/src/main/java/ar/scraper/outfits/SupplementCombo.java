@@ -35,9 +35,11 @@ public class SupplementCombo {
             Set.of("Proteína Vegetal");
 
     private static final Set<String> SUPLEMENTO_MARCAS_PREFERIDAS =
-            Set.of("ENA", "Gold Nutrition", "Star Nutrition", "BSN", "Xtrenght");
+            Set.of("ENA", "Gold Nutrition", "Star Nutrition", "BSN", "Xtrenght", "Integralmedica");
 
-    private static final Set<String> SUPLEMENTO_MARCAS_PRIORITARIAS = Set.of("BSN");
+    private static final Set<String> SUPLEMENTO_MARCAS_PRIORITARIAS = Set.of("BSN", "Integralmedica");
+
+    private static final String MARCA_DE_LINEAS_PREFERIDAS = "BSN";
 
     private static final String[] SUPLEMENTO_LINEAS_PREFERIDAS = {
         " syntha 6 "
@@ -145,10 +147,11 @@ public class SupplementCombo {
         List<String> turno = porMarca.keySet().stream()
                 .filter(m -> vistasPorMarca.getOrDefault(m, 0) == menosVista)
                 .collect(Collectors.toList());
-        for (String prioritaria : SUPLEMENTO_MARCAS_PRIORITARIAS) {
-            if (turno.contains(prioritaria)) return porMarca.get(prioritaria);
-        }
-        return turno.stream().flatMap(m -> porMarca.get(m).stream()).collect(Collectors.toList());
+        List<String> prioritarias = turno.stream()
+                .filter(SUPLEMENTO_MARCAS_PRIORITARIAS::contains)
+                .collect(Collectors.toList());
+        List<String> compiten = prioritarias.isEmpty() ? turno : prioritarias;
+        return compiten.stream().flatMap(m -> porMarca.get(m).stream()).collect(Collectors.toList());
     }
 
     private Map<String, Integer> contarVistasPorMarca(List<Product> candidatos, Set<String> excluir) {
@@ -162,9 +165,7 @@ public class SupplementCombo {
     }
 
     private String marcaDeRotacion(Product p) {
-        if (esPrioritario(p)) {
-            return SUPLEMENTO_MARCAS_PRIORITARIAS.iterator().next();
-        }
+        if (tieneLineaPreferida(p)) return MARCA_DE_LINEAS_PREFERIDAS;
         if (p.marca() == null) return null;
         return SUPLEMENTO_MARCAS_PREFERIDAS.stream()
                 .filter(m -> m.equalsIgnoreCase(p.marca()))

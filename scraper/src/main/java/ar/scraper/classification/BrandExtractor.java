@@ -25,7 +25,8 @@ public class BrandExtractor {
         "Labs Nutrition","Body Advance","Grosz Nutrition","Optimum Nutrition",
         "Universal Nutrition","ETH Nutrition","BSN","Nutrex","Leguilab",
         "Innovanaturals","Mervick","Granger","Crudda","Gentech","PGN","Orihens",
-        "Natulabs","AMPK","Pont","Natuliv","Entrenuts","Cellucor","Diabla","Muecas"
+        "Natulabs","AMPK","Pont","Natuliv","Entrenuts","Cellucor","Diabla","Muecas",
+        "Integralmedica"
     );
 
     public static final List<String> MARCAS_DE_JUGUETES = List.of(

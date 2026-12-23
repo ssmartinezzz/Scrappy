@@ -132,4 +132,41 @@ class SupplementComboRotacionDeMarcaTest {
         assertThat(marcasEnSecuencia(sinGold, "Proteína en Polvo", 4))
                 .containsExactly("BSN", "Star Nutrition", "ENA", "BSN");
     }
+
+    private final List<Product> creatinasConDosPrioritarias = List.of(
+            creatina("BSN", "BSN Creatine 309g", 53192),
+            creatina("Integralmedica", "INTEGRALMEDICA Creatina 300 gr", 35990),
+            creatina("ENA", "Creatina ENA 300g", 15000),
+            creatina("Star Nutrition", "Creatina Star 300g", 18000));
+
+    @Test
+    @DisplayName("BSN and Integralmedica share the top tier: $/g orders them, then the rest follows")
+    void lasDosPrioritariasVanPrimeroPorPrecioPorGramo() {
+        assertThat(marcasEnSecuencia(creatinasConDosPrioritarias, "Creatina", 4))
+                .containsExactly("Integralmedica", "BSN", "ENA", "Star Nutrition");
+    }
+
+    @Test
+    @DisplayName("a cheaper BSN goes before Integralmedica")
+    void siBsnEsMasBarataPorGramoVaPrimero() {
+        List<Product> creatinas = List.of(
+                creatina("BSN", "BSN Creatine 300g", 20000),
+                creatina("Integralmedica", "INTEGRALMEDICA Creatina 300 gr", 35990),
+                creatina("ENA", "Creatina ENA 300g", 15000));
+
+        assertThat(marcasEnSecuencia(creatinas, "Creatina", 3))
+                .containsExactly("BSN", "Integralmedica", "ENA");
+    }
+
+    @Test
+    @DisplayName("a Syntha-6 without brand counts as BSN, never as Integralmedica")
+    void unaSynthaSinMarcaCuentaComoBsn() {
+        List<Product> catalogo = List.of(
+                whey("", "Proteína Syntha-6 Edge 1kg", 50000),
+                whey("BSN", "BSN Syntha-6 907g", 60000),
+                whey("Integralmedica", "INTEGRALMEDICA Whey 100% Pure 900 gr", 79950));
+
+        assertThat(marcasEnSecuencia(catalogo, "Proteína en Polvo", 3))
+                .containsExactly("", "Integralmedica", "BSN");
+    }
 }
