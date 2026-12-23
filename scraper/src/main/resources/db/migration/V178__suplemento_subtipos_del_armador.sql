@@ -1,5 +1,5 @@
-DELETE FROM producto_attr_suplemento;
-DELETE FROM suplemento_subtipo;
+DELETE FROM producto_attr_suplemento WHERE url IS NOT NULL;
+DELETE FROM suplemento_subtipo WHERE nombre IS NOT NULL;
 ALTER TABLE suplemento_subtipo DROP CONSTRAINT chk_suplemento_subtipo_nombre_domain;
 ALTER TABLE suplemento_subtipo ADD CONSTRAINT chk_suplemento_subtipo_nombre_domain
     CHECK (nombre IN ('Proteína en Polvo', 'Proteína Vegana', 'Gainer', 'Bebida Proteica', 'Creatina', 'Óxido Nítrico', 'Testosterona y ZMA', 'Beta Alanina', 'Pre-Workout', 'Geles', 'Cafeína', 'Carbohidratos', 'BCAA', 'Magnesio', 'Hidratación', 'Glutamina', 'Descanso', 'Quemador', 'Carnitina', 'Colágeno', 'Omega 3', 'Antioxidantes', 'Complejo B', 'Vitamina D', 'Vitamina C', 'Multivitamínico', 'Digestión', 'Foco', 'Zinc', 'Barra Proteica', 'Alfajor Proteico', 'Cupcakes y Budines', 'Cookies Proteicas', 'Omelette Proteico', 'Frutos Secos', 'Pasta de Maní', 'Miel / Endulzante', 'Salsas y Aderezos', 'Maple / Sirope', 'Mermelada / Dulce', 'Pancake / Waffle', 'Fideos / Arroz', 'Harinas y Granola'));

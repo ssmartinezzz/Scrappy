@@ -124,7 +124,7 @@ export function presupuestoRestante(presupuesto, gastado) {
 }
 
 export function saldoDelStack(total, presupuesto) {
-  if (!(presupuesto > 0)) return null;
+  if ((presupuesto ?? 0) <= 0) return null;
   const excedido = total > presupuesto;
   const monto = fmt(Math.abs(presupuesto - total));
   return { excedido, texto: `${excedido ? 'Te pasaste' : 'Te quedan'} $${monto}` };
@@ -141,7 +141,7 @@ function recientes(vistos, actual, cupo) {
   return lista.slice(-cupo);
 }
 
-export function excluirDeCambio(vistos = [], actual) {
+export function excluirDeCambio(actual, vistos = []) {
   return recientes(vistos, actual, EXCLUIDAS_POR_CAMBIO);
 }
 

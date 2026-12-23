@@ -169,7 +169,8 @@ function opcion(opciones, valor) {
 
 function minimo(opciones, valor, unidad) {
   if (!valor) return '';
-  return `${opcion(opciones, valor)?.label ?? `${valor} ${unidad}`} o más`;
+  const etiqueta = opcion(opciones, valor)?.label ?? `${valor} ${unidad}`;
+  return `${etiqueta} o más`;
 }
 
 function unir(partes) {

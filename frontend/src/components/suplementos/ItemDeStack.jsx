@@ -161,7 +161,7 @@ export function ItemDeStack({ pick, armador, escritorio }) {
         />
       </div>
       {aviso?.accion === 'cambiar' && aviso.tipo === tipo && (
-        <p role="status" className="pc-funde mt-[8px] text-[.85rem] text-warning">No hay otra opción</p>
+        <output className="block pc-funde mt-[8px] text-[.85rem] text-warning">No hay otra opción</output>
       )}
       {vuelta?.tipo === tipo && (
         <TiraDeVuelta

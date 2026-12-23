@@ -13,7 +13,7 @@ import { BOTON_OSCURO } from './botones';
 import FotoParte, { DibujoDeSlot } from './FotoParte';
 import SelectorDeCambio from './SelectorDeCambio';
 
-const CON_PLATAFORMA = ['mother', 'cpu'];
+const CON_PLATAFORMA = new Set(['mother', 'cpu']);
 
 function FilaParte({ pick, escritorio, boton, ocupado }) {
   const precio = <p className="text-[1.05rem] font-extrabold tabular-nums text-t1">${fmt(pick.precio)}</p>;
@@ -77,7 +77,7 @@ export default function ListaPartes({ armador, escritorio }) {
   const picks = data.picks ?? [];
 
   function alCambiar(slot, boton) {
-    if (CON_PLATAFORMA.includes(slot) && socketActual(picks)) {
+    if (CON_PLATAFORMA.has(slot) && socketActual(picks)) {
       origenRef.current = boton;
       setSelector({ slot, picks, abierto: true });
       return;
@@ -120,7 +120,7 @@ export default function ListaPartes({ armador, escritorio }) {
             ) : (
               <ParteFaltante slot={slot} mensaje={mensaje} armador={armador} />
             )}
-            {aviso?.slot === slot && <p role="status" className="pc-funde mt-[8px] text-[.85rem] text-warning">{aviso.texto}</p>}
+            {aviso?.slot === slot && <output className="block pc-funde mt-[8px] text-[.85rem] text-warning">{aviso.texto}</output>}
             {vuelta?.slot === slot && (
               <TiraDeVuelta
                 className="pc-funde"

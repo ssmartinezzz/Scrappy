@@ -73,7 +73,7 @@ const urls = (prefijo, cuantas) => Array.from({ length: cuantas }, (_, i) => `${
 
 describe('exclusiones', () => {
   it('un cambio manda las 20 más recientes, con la actual al final', () => {
-    const excluidas = excluirDeCambio(urls('u', 30), 'u-3');
+    const excluidas = excluirDeCambio('u-3', urls('u', 30));
 
     expect(excluidas).toHaveLength(20);
     expect(excluidas.at(-1)).toBe('u-3');
