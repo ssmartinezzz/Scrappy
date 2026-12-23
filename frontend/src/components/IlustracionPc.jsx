@@ -329,7 +329,7 @@ export default function IlustracionPc({
   const bahia = gabinete => <BahiaDeFuente gabinete={gabinete} {...comun} />;
 
   function alTerminar(evento) {
-    const parte = evento.target.getAttribute('data-entra');
+    const parte = evento.target.dataset.entra;
     if (parte) onEntrada?.(parte);
   }
 
