@@ -51,6 +51,7 @@
   /* Fallback for first-paint before useStickyFilterBar's ResizeObserver fires
      (Catálogo-only — never read/written by other tabs). */
   --catalogo-hero-h: 56px;
+  --pc-tinta: #26231F; --pc-linea: #B9AC95; --pc-fondo: #F7F1E6; --pc-panel: #E6DCCA; --pc-interior: #FBF7EF;
   --dur-fade: 120ms; --dur-late: 160ms; --dur-card: 200ms; --dur-close: 220ms; --dur-star: 240ms;
   --dur-pane: 320ms; --dur-ruler: 400ms; --dur-draw: 600ms; --dur-shimmer: 1.4s;
   --ease-out-soft: cubic-bezier(.2,.8,.2,1); --ease-pane: cubic-bezier(.32,.72,0,1);
@@ -75,6 +76,7 @@
   --sem-pack:     #B08CF0;
   --idx-ipc: #F2A541; --idx-ipc-fill: #F2A541; --idx-usd: #5CC9C4; --idx-usd-fill: #5CC9C4;
   --plate-line: transparent;
+  --pc-tinta: #0F0D0B; --pc-linea: #6B5F50; --pc-fondo: #2E2720; --pc-panel: #3B332A; --pc-interior: #211C17;
   color-scheme: dark; /* native pickers, scrollbars, autofill follow the theme */
 }
 
