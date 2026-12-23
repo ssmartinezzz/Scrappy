@@ -1758,7 +1758,8 @@ paths:
           in: query
           description: >-
             Optional hard cooling-technology filter. Requesting one also OPENS the cooler slot at
-            any tier, which otherwise exists only for gama=alta. Absent/blank means not requested.
+            any tier, which otherwise exists for gama=alta or when the chosen CPU's name says it
+            comes without a cooler. Absent/blank means not requested.
           schema: { type: string, enum: [liquido, aire] }
         - name: wattsMinimos
           in: query

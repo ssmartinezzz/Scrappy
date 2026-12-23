@@ -22,6 +22,7 @@ import ar.scraper.pcs.reglas.ReglaTipoAlmacenamiento;
 import ar.scraper.pcs.reglas.ReglaTipoCoolerPedido;
 import ar.scraper.pcs.reglas.ReglaWatts;
 import ar.scraper.pcs.reglas.ReglaWifi;
+import ar.scraper.pcs.specs.CpuSpecsReader;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -152,7 +153,9 @@ public class PcBuilder {
         final ContextoDeArmado contextoPrevioAMother = contexto;
         Map<String, Product> elegidos = new LinkedHashMap<>();
 
-        for (SlotDeArmado slot : slots) {
+        SlotDeArmado coolerAgregado = null;
+        for (int i = 0; i < slots.size(); i++) {
+            SlotDeArmado slot = slots.get(i);
             List<Product> pool = pools.apply(slot.categoria());
             if (!picks.isEmpty()) {
                 Set<String> yaElegidos = picks.stream().map(PcPick::url).collect(Collectors.toSet());
@@ -176,7 +179,8 @@ public class PcBuilder {
 
             Product elegido;
             if (presupuesto > 0) {
-                final double disponible = cuotas.cuota(slot.nombre(), presupuesto) + arrastre;
+                final double reservado = slot == coolerAgregado ? arrastre : 0;
+                final double disponible = cuotas.cuota(slot.nombre(), presupuesto) + arrastre - reservado;
                 final double cuotaCpu = cuotas.cuota("cpu", presupuesto);
                 List<Product> affordable = compatibles.stream()
                         .filter(p -> p.precio() <= disponible)
@@ -190,7 +194,7 @@ public class PcBuilder {
                             .min(Comparator.comparingDouble(Product::precio))
                             .orElseThrow();
                 }
-                arrastre = Math.max(0, disponible - elegido.precio());
+                arrastre = Math.max(0, disponible + reservado - elegido.precio());
             } else {
                 elegido = slot.criterio().elegir(compatibles, contextoActual);
             }
@@ -201,6 +205,12 @@ public class PcBuilder {
             }
             picks.add(toPick(slot.nombre(), elegido, specs));
             elegidos.put(slot.nombre(), elegido);
+            if ("cpu".equals(slot.nombre()) && CpuSpecsReader.diceSinCooler(elegido.nombre())
+                    && indiceDeSiExiste(slots, "cooler") < 0) {
+                coolerAgregado = slotCooler(preferencias);
+                slots.add(i + 1, coolerAgregado);
+                cuotas = cuotas.agregando("cooler", Set.of("mother", "cpu"));
+            }
         }
 
         double totalEstimado = picks.stream().mapToDouble(PcPick::precio).sum();
