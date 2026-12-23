@@ -4,6 +4,7 @@ import { saldoDelStack, totalDe } from '../../lib/suplementos';
 import AvisoDeError from '../armador/AvisoDeError';
 import BarraInferior from '../armador/BarraInferior';
 import CabeceraMobile from '../armador/CabeceraMobile';
+import CifraAnimada from '../armador/CifraAnimada';
 import BarraPresupuesto from '../pcs/BarraPresupuesto';
 import { BOTON_NEUTRO, BOTON_PRIMARIO } from '../pcs/botones';
 import { ItemDeStack, ItemSinStock } from './ItemDeStack';
@@ -42,7 +43,9 @@ function Total({ total, presupuesto }) {
   const saldo = saldoDelStack(total, presupuesto);
   return (
     <div className="text-right">
-      <p className="text-[2.1rem] font-extrabold leading-[1.1] tabular-nums text-t1" aria-live="polite">${fmt(total)}</p>
+      <p className="text-[2.1rem] font-extrabold leading-[1.1] tabular-nums text-t1">
+        <CifraAnimada valor={total} />
+      </p>
       {saldo && (
         <p className={cn('text-[.95rem] tabular-nums', saldo.excedido ? 'text-danger' : 'text-t3')}>
           {saldo.texto} de ${fmt(presupuesto)}
@@ -69,7 +72,7 @@ function Escritorio({ armador, tituloRef }) {
         </div>
       )}
       {conPicks && (
-        <BarraPresupuesto total={totalDe(picks)} presupuesto={presupuesto} className="h-[8px] rounded-full" />
+        <BarraPresupuesto total={totalDe(picks)} presupuesto={presupuesto} className="h-[8px] rounded-full" animada />
       )}
       <Items
         armador={armador}
@@ -111,6 +114,7 @@ export function BarraDelStack({ armador }) {
       detalle={saldo?.texto}
       avisos={<AvisoDeError mensaje={error} />}
       claseFila="flex-wrap"
+      animada
     >
       <BotonCambiarTodo armador={armador} texto="Cambiar todo" className="ml-auto min-h-[52px]" />
     </BarraInferior>

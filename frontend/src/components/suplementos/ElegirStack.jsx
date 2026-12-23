@@ -64,13 +64,17 @@ function FalloDeTipos({ armador }) {
   );
 }
 
+function propsDeEstante({ elegidos, tocar, grupos, loading }) {
+  return { elegidos, onQuitar: tocar, listo: grupos.length > 0, armando: loading };
+}
+
 function Escritorio({ armador, tituloRef }) {
   const { grupos, elegidos, tocar } = armador;
   const marcados = new Set(elegidos.map(e => e.tipo));
   return (
     <div className="mx-auto max-w-[1248px] px-[24px] py-[32px]">
       <h1 ref={tituloRef} tabIndex={-1} className="mb-[32px] text-display-2 text-t1 outline-none">{TITULO}</h1>
-      <Estante elegidos={elegidos} escritorio onQuitar={tocar} />
+      <Estante {...propsDeEstante(armador)} escritorio />
       <FormularioDeStack armador={armador} escritorio />
       <FalloDeTipos armador={armador} />
       {grupos.map(({ titulo, pastel, tipos }) => (
@@ -108,7 +112,7 @@ function Mobile({ armador, tituloRef, desplazamientoRef }) {
         {TITULO}
       </h1>
       <div ref={fijoRef} data-testid="cabecera" className={cn('bg-bg', !apaisado && 'sticky top-0 z-10')}>
-        <Estante elegidos={elegidos} escritorio={false} onQuitar={tocar} />
+        <Estante {...propsDeEstante(armador)} escritorio={false} />
         {grupos.length > 0 && <PestanasDeGrupo grupos={grupos} activo={activo} onIr={irA} />}
       </div>
       <div className="px-[16px] empty:hidden">

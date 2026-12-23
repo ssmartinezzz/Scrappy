@@ -6,7 +6,7 @@ function posiciones(raiz) {
   return { filas, lugares: new Map(filas.map(f => [f.dataset.clave, { x: f.offsetLeft, y: f.offsetTop }])) };
 }
 
-export function useReordenar(raizRef, { ejeX = false } = {}) {
+export function useReordenar(raizRef, { ejeX = false, duracion = VIAJE_MS } = {}) {
   const previas = useRef(new Map());
   useLayoutEffect(() => {
     const { filas, lugares } = posiciones(raizRef.current);
@@ -18,7 +18,7 @@ export function useReordenar(raizRef, { ejeX = false } = {}) {
       const dx = antes && ejeX ? antes.x - ahora.x : 0;
       if (animar && (dx !== 0 || dy !== 0) && typeof fila.animate === 'function') {
         const desde = ejeX ? `translate(${dx}px, ${dy}px)` : `translateY(${dy}px)`;
-        fila.animate([{ transform: desde }, { transform: 'none' }], { duration: VIAJE_MS, easing: VIAJE_CURVA });
+        fila.animate([{ transform: desde }, { transform: 'none' }], { duration: duracion, easing: VIAJE_CURVA });
       }
     }
     previas.current = lugares;

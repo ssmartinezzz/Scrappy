@@ -8,6 +8,7 @@ import { precioPorUnidad, presentacion } from '../../lib/suplementos';
 import BotonCambiar from '../armador/BotonCambiar';
 import FotoEnmarcada from '../armador/FotoEnmarcada';
 import TiraDeVuelta from '../armador/TiraDeVuelta';
+import CapasDeFoto from './CapasDeFoto';
 import Envase from './Envase';
 
 const ENLACE = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
@@ -31,7 +32,7 @@ const MEDIDAS = {
   },
 };
 
-function Repisa({ tipo, pick, pastel, medidas, className }) {
+function Repisa({ tipo, pick, pastel, medidas, className, capas }) {
   const vacio = !pick;
   return (
     <div className={cn(medidas.repisa, className)}>
@@ -39,6 +40,7 @@ function Repisa({ tipo, pick, pastel, medidas, className }) {
         img={pick?.img}
         url={pick?.url}
         ancho={medidas.ancho}
+        capas={capas}
         pastel={pastel}
         className={medidas.marco}
         claseFallback="[--t1:var(--plate-ink)] [--t3:var(--plate-ink)]"
@@ -103,7 +105,7 @@ function CuerpoMobile({ pick, boton, apagado }) {
           href={pick.url}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn('line-clamp-2 text-[.95rem] font-bold leading-[1.35] text-t1 no-underline [overflow-wrap:anywhere]', ENLACE)}
+          className={cn('line-clamp-2 min-h-[2.7em] text-[.95rem] font-bold leading-[1.35] text-t1 no-underline [overflow-wrap:anywhere]', ENLACE)}
         >
           {pick.nombre}
         </a>
@@ -126,6 +128,16 @@ export function ItemDeStack({ pick, armador, escritorio }) {
   const medidas = escritorio ? MEDIDAS.escritorio : MEDIDAS.mobile;
   const Cuerpo = escritorio ? CuerpoEscritorio : CuerpoMobile;
   const apagado = ocupado ? 'opacity-50' : undefined;
+  const capas = (actual, dibujar) => (
+    <CapasDeFoto
+      url={pick.url}
+      actual={actual}
+      dibujar={dibujar}
+      marca={armador.fotos[tipo]}
+      onEntro={() => armador.asentar(tipo)}
+      onSalio={() => armador.soltarAnterior(tipo)}
+    />
+  );
 
   useEffect(() => {
     if (recien) itemRef.current.querySelector('[data-cambiar]').focus({ preventScroll: true });
@@ -134,7 +146,7 @@ export function ItemDeStack({ pick, armador, escritorio }) {
   return (
     <li ref={itemRef} aria-busy={ocupado} className="group flex min-w-0 flex-col">
       <div className={cn('flex flex-1', escritorio ? 'flex-col' : 'gap-[14px]')}>
-        <Repisa tipo={tipo} pick={pick} pastel={pastel} medidas={medidas} className={apagado} />
+        <Repisa tipo={tipo} pick={pick} pastel={pastel} medidas={medidas} className={apagado} capas={capas} />
         <Cuerpo
           pick={pick}
           apagado={apagado}
@@ -149,10 +161,11 @@ export function ItemDeStack({ pick, armador, escritorio }) {
         />
       </div>
       {aviso?.accion === 'cambiar' && aviso.tipo === tipo && (
-        <p role="status" className="mt-[8px] text-[.85rem] text-warning">No hay otra opción</p>
+        <p role="status" className="pc-funde mt-[8px] text-[.85rem] text-warning">No hay otra opción</p>
       )}
       {vuelta?.tipo === tipo && (
         <TiraDeVuelta
+          className="pc-funde"
           pastel={pastel}
           diferencia={diferenciaDePrecio({ totalEstimado: vuelta.anterior.precio }, { totalEstimado: pick.precio })}
           accion="Volver a la anterior"

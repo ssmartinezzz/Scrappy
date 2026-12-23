@@ -786,6 +786,19 @@ a.nav-pildora[aria-current='page'] { background: color-mix(in srgb, var(--p) 12%
 .pc-pieza[data-entra='gabinete'] { animation-name: pc-aparece; }
 .pc-pieza[data-entra='gpu'] { animation-name: pc-desde-derecha; animation-duration: var(--dur-star); }
 .pc-funde { animation: pc-aparece var(--dur-late) var(--ease-out-soft) backwards; }
+.sup-envase { transition: opacity var(--dur-late) var(--ease-out-soft); }
+[data-armando] .sup-envase { opacity: .45; }
+.sup-lugar[data-entra] .sup-envase { animation: pc-cae var(--dur-pane) var(--ease-spring) backwards; }
+.sup-lugar[data-entra] .sup-rotulo { animation: pc-aparece var(--dur-pane) var(--ease-out-soft) backwards; }
+.sup-lugar[data-sale] { pointer-events: none; animation: sup-baja var(--dur-close) var(--ease-exit) forwards; }
+.sup-foto[data-entra='nuevo'] { animation: pc-cae var(--dur-pane) var(--ease-spring) var(--sup-espera, 0ms) backwards; }
+.sup-foto[data-entra='cambio'] { animation: sup-sube var(--dur-close) var(--ease-pane) backwards; }
+.sup-foto[data-sale] { animation: sup-baja var(--dur-close) var(--ease-pane) forwards; }
+.sup-barra { transition: transform var(--dur-ruler) var(--ease-out-soft); }
+.sup-pildora { transition: color var(--dur-pane) var(--ease-pane); }
+.sup-pildora-fondo[data-anima] { transition: transform var(--dur-pane) var(--ease-pane), width var(--dur-pane) var(--ease-pane), background-color var(--dur-pane) var(--ease-pane); }
+@keyframes sup-baja { to { opacity: 0; transform: translateY(24px); } }
+@keyframes sup-sube { from { opacity: 0; transform: translateY(24px); } }
 @keyframes pc-cae { from { opacity: 0; transform: translateY(-24px); } }
 @keyframes pc-desde-derecha { from { opacity: 0; transform: translateX(48px); } }
 @keyframes pc-aparece { from { opacity: 0; } }
@@ -794,6 +807,12 @@ a.nav-pildora[aria-current='page'] { background: color-mix(in srgb, var(--p) 12%
   .pc-pieza.pc-pieza[data-entra] { animation-name: pc-aparece; animation-delay: 0ms; }
   .pc-selector.pc-selector[data-state='open'], .fixed[data-state='open']:has(+ .pc-selector) { animation-name: pc-aparece; }
   .pc-selector.pc-selector[data-state='closed'], .fixed[data-state='closed']:has(+ .pc-selector) { animation-name: pc-desaparece; }
+  .sup-lugar.sup-lugar[data-entra] :is(.sup-envase, .sup-rotulo), .sup-foto.sup-foto[data-entra] {
+    animation-name: pc-aparece; animation-duration: var(--dur-fade); animation-delay: 0ms; }
+  .sup-lugar.sup-lugar[data-sale], .sup-foto.sup-foto[data-sale] { animation-name: pc-desaparece; animation-duration: var(--dur-fade); }
+  .sup-panel .pc-funde { animation-duration: var(--dur-fade); }
+  .sup-envase { transition-duration: var(--dur-fade); }
+  .sup-barra, .sup-pildora, .sup-pildora-fondo.sup-pildora-fondo { transition: none; }
 }
 
 /* ===== DETAIL PANEL ===== */

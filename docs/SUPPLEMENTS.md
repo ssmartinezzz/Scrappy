@@ -50,6 +50,11 @@ El tope de URLs evita pasar los 8 KB de cabecera de Tomcat. `presupuesto=0` es "
 que con presupuesto se manda al menos 1. Si Cambiar devuelve el mismo producto, reintenta una vez
 excluyendo sólo el actual.
 
+**Movimiento**: el estante y las fotos sólo animan lo que entra o sale por un toque, un armado o
+un cambio; nunca la selección inicial, al volver con "Editar la lista" ni al cruzar los 900px.
+El total cuenta y la barra se mueve con él; el lector de pantalla oye sólo el monto final. Con
+`prefers-reduced-motion` queda sólo la opacidad.
+
 ## Tamaño
 
 En orden:

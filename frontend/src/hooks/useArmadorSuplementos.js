@@ -4,6 +4,7 @@ import {
   TIPOS_INICIALES, agrupar, alternar, anotarVistos, excluirDeCambio, excluirDeTodo, ofrecidos, presupuestoRestante,
   sugerencias, totalDe,
 } from '../lib/suplementos';
+import { ESCALON_DE_PRODUCTO_MS, escalon } from '../lib/motion';
 
 const SIN_TIPOS = 'No se pudieron cargar los suplementos.';
 const SIN_CONEXION = 'Error al conectar con el servidor.';
@@ -41,6 +42,32 @@ function useTipos(setSeleccion) {
   return { grupos, errorDeTipos: fallo ? SIN_TIPOS : null, reintentar };
 }
 
+function todasNuevas(picks) {
+  return Object.fromEntries(picks.map(
+    (p, i) => [p.tipo, { modo: 'nuevo', espera: escalon(i) * ESCALON_DE_PRODUCTO_MS }],
+  ));
+}
+
+const unaCambiada = anterior => ({ [anterior.tipo]: { modo: 'cambio', anterior } });
+
+function useFotos() {
+  const [fotos, setFotos] = useState({});
+
+  function ajustar(tipo, campo) {
+    setFotos(previas => (previas[tipo]?.[campo]
+      ? { ...previas, [tipo]: { ...previas[tipo], [campo]: undefined } }
+      : previas));
+  }
+
+  return {
+    fotos,
+    setFotos,
+    asentar: tipo => ajustar(tipo, 'modo'),
+    soltarAnterior: tipo => ajustar(tipo, 'anterior'),
+    sinEntrada: () => setFotos({}),
+  };
+}
+
 async function pedirStack(pedido, signal) {
   const data = await fetchSuplementosBuilder(pedido, { signal });
   if (!data) throw new Error(SIN_CONEXION);
@@ -74,6 +101,7 @@ export function useArmadorSuplementos() {
   const [sumado, setSumado] = useState(null);
   const controlRef = useRef(null);
   const tipos = useTipos(setSeleccion);
+  const { setFotos, ...movimiento } = useFotos();
 
   useEffect(() => () => controlRef.current?.abort(), []);
 
@@ -88,6 +116,7 @@ export function useArmadorSuplementos() {
     setAviso(null);
     setVuelta(null);
     setSumado(null);
+    setFotos({});
   }
 
   async function ejecutar(curso, accion) {
@@ -117,6 +146,7 @@ export function useArmadorSuplementos() {
       const picks = data?.picks ?? [];
       setResultado({ picks, sinStock: data?.sinStock ?? [], presupuesto: monto });
       setVistos(anotarVistos({}, picks));
+      setFotos(todasNuevas(picks));
     });
   }
 
@@ -132,6 +162,7 @@ export function useArmadorSuplementos() {
       if (signal.aborted) return;
       setResultado({ ...nuevo, presupuesto: resultado.presupuesto });
       setVistos(anotarVistos(vistos, nuevo.picks));
+      setFotos(todasNuevas(nuevo.picks));
     });
   }
 
@@ -152,6 +183,7 @@ export function useArmadorSuplementos() {
       reemplazar(nuevo);
       setVistos(anotarVistos(vistos, [nuevo]));
       setVuelta({ tipo, anterior: actual });
+      setFotos(unaCambiada(actual));
     });
   }
 
@@ -168,12 +200,15 @@ export function useArmadorSuplementos() {
       setVistos(anotarVistos(vistos, [nuevo]));
       setSeleccion(previa => (previa.includes(tipo) ? previa : [...previa, tipo]));
       setSumado(tipo);
+      setFotos({ [tipo]: { modo: 'nuevo' } });
     });
   }
 
   function deshacer() {
+    const reemplazada = resultado.picks.find(p => p.tipo === vuelta.tipo);
     cortar();
     reemplazar(vuelta.anterior);
+    setFotos(unaCambiada(reemplazada));
   }
 
   function volver() {
@@ -190,6 +225,7 @@ export function useArmadorSuplementos() {
 
   return {
     ...tipos,
+    ...movimiento,
     elegidos,
     porTipo,
     sugeridos: armado ? sugerencias([...porTipo.values()], enStack) : [],

@@ -24,7 +24,7 @@ export default function Sumar({ armador }) {
           );
         })}
       </div>
-      {aviso?.accion === 'sumar' && <p role="status" className="text-[.85rem] text-warning">Sin stock</p>}
+      {aviso?.accion === 'sumar' && <p role="status" className="pc-funde text-[.85rem] text-warning">Sin stock</p>}
     </section>
   );
 }
