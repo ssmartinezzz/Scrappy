@@ -143,8 +143,17 @@ var(--sticky-offset)` (medido por ResizeObserver sobre el header entero). No es
 `sticky` a propósito: el catálogo scrollea un contenedor interno (`.grid-wrap`) y el
 detalle de picks scrollea la ventana; dentro de un shell de `100dvh` un header sticky
 se iba con la ventana. Toda barra sticky de página va a `top: var(--sticky-offset)`.
-En mobile el nav es la **misma fila** que en escritorio, scrolleable de costado
-(`.primary-nav-scroll`, lleva el destino activo a la vista), más el ☰ con la lista entera.
+Bajo 768px la fila del nav no existe (`--tabbar-h` mide 0): se navega con el ☰, que `AppLayout`
+le pasa al Topbar por la prop `menu` (`NavDrawer`). El logo se esconde bajo 640px porque con él la
+fila no deja lugar a los rubros; el cajón lo muestra. De 768px en adelante la fila scrollea de
+costado si no entra (`.primary-nav-scroll`, lleva el destino activo a la vista).
+
+**Armadores y Análisis comparten un solo panel** (`NavMenubar`, Radix `NavigationMenu`) que se
+desliza y cambia de tamaño entre los dos botones. El tamaño de cada menú está en `PANELES`; el
+`Viewport` va fuera de `.primary-nav-scroll`, que lo recortaría. La ilustración y la línea de cada
+destino salen de `escena` y `descripcion` en `nav-config.js` (`NavEscena`). La sombra es un
+elemento aparte (`.nav-visor-marco`): con `filter: drop-shadow` la animación perdía la mitad de los
+cuadros.
 
 **La marca es Scrappy** y vive en un solo archivo: `public/favicon.svg` es la pestaña y
 lo que dibujan `BrandMark`/`BrandLockup` (`components/brand/Brand.jsx`) en Topbar,
@@ -168,7 +177,7 @@ en `lib/indices.js`.
 **El nav tiene dos menús y cuatro links, y la división es semántica**
 (`nav-guardados-armadores`, 2026-09-22): el menú **Armadores** nombra los tres
 armadores y nada más (`/outfits` · `/suplementos` · `/pcs`); el menú
-**Análisis** las cuatro vistas de análisis; y **Guardados** es un *link*, no
+**Análisis** las tres vistas de análisis; y **Guardados** es un *link*, no
 un menú, porque hay un solo destino. `Marcas` salió a primer nivel: es una
 vista de exploración del catálogo, no un armador.
 

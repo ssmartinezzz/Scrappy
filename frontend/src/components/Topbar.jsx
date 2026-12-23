@@ -21,6 +21,7 @@ export default function Topbar({
   onRubroChange, onReScrape,
   canScrape = false,
   mlBanner = null,
+  menu = null,
 }) {
   const rubrosMap = facets?.rubros      || {};
   const total     = meta?.total         || 0;
@@ -49,7 +50,8 @@ export default function Topbar({
   return (
     <div className="topbar-root flex-shrink-0 bg-s1 border-b border-border">
       <div className="flex items-center gap-1 px-2 py-[.45rem]">
-        <BrandLockup className="mr-2 shrink-0" />
+        {menu}
+        <BrandLockup className="mr-2 hidden shrink-0 sm:flex" />
 
         <div className="flex min-w-0 flex-1 gap-[3px] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {rubros.map(r => {

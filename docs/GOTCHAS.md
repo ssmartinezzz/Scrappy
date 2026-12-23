@@ -1026,6 +1026,10 @@ Dos cosas que se rompen en silencio si se tocan:
   `bg-inherit`, que hereda el color **computado** del padre: sin fondo propio en
   esa raíz resuelve a transparente y los chips se ven pasar por debajo. Verificado
   con `getComputedStyle`: tiene que dar un color, no `rgba(0,0,0,0)`.
+- **Repetir una animación cambiando la `key` reemplaza el nodo que está bajo el mouse.** Se pierde
+  `pointerleave` (el menú quedaba abierto) y vuelve a dispararse `pointerenter` (la animación se
+  reiniciaba en bucle). Lo que se remonta lleva `pointer-events: none`, como `.nav-escena`. jsdom no
+  lo ve: se prueba moviendo el mouse en un browser.
 - **`MultiSelectTags` anima con `layoutId={tag}`**, que exige que cada tag esté
   montado en **exactamente un** lugar. `PICKER_GROUPS` se **deriva** de
   `BUILDER_GROUPS` en vez de escribirse a mano, y hoy ninguna categoría se repite

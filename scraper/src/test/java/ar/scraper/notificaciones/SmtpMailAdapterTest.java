@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -53,17 +55,17 @@ class SmtpMailAdapterTest {
     @Test
     @DisplayName("an unreachable server fails every recipient of the batch instead of throwing")
     void fallaSiNoHayServidor() throws Exception {
-        int puertoCerrado;
-        try (FakeSmtpServer smtp = new FakeSmtpServer()) {
-            puertoCerrado = smtp.puerto();
+        try (Socket reservado = puertoSinServidor()) {
+            SmtpMailAdapter adapter = new SmtpMailAdapter(
+                    "127.0.0.1", reservado.getLocalPort(), "", "", "avisos@example.com");
+
+            Map<String, Entrega> resultado = adapter.enviar(List.of(
+                    new CorreoDirigido("uno@example.com", CORREO), new CorreoDirigido("dos@example.com", CORREO)));
+
+            assertThat(resultado).containsOnlyKeys("uno@example.com", "dos@example.com");
+            assertThat(resultado.values()).noneMatch(Entrega::enviada)
+                    .allSatisfy(e -> assertThat(e.error()).isNotBlank());
         }
-        SmtpMailAdapter adapter = new SmtpMailAdapter("127.0.0.1", puertoCerrado, "", "", "avisos@example.com");
-
-        Map<String, Entrega> resultado = adapter.enviar(List.of(
-                new CorreoDirigido("uno@example.com", CORREO), new CorreoDirigido("dos@example.com", CORREO)));
-
-        assertThat(resultado).containsOnlyKeys("uno@example.com", "dos@example.com");
-        assertThat(resultado.values()).noneMatch(Entrega::enviada).allSatisfy(e -> assertThat(e.error()).isNotBlank());
     }
 
     @Test
@@ -209,15 +211,13 @@ class SmtpMailAdapterTest {
     @Test
     @DisplayName("an unreachable server is transient for every recipient")
     void sinServidorEsTransitorio() throws Exception {
-        int puertoCerrado;
-        try (FakeSmtpServer smtp = new FakeSmtpServer()) {
-            puertoCerrado = smtp.puerto();
+        try (Socket reservado = puertoSinServidor()) {
+            Map<String, Entrega> resultado = new SmtpMailAdapter(
+                    "127.0.0.1", reservado.getLocalPort(), "", "", "avisos@example.com")
+                    .enviar(List.of(new CorreoDirigido("uno@example.com", CORREO)));
+
+            assertThat(resultado.get("uno@example.com").permanente()).isFalse();
         }
-
-        Map<String, Entrega> resultado = new SmtpMailAdapter("127.0.0.1", puertoCerrado, "", "", "avisos@example.com")
-                .enviar(List.of(new CorreoDirigido("uno@example.com", CORREO)));
-
-        assertThat(resultado.get("uno@example.com").permanente()).isFalse();
     }
 
     @Test
@@ -275,6 +275,12 @@ class SmtpMailAdapterTest {
         throw new IOException("sin parte " + tipo);
     }
 
+    private static Socket puertoSinServidor() throws IOException {
+        Socket reservado = new Socket();
+        reservado.bind(new InetSocketAddress("127.0.0.1", 0));
+        return reservado;
+    }
+
     private static String hijoOVacio(Part hijo, String tipo) throws Exception {
         try {
             return contenidoDe(hijo, tipo);
@@ -299,15 +305,14 @@ class SmtpMailAdapterTest {
     @Test
     @DisplayName("probarConexion: a closed port is a FALLO that names host:port")
     void sondeoSinServidor() throws Exception {
-        int puerto;
-        try (FakeSmtpServer servidor = new FakeSmtpServer()) {
-            puerto = servidor.puerto();
+        try (Socket reservado = puertoSinServidor()) {
+            int puerto = reservado.getLocalPort();
+
+            EstadoSmtp e = new SmtpMailAdapter("127.0.0.1", puerto, "", "", "avisos@example.com").probarConexion();
+
+            assertThat(e.nivel()).isEqualTo(EstadoSmtp.Nivel.FALLO);
+            assertThat(e.mensaje()).contains("127.0.0.1:" + puerto);
         }
-
-        EstadoSmtp e = new SmtpMailAdapter("127.0.0.1", puerto, "", "", "avisos@example.com").probarConexion();
-
-        assertThat(e.nivel()).isEqualTo(EstadoSmtp.Nivel.FALLO);
-        assertThat(e.mensaje()).contains("127.0.0.1:" + puerto);
     }
 
     @Test

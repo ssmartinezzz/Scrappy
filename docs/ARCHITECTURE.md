@@ -1222,7 +1222,7 @@ que la base avise hacia afuera y nosotros no le preguntemos.
 
 ### ¿Por qué Boot 4 sigue escribiendo el JSON con las reglas de Jackson 2?
 
-**Decisión** (spring-boot-4, 2026-10): backend en Spring Boot 4.1.1 / Framework 7.0.9. Las
+**Decisión** (spring-boot-4, 2026-10): backend en Spring Boot 4 (hoy 4.1.3 / Framework 7.0.11). Las
 advisories GHSA-pc63-qcmh-9cmg y GHSA-j9f9-w8pj-32f8 (9.8) no tienen parche en la línea 6.2:
 la gate `Dependency Audit` sólo se pone verde con Framework 7.0.9. Boot 4 escribe los cuerpos HTTP
 con **Jackson 3** (`tools.jackson`), y el código arma sus árboles con **Jackson 2**

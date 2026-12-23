@@ -93,8 +93,8 @@ export async function restaurarElBackend(context) {
 }
 
 export async function navegarPorElMenu(page, menu, item) {
-  await page.getByText(menu).first().click();
-  await page.getByRole('menuitem', { name: item }).click();
+  await page.getByRole('button', { name: menu, exact: true }).click();
+  await page.getByRole('link', { name: new RegExp(`^${item}`) }).click();
 }
 
 export async function navegarEnLaApp(page, ruta) {
