@@ -5,8 +5,11 @@ import ar.scraper.model.atributos.tecnologia.Gama;
 import ar.scraper.model.atributos.tecnologia.TechSpecs;
 
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class CpuSpecsReader implements LectorDeSpecs {
+
+    private static final Pattern SIN_COOLER = Pattern.compile(" (?:s|sin|no incluye|no trae) (?:el )?cooler ");
 
     private final TablaDeRendimiento tabla;
     private final TablaDeRendimiento tablaGaming;
@@ -42,6 +45,10 @@ public final class CpuSpecsReader implements LectorDeSpecs {
                 .rendimiento(modelo.isEmpty() ? 0 : tabla.puntaje(modelo))
                 .rendimientoGaming(modelo.isEmpty() ? 0 : tablaGaming.puntaje(modelo))
                 .build();
+    }
+
+    public static boolean diceSinCooler(String nombre) {
+        return nombre != null && SIN_COOLER.matcher(Tokens.de(nombre).padded()).find();
     }
 
     private static String cpuSocket(Tokens tokens) {

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -52,5 +53,21 @@ class CuotasDePresupuestoTest {
         List<SlotDeArmado> slots = List.of(slot("minipc"), slot("datos"));
         CuotasDePresupuesto cuotas = CuotasDePresupuesto.para(slots, Uso.HOMELAB);
         assertThat(cuotas.cuota("minipc", 1_000_000)).isGreaterThan(0);
+    }
+
+    @Test
+    @DisplayName("agregar un slot saca su cuota de los que faltan elegir y no toca los resueltos")
+    void agregarUnSlotNoTocaLosResueltos() {
+        List<SlotDeArmado> slots = List.of(slot("mother"), slot("cpu"), slot("ram"), slot("gabinete"));
+        CuotasDePresupuesto antes = CuotasDePresupuesto.para(slots);
+        CuotasDePresupuesto despues = antes.agregando("cooler", Set.of("mother", "cpu"));
+        double presupuesto = 1_000_000;
+
+        assertThat(despues.cuota("mother", presupuesto)).isEqualTo(antes.cuota("mother", presupuesto));
+        assertThat(despues.cuota("cpu", presupuesto)).isEqualTo(antes.cuota("cpu", presupuesto));
+        assertThat(despues.cuota("cooler", presupuesto)).isPositive();
+        assertThat(despues.cuota("ram", presupuesto)).isLessThan(antes.cuota("ram", presupuesto));
+        assertThat(List.of("mother", "cpu", "cooler", "ram", "gabinete").stream()
+                .mapToDouble(s -> despues.cuota(s, presupuesto)).sum()).isCloseTo(presupuesto, within(0.01));
     }
 }
