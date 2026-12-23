@@ -19,7 +19,7 @@ export function useAlTerminarAnimacion(nodoRef, activo, onFin) {
       finRef.current();
     };
     const tope = setTimeout(terminar, CIERRE_MS + MARGEN_CIERRE_MS);
-    Promise.allSettled(animaciones.map(a => a.finished)).then(terminar);
+    void Promise.allSettled(animaciones.map(a => a.finished)).then(terminar);
     return () => {
       pendiente = false;
       clearTimeout(tope);
