@@ -25,8 +25,8 @@ const SLOTS = {
   gabinete: { etiqueta: 'Gabinete', parte: 'gabinete', otra: 'otro gabinete' },
 };
 const ORDEN = Object.keys(SLOTS);
-const DISCOS = ['almacenamiento', 'sistema', 'datos'];
-const CON_CAPACIDAD = ['ram', ...DISCOS];
+const DISCOS = new Set(['almacenamiento', 'sistema', 'datos']);
+const CON_CAPACIDAD = new Set(['ram', ...DISCOS]);
 
 export function etiquetaSlot(slot) {
   return SLOTS[slot]?.etiqueta ?? slot;
@@ -142,7 +142,7 @@ export function compatibilidad(picks) {
 }
 
 export function barraPresupuesto(total, presupuesto) {
-  if (!(presupuesto > 0)) return null;
+  if ((presupuesto ?? 0) <= 0) return null;
   const excedida = total > presupuesto;
   const dentro = excedida ? (presupuesto / total) * 100 : (total / presupuesto) * 100;
   return { dentro, excedida };
@@ -151,7 +151,7 @@ export function barraPresupuesto(total, presupuesto) {
 function datoDelCambio(nuevo, actual) {
   const specs = nuevo.specs ?? {};
   const previas = actual?.specs ?? {};
-  if (CON_CAPACIDAD.includes(nuevo.slot) && specs.capacidadGb && specs.capacidadGb !== previas.capacidadGb) {
+  if (CON_CAPACIDAD.has(nuevo.slot) && specs.capacidadGb && specs.capacidadGb !== previas.capacidadGb) {
     return capacidad(specs.capacidadGb);
   }
   if (nuevo.slot === 'fuente' && specs.watts && specs.watts !== previas.watts) return watts(specs.watts);
@@ -225,15 +225,15 @@ const QUITABLES = {
   sistema: DISCO_PEDIDO,
   datos: DISCO_PEDIDO,
 };
-const CON_POTENCIA = ['cpu', 'gpu', 'mother', 'minipc'];
+const CON_POTENCIA = new Set(['cpu', 'gpu', 'mother', 'minipc']);
 
 export function quitar(slot, eleccion) {
-  const visible = eleccion.uso !== 'minipc' || DISCOS.includes(slot);
+  const visible = eleccion.uso !== 'minipc' || DISCOS.has(slot);
   const quitable = visible ? QUITABLES[slot] : undefined;
   if (quitable?.pedido(eleccion)) {
     return { accion: quitable.accion, eleccion: { ...eleccion, ...quitable.limpio } };
   }
-  if (eleccion.gama && CON_POTENCIA.includes(slot)) {
+  if (eleccion.gama && CON_POTENCIA.has(slot)) {
     return { accion: 'Sacar la potencia', eleccion: { ...eleccion, gama: '' } };
   }
   return null;
