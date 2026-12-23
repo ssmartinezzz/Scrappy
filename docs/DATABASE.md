@@ -90,7 +90,7 @@ producto_visual             -- fit/estampado/escote/color de cada producto, url 
 fit / estampado / escote / color
                              -- Lookups sembrados de los atributos visuales, id smallint + nombre UNIQUE (V153)
 producto_attr_suplemento    -- Subtipo, familia y valor del tamaño de cada suplemento, url PK (V154)
-suplemento_subtipo          -- Lookup sembrado: los 33 subtipos de suplemento, id smallint + nombre UNIQUE (V154)
+suplemento_subtipo          -- Lookup sembrado: los 43 subtipos de suplemento, id smallint + nombre UNIQUE (V154, vocabulario de V178)
 producto_attr_perfume / _desodorante
                              -- Volumen en ml (y concentración del perfume), url PK (V155)
 concentracion_perfume       -- Lookup sembrado: Extracto, Eau de Parfum, Eau de Toilette, Colonia, Body Splash (V155)
@@ -279,6 +279,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V175` | Categorías `Corbata` (corbata, corbatín, moño) y `Body` (body, bodysuit, leotardo), rubro `indumentaria`; no mueve ningún producto, los mueve el normalizador Java en el próximo scrape o `renormalizar` |
 | `V176` | Tabla `tipo_producto` (identidad de un artículo entre tiendas: `categoria` FK, `marca`, `modelo`, `clave` exacta, `etiqueta`, UNIQUE `(categoria, clave)`), columna `productos.tipo_producto_id` (FK, NULL = sin entidad) con índice parcial, función `tipo_producto_asegurar` y el trigger que lo anula si cambia la categoría |
 | `V177` | Plataforma `empretienda`, seed de `tazasrayuela` (`rubro_forzado = hogar`, `monomarca`) y su fila en `marca` |
+| `V178` | Nuevo vocabulario de `suplemento_subtipo` (43 subtipos en 9 grupos, antes 33) y borrado de `producto_attr_suplemento`, que la reposición al arrancar recalcula |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7228,18 +7229,18 @@ Devuelve a `productos` las cuatro columnas `text DEFAULT ''` que dejó `V1` y la
 
 ## `V154` — atributos de suplemento: `producto_attr_suplemento` y el lookup de subtipos
 
-El armador de suplementos (`SupplementCombo`) derivaba el subtipo y el tamaño de cada producto desde el nombre en cada armado, con una taxonomía de keywords propia. `V154` persiste lo que decide el extractor `ExtractorDeAtributosSuplemento`, 1:1 con el record `AtributosSuplemento`, para las dieciséis categorías de `AtributosSuplemento.CATEGORIAS`; el armador lee `Product.atributos()` y ya no re-parsea.
+El armador de suplementos (`SupplementCombo`) derivaba el subtipo y el tamaño de cada producto desde el nombre en cada armado, con una taxonomía de keywords propia. `V154` persiste lo que decide el extractor `ExtractorDeAtributosSuplemento`, 1:1 con el record `AtributosSuplemento`, para las dieciséis categorías de `AtributosSuplemento.CATEGORIAS` y, desde `V178`, las filas `Otros` de rubro `suplementos`; el armador lee `Product.atributos()` y ya no re-parsea.
 
 | Tabla | Columnas |
 |---|---|
-| `suplemento_subtipo` | `id` (`smallint`, identidad), `nombre` `UNIQUE` con `chk_suplemento_subtipo_nombre_domain`: los 33 subtipos de `TaxonomiaDeSuplementos.SUPLEMENTO_SUBTIPOS` |
+| `suplemento_subtipo` | `id` (`smallint`, identidad), `nombre` `UNIQUE` con `chk_suplemento_subtipo_nombre_domain`: los subtipos de `TaxonomiaDeSuplementos.SUPLEMENTO_SUBTIPOS` (33 en `V154`, 43 desde `V178`) |
 | `producto_attr_suplemento` | `url` PK que referencia a `productos(url) ON DELETE CASCADE`, `subtipo_id` (FK, `NULL`able), `tamanio_familia` (`MASA`/`VOLUMEN`/`CONTEO`, `NULL`able), `tamanio_valor` (`double precision`, `NULL`able), `actualizado_at` |
 
 **La familia del tamaño es un `CHECK`, no un lookup.** Son tres valores cerrados sin atributos propios que `FamiliaDeTamanio` ya fija en Java; el subtipo sí es lookup porque su vocabulario crece y se cita desde la API. `chk_producto_attr_suplemento_tamanio_par` obliga a que familia y valor sean ambos `NULL` o ambos presentes, y `tamanio_valor > 0`. El valor está normalizado a gramos, mililitros o unidades y es `double precision` para que lo leído sea idéntico a lo calculado (libras y onzas dan fracciones y el armador compara $/unidad).
 
 **Abstención.** `''` (sin subtipo) y `DESCONOCIDA` (sin tamaño) se guardan como `NULL`; una fila con todo `NULL` significa "el extractor corrió y no decidió", como en `V152`. El orden de decisión del subtipo es el que ya tenía el armador: keywords por precedencia (con sus vetos) y, si ninguna matchea, la categoría canónica.
 
-**Dos copias del vocabulario.** El `CHECK` y la semilla de `suplemento_subtipo` repiten la lista de Java: un subtipo nuevo es un cambio en `TaxonomiaDeSuplementos` **y** una migración. `V154SuplementoSchemaTest` falla si divergen.
+**Dos copias del vocabulario.** El `CHECK` y la semilla de `suplemento_subtipo` repiten la lista de Java: un subtipo nuevo es un cambio en `TaxonomiaDeSuplementos` **y** una migración. `V178SuplementoSubtiposTest` falla si divergen.
 
 ### Rollback
 
@@ -7931,4 +7932,30 @@ DELETE FROM flyway_schema_history WHERE version = '177';
 -- <<< rollback:V177
 ```
 
-Sin referencias, revierte el seed, la marca y el vocabulario; las hojas de `sitio_categoria` caen en cascada con el sitio. Con productos, corridas registradas o promos de financiación conserva el sitio, la marca y `empretienda` en el CHECK para no romper sus FK ni dejar una fila fuera de dominio. Es el bloque más nuevo: en una cadena de rollbacks corre primero, antes que el de `V176`.
+Sin referencias, revierte el seed, la marca y el vocabulario; las hojas de `sitio_categoria` caen en cascada con el sitio. Con productos, corridas registradas o promos de financiación conserva el sitio, la marca y `empretienda` en el CHECK para no romper sus FK ni dejar una fila fuera de dominio. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V178` y antes que el de `V176`.
+
+---
+
+## `V178` — subtipos de suplemento del armador
+
+El armador pasa a ofrecer 43 subtipos en 9 grupos. `V178` reemplaza el dominio cerrado de `suplemento_subtipo` (`CHECK` y filas) y vacía `producto_attr_suplemento`, que es dato derivado.
+
+**El vaciado es obligatorio.** La reposición al arrancar (`ReposicionDeAtributos`) sólo calcula las filas activas que **no tienen** fila de atributos; nunca recalcula una existente. Sin el borrado, el catálogo conservaría los subtipos viejos hasta el próximo scrape o renormalización. Con la tabla vacía, el primer arranque después del deploy escribe todas las filas activas y recarga el catálogo. Las inactivas se escriben cuando vuelven.
+
+**`Otros` de rubro `suplementos`.** Esas filas entran en la familia de suplemento sin cambiar de categoría; el resto de `Otros` no tiene atributos.
+
+### Rollback
+
+```sql
+-- >>> rollback:V178
+DELETE FROM producto_attr_suplemento;
+DELETE FROM suplemento_subtipo;
+ALTER TABLE suplemento_subtipo DROP CONSTRAINT chk_suplemento_subtipo_nombre_domain;
+ALTER TABLE suplemento_subtipo ADD CONSTRAINT chk_suplemento_subtipo_nombre_domain
+    CHECK (nombre IN ('Proteína en Polvo', 'Barra Proteica', 'Pancake / Waffle', 'Snack Proteico', 'Creatina', 'BCAA', 'Pre-Workout', 'Gainer', 'Colágeno', 'Quemador', 'Vitamina C', 'Multivitamínico', 'Vitamina D', 'Omega 3', 'Complejo B', 'Zinc', 'Magnesio', 'Mayonesa', 'Ketchup / Salsa', 'Mostaza', 'Maple / Sirope', 'Mermelada / Dulce', 'Miel / Endulzante', 'Postre Proteico', 'Bebida Proteica', 'Infusiones', 'Pasta de Maní', 'Avena / Harina', 'Granola / Cereal', 'Galletas / Tostadas', 'Fideos / Arroz', 'Snack Salado', 'Frutos Secos'));
+INSERT INTO suplemento_subtipo (nombre) VALUES ('Proteína en Polvo'), ('Barra Proteica'), ('Pancake / Waffle'), ('Snack Proteico'), ('Creatina'), ('BCAA'), ('Pre-Workout'), ('Gainer'), ('Colágeno'), ('Quemador'), ('Vitamina C'), ('Multivitamínico'), ('Vitamina D'), ('Omega 3'), ('Complejo B'), ('Zinc'), ('Magnesio'), ('Mayonesa'), ('Ketchup / Salsa'), ('Mostaza'), ('Maple / Sirope'), ('Mermelada / Dulce'), ('Miel / Endulzante'), ('Postre Proteico'), ('Bebida Proteica'), ('Infusiones'), ('Pasta de Maní'), ('Avena / Harina'), ('Granola / Cereal'), ('Galletas / Tostadas'), ('Fideos / Arroz'), ('Snack Salado'), ('Frutos Secos');
+DELETE FROM flyway_schema_history WHERE version = '178';
+-- <<< rollback:V178
+```
+
+Antes de correrlo hay que volver a la versión anterior de `TaxonomiaDeSuplementos`: la actual emite nombres que el `CHECK` viejo no tiene. La tabla queda vacía y la reposición de esa versión la recalcula. No depende de `V177` y no borra ninguna tabla, así que el rollback de `V154` sigue corriendo después. Es el bloque más nuevo: en una cadena de rollbacks corre primero.

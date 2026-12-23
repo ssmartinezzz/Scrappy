@@ -31,9 +31,6 @@ public class SupplementCombo {
     private static final List<String> SUPLEMENTO_CATEGORIA_PRIORIDAD =
             List.of("Proteína Isolada");
 
-    private static final Set<String> SUPLEMENTO_CATEGORIA_ULTIMO_RECURSO =
-            Set.of("Proteína Vegetal");
-
     private static final Set<String> SUPLEMENTO_MARCAS_PREFERIDAS =
             Set.of("ENA", "Gold Nutrition", "Star Nutrition", "BSN", "Xtrenght", "Integralmedica");
 
@@ -71,7 +68,7 @@ public class SupplementCombo {
         if (productos == null) productos = List.of();
         final Set<String> excluir = excluirUrls != null ? excluirUrls : Set.of();
         List<Product> suplementos = productos.stream()
-                .filter(p -> TaxonomiaDeSuplementos.CATEGORIAS_SUPLEMENTO.contains(p.categoria()))
+                .filter(p -> AtributosSuplemento.aplicaA(p.categoria(), p.rubro()))
                 .collect(Collectors.toList());
 
         Map<String, List<Product>> porTipo = clasificarPorSubtipo(suplementos);
@@ -179,10 +176,7 @@ public class SupplementCombo {
                     .collect(Collectors.toList());
             if (!delGrupo.isEmpty()) return delGrupo;
         }
-        List<Product> sinUltimoRecurso = candidatos.stream()
-                .filter(p -> !SUPLEMENTO_CATEGORIA_ULTIMO_RECURSO.contains(p.categoria()))
-                .collect(Collectors.toList());
-        return sinUltimoRecurso.isEmpty() ? candidatos : sinUltimoRecurso;
+        return candidatos;
     }
 
     private List<Product> mejorGrupoDeMarca(List<Product> candidatos) {

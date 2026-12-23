@@ -1,6 +1,5 @@
 package ar.scraper.db.migration;
 
-import ar.scraper.atributos.TaxonomiaDeSuplementos;
 import ar.scraper.db.support.PostgresTestBase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,27 +8,14 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.LinkedHashSet;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("V154 migration — suplemento_subtipo mirrors the Java taxonomy and producto_attr_suplemento guards its shape")
+@DisplayName("V154 migration — suplemento_subtipo is a closed domain and producto_attr_suplemento guards its shape")
 class V154SuplementoSchemaTest extends PostgresTestBase {
 
     private static final String URL = "https://v154.test/p";
-
-    @Test
-    @DisplayName("the seeded lookup is exactly the subtipos TaxonomiaDeSuplementos declares")
-    void lookupIgualALaTaxonomia() throws Exception {
-        Set<String> sembrados = new LinkedHashSet<>();
-        try (Connection c = dataSource().getConnection(); Statement st = c.createStatement();
-             ResultSet rs = st.executeQuery("SELECT nombre FROM suplemento_subtipo ORDER BY id")) {
-            while (rs.next()) sembrados.add(rs.getString(1));
-        }
-        assertThat(sembrados).containsExactlyInAnyOrderElementsOf(TaxonomiaDeSuplementos.subtipos()).hasSize(33);
-    }
 
     @Test
     @DisplayName("a subtipo outside the vocabulary is rejected")

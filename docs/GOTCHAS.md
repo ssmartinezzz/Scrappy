@@ -1001,7 +1001,7 @@ aireado: en el `/splash` v2 un campo de 121px con `px-3 gap-2` dejaba 9px al
 finas, `gap-[8px]`/`px-[12px]`.
 
 **El selector de suplementos scrollea adentro de su tarjeta, y el header fijo
-depende de un `bg-s1` que no se ve.** Con 33 subtipos, dejar crecer el picker
+depende de un `bg-s1` que no se ve.** Con 43 subtipos, dejar crecer el picker
 empuja presupuesto, botón y resultados abajo de todo — en un teléfono son ~1000px
 de chips que hay que recorrer de nuevo en cada "Regenerar". `SuplementosPanel` le
 pasa `max-h-[min(56vh,440px)] overflow-y-auto bg-s1` y `stickySelected`.

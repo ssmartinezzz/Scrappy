@@ -113,36 +113,36 @@ class OutfitServiceSuplementosBuilderTest {
     }
 
     @Test
-    void armarComboSuplementos_grangerCupcakeShowsAsSnackProteico() {
+    void armarComboSuplementos_grangerCupcakeShowsAsCupcake() {
         var cupcake = producto("GRANGER Cupcake Vainilla", 3000, "Alimentos");
 
         List<OutfitService.SupplementPick> result =
-                outfitService.armarComboSuplementos(List.of(cupcake), 0, Set.of("Snack Proteico"));
+                outfitService.armarComboSuplementos(List.of(cupcake), 0, Set.of("Cupcakes y Budines"));
 
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).tipo()).isEqualTo("Snack Proteico");
+        assertThat(result.get(0).tipo()).isEqualTo("Cupcakes y Budines");
     }
 
     @Test
-    void armarComboSuplementos_grangerPuddingShowsAsSnackProteico() {
+    void armarComboSuplementos_grangerPuddingShowsAsCupcake() {
         var pudding = producto("GRANGER Chia Pudding 300g", 3500, "Alimentos");
 
         List<OutfitService.SupplementPick> result =
-                outfitService.armarComboSuplementos(List.of(pudding), 0, Set.of("Snack Proteico"));
+                outfitService.armarComboSuplementos(List.of(pudding), 0, Set.of("Cupcakes y Budines"));
 
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).tipo()).isEqualTo("Snack Proteico");
+        assertThat(result.get(0).tipo()).isEqualTo("Cupcakes y Budines");
     }
 
     @Test
-    void armarComboSuplementos_omeletteShowsAsSnackProteico() {
+    void armarComboSuplementos_omeletteShowsAsOmelette() {
         var omelette = producto("GRANGER Omelette Natural", 2800, "Alimentos");
 
         List<OutfitService.SupplementPick> result =
-                outfitService.armarComboSuplementos(List.of(omelette), 0, Set.of("Snack Proteico"));
+                outfitService.armarComboSuplementos(List.of(omelette), 0, Set.of("Omelette Proteico"));
 
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).tipo()).isEqualTo("Snack Proteico");
+        assertThat(result.get(0).tipo()).isEqualTo("Omelette Proteico");
     }
 
     @Test
@@ -150,10 +150,10 @@ class OutfitServiceSuplementosBuilderTest {
         var cookie = producto("Cookie Proteica ENA", 2500, "Snack Proteico");
 
         List<OutfitService.SupplementPick> result =
-                outfitService.armarComboSuplementos(List.of(cookie), 0, Set.of("Snack Proteico"));
+                outfitService.armarComboSuplementos(List.of(cookie), 0, Set.of("Cookies Proteicas"));
 
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).tipo()).isEqualTo("Snack Proteico");
+        assertThat(result.get(0).tipo()).isEqualTo("Cookies Proteicas");
     }
 
     @Test
@@ -251,11 +251,11 @@ class OutfitServiceSuplementosBuilderTest {
     }
 
     @Test
-    void glutaminaCountsAsBcaa() {
+    void glutaminaHasItsOwnType() {
         var glutamina = producto("Glutamina Micronizada 500g", 9000, "Suplemento");
 
         List<OutfitService.SupplementPick> result =
-                outfitService.armarComboSuplementos(List.of(glutamina), 0, Set.of("BCAA"));
+                outfitService.armarComboSuplementos(List.of(glutamina), 0, Set.of("Glutamina"));
 
         assertThat(result).hasSize(1);
     }

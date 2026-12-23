@@ -15,6 +15,15 @@ public record AtributosSuplemento(
             "Snack Proteico", "Pancake Proteico", "Barra Proteica",
             "Proteína Isolada", "Proteína Vegetal");
 
+    public static final String CATEGORIA_SIN_CLASIFICAR = "Otros";
+    public static final String RUBRO = "suplementos";
+
+    public static boolean aplicaA(String categoria, String rubro) {
+        if (categoria == null) return false;
+        return CATEGORIAS.contains(categoria)
+                || (CATEGORIA_SIN_CLASIFICAR.equals(categoria) && RUBRO.equals(rubro));
+    }
+
     public static final AtributosSuplemento SIN_DATOS =
             new AtributosSuplemento("", FamiliaDeTamanio.DESCONOCIDA, 0.0);
 
