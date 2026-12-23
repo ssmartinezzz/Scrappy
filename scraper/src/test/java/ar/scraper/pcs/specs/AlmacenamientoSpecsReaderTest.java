@@ -177,4 +177,15 @@ class AlmacenamientoSpecsReaderTest {
         assertThat(leer("Disco Rigido HDD 8TB Seagate Exos 3.5 SATA III").tipoAlmacenamiento())
                 .isEqualTo(TipoAlmacenamiento.HDD);
     }
+
+    @Test
+    @DisplayName("\"Disco Solido\" without the word SSD is still an SSD, unless it is external")
+    void discoSolidoSinLaPalabraSsdEsSsd() {
+        assertThat(leer("Disco Solido Interno Kingston 480GB A400 SATA3").tipoAlmacenamiento())
+                .isEqualTo(TipoAlmacenamiento.SSD);
+        assertThat(leer("Disco Sólido Interno Kingston 1920GB DC600M 2.5 SATA").tipoAlmacenamiento())
+                .isEqualTo(TipoAlmacenamiento.SSD);
+        assertThat(leer("Disco Solido Externo Kingston 1TB XS1000").tipoAlmacenamiento())
+                .isEqualTo(TipoAlmacenamiento.DESCONOCIDO);
+    }
 }

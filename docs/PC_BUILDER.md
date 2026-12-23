@@ -180,6 +180,12 @@ que el bracket y el service de la fase 8:
   tiene conector SAS, y el nombre elegido lo aclaraba ("NO SON COMPATIBLES CON
   SATA"). `AlmacenamientoSpecsReader` abstiene la tecnología si el nombre dice
   `sas`, igual que con un externo.
+- **Un pendrive no es un disco** (`ReglaDiscoInterno`, 2026-12-23). Reemplaza la
+  política anterior de dejarlo como último recurso: con poco presupuesto ganaba
+  el más barato, y era un pendrive de 64 GB. Los slots de disco vetan toda
+  tecnología no reconocida: pendrives, tarjetas, externos y SAS. Si no queda un
+  disco interno, el slot sale en `sinCompatible`. Para no perder internos,
+  `"Disco Sólido"` sin la palabra SSD ahora se lee como `SSD`.
 
 - **El slot `cooler` sólo acepta un cooler de CPU** (`ReglaCoolerDeCpu`,
   2026-12-23). Cuando ningún candidato entra en la cuota gana el más barato, y

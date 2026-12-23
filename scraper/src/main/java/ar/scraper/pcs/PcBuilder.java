@@ -8,6 +8,7 @@ import ar.scraper.pcs.reglas.ReglaCoolerDeCpu;
 import ar.scraper.pcs.reglas.ReglaDdr;
 import ar.scraper.pcs.reglas.ReglaDdrPedidaMother;
 import ar.scraper.pcs.reglas.ReglaDdrPedidaRam;
+import ar.scraper.pcs.reglas.ReglaDiscoInterno;
 import ar.scraper.pcs.reglas.ReglaFormFactor;
 import ar.scraper.pcs.reglas.ReglaGama;
 import ar.scraper.pcs.reglas.ReglaMarcaChip;
@@ -388,7 +389,7 @@ public class PcBuilder {
         return switch (categoria) {
             case "Fuente" -> specs.watts() > 0;
             case "RAM" -> specs.capacidadGb() > 0;
-            case "Almacenamiento" -> specs.capacidadGb() > 0 && specs.tipoAlmacenamiento().esConocido();
+            case "Almacenamiento" -> specs.capacidadGb() > 0;
             case "CPU" -> !specs.socket().isEmpty();
             case "GPU" -> specs.gama() != Gama.DESCONOCIDA;
             default -> true;
@@ -596,7 +597,7 @@ public class PcBuilder {
     private static SlotDeArmado slotAlmacenamiento(String id, PreferenciasDeArmado prefs,
             Comparator<TechSpecs> ejes) {
         return new SlotDeArmado(id, "Almacenamiento",
-                List.of(new ReglaTipoAlmacenamiento(prefs.tipoAlmacenamiento()),
+                List.of(new ReglaDiscoInterno(), new ReglaTipoAlmacenamiento(prefs.tipoAlmacenamiento()),
                         new ReglaCapacidadMinima(prefs.capacidadMinimaGb())),
                 new CriterioPorEjesTecnicos(ejes));
     }

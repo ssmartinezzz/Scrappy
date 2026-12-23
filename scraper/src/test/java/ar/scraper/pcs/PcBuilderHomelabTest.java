@@ -245,4 +245,35 @@ class PcBuilderHomelabTest {
 
         assertThat(build.picks()).extracting(PcPick::url).contains("https://t/hdd").doesNotContain("https://t/sas");
     }
+
+    @Test
+    @DisplayName("a pendrive, a memory card or an external disk is never a disk, even as the only thing in budget")
+    void loQueNoEsDiscoInternoNuncaOcupaElSlot() {
+        List<Product> catalogo = new java.util.ArrayList<>(catalogoCompleto());
+        catalogo.removeIf(p -> p.categoria().equals("Almacenamiento"));
+        catalogo.add(producto("PENDRIVE 64GB ADATA UV240 RED", 15_000, "Almacenamiento", "https://t/pendrive"));
+        catalogo.add(producto("Memoria Micro SDHC Team UHS-I 32GB Clase 10", 9_000, "Almacenamiento", "https://t/sd"));
+        catalogo.add(producto("HD HDD EXTERNO 1TB ADATA USB 3.2", 90_000, "Almacenamiento", "https://t/externo"));
+
+        for (Uso uso : Uso.values()) {
+            for (double presupuesto : new double[] {0, 250_000, 2_000_000}) {
+                PcBuild build = builder.armar(catalogo, presupuesto, false, Set.of(), null,
+                        PreferenciasDeArmado.NINGUNA, uso);
+
+                assertThat(build.picks()).extracting(PcPick::slot).doesNotContain("almacenamiento", "sistema", "datos");
+                assertThat(build.sinCompatible()).contains(uso == Uso.HOMELAB ? "sistema" : "almacenamiento");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("with little budget the cheapest internal disk wins over a cheaper pendrive")
+    void conPocaPlataGanaElDiscoInternoMasBarato() {
+        List<Product> catalogo = new java.util.ArrayList<>(catalogoCompleto());
+        catalogo.add(producto("PENDRIVE 64GB ADATA UV240 RED", 15_000, "Almacenamiento", "https://t/pendrive"));
+
+        PcBuild build = builder.armar(catalogo, 250_000, false, Set.of(), null, PreferenciasDeArmado.NINGUNA);
+
+        assertThat(build.picks()).extracting(PcPick::url).contains("https://t/nvme").doesNotContain("https://t/pendrive");
+    }
 }
