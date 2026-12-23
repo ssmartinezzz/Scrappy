@@ -79,7 +79,13 @@ function Escritorio({ armador, tituloRef, puedeGuardar }) {
         <div className="mt-[8px] flex items-start gap-[48px]">
           <div className="flex w-[clamp(340px,38vw,460px)] shrink-0 flex-col gap-[24px]">
             <div className="rounded-[16px] bg-s2 p-[28px]">
-              <IlustracionPc partes={partesElegidas(picks)} className="h-auto max-h-[444px] w-full" />
+              <IlustracionPc
+                partes={partesElegidas(picks)}
+                entran={armador.porEntrar}
+                onEntrada={armador.entro}
+                secuencia
+                className="h-auto max-h-[444px] w-full"
+              />
             </div>
             <Compatibilidad picks={picks} />
             {acciones}

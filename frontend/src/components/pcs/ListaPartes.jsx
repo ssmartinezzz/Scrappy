@@ -71,7 +71,7 @@ function TiraDeVuelta({ armador }) {
 
   return (
     <output
-      className="mt-[8px] flex flex-wrap items-center justify-between gap-[8px] rounded-[12px] px-[14px] py-[4px]"
+      className="pc-funde mt-[8px] flex flex-wrap items-center justify-between gap-[8px] rounded-[12px] px-[14px] py-[4px]"
       style={{ background: pastelDeParte(parteDeSlot(vuelta.slot)), color: 'var(--tinta-pastel)' }}
     >
       <span className="text-[.9rem]">{diferenciaDePrecio(vuelta.antes, vuelta.despues)}</span>
@@ -112,22 +112,27 @@ function ParteFaltante({ slot, mensaje, armador }) {
 
 export default function ListaPartes({ armador, escritorio }) {
   const { data, loading, cambiando, aviso, vuelta, cambiar } = armador;
-  const [eligiendo, setEligiendo] = useState(null);
+  const [selector, setSelector] = useState(null);
   const origenRef = useRef(null);
   const picks = data.picks ?? [];
 
   function alCambiar(slot, boton) {
     if (CON_PLATAFORMA.has(slot) && socketActual(picks)) {
       origenRef.current = boton;
-      setEligiendo(slot);
+      setSelector({ slot, picks, abierto: true });
       return;
     }
     cambiar({ slot, plataforma: false });
   }
 
+  function cerrarSelector() {
+    setSelector(previo => ({ ...previo, abierto: false }));
+  }
+
   function alElegir(plataforma) {
-    setEligiendo(null);
-    cambiar({ slot: plataforma ? 'mother' : eligiendo, plataforma });
+    if (!selector.abierto) return;
+    cerrarSelector();
+    cambiar({ slot: plataforma ? 'mother' : selector.slot, plataforma });
   }
 
   return (
@@ -150,18 +155,19 @@ export default function ListaPartes({ armador, escritorio }) {
             ) : (
               <ParteFaltante slot={slot} mensaje={mensaje} armador={armador} />
             )}
-            {aviso?.slot === slot && <output className="block mt-[8px] text-[.85rem] text-warning">{aviso.texto}</output>}
+            {aviso?.slot === slot && <output className="block pc-funde mt-[8px] text-[.85rem] text-warning">{aviso.texto}</output>}
             {vuelta?.slot === slot && <TiraDeVuelta armador={armador} />}
           </li>
         ))}
       </ul>
-      {eligiendo && (
+      {selector && (
         <SelectorDeCambio
-          slot={eligiendo}
-          picks={picks}
+          abierto={selector.abierto}
+          slot={selector.slot}
+          picks={selector.picks}
           escritorio={escritorio}
           onElegir={alElegir}
-          onCerrar={() => setEligiendo(null)}
+          onCerrar={cerrarSelector}
           devolverFocoA={origenRef}
         />
       )}
