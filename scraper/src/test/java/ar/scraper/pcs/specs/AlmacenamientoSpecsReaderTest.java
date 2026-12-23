@@ -164,4 +164,17 @@ class AlmacenamientoSpecsReaderTest {
 
         assertThat(EjesTecnicos.ALMACENAMIENTO_DATOS.compare(ssdInterno, externo)).isLessThan(0);
     }
+
+    @Test
+    @DisplayName("a SAS disk abstains, even when the name also says HDD and SATA")
+    void unDiscoSasAbstiene() {
+        var constellation = leer("Disco Rigido HDD SAS 2TB Seagate Constellation (NO SON COMPATIBLES CON SATA)");
+        var toshiba = leer("Disco Rigido Interno Toshiba Enterprise MG09 12TB SAS 12Gb/s 7200RPM 3.5");
+
+        assertThat(constellation.tipoAlmacenamiento()).isEqualTo(TipoAlmacenamiento.DESCONOCIDO);
+        assertThat(constellation.capacidadGb()).isEqualTo(2048);
+        assertThat(toshiba.tipoAlmacenamiento()).isEqualTo(TipoAlmacenamiento.DESCONOCIDO);
+        assertThat(leer("Disco Rigido HDD 8TB Seagate Exos 3.5 SATA III").tipoAlmacenamiento())
+                .isEqualTo(TipoAlmacenamiento.HDD);
+    }
 }
