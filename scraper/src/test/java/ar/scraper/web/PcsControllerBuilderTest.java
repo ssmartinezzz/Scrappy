@@ -380,4 +380,34 @@ class PcsControllerBuilderTest {
         assertThat(e.code()).isEqualTo("solicitud_invalida");
         assertThat(e.getMessage()).contains("ramMinimaGb");
     }
+
+    private JsonNode cambiar(String excluir, String fijar, String excluirSocket) {
+        when(service.getLastResult()).thenReturn(mockResult(List.of(
+                producto("Memoria RAM Corsair Vengeance DDR5 32GB 6000MHz", 200_000, "RAM", "https://t/ram32"),
+                producto("Memoria RAM Kingston Fury DDR5 16GB 5600MHz", 90_000, "RAM", "https://t/ram16"),
+                producto("Gabinete Corsair 4000D ATX", 90_000, "Gabinete", "https://t/a"),
+                producto("Gabinete Sentey H30 ATX", 50_000, "Gabinete", "https://t/b"))));
+        return Wire.data(controller.builder(0, false, excluir, "", "", "", "", "", null, null, null, "", "", null,
+                "", null, "", false, fijar, excluirSocket));
+    }
+
+    @Test
+    @DisplayName("fijar keeps the named parts and excluir swaps the other one")
+    void fijarDejaLaParteYCambiaLaOtra() {
+        JsonNode data = cambiar("https://t/ram32", "gabinete:https://t/b", "");
+
+        assertThat(data.get("picks")).extracting(p -> p.get("url").asText())
+                .containsExactlyInAnyOrder("https://t/ram16", "https://t/b");
+    }
+
+    @Test
+    @DisplayName("a malformed fijar or excluirSocket is a 400")
+    void fijarMalFormadoEs400() {
+        for (String[] caso : new String[][] {{"https://t/b", ""}, {"teclado:https://t/b", ""}, {"", "AM5;x"}}) {
+            var resp = Wire.answer(() -> controller.builder(0, false, "", "", "", "", "", "", null, null, null, "",
+                    "", null, "", null, "", false, caso[0], caso[1]));
+
+            assertThat(resp.getStatusCode().value()).isEqualTo(400);
+        }
+    }
 }

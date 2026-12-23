@@ -4,6 +4,7 @@ import ar.scraper.aggregator.ResultAggregator.AggregatedResult;
 import ar.scraper.catalog.PoliticaStock;
 import ar.scraper.security.Sujeto;
 import ar.scraper.model.atributos.tecnologia.Gama;
+import ar.scraper.pcs.CambioDeParte;
 import ar.scraper.pcs.GamaWire;
 import ar.scraper.pcs.ModoPresupuesto;
 import ar.scraper.pcs.ModoPresupuestoWire;
@@ -108,7 +109,7 @@ public class PcsController {
             String uso, Integer ramMinimaGb, String modo) {
         return builder(presupuesto, conGpu, excluir, gama, ddr, marcaCpu, marcaGpu, tipoAlmacenamiento,
                 ramDual, wifi, capacidadMinimaGb, tamanioGabinete, tipoCooler, wattsMinimos, uso, ramMinimaGb, modo,
-                false);
+                false, "", "");
     }
 
     @GetMapping("/pcs/builder")
@@ -129,17 +130,21 @@ public class PcsController {
             @RequestParam(defaultValue = "") String uso,
             @RequestParam(required = false) Integer ramMinimaGb,
             @RequestParam(defaultValue = "") String modo,
-            @RequestParam(defaultValue = "false") boolean incluirSinStock) {
+            @RequestParam(defaultValue = "false") boolean incluirSinStock,
+            @RequestParam(defaultValue = "") String fijar,
+            @RequestParam(defaultValue = "") String excluirSocket) {
         Gama gamaPedida;
         PreferenciasDeArmado prefs;
         Uso usoPedido;
         ModoPresupuesto modoPedido;
+        CambioDeParte cambio;
         try {
             gamaPedida = GamaWire.parse(gama);
             prefs = PreferenciasWire.parse(ddr, marcaCpu, marcaGpu, tipoAlmacenamiento, ramDual, wifi,
                     capacidadMinimaGb, tamanioGabinete, tipoCooler, wattsMinimos, ramMinimaGb);
             usoPedido = UsoWire.parse(uso);
             modoPedido = ModoPresupuestoWire.parse(modo);
+            cambio = CambioDeParte.parse(Params.listOrEmpty(fijar), excluirSocket);
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "solicitud_invalida", e.getMessage());
         }
@@ -150,6 +155,10 @@ public class PcsController {
         Set<String> excluirUrls = Params.setOrEmpty(excluir);
         List<ar.scraper.model.Product> candidatos = politicaStock.candidatosDelCatalogo(r.productos(), incluirSinStock);
 
+        if (cambio.pedido()) {
+            return ResponseEntity.ok(ApiResponse.ok(PcBuildJson.toJson(pcBuilder.armar(candidatos, presupuesto,
+                    conGpu, excluirUrls, gamaPedida, prefs, usoPedido, modoPedido, cambio))));
+        }
         PcBuild build = modoPedido == ModoPresupuesto.AHORRAR
                 ? pcBuilder.armar(candidatos, presupuesto, conGpu, excluirUrls, gamaPedida, prefs, usoPedido)
                 : pcBuilder.armar(candidatos, presupuesto, conGpu, excluirUrls, gamaPedida, prefs, usoPedido,

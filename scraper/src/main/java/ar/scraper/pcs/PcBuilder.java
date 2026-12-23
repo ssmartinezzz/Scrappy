@@ -45,6 +45,8 @@ import ar.scraper.model.atributos.tecnologia.TamanioGabinete;
 
 public class PcBuilder {
 
+    private static final double MEDIO_CENTAVO = 0.005;
+
     private static SlotDeArmado slotCooler(PreferenciasDeArmado prefs) {
         return new SlotDeArmado("cooler", "Cooler",
                 List.of(new ReglaCoolerDeCpu(), new ReglaSocketCooler(), new ReglaTipoCoolerPedido(prefs.tipoCooler())),
@@ -94,6 +96,12 @@ public class PcBuilder {
 
     public PcBuild armar(List<Product> productos, double presupuesto, boolean conGpu, Set<String> excluirUrls,
             Gama gamaPedida, PreferenciasDeArmado prefs, Uso uso, ModoPresupuesto modo) {
+        return armar(productos, presupuesto, conGpu, excluirUrls, gamaPedida, prefs, uso, modo,
+                CambioDeParte.NINGUNO);
+    }
+
+    public PcBuild armar(List<Product> productos, double presupuesto, boolean conGpu, Set<String> excluirUrls,
+            Gama gamaPedida, PreferenciasDeArmado prefs, Uso uso, ModoPresupuesto modo, CambioDeParte cambio) {
         if (productos == null) productos = List.of();
         final Set<String> excluir = excluirUrls != null ? excluirUrls : Set.of();
         final PreferenciasDeArmado preferencias = prefs != null ? prefs : PreferenciasDeArmado.NINGUNA;
@@ -108,21 +116,33 @@ public class PcBuilder {
             slots = new ArrayList<>(slotsMiniPc(preferencias));
         } else if (usoResuelto == Uso.HOMELAB) {
             slots = new ArrayList<>(slotsFijosHomelab(preferencias));
-            insertarCoolerYGpu(slots, gamaPedida, conGpu, preferencias);
+            insertarCoolerYGpu(slots, gamaPedida, conGpu || cambio.fija("gpu"), preferencias);
         } else {
             slots = new ArrayList<>(slotsFijos(preferencias));
-            insertarCoolerYGpu(slots, gamaPedida, conGpu, preferencias);
+            insertarCoolerYGpu(slots, gamaPedida, conGpu || cambio.fija("gpu"), preferencias);
         }
 
+        abrirCoolerPorLoFijado(slots, cambio, memo.todos(catalogo, "CPU"), preferencias);
+        final Map<String, Product> fijados = fijados(slots, cambio, c -> memo.todos(catalogo, c));
+
         Map<String, List<Product>> poolsDisponibles = new HashMap<>();
-        Function<String, List<Product>> pools = categoria -> poolsDisponibles.computeIfAbsent(categoria,
-                c -> memo.pool(catalogo, c, excluir));
+        Function<String, List<Product>> poolsSinFijar = categoria -> poolsDisponibles.computeIfAbsent(categoria,
+                c -> cambio.pedido()
+                        ? paraElCambio(memo.pool(catalogo, c, excluir), excluir, cambio, memo::specsDe)
+                        : memo.pool(catalogo, c, excluir));
+        Map<String, List<Product>> soloLoFijado = soloLoFijado(slots, fijados);
+        Function<String, List<Product>> pools = categoria -> {
+            List<Product> fijado = soloLoFijado.get(categoria);
+            return fijado != null ? fijado : poolsSinFijar.apply(categoria);
+        };
 
         List<PcPick> picks = new ArrayList<>();
         List<String> sinStock = new ArrayList<>();
         List<String> sinCompatible = new ArrayList<>();
         Map<String, String> mensajes = new LinkedHashMap<>();
-        CuotasDePresupuesto cuotas = CuotasDePresupuesto.para(slots, usoResuelto);
+        informarFijadosImposibles(slots, cambio, fijados, sinStock, sinCompatible, mensajes);
+        CuotasDePresupuesto cuotas = CuotasDePresupuesto.para(slots, usoResuelto)
+                .conFijados(preciosDe(fijados), presupuesto);
         double arrastre = 0;
         int wattsMin = Math.max(EstimadorDeConsumo.wattsMinimos(gamaPedida, conGpu),
                 preferencias.wattsMinimos() != null ? preferencias.wattsMinimos() : 0);
@@ -156,14 +176,18 @@ public class PcBuilder {
         SlotDeArmado coolerAgregado = null;
         for (int i = 0; i < slots.size(); i++) {
             SlotDeArmado slot = slots.get(i);
-            List<Product> pool = pools.apply(slot.categoria());
-            if (!picks.isEmpty()) {
-                Set<String> yaElegidos = picks.stream().map(PcPick::url).collect(Collectors.toSet());
+            if (cambio.fija(slot.nombre()) && !fijados.containsKey(slot.nombre())) continue;
+            List<Product> pool = fijados.containsKey(slot.nombre())
+                    ? List.of(fijados.get(slot.nombre())) : pools.apply(slot.categoria());
+            if (!picks.isEmpty() || !fijados.isEmpty()) {
+                Set<String> yaElegidos = urlsDeOtros(slot.nombre(), picks, fijados);
                 pool = pool.stream().filter(p -> !yaElegidos.contains(p.url())).collect(Collectors.toList());
             }
             if (pool.isEmpty()) {
                 sinStock.add(slot.nombre());
-                mensajes.put(slot.nombre(), "no hay productos en la categoría " + slot.categoria());
+                mensajes.put(slot.nombre(), cambio.pedido()
+                        ? "no quedan otras opciones en la categoría " + slot.categoria()
+                        : "no hay productos en la categoría " + slot.categoria());
                 continue;
             }
 
@@ -176,6 +200,16 @@ public class PcBuilder {
                 mensajes.put(slot.nombre(), mensajeSinCompatible(slot, pool, contextoActual));
                 continue;
             }
+            if ("mother".equals(slot.nombre()) && !fijados.isEmpty() && !cambio.fija("mother")) {
+                compatibles = compatibles.stream()
+                        .filter(p -> aceptaLoFijado(p, fijados, slots, contextoActual))
+                        .collect(Collectors.toList());
+                if (compatibles.isEmpty()) {
+                    sinCompatible.add(slot.nombre());
+                    mensajes.put(slot.nombre(), "ninguna motherboard es compatible con las partes fijadas");
+                    continue;
+                }
+            }
 
             Product elegido;
             if (presupuesto > 0) {
@@ -183,7 +217,7 @@ public class PcBuilder {
                 final double disponible = cuotas.cuota(slot.nombre(), presupuesto) + arrastre - reservado;
                 final double cuotaCpu = cuotas.cuota("cpu", presupuesto);
                 List<Product> affordable = compatibles.stream()
-                        .filter(p -> p.precio() <= disponible)
+                        .filter(p -> p.precio() <= disponible + MEDIO_CENTAVO)
                         .filter(p -> !"mother".equals(slot.nombre())
                                 || dejaLugarAlCpu(p, cpuObjetivoFinal, disponible + cuotaCpu, contextoActual))
                         .collect(Collectors.toList());
@@ -209,12 +243,12 @@ public class PcBuilder {
                     && indiceDeSiExiste(slots, "cooler") < 0) {
                 coolerAgregado = slotCooler(preferencias);
                 slots.add(i + 1, coolerAgregado);
-                cuotas = cuotas.agregando("cooler", Set.of("mother", "cpu"));
+                cuotas = cuotas.agregando("cooler", resueltosAlElegirCpu(fijados));
             }
         }
 
         double totalEstimado = picks.stream().mapToDouble(PcPick::precio).sum();
-        if (gastarTodo && elegidos.containsKey("mother") && presupuesto > totalEstimado) {
+        if (gastarTodo && !cambio.fija("mother") && elegidos.containsKey("mother") && presupuesto > totalEstimado) {
             Product mejorada = motherConElSobrante(elegidos, slots, pools, contextoPrevioAMother,
                     presupuesto - totalEstimado);
             if (mejorada != elegidos.get("mother")) {
@@ -225,12 +259,102 @@ public class PcBuilder {
             }
         }
         return new PcBuild(picks, sinStock, sinCompatible, presupuesto, totalEstimado, mensajes,
-                referencias(picks, excluir.isEmpty() ? pools : c -> memo.pool(catalogo, c, Set.of()),
+                referencias(picks, excluir.isEmpty() && !cambio.pedido() ? pools : c -> memo.pool(catalogo, c, Set.of()),
                         contexto, usoResuelto),
                 presupuesto > 0 && totalEstimado > presupuesto
-                        ? cambioMasBarato(elegidos, slots, pools, contextoPrevioAMother, contexto,
+                        ? cambioMasBarato(elegidos, slots, poolsSinFijar, contextoPrevioAMother, contexto,
                                 totalEstimado, presupuesto)
                         : Optional.empty());
+    }
+
+    private static void abrirCoolerPorLoFijado(List<SlotDeArmado> slots, CambioDeParte cambio, List<Product> cpus,
+            PreferenciasDeArmado preferencias) {
+        int iCpu = indiceDeSiExiste(slots, "cpu");
+        if (iCpu < 0 || indiceDeSiExiste(slots, "cooler") >= 0) return;
+        boolean cpuFijadaSinCooler = cpus.stream()
+                .filter(p -> p.url().equals(cambio.fijar().get("cpu")))
+                .anyMatch(p -> CpuSpecsReader.diceSinCooler(p.nombre()));
+        if (cambio.fija("cooler") || cpuFijadaSinCooler) slots.add(iCpu + 1, slotCooler(preferencias));
+    }
+
+    private static Map<String, Product> fijados(List<SlotDeArmado> slots, CambioDeParte cambio,
+            Function<String, List<Product>> catalogo) {
+        Map<String, Product> fijados = new LinkedHashMap<>();
+        for (SlotDeArmado slot : slots) {
+            if (!cambio.fija(slot.nombre())) continue;
+            catalogo.apply(slot.categoria()).stream()
+                    .filter(p -> p.url().equals(cambio.fijar().get(slot.nombre()))).findFirst()
+                    .ifPresent(p -> fijados.put(slot.nombre(), p));
+        }
+        return fijados;
+    }
+
+    private static Map<String, List<Product>> soloLoFijado(List<SlotDeArmado> slots, Map<String, Product> fijados) {
+        Map<String, List<Product>> porCategoria = new HashMap<>();
+        for (SlotDeArmado slot : slots) {
+            Product fijado = fijados.get(slot.nombre());
+            boolean unico = slots.stream().filter(s -> s.categoria().equals(slot.categoria())).count() == 1;
+            if (fijado != null && unico) porCategoria.put(slot.categoria(), List.of(fijado));
+        }
+        return porCategoria;
+    }
+
+    private static List<Product> paraElCambio(List<Product> pool, Set<String> excluir, CambioDeParte cambio,
+            Function<Product, TechSpecs> specs) {
+        return pool.stream()
+                .filter(p -> !excluir.contains(p.url()))
+                .filter(p -> cambio.excluirSocket().isEmpty() || !esDePlataforma(p)
+                        || esOtroSocket(specs.apply(p).socket(), cambio.excluirSocket()))
+                .toList();
+    }
+
+    private static boolean esDePlataforma(Product p) {
+        return "Motherboard".equals(p.categoria()) || "CPU".equals(p.categoria());
+    }
+
+    private static boolean esOtroSocket(String socket, String excluido) {
+        return !socket.isEmpty() && !socket.equals(excluido);
+    }
+
+    private static void informarFijadosImposibles(List<SlotDeArmado> slots, CambioDeParte cambio,
+            Map<String, Product> fijados, List<String> sinStock, List<String> sinCompatible,
+            Map<String, String> mensajes) {
+        for (String slot : cambio.fijar().keySet()) {
+            if (fijados.containsKey(slot)) continue;
+            boolean existe = indiceDeSiExiste(slots, slot) >= 0;
+            (existe ? sinStock : sinCompatible).add(slot);
+            mensajes.put(slot, existe ? "la parte fijada ya no está disponible"
+                    : "este armado no lleva la parte fijada");
+        }
+    }
+
+    private static Map<String, Double> preciosDe(Map<String, Product> fijados) {
+        return fijados.entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().precio()));
+    }
+
+    private static Set<String> urlsDeOtros(String slot, List<PcPick> picks, Map<String, Product> fijados) {
+        Set<String> urls = picks.stream().map(PcPick::url).collect(Collectors.toSet());
+        fijados.forEach((nombre, p) -> {
+            if (!nombre.equals(slot)) urls.add(p.url());
+        });
+        return urls;
+    }
+
+    private static Set<String> resueltosAlElegirCpu(Map<String, Product> fijados) {
+        Set<String> resueltos = new LinkedHashSet<>(fijados.keySet());
+        resueltos.add("mother");
+        resueltos.add("cpu");
+        return resueltos;
+    }
+
+    private boolean aceptaLoFijado(Product mother, Map<String, Product> fijados, List<SlotDeArmado> slots,
+            ContextoDeArmado contexto) {
+        TechSpecs specs = contexto.specsDe(mother);
+        Product cpu = fijados.get("cpu");
+        String socketCpu = cpu == null ? "" : contexto.specsDe(cpu).socket();
+        return (socketCpu.isEmpty() || socketCpu.equals(specs.socket()))
+                && dejaIntactosLosDemas(fijados, slots, contexto.conMother(specs));
     }
 
     private Optional<CambioMasBarato> cambioMasBarato(Map<String, Product> elegidos, List<SlotDeArmado> slots,
