@@ -11,7 +11,7 @@ import { BOTON_NEUTRO, BOTON_OSCURO } from './botones';
 import FotoParte, { DibujoDeSlot } from './FotoParte';
 import SelectorDeCambio from './SelectorDeCambio';
 
-const CON_PLATAFORMA = ['mother', 'cpu'];
+const CON_PLATAFORMA = new Set(['mother', 'cpu']);
 
 function BotonCambiar({ slot, ocupado, bloqueado, onCambiar }) {
   return (
@@ -70,8 +70,7 @@ function TiraDeVuelta({ armador }) {
   }
 
   return (
-    <div
-      role="status"
+    <output
       className="mt-[8px] flex flex-wrap items-center justify-between gap-[8px] rounded-[12px] px-[14px] py-[4px]"
       style={{ background: pastelDeParte(parteDeSlot(vuelta.slot)), color: 'var(--tinta-pastel)' }}
     >
@@ -84,7 +83,7 @@ function TiraDeVuelta({ armador }) {
       >
         {accionDeVuelta(vuelta)}
       </button>
-    </div>
+    </output>
   );
 }
 
@@ -118,7 +117,7 @@ export default function ListaPartes({ armador, escritorio }) {
   const picks = data.picks ?? [];
 
   function alCambiar(slot, boton) {
-    if (CON_PLATAFORMA.includes(slot) && socketActual(picks)) {
+    if (CON_PLATAFORMA.has(slot) && socketActual(picks)) {
       origenRef.current = boton;
       setEligiendo(slot);
       return;
@@ -151,7 +150,7 @@ export default function ListaPartes({ armador, escritorio }) {
             ) : (
               <ParteFaltante slot={slot} mensaje={mensaje} armador={armador} />
             )}
-            {aviso?.slot === slot && <p role="status" className="mt-[8px] text-[.85rem] text-warning">{aviso.texto}</p>}
+            {aviso?.slot === slot && <output className="block mt-[8px] text-[.85rem] text-warning">{aviso.texto}</output>}
             {vuelta?.slot === slot && <TiraDeVuelta armador={armador} />}
           </li>
         ))}
