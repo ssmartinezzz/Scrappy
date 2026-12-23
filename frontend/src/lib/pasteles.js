@@ -37,6 +37,10 @@ const PASTEL_TIPO = {
   oferta: '#F3D5DE',
 };
 
+export function pastelDeParte(parte) {
+  return PASTEL_PARTE[parte] ?? PASTEL_NEUTRO;
+}
+
 export function pastelDeRubro(rubro) {
   return PASTEL_RUBRO[rubro] ?? PASTEL_NEUTRO;
 }

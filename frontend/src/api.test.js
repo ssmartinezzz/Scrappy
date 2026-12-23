@@ -188,6 +188,27 @@ describe('fetchSuplementosTipos', () => {
 });
 
 describe('fetchPcsBuilder', () => {
+  it('fijar travels as slot:url pairs and excluirSocket only when set', async () => {
+    await fetchPcsBuilder({ fijar: [], excluirSocket: '' });
+    expect(calledUrl().searchParams.has('fijar')).toBe(false);
+    expect(calledUrl().searchParams.has('excluirSocket')).toBe(false);
+
+    await fetchPcsBuilder({
+      fijar: [{ slot: 'cpu', url: 'https://a.test/x?v=1' }, { slot: 'ram', url: 'https://a.test/y' }],
+      excluirSocket: 'AM5',
+    });
+    expect(calledUrl().searchParams.get('fijar')).toBe('cpu:https://a.test/x?v=1,ram:https://a.test/y');
+    expect(calledUrl().searchParams.get('excluirSocket')).toBe('AM5');
+  });
+
+  it('forwards the abort signal to fetch', async () => {
+    const { signal } = new AbortController();
+
+    await fetchPcsBuilder({}, { signal });
+
+    expect(fetch.mock.calls.at(-1)[1]).toMatchObject({ signal });
+  });
+
   it('modo travels only when set, and last', async () => {
     await fetchPcsBuilder({ modo: '' });
     expect(calledUrl().searchParams.has('modo')).toBe(false);

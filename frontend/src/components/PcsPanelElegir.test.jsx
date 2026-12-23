@@ -187,18 +187,18 @@ describe('PcsPanel — cambio de pantalla', () => {
 
     await armar(user);
     fetchPcsBuilder.mockResolvedValueOnce(null);
-    await user.click(await screen.findByRole('button', { name: 'Regenerar' }));
+    await user.click(await screen.findByRole('button', { name: /^Cambiar / }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo armar la PC.');
     expect(screen.getByRole('heading', { name: 'Tu PC' })).toBeInTheDocument();
   });
 
-  it('un error al regenerar se ve en el resultado', async () => {
+  it('un error al cambiar se ve en el resultado', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
     await armar(user);
     fetchPcsBuilder.mockRejectedValue(new Error('down'));
-    await user.click(await screen.findByRole('button', { name: 'Regenerar' }));
+    await user.click(await screen.findByRole('button', { name: /^Cambiar / }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Error al conectar con el servidor.');
     expect(screen.getByRole('heading', { name: 'Tu PC' })).toBeInTheDocument();

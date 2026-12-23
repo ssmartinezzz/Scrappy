@@ -1,20 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchIndices, fetchPcPreferencia, fetchPcsBuilder, fmt, savePcPreferencia } from '../api';
-import { aplicarCambio } from '../lib/pcArmada';
+import {
+  anotarVistos, aplicarCambio, avisoDeCambio, pedidoDeCambio, revisarCambio,
+} from '../lib/pcArmada';
 import { ELECCION_INICIAL, aPeticion, aPreferencia, desdePreferencia } from '../lib/pcs';
 
-const VISTOS_POR_SLOT = 4;
+const SIN_RESPUESTA = 'No se pudo armar la PC.';
+const SIN_CONEXION = 'Error al conectar con el servidor.';
 
-function acumularVistos(previos, picks) {
-  const siguientes = { ...previos };
-  for (const p of picks) {
-    if (!p.url) continue;
-    const yaVistos = siguientes[p.slot] ?? [];
-    siguientes[p.slot] = yaVistos.includes(p.url)
-      ? [p.url]
-      : [...yaVistos, p.url].slice(-VISTOS_POR_SLOT);
-  }
-  return siguientes;
+async function buscarCambio({ base, picks, objetivo, vistos, signal }) {
+  const parcial = pedidoDeCambio(picks, objetivo, vistos);
+  const consultar = excluir => fetchPcsBuilder({ ...base, ...parcial, excluir }, { signal });
+  const resp = await consultar(parcial.excluir);
+  const reciclar = !signal.aborted && resp && parcial.excluir.length > 1;
+  if (!reciclar) return { resp, reciclado: false };
+  const { fijaPerdida, encontrada } = revisarCambio(picks, resp, objetivo);
+  if (fijaPerdida || encontrada) return { resp, reciclado: false };
+  return { resp: await consultar(parcial.excluir.slice(-1)), reciclado: true };
 }
 
 function tieneContenido(data) {
@@ -30,6 +32,12 @@ export function useArmadorPc(onSavePc) {
   const [pedido, setPedido] = useState(ELECCION_INICIAL);
   const [guardado, setGuardado] = useState({ data: null, estado: '' });
   const [vistos, setVistos] = useState({});
+  const [cambiando, setCambiando] = useState(null);
+  const [aviso, setAviso] = useState(null);
+  const [vuelta, setVuelta] = useState(null);
+  const controlRef = useRef(null);
+
+  useEffect(() => () => controlRef.current?.abort(), []);
 
   useEffect(() => {
     let vivo = true;
@@ -54,28 +62,40 @@ export function useArmadorPc(onSavePc) {
     return () => { vivo = false; };
   }, []);
 
-  async function pedir(nueva, previos) {
-    setLoading(true);
+  function cortar() {
+    controlRef.current?.abort();
+    setCambiando(null);
+    setAviso(null);
+    setLoading(false);
+  }
+
+  function nuevaSenal() {
+    cortar();
     setError(null);
+    controlRef.current = new AbortController();
+    return controlRef.current.signal;
+  }
+
+  async function armarCon(nueva) {
+    if (nueva.gama) savePcPreferencia(aPreferencia(nueva)).catch(() => {});
+    const signal = nuevaSenal();
+    setLoading(true);
     try {
-      const resp = await fetchPcsBuilder({ ...aPeticion(nueva), excluir: Object.values(previos).flat() });
+      const resp = await fetchPcsBuilder({ ...aPeticion(nueva), excluir: [] }, { signal });
+      if (signal.aborted) return;
       if (!resp) {
-        setError('No se pudo armar la PC.');
+        setError(SIN_RESPUESTA);
         return;
       }
       setData(resp);
       setPedido(nueva);
-      setVistos(acumularVistos(previos, resp.picks ?? []));
+      setVistos(anotarVistos({}, resp.picks ?? []));
+      setVuelta(null);
     } catch {
-      setError('Error al conectar con el servidor.');
+      if (!signal.aborted) setError(SIN_CONEXION);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }
-
-  function armarCon(nueva) {
-    if (nueva.gama) savePcPreferencia(aPreferencia(nueva)).catch(() => {});
-    return pedir(nueva, {});
   }
 
   function generar() {
@@ -83,19 +103,54 @@ export function useArmadorPc(onSavePc) {
     return armarCon(eleccion);
   }
 
-  function regenerar() {
-    return pedir(eleccion, vistos);
-  }
-
   function rearmar(nueva) {
     setEleccion(nueva);
     return armarCon(nueva);
   }
 
+  function reemplazar(objetivo, nueva, previas) {
+    setData(nueva);
+    setVuelta({ ...objetivo, antes: data, despues: nueva });
+    setVistos(anotarVistos(previas, nueva.picks));
+  }
+
+  async function cambiar(objetivo) {
+    const signal = nuevaSenal();
+    setCambiando(objetivo.slot);
+    try {
+      const { resp, reciclado } = await buscarCambio({
+        base: aPeticion(pedido), picks: data.picks, objetivo, vistos, signal,
+      });
+      if (signal.aborted) return;
+      if (!resp) {
+        setError(SIN_RESPUESTA);
+        return;
+      }
+      const { fijaPerdida, encontrada } = revisarCambio(data.picks, resp, objetivo);
+      if (fijaPerdida || !encontrada) {
+        setAviso({ slot: objetivo.slot, texto: avisoDeCambio(objetivo, fijaPerdida, resp.mensajes) });
+        return;
+      }
+      const actual = data.picks.filter(p => p.slot === objetivo.slot);
+      reemplazar(objetivo, resp, reciclado ? anotarVistos({ ...vistos, [objetivo.slot]: [] }, actual) : vistos);
+    } catch {
+      if (!signal.aborted) setError(SIN_CONEXION);
+    } finally {
+      if (!signal.aborted) setCambiando(null);
+    }
+  }
+
   function usarCambioMasBarato() {
-    const { pick } = data.cambioMasBarato;
-    if (!(vistos[pick.slot] ?? []).includes(pick.url)) setVistos(acumularVistos(vistos, [pick]));
-    setData(aplicarCambio(data));
+    cortar();
+    setError(null);
+    reemplazar({ slot: data.cambioMasBarato.pick.slot, plataforma: false }, aplicarCambio(data), vistos);
+  }
+
+  function deshacer() {
+    cortar();
+    setError(null);
+    setData(vuelta.antes);
+    setVuelta(null);
   }
 
   async function guardar() {
@@ -119,6 +174,7 @@ export function useArmadorPc(onSavePc) {
   }
 
   function volver() {
+    cortar();
     setData(null);
     setError(null);
   }
@@ -137,8 +193,12 @@ export function useArmadorPc(onSavePc) {
     pedido,
     estadoGuardado: guardado.data === data ? guardado.estado : '',
     generar,
-    regenerar,
     rearmar,
+    cambiando,
+    aviso,
+    vuelta: vuelta && vuelta.despues === data ? vuelta : null,
+    cambiar,
+    deshacer,
     usarCambioMasBarato,
     guardar,
     volver,

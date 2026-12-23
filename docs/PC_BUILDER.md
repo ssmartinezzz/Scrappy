@@ -39,7 +39,7 @@ Lo que hay que saber:
 | `sinStock` ≠ `sinCompatible`, y ambos traen **motivo** (D6) | Sin candidatos en la categoría vs. candidatos que todos cayeron por veto. `PcBuild.mensajes` (slot → motivo de la regla que vació el slot) es lo que la UI pinta debajo del placeholder. Ninguno aborta el armado |
 | **Pasarse del presupuesto se informa** | `excedente` = total menos presupuesto. `cambioMasBarato` propone **un** reemplazo que deja el armado adentro del presupuesto: por slot, el mejor candidato compatible que alcanza a cubrir el excedente; entre slots, el que deja el total más cerca del presupuesto. `null` si ningún cambio solo alcanza. Una mother propuesta conserva el socket y todos los demás picks; una CPU sin cooler no se propone si el armado no tiene uno, y tampoco una parte sin su dato clave legible (watts de la fuente, GB de la RAM o del disco): así entraban pendrives, carcasas de disco y una lámina de silicona guardada en `Fuente` |
 | **Cambiar una parte** (`CambioDeParte`) | `fijar=slot:url,...` deja esas partes idénticas y sólo vuelve a elegir los slots que faltan, con el presupuesto que las fijas no gastan (`CuotasDePresupuesto.conFijados`). Va el slot porque homelab tiene dos discos. En este modo `excluir` es estricto: sin otra opción, el slot vuelve en `sinStock`, no con la misma parte. Cambiar sólo la mother exige el socket de la CPU fijada y que RAM, gabinete y cooler sigan entrando. "Otra plataforma" fija el resto y manda `excluirSocket`: excluir URLs no alcanza, porque hay otras mothers del mismo socket |
-| **`referencias`: el pick contra el mercado** | `PcBuild.referencias` (`cpu`/`gpu`, sólo si hay pick) trae, por slot, `escala` (`gaming` / `blender` / `gpu`, según `uso`), el `pick` y la `mejorDeGama` y `mejorDelCatalogo` (puntaje > 0, `null` si nadie califica). Se calcula sobre el pool de la categoría **sin** el `excluir`, así Regenerar no las mueve; puntaje 0 en el pick es abstención. `PcBuildJson` también serializa `modelo`, `rendimiento`, `rendimientoGaming`, `latenciaCl` y `anioChipset` por pick |
+| **`referencias`: el pick contra el mercado** | `PcBuild.referencias` (`cpu`/`gpu`, sólo si hay pick) trae, por slot, `escala` (`gaming` / `blender` / `gpu`, según `uso`), el `pick` y la `mejorDeGama` y `mejorDelCatalogo` (puntaje > 0, `null` si nadie califica). Se calcula sobre el pool de la categoría **sin** el `excluir`, así cambiar una parte no las mueve; puntaje 0 en el pick es abstención. `PcBuildJson` también serializa `modelo`, `rendimiento`, `rendimientoGaming`, `latenciaCl` y `anioChipset` por pick |
 
 **Escala de gama** (`Gama`, `BAJA < MEDIA < ALTA` + `DESCONOCIDA`; en el cable
 es `economica|media|alta`, dueño único `GamaWire`, que nunca emite `DESCONOCIDA`):
@@ -86,16 +86,25 @@ del lado del servidor. `PcsPanel` sólo compone: `useArmadorPc` (estado),
 (tocar de nuevo saca; no hay `Cualquiera`), presupuesto y **Armar la PC**; la
 placa de video es un grupo propio (`Sumar placa`, `NVIDIA`, `AMD Radeon`). El
 resultado reemplaza la elección; la preferencia se persiste al armar (también
-al rearmar desde un faltante), no en Regenerar.
+al rearmar desde un faltante), no al cambiar una parte.
 
 El resultado (`PcArmada`, lógica en `lib/pcArmada.js`) muestra total, barra
 contra el presupuesto armado, lista por slot con foto o dibujo de la pieza,
-compatibilidad (sólo lo que los datos prueban), rendimiento y Guardar, Armar
-otra y Regenerar (`excluir` por slot). Con `excedente`, `cambioMasBarato` se
+compatibilidad (sólo lo que los datos prueban), rendimiento, Guardar y Armar
+otra. Con `excedente`, `cambioMasBarato` se
 aplica en el cliente, sin pedir nada. Cada `sinStock`/`sinCompatible` es una
 tarjeta con su `mensaje` y, si algo se pidió para ese slot, un botón que lo
 saca y rearma sin salir del resultado. En mobile: **Editar pedido** y barra
 inferior con total y Guardar PC.
+
+Cada fila tiene **Cambiar** (`fijar` con el resto y `excluir` con hasta 8 URLs
+ya vistas de ese slot; si se agotan, reintenta excluyendo sólo la actual).
+Mother y procesador ofrecen además **Otra plataforma** (fija lo que no es
+mother, procesador, cooler ni memoria, y manda `excluirSocket`) cuando se
+conoce el socket. La respuesta se acepta sólo si no pierde ninguna parte (en
+otra plataforma puede irse el cooler); si no, la PC queda igual y la fila avisa.
+Un solo pedido vivo: el nuevo aborta el anterior. Después de un cambio, o de
+**Usar**, una tira permite volver un paso sin pedir nada.
 
 **Fase 4** persiste el build (`saved_pcs` + `saved_pc_item`, molde
 `saved_outfits`, `gama_id` nullable desde `V35`) con Guardar en `/pcs` y

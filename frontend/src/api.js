@@ -503,7 +503,9 @@ export async function fetchPcsBuilder({
   uso = '',
   ramMinimaGb = 0,
   modo = '',
-} = {}) {
+  fijar = [],
+  excluirSocket = '',
+} = {}, { signal } = {}) {
   const campos = [
     ['presupuesto', presupuesto > 0, presupuesto],
     ['conGpu', conGpu, 'true'],
@@ -522,6 +524,8 @@ export async function fetchPcsBuilder({
     ['uso', uso, uso],
     ['ramMinimaGb', ramMinimaGb > 0, ramMinimaGb],
     ['modo', modo, modo],
+    ['fijar', fijar.length > 0, fijar.map(f => `${f.slot}:${f.url}`).join(',')],
+    ['excluirSocket', excluirSocket, excluirSocket],
   ];
   const p = new URLSearchParams();
   for (const [param, viaja, valor] of campos) {
@@ -529,7 +533,7 @@ export async function fetchPcsBuilder({
   }
   const qs = p.toString();
   const sufijo = qs ? `?${qs}` : '';
-  const r = await authedFetch(`${BASE}/api/pcs/builder${sufijo}`);
+  const r = await authedFetch(`${BASE}/api/pcs/builder${sufijo}`, signal ? { signal } : undefined);
   return softUnwrap(r);
 }
 

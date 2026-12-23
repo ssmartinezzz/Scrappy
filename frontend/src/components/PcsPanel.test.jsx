@@ -37,7 +37,7 @@ function respuesta(overrides = {}) {
   };
 }
 
-const linea = (...specs) => [...specs, `en ${sitioLabel('rockethard')}`].join(', ');
+const linea = (...specs) => [...specs, `${specs.length ? 'en' : 'En'} ${sitioLabel('rockethard')}`].join(', ');
 
 function llamada(n) {
   return fetchPcsBuilder.mock.calls[n][0];
@@ -58,104 +58,6 @@ async function armar(user) {
 function grupo(nombre) {
   return within(screen.getByRole('group', { name: nombre }));
 }
-
-describe('PcsPanel — Regenerar', () => {
-  it('el primer armado no excluye nada', async () => {
-    const user = userEvent.setup();
-    render(<PcsPanel />);
-    await armar(user);
-
-    expect(llamada(0).excluir).toEqual([]);
-  });
-
-  it('Regenerar manda lo ya mostrado, para que el servidor ofrezca otro', async () => {
-    const user = userEvent.setup();
-    render(<PcsPanel />);
-    await armar(user);
-
-    fetchPcsBuilder.mockResolvedValue(respuesta({ picks: [pick('mother', 'B550M-2')] }));
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }));
-    await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(2));
-
-    expect(llamada(1).excluir).toEqual(['https://test/B550M']);
-  });
-
-  it('Regenerar acumula a lo largo de varios clicks, entre slots', async () => {
-    const user = userEvent.setup();
-    render(<PcsPanel />);
-    fetchPcsBuilder.mockResolvedValue(respuesta({
-      picks: [pick('mother', 'B550M'), pick('cpu', 'Ryzen 5')],
-    }));
-    await armar(user);
-
-    fetchPcsBuilder.mockResolvedValue(respuesta({
-      picks: [pick('mother', 'B550M-2'), pick('cpu', 'Ryzen 7')],
-    }));
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }));
-    await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(2));
-
-    expect(llamada(1).excluir).toEqual(expect.arrayContaining([
-      'https://test/B550M', 'https://test/Ryzen 5',
-    ]));
-  });
-
-  it('Armar arranca de cero aunque ya se haya regenerado', async () => {
-    const user = userEvent.setup();
-    render(<PcsPanel />);
-    await armar(user);
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }));
-    await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(2));
-
-    await user.click(screen.getByRole('button', { name: 'Armar otra' }));
-    await user.click(screen.getByRole('button', { name: 'Armar la PC' }));
-    await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(3));
-
-    expect(llamada(2).excluir).toEqual([]);
-  });
-
-  it('cuando el servidor recicla el pool de UN slot, solo ese slot reinicia su historial', async () => {
-    const user = userEvent.setup();
-    render(<PcsPanel />);
-    fetchPcsBuilder.mockResolvedValue(respuesta({
-      picks: [pick('mother', 'B550M'), pick('cpu', 'Ryzen 5')],
-    }));
-    await armar(user);
-
-    fetchPcsBuilder.mockResolvedValue(respuesta({
-      picks: [pick('mother', 'B550M-2'), pick('cpu', 'Ryzen 5')],
-    }));
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }));
-    await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(2));
-
-    fetchPcsBuilder.mockResolvedValue(respuesta({
-      picks: [pick('mother', 'B550M-3'), pick('cpu', 'Ryzen 5')],
-    }));
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }));
-    await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(3));
-
-    expect(llamada(2).excluir).toEqual(expect.arrayContaining([
-      'https://test/B550M', 'https://test/B550M-2', 'https://test/Ryzen 5',
-    ]));
-    expect(llamada(2).excluir).toHaveLength(3);
-  });
-
-  it('el historial de cada slot tiene tope, para que la URL no supere el límite del servidor', async () => {
-    const user = userEvent.setup();
-    render(<PcsPanel />);
-    fetchPcsBuilder.mockResolvedValue(respuesta({ picks: [pick('mother', 'M0')] }));
-    await armar(user);
-
-    for (let i = 1; i <= 6; i++) {
-      fetchPcsBuilder.mockResolvedValue(respuesta({ picks: [pick('mother', `M${i}`)] }));
-      await user.click(screen.getByRole('button', { name: 'Regenerar' }));
-      await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(i + 1));
-    }
-
-    expect(llamada(6).excluir).toEqual([
-      'https://test/M2', 'https://test/M3', 'https://test/M4', 'https://test/M5',
-    ]);
-  });
-});
 
 describe('PcsPanel — conGpu', () => {
   it('la etiqueta "Sumar placa" se manda como conGpu', async () => {
@@ -584,14 +486,14 @@ describe('PcsPanel — modo de presupuesto', () => {
     expect(grupo('Si sobra plata').getByRole('button', { name: 'Ahorrarla' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('elegir Gastar todo viaja como modo=gastar en Generar y en Regenerar', async () => {
+  it('elegir Gastar todo viaja como modo=gastar al armar y al cambiar', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
     await user.click(grupo('Si sobra plata').getByRole('button', { name: 'Mejorar la mother' }));
     await armar(user);
     expect(llamada(0).modo).toBe('gastar');
 
-    await user.click(await screen.findByRole('button', { name: 'Regenerar' }));
+    await user.click(await screen.findByRole('button', { name: 'Cambiar la mother' }));
     await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(2));
     expect(llamada(1).modo).toBe('gastar');
   });

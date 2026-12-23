@@ -26,6 +26,7 @@ const sheetVariants = cva(
     variants: {
       side: {
         left: 'inset-y-0 left-0 h-full w-[260px] max-w-[85vw] border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
+        bottom: 'inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto rounded-t-[24px] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
         right: 'inset-y-0 right-0 h-full w-[260px] max-w-[85vw] border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
       },
     },

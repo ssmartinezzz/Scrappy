@@ -118,7 +118,7 @@ describe('PcsPanel — Uso y la preferencia guardada', () => {
     expect(savePcPreferencia).toHaveBeenCalledWith(expect.objectContaining({ uso: 'homelab' }));
   });
 
-  it('Regenerar no vuelve a guardar preferencia (sólo Generar)', async () => {
+  it('cambiar una parte no vuelve a guardar la preferencia', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
     await user.click(screen.getByRole('button', { name: 'Media' }));
@@ -126,7 +126,7 @@ describe('PcsPanel — Uso y la preferencia guardada', () => {
     await armar(user);
     savePcPreferencia.mockClear();
 
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }));
+    await user.click(screen.getByRole('button', { name: 'Cambiar la mother' }));
     await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(2));
 
     expect(savePcPreferencia).not.toHaveBeenCalled();
@@ -251,24 +251,18 @@ describe('PcsPanel — chip Mini PC', () => {
   });
 });
 
-describe('PcsPanel — Regenerar en modo homelab', () => {
-  it('excluye lo ya visto también para los slots sistema, datos y minipc', async () => {
+describe('PcsPanel — Cambiar en modo homelab', () => {
+  it('excluye lo ya visto también para el slot minipc', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
     await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Servidor en casa' }));
-    fetchPcsBuilder.mockResolvedValue(respuesta({
-      picks: [pick('sistema', 'SSD 500GB'), pick('datos', 'HDD 4TB')],
-    }));
+    fetchPcsBuilder.mockResolvedValue(respuesta({ picks: [pick('minipc', 'Mini A')] }));
     await armar(user);
 
-    fetchPcsBuilder.mockResolvedValue(respuesta({
-      picks: [pick('sistema', 'SSD 500GB-2'), pick('datos', 'HDD 4TB-2')],
-    }));
-    await user.click(screen.getByRole('button', { name: 'Regenerar' }));
+    fetchPcsBuilder.mockResolvedValue(respuesta({ picks: [pick('minipc', 'Mini B')] }));
+    await user.click(screen.getByRole('button', { name: 'Cambiar la Mini PC' }));
     await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(2));
 
-    expect(llamada(1).excluir).toEqual(expect.arrayContaining([
-      'https://test/SSD 500GB', 'https://test/HDD 4TB',
-    ]));
+    expect(llamada(1).excluir).toEqual(['https://test/Mini A']);
   });
 });

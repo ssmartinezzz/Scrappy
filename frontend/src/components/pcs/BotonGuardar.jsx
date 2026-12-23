@@ -4,12 +4,12 @@ import { BOTON_PRIMARIO } from './botones';
 const TEXTOS = { guardando: 'Guardando...', guardada: 'PC guardada' };
 
 export default function BotonGuardar({ armador, texto, className }) {
-  const { estadoGuardado, loading, guardar } = armador;
+  const { estadoGuardado, loading, cambiando, guardar } = armador;
   return (
     <button
       type="button"
       onClick={guardar}
-      disabled={loading || Boolean(TEXTOS[estadoGuardado])}
+      disabled={loading || Boolean(cambiando) || Boolean(TEXTOS[estadoGuardado])}
       className={cn(BOTON_PRIMARIO, className)}
     >
       {TEXTOS[estadoGuardado] ?? texto}

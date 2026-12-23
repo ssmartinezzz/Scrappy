@@ -64,7 +64,7 @@ describe('PcArmada — presupuesto', () => {
     expect(screen.getByRole('heading', { name: 'Tu PC' })).toHaveFocus();
     expect(fetchPcsBuilder).toHaveBeenCalledTimes(1);
 
-    await user.click(boton('Regenerar'));
+    await user.click(boton('Cambiar la memoria'));
     expect(fetchPcsBuilder.mock.calls[1][0].excluir)
       .toEqual(['https://test/Kit 32', 'https://test/Kit 16']);
   });
@@ -246,7 +246,7 @@ describe('PcArmada — mobile', () => {
     expect(screen.getByText('$3.186.045')).toBeInTheDocument();
     expect(screen.getByText('Te pasaste $186.045', { selector: '.text-danger' })).toBeInTheDocument();
     expect(boton('Guardar PC')).toBeInTheDocument();
-    expect(boton('Regenerar')).toBeInTheDocument();
+    expect(boton('Cambiar la memoria')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Armar otra' })).not.toBeInTheDocument();
     expect(document.querySelector('svg [data-parte="bahia"]')).not.toBeInTheDocument();
 
