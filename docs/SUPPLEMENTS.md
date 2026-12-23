@@ -4,43 +4,56 @@
 
 ## Subtipos y ranking
 
-`SupplementCombo` arma el combo: **33 subtipos** en 6 grupos
-(Proteína · Vitaminas · Aderezos · Bebidas · Alimentos · Otros). Cada producto se
-asigna a **exactamente un** subtipo en una pasada por precedencia (específico
-antes que genérico — una barra de proteína es una barra, no un polvo). El nombre
-manda; `p.categoria()` es fallback. **Esa decisión ya no vive en el armador**: la toma
-`TaxonomiaDeSuplementos` (`ar.scraper.atributos`) vía `ExtractorDeAtributosSuplemento`, se
-persiste en `producto_attr_suplemento` (`V154`) y `SupplementCombo` lee
-`Product.atributos()`; un producto sin atributos no entra al combo. El tamaño para el
-$/unidad (`MASA` en g, `VOLUMEN` en ml, `CONTEO` en unidades) sale del mismo
-extractor (`SupplementSizeParser`). Ranking del pick: marca preferida → precio
-por unidad de medida → `baseMlScore` → url. Los candidatos con `sin_stock` fresco se descartan antes del pick (`incluirSinStock=true` los admite; `desconocido` queda): ver `docs/API_REFERENCE.md` → GET /data.
+`SupplementCombo` arma el combo con **43 subtipos en 9 grupos**, en este orden:
 
-## Subtipos de comida
+| Grupo | Subtipos |
+|---|---|
+| Proteína | Proteína en Polvo · Proteína Vegana · Gainer · Bebida Proteica |
+| Fuerza | Creatina · Óxido Nítrico · Testosterona y ZMA · Beta Alanina |
+| Energía | Pre-Workout · Geles · Cafeína · Carbohidratos |
+| Recuperación | BCAA · Magnesio · Hidratación · Glutamina · Descanso |
+| Definición | Quemador · Carnitina |
+| Salud | Colágeno · Omega 3 · Antioxidantes · Complejo B · Vitamina D · Vitamina C · Multivitamínico · Digestión · Foco · Zinc |
+| Snacks | Barra Proteica · Alfajor Proteico · Cupcakes y Budines · Cookies Proteicas · Omelette Proteico · Frutos Secos |
+| Siropes y untables | Pasta de Maní · Miel / Endulzante · Salsas y Aderezos · Maple / Sirope · Mermelada / Dulce |
+| Cocina | Pancake / Waffle · Fideos / Arroz · Harinas y Granola |
 
-**Los 12 subtipos de comida se declaran con `SubtipoSuplemento.comida(...)`, y la
-bandera arrastra dos consecuencias**: (1) quedan fuera del combo que acompaña al
-outfit de Gym —`OutfitsEndpoints` pide `TIPOS_COMBO_OUTFIT` explícito, así que esa
-grilla ya no crece sola con cada tipo nuevo—, y (2) heredan el veto
-`esElSaborDeUnPolvo`. Ese veto es el **espejo exacto** de
-`esProteinaAgregadaAUnAlimento`: un sustantivo culinario detrás de la cabeza de
-proteína es el SABOR del polvo, no el producto ("Whey Protein sabor Dulce de
-Leche" no es una mermelada). Sin él, cada keyword de comida le robaba productos al
-bucket de proteína. Se deriva de la bandera y **no se lista a mano** a propósito:
-un subtipo de comida nuevo no puede olvidarse el veto. Porqué completo en
-[`docs/ARCHITECTURE.md`](./ARCHITECTURE.md).
+Cada producto recibe **un subtipo o ninguno**: ante la duda se abstiene. **La
+decisión no vive en el armador**: la toma `TaxonomiaDeSuplementos` (reglas en
+`ReglasDeSuplementos`, `ar.scraper.atributos`) vía `ExtractorDeAtributosSuplemento`,
+se persiste en `producto_attr_suplemento` (`V154`, vocabulario de `V178`) y
+`SupplementCombo` lee `Product.atributos()`. El tamaño para el $/unidad (`MASA` en g,
+`VOLUMEN` en ml, `CONTEO` en unidades) sale de `SupplementSizeParser`. Los candidatos
+con `sin_stock` fresco se descartan antes del pick (`incluirSinStock=true` los
+admite; `desconocido` queda): ver `docs/API_REFERENCE.md` → GET /data.
+
+## Cómo se decide el subtipo
+
+1. **Veto** de merchandising y bazar (guitarras, cables, shakers, tazas, jarros, perfumes, juguetes, ropa).
+2. **Combo de productos distintos** → ninguno. Varias unidades del mismo producto conservan el tipo; un pote que mezcla ingredientes toma el principal; un shaker o scoop de regalo no cuenta.
+3. **Formato**: barra (sólo si es proteica), alfajor, cupcake, omelette, pancake, cookie, gel deportivo y bebida lista para tomar.
+4. **Sustantivo líder**: gana el ingrediente que aparece primero en el nombre.
+5. **Líneas conocidas** sin keyword (Syntha, C4, Pre War, Hydroxycut, Animal Pak…).
+6. **Categoría** del producto como último recurso.
+
+## Categoría `Otros`
+
+Un producto en `Otros` recibe atributos **sólo si su rubro es `suplementos`**
+(`AtributosSuplemento.aplicaA`), sin cambiar su categoría. El refill del arranque y la
+limpieza de filas usan la misma condición.
+
+## Combo del outfit de Gym
+
+`OutfitsController` pide `TIPOS_COMBO_OUTFIT`, una lista explícita de 17 subtipos; un
+tipo nuevo no agrega una tarjeta a esa grilla. Al migrar a `V178` salieron Snack
+Proteico, Mayonesa, Ketchup / Salsa y Mostaza.
 
 ## Categoría de proteína
 
-**El pick de proteína elige primero la CATEGORÍA y recién adentro la marca.**
-Desde `V32` hay tres (`Proteína Isolada` · `Proteína` · `Proteína Vegetal`) y no
-son intercambiables para quien compra: `SUPLEMENTO_CATEGORIA_PRIORIDAD` pone la
-isolada arriba y `SUPLEMENTO_CATEGORIA_ULTIMO_RECURSO` deja la vegetal para
-cuando no hay ninguna otra cosa en el pool. **La vegetal es de-preferencia, no
-veto** — con 21 filas contra 143 no gana nunca en la práctica, pero un pool que
-sólo tenga vegetal devuelve un pick en vez de dejar el slot vacío, igual que
-`mejorGrupoDeMarca` cae a todos los candidatos cuando ninguna marca preferida
-tiene stock. Para Creatina, Magnesio y el resto es un no-op.
+**El pick de Proteína en Polvo elige primero la CATEGORÍA y recién adentro la marca**:
+`SUPLEMENTO_CATEGORIA_PRIORIDAD` pone la `Proteína Isolada` arriba. La vegetal no
+compite ahí porque tiene su propio subtipo, Proteína Vegana. Para el resto de los
+subtipos es un no-op.
 
 ## Marca preferida
 

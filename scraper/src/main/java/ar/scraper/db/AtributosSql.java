@@ -154,7 +154,8 @@ final class AtributosSql {
                     (rs, i) -> new AtributosSuplemento(leerTexto(rs, "subtipo"),
                             enumDe(FamiliaDeTamanio.class, leerTexto(rs, "tamanio_familia"),
                                     FamiliaDeTamanio.DESCONOCIDA),
-                            rs.getDouble("tamanio_valor"))),
+                            rs.getDouble("tamanio_valor")))
+                    .tambien(AtributosSuplemento.CATEGORIA_SIN_CLASIFICAR, AtributosSuplemento.RUBRO),
             new FamiliaDeAtributosSql<>("Perfume", "producto_attr_perfume", AtributosPerfume.class, List.of(
                     entero("volumen_ml", AtributosPerfume::volumenMl),
                     lookup("concentracion_id", "concentracion_perfume", "concentracion",

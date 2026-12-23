@@ -13,11 +13,12 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 @Epic("Outfit Orchestration")
 @Feature("Supplements / Style")
 @Story("Protein category preference")
-@DisplayName("SupplementCombo — the pick prefers isolate and avoids plant protein")
+@DisplayName("SupplementCombo — the powder pick prefers isolate")
 class SupplementComboProteinaPrioridadTest {
 
     private OutfitService outfitService;
@@ -58,20 +59,16 @@ class SupplementComboProteinaPrioridadTest {
     }
 
     @Test
-    @DisplayName("Plant protein loses to anything else, however good its value")
-    void laVegetalPierdeContraCualquierOtra() {
+    @DisplayName("Plant protein has its own type and never competes for the powder slot")
+    void laVegetalTieneSuPropioTipo() {
         var vegetal  = suplemento("Proteina Vegetal Barata 3kg", 9000, "ENA", "Proteína Vegetal");
         var generica = suplemento("Whey Cara 1kg", 40000, "", "Proteína");
 
-        assertThat(pick(List.of(vegetal, generica)).nombre()).isEqualTo("Whey Cara 1kg");
-    }
-
-    @Test
-    @DisplayName("...but it is a de-preference, not a veto: a vegetal-only pool still picks")
-    void laVegetalSeEligeSiEsLoUnicoQueHay() {
-        var vegetal = suplemento("Proteina Vegetal 1kg", 12000, "", "Proteína Vegetal");
-
-        assertThat(pick(List.of(vegetal)).nombre()).isEqualTo("Proteina Vegetal 1kg");
+        assertThat(outfitService.armarComboSuplementos(List.of(vegetal, generica), 0,
+                Set.of("Proteína en Polvo", "Proteína Vegana")))
+                .extracting(OutfitService.SupplementPick::tipo, OutfitService.SupplementPick::nombre)
+                .containsExactly(tuple("Proteína en Polvo", "Whey Cara 1kg"),
+                        tuple("Proteína Vegana", "Proteina Vegetal Barata 3kg"));
     }
 
     @Test

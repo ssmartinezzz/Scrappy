@@ -52,19 +52,19 @@ class SupplementComboAlimentosTest {
         assertThat(subtipoDe(p("Alimentos", "ENTRENUTS Pasta De Maní Natural 370g")))
                 .isEqualTo("Pasta de Maní");
         assertThat(subtipoDe(p("Alimentos", "Avena Instantánea sabor Vainilla 1kg")))
-                .isEqualTo("Avena / Harina");
+                .isEqualTo("Harinas y Granola");
         assertThat(subtipoDe(p("Alimentos", "Granola Artesanal con Semillas 350g")))
-                .isEqualTo("Granola / Cereal");
+                .isEqualTo("Harinas y Granola");
         assertThat(subtipoDe(p("Alimentos", "Tostadas de Arroz sin TACC 120g")))
-                .isEqualTo("Galletas / Tostadas");
+                .isEmpty();
         assertThat(subtipoDe(p("Alimentos", "Fideos de Konjac 200g")))
                 .isEqualTo("Fideos / Arroz");
         assertThat(subtipoDe(p("Alimentos", "SmartDIET Puré de Palmitos 300g")))
-                .isEqualTo("Snack Salado");
+                .isEmpty();
         assertThat(subtipoDe(p("Alimentos", "Mix de Frutos Secos Premium 500g")))
                 .isEqualTo("Frutos Secos");
         assertThat(subtipoDe(p("Alimentos", "Yerba Mate Orgánica 1kg")))
-                .isEqualTo("Infusiones");
+                .isEmpty();
         assertThat(subtipoDe(p("Alimentos", "Mermelada de Frutilla sin azúcar 250g")))
                 .isEqualTo("Mermelada / Dulce");
         assertThat(subtipoDe(p("Alimentos", "Miel Pura de Abeja 500g")))
@@ -86,16 +86,16 @@ class SupplementComboAlimentosTest {
     }
 
     @Test
-    @DisplayName("the fortified foods the powder veto pushed out now have a home")
+    @DisplayName("fortified foods are never protein powder")
     void losAlimentosFortificadosYaNoQuedanSinSubtipo() {
         assertThat(subtipoDe(p("Proteína", "Leche con Proteína Vainilla 1L")))
                 .isEqualTo("Bebida Proteica");
         assertThat(subtipoDe(p("Proteína", "Avena Alta en Proteína 500g")))
-                .isEqualTo("Avena / Harina");
+                .isEqualTo("Harinas y Granola");
         assertThat(subtipoDe(p("Proteína", "Galletitas rica en proteina 120g")))
-                .isEqualTo("Galletas / Tostadas");
+                .isEmpty();
         assertThat(subtipoDe(p("Alimentos", "Yogur Proteico Frutos Rojos 200g")))
-                .isEqualTo("Postre Proteico");
+                .isEmpty();
         assertThat(subtipoDe(p("Alimentos", "Bebida Proteica lista para tomar 330ml")))
                 .isEqualTo("Bebida Proteica");
     }
@@ -115,9 +115,9 @@ class SupplementComboAlimentosTest {
     @DisplayName("a food subtype does not steal the protein-snack subtypes that run before it")
     void losSnacksProteicosSiguenGanandoleALaComidaGenerica() {
         assertThat(subtipoDe(p("Alimentos", "GRANGER Chia Pudding 300g")))
-                .isEqualTo("Snack Proteico");
+                .isEqualTo("Cupcakes y Budines");
         assertThat(subtipoDe(p("Alimentos", "Cookie Proteica ENA 60g")))
-                .isEqualTo("Snack Proteico");
+                .isEqualTo("Cookies Proteicas");
         assertThat(subtipoDe(p("Alimentos", "Barrita Proteica Maní y Chocolate")))
                 .isEqualTo("Barra Proteica");
     }
@@ -126,26 +126,26 @@ class SupplementComboAlimentosTest {
     @DisplayName("the Gym outfit combo is not grown by a food subtype")
     void elComboDelOutfitNoCreceConLaComida() {
         Set<String> deComida = SupplementCombo.tiposDisponibles().stream()
-                .filter(t -> "Alimentos".equals(t.grupo()) || "Bebidas".equals(t.grupo()))
+                .filter(t -> Set.of("Snacks", "Siropes y untables", "Cocina").contains(t.grupo()))
                 .map(OutfitService.SupplementTipo::tipo)
+                .filter(t -> !Set.of("Barra Proteica", "Pancake / Waffle", "Maple / Sirope").contains(t))
                 .collect(Collectors.toSet());
 
         assertThat(deComida).isNotEmpty();
         assertThat(SupplementCombo.TIPOS_COMBO_OUTFIT)
                 .doesNotContainAnyElementsOf(deComida)
-                .doesNotContain("Postre Proteico", "Mermelada / Dulce", "Miel / Endulzante")
-                .contains("Proteína en Polvo", "Creatina", "Mayonesa");
+                .contains("Proteína en Polvo", "Creatina", "Maple / Sirope");
     }
 
     @Test
     @DisplayName("the builder offers the food subtypes the outfit combo leaves out")
     void elBuilderSiOfreceLaComida() {
         List<Product> catalogo = List.of(
-                p("Alimentos", "Yerba Mate Orgánica 1kg"),
+                p("Alimentos", "Miel Pura de Abeja 500g"),
                 p("Alimentos", "Mix de Frutos Secos Premium 500g"));
 
-        assertThat(combo.armarComboSuplementos(catalogo, 0, Set.of("Infusiones", "Frutos Secos")))
+        assertThat(combo.armarComboSuplementos(catalogo, 0, Set.of("Miel / Endulzante", "Frutos Secos")))
                 .extracting(OutfitService.SupplementPick::tipo)
-                .containsExactlyInAnyOrder("Infusiones", "Frutos Secos");
+                .containsExactlyInAnyOrder("Miel / Endulzante", "Frutos Secos");
     }
 }

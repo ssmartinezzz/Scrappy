@@ -3,6 +3,7 @@ package ar.scraper.atributos;
 import ar.scraper.model.Product;
 import ar.scraper.model.atributos.Atributos;
 import ar.scraper.model.atributos.AtributosSuplemento;
+import ar.scraper.model.atributos.SinAtributos;
 import ar.scraper.model.atributos.suplemento.FamiliaDeTamanio;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,8 @@ class ExtractorDeAtributosSuplementoTest {
     @Test
     @DisplayName("covers exactly the supplement categorias")
     void categorias() {
-        assertThat(extractor.categorias()).isEqualTo(AtributosSuplemento.CATEGORIAS).hasSize(16);
+        assertThat(extractor.categorias()).containsAll(AtributosSuplemento.CATEGORIAS)
+                .contains("Otros").hasSize(17);
     }
 
     @Test
@@ -36,7 +38,7 @@ class ExtractorDeAtributosSuplementoTest {
     @Test
     @DisplayName("without a keyword the canonical categoria decides")
     void categoriaDeRespaldo() {
-        assertThat(extraer("Proteína Vegetal", "ENA True Made").subtipo()).isEqualTo("Proteína en Polvo");
+        assertThat(extraer("Proteína Vegetal", "ENA True Made").subtipo()).isEqualTo("Proteína Vegana");
         assertThat(extraer("Quemadores", "Lipo X").subtipo()).isEqualTo("Quemador");
     }
 
@@ -62,8 +64,12 @@ class ExtractorDeAtributosSuplementoTest {
     }
 
     @Test
-    @DisplayName("abstains on the subtipo for a categoria it does not cover")
+    @DisplayName("abstains for a categoria it does not cover and for Otros of another rubro")
     void abstencion() {
-        assertThat(extraer("Otros", "Whey Protein 1kg").subtipo()).isEmpty();
+        Product remera = Product.builder().sitio("Sitio").nombre("Whey Protein 1kg").categoria("Remera").rubro("suplementos").build();
+        assertThat(extractor.extraer(remera)).isSameAs(SinAtributos.INSTANCIA);
+        assertThat(extraer("Otros", "Whey Protein 1kg").subtipo()).isEqualTo("Proteína en Polvo");
+        Product ajeno = Product.builder().sitio("Sitio").nombre("Whey Protein 1kg").categoria("Otros").rubro("indumentaria").build();
+        assertThat(extractor.extraer(ajeno)).isSameAs(SinAtributos.INSTANCIA);
     }
 }

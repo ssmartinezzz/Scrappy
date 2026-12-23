@@ -86,12 +86,37 @@ class AtributosRepositorySuplementoTest extends PostgresTestBase {
         String conFila = producto("con-fila", "Gainer", true);
         String sinFila = producto("sin-fila", "Vitaminas", true);
         producto("inactivo", "Vitaminas", false);
-        producto("otros", "Otros", true);
+        producto("otra", "Remera", true);
         guardarYLeer(conFila, new AtributosSuplemento("Gainer", FamiliaDeTamanio.MASA, 3000));
 
         List<Product> faltantes = repository.productosSinAtributos(10);
 
         assertThat(faltantes).extracting(Product::url).containsExactly(sinFila);
         assertThat(faltantes.get(0).rubro()).isEqualTo("suplementos");
+    }
+
+    @Test
+    @DisplayName("an Otros product is refilled only when its rubro is suplementos")
+    void otrosDelRubroSuplementos() {
+        String suplemento = producto("otros-suplemento", "Otros", true);
+        jdbc.update("UPDATE productos SET rubro = 'indumentaria' WHERE url = ?", producto("otros-ropa", "Otros", true));
+        jdbc.update("UPDATE productos SET rubro = NULL WHERE url = ?", producto("otros-sin-rubro", "Otros", true));
+
+        assertThat(repository.productosSinAtributos(10)).extracting(Product::url).containsExactly(suplemento);
+    }
+
+    @Test
+    @DisplayName("an Otros row is kept while the rubro is suplementos and dropped once it is not")
+    void limpiezaDeOtros() {
+        String url = producto("otros-cambia", "Otros", true);
+        AtributosSuplemento gainer = new AtributosSuplemento("Gainer", FamiliaDeTamanio.MASA, 1500);
+        assertThat(guardarYLeer(url, gainer)).isEqualTo(gainer);
+        jdbc.update("UPDATE productos SET rubro = 'indumentaria' WHERE url = ?", url);
+
+        repository.guardar(List.of(new AtributosDeProducto(
+                producto("disparador", "BCAA", true), new AtributosSuplemento("BCAA", FamiliaDeTamanio.MASA, 200))));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM producto_attr_suplemento WHERE url = ?",
+                Long.class, url)).isZero();
     }
 }
