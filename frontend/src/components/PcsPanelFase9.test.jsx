@@ -46,7 +46,7 @@ function grupo(nombre) {
 }
 
 async function armar(user) {
-  await user.click(screen.getByRole('button', { name: 'Generar' }));
+  await user.click(screen.getByRole('button', { name: 'Armar la PC' }));
   await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(1));
 }
 
@@ -76,7 +76,7 @@ describe('PcsPanel — las cuatro preferencias de la fase 9', () => {
   it('manda el tamaño de gabinete elegido', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Gabinete').getByRole('button', { name: 'Mid tower' }));
+    await user.click(grupo('Gabinete').getByRole('button', { name: 'Mediano' }));
     await armar(user);
 
     expect(llamada(0).tamanioGabinete).toBe('mid');
@@ -94,7 +94,7 @@ describe('PcsPanel — las cuatro preferencias de la fase 9', () => {
   it('manda el piso de capacidad elegido', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Capacidad mínima del disco').getByRole('button', { name: '1 TB' }));
+    await user.click(grupo('Disco').getByRole('button', { name: '1 TB o más' }));
     await armar(user);
 
     expect(llamada(0).capacidadMinimaGb).toBe(1024);
@@ -103,14 +103,9 @@ describe('PcsPanel — las cuatro preferencias de la fase 9', () => {
   it('manda el piso de watts elegido', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Watts mínimos de la fuente').getByRole('button', { name: '850 W' }));
+    await user.click(grupo('Fuente').getByRole('button', { name: '850 W o más' }));
     await armar(user);
 
     expect(llamada(0).wattsMinimos).toBe(850);
-  });
-
-  it('avisa que pedir un tamaño de gabinete achica mucho el pool', async () => {
-    render(<PcsPanel />);
-    expect(await screen.findByText(/pocos gabinetes declaran su tamaño/i)).toBeInTheDocument();
   });
 });

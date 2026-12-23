@@ -38,7 +38,7 @@ function respuesta(overrides = {}) {
 }
 
 async function armar(user) {
-  await user.click(screen.getByRole('button', { name: 'Generar' }));
+  await user.click(screen.getByRole('button', { name: 'Armar la PC' }));
   await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(1));
 }
 
