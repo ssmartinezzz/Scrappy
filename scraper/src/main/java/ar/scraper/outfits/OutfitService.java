@@ -154,8 +154,10 @@ public class OutfitService {
 
     public record SupplementPick(
             String tipo, String sitio, String nombre, double precio,
-            String url, String img, String marca) {
+            String url, String img, String marca, Medida medida) {
     }
+
+    public record Medida(double valor, String unidad, int cada) { }
 
     public List<SupplementPick> armarComboSuplementos(List<Product> productos) {
         return supplementCombo.armarComboSuplementos(productos);

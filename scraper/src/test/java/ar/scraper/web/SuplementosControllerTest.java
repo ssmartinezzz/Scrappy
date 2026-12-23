@@ -127,9 +127,9 @@ class SuplementosControllerTest {
     void suplementosBuilder_returnsOnePickPerRequestedType() {
         when(service.getLastResult()).thenReturn(mockResult(List.of()));
         var pick1 = new OutfitService.SupplementPick(
-                "Proteína en Polvo", "Sitio1", "Whey 1kg", 5000.0, "https://a.com/p1", "img1.jpg", "ENA");
+                "Proteína en Polvo", "Sitio1", "Whey 1kg", 5000.0, "https://a.com/p1", "img1.jpg", "ENA", null);
         var pick2 = new OutfitService.SupplementPick(
-                "Creatina", "Sitio2", "Creatina 300g", 3000.0, "https://a.com/p2", "img2.jpg", "STAR");
+                "Creatina", "Sitio2", "Creatina 300g", 3000.0, "https://a.com/p2", "img2.jpg", "STAR", null);
         when(outfitService.armarComboSuplementos(any(), anyDouble(), any(), any()))
                 .thenReturn(List.of(pick1, pick2));
 

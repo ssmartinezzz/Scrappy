@@ -44,6 +44,21 @@ public final class OutfitsDtos {
         private String url;
         private String img;
         private String marca;
+        private Tamanio tamanio;
+        private PrecioUnitario precioUnitario;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor
+    public static class Tamanio {
+        private double valor;
+        private String unidad;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor
+    public static class PrecioUnitario {
+        private double valor;
+        private int cada;
+        private String unidad;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor

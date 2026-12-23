@@ -1667,6 +1667,9 @@ paths:
     get:
       tags: [Outfits]
       summary: Supplement combo builder.
+      description: >-
+        Each pick in `data.picks` carries nullable `tamanio` {valor, unidad} and
+        `precioUnitario` {valor, cada, unidad}; see docs/API_REFERENCE.md.
       x-access: AUTHENTICATED
       parameters:
         - name: tipos
