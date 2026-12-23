@@ -16,7 +16,7 @@ vi.mock('@/api', async importOriginal => ({
 const grupo = nombre => within(screen.getByRole('group', { name: nombre }));
 
 async function armar(user) {
-  await user.click(screen.getByRole('button', { name: 'Generar' }));
+  await user.click(screen.getByRole('button', { name: 'Armar la PC' }));
   await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(1));
 }
 
@@ -45,7 +45,7 @@ describe('PcsPanel — piso de RAM', () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
     await user.click(screen.getByRole('button', { name: 'Alta' }));
-    await user.click(grupo('RAM mínima').getByRole('button', { name: '32 GB' }));
+    await user.click(grupo('Memoria').getByRole('button', { name: '32 GB o más' }));
     await armar(user);
 
     expect(fetchPcsBuilder.mock.calls[0][0].ramMinimaGb).toBe(32);
@@ -57,7 +57,7 @@ describe('PcsPanel — piso de RAM', () => {
     render(<PcsPanel />);
 
     await waitFor(() =>
-      expect(grupo('RAM mínima').getByRole('button', { name: '16 GB' })).toHaveAttribute('aria-pressed', 'true')
+      expect(grupo('Memoria').getByRole('button', { name: '16 GB o más' })).toHaveAttribute('aria-pressed', 'true')
     );
   });
 });

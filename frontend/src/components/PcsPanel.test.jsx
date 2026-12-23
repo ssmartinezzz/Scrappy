@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 async function armar(user) {
-  await user.click(screen.getByRole('button', { name: 'Generar' }));
+  await user.click(screen.getByRole('button', { name: 'Armar la PC' }));
   await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(1));
 }
 
@@ -103,7 +103,8 @@ describe('PcsPanel — Regenerar', () => {
     await user.click(screen.getByRole('button', { name: 'Regenerar' }));
     await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(2));
 
-    await user.click(screen.getByRole('button', { name: 'Generar' }));
+    await user.click(screen.getByRole('button', { name: 'Armar otra' }));
+    await user.click(screen.getByRole('button', { name: 'Armar la PC' }));
     await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(3));
 
     expect(llamada(2).excluir).toEqual([]);
@@ -154,10 +155,10 @@ describe('PcsPanel — Regenerar', () => {
 });
 
 describe('PcsPanel — conGpu', () => {
-  it('el checkbox "Incluir placa de video" se manda como conGpu', async () => {
+  it('la etiqueta "Sumar placa" se manda como conGpu', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(screen.getByRole('checkbox', { name: 'Incluir placa de video' }));
+    await user.click(screen.getByRole('button', { name: 'Sumar placa' }));
     await armar(user);
 
     expect(llamada(0).conGpu).toBe(true);
@@ -275,10 +276,12 @@ describe('PcsPanel — gama', () => {
   it('sin elegir gama, no se manda ninguna', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
+    for (const boton of grupo('Potencia').getAllByRole('button')) {
+      expect(boton).toHaveAttribute('aria-pressed', 'false');
+    }
     await armar(user);
 
     expect(llamada(0).gama).toBe('');
-    expect(grupo('Gama').getByRole('button', { name: 'Cualquiera' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('los chips son excluyentes y la gama elegida viaja como gama=', async () => {
@@ -289,16 +292,16 @@ describe('PcsPanel — gama', () => {
     await armar(user);
 
     expect(llamada(0).gama).toBe('alta');
+    await user.click(screen.getByRole('button', { name: 'Armar otra' }));
     expect(screen.getByRole('button', { name: 'Alta' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Económica' })).toHaveAttribute('aria-pressed', 'false');
-    expect(grupo('Gama').getByRole('button', { name: 'Cualquiera' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('Generar con una gama guarda la preferencia con presupuesto y conGpu', async () => {
+  it('Armar con una gama guarda la preferencia con presupuesto y conGpu', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
     await user.click(screen.getByRole('button', { name: 'Media' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Incluir placa de video' }));
+    await user.click(screen.getByRole('button', { name: 'Sumar placa' }));
     await armar(user);
 
     expect(savePcPreferencia).toHaveBeenCalledTimes(1);
@@ -325,7 +328,7 @@ describe('PcsPanel — gama', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Alta' })).toHaveAttribute('aria-pressed', 'true')
     );
-    expect(screen.getByRole('checkbox', { name: 'Incluir placa de video' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Sumar placa' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByLabelText(/Presupuesto/)).toHaveValue('900.000');
     expect(fetchPcsBuilder).not.toHaveBeenCalled();
   });
@@ -394,10 +397,10 @@ describe('PcsPanel — preferencias técnicas', () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
     await user.click(grupo('Memoria').getByRole('button', { name: 'DDR5' }));
-    await user.click(grupo('CPU').getByRole('button', { name: 'Intel' }));
-    await user.click(grupo('Disco').getByRole('button', { name: 'M.2 NVMe' }));
-    await user.click(screen.getByRole('button', { name: 'RAM dual (2x)' }));
-    await user.click(screen.getByRole('button', { name: 'Mother con WiFi' }));
+    await user.click(grupo('Procesador').getByRole('button', { name: 'Intel' }));
+    await user.click(grupo('Disco').getByRole('button', { name: 'NVMe' }));
+    await user.click(screen.getByRole('button', { name: 'Dos módulos' }));
+    await user.click(screen.getByRole('button', { name: 'Con WiFi' }));
     await armar(user);
 
     expect(llamada(0)).toMatchObject({
@@ -405,21 +408,15 @@ describe('PcsPanel — preferencias técnicas', () => {
     });
   });
 
-  it('el grupo de placa de video sólo existe con conGpu marcado, y se resetea al desmarcar', async () => {
+  it('sacar la placa resetea la marca elegida', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    expect(screen.queryByRole('group', { name: 'Placa de video' })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('checkbox', { name: 'Incluir placa de video' }));
-    expect(screen.getByRole('group', { name: 'Placa de video' })).toBeInTheDocument();
     await user.click(grupo('Placa de video').getByRole('button', { name: 'NVIDIA' }));
-
-    await user.click(screen.getByRole('checkbox', { name: 'Incluir placa de video' }));
-    expect(screen.queryByRole('group', { name: 'Placa de video' })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('checkbox', { name: 'Incluir placa de video' }));
+    await user.click(grupo('Placa de video').getByRole('button', { name: 'NVIDIA' }));
+    await user.click(grupo('Placa de video').getByRole('button', { name: 'Sumar placa' }));
     await armar(user);
 
+    expect(llamada(0).conGpu).toBe(true);
     expect(llamada(0).marcaGpu).toBe('');
   });
 
@@ -434,11 +431,11 @@ describe('PcsPanel — preferencias técnicas', () => {
     await waitFor(() =>
       expect(grupo('Memoria').getByRole('button', { name: 'DDR5' })).toHaveAttribute('aria-pressed', 'true')
     );
-    expect(grupo('CPU').getByRole('button', { name: 'Intel' })).toHaveAttribute('aria-pressed', 'true');
+    expect(grupo('Procesador').getByRole('button', { name: 'Intel' })).toHaveAttribute('aria-pressed', 'true');
     expect(grupo('Placa de video').getByRole('button', { name: 'NVIDIA' })).toHaveAttribute('aria-pressed', 'true');
-    expect(grupo('Disco').getByRole('button', { name: 'M.2 NVMe' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'RAM dual (2x)' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Mother con WiFi' })).toHaveAttribute('aria-pressed', 'true');
+    expect(grupo('Disco').getByRole('button', { name: 'NVMe' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Dos módulos' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Con WiFi' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
@@ -578,13 +575,14 @@ describe('PcsPanel — modo de presupuesto', () => {
     await armar(user);
 
     expect(llamada(0).modo || '').toBe('');
-    expect(grupo('Sobrante').getByRole('button', { name: 'Ahorrar' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Armar otra' }));
+    expect(grupo('Si sobra plata').getByRole('button', { name: 'Ahorrarla' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('elegir Gastar todo viaja como modo=gastar en Generar y en Regenerar', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Sobrante').getByRole('button', { name: 'Gastar todo' }));
+    await user.click(grupo('Si sobra plata').getByRole('button', { name: 'Mejorar la mother' }));
     await armar(user);
     expect(llamada(0).modo).toBe('gastar');
 
@@ -596,8 +594,8 @@ describe('PcsPanel — modo de presupuesto', () => {
   it('se guarda en la preferencia como gastarTodo, no como modo', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Sobrante').getByRole('button', { name: 'Gastar todo' }));
-    await user.click(grupo('Gama').getByRole('button', { name: 'Alta' }));
+    await user.click(grupo('Si sobra plata').getByRole('button', { name: 'Mejorar la mother' }));
+    await user.click(grupo('Potencia').getByRole('button', { name: 'Alta' }));
     await armar(user);
 
     expect(savePcPreferencia).toHaveBeenCalled();
@@ -609,8 +607,8 @@ describe('PcsPanel — Gastar todo persistido', () => {
   it('guardar la preferencia manda gastarTodo sólo si se eligió Gastar todo', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Sobrante').getByRole('button', { name: 'Gastar todo' }));
-    await user.click(grupo('Gama').getByRole('button', { name: 'Alta' }));
+    await user.click(grupo('Si sobra plata').getByRole('button', { name: 'Mejorar la mother' }));
+    await user.click(grupo('Potencia').getByRole('button', { name: 'Alta' }));
     await armar(user);
 
     expect(savePcPreferencia.mock.calls[0][0].gastarTodo).toBe(true);
@@ -619,7 +617,7 @@ describe('PcsPanel — Gastar todo persistido', () => {
   it('con Ahorrar el payload no trae la clave gastarTodo', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Gama').getByRole('button', { name: 'Alta' }));
+    await user.click(grupo('Potencia').getByRole('button', { name: 'Alta' }));
     await armar(user);
 
     expect(savePcPreferencia.mock.calls[0][0]).not.toHaveProperty('gastarTodo');
@@ -630,7 +628,7 @@ describe('PcsPanel — Gastar todo persistido', () => {
     render(<PcsPanel />);
 
     await waitFor(() =>
-      expect(grupo('Sobrante').getByRole('button', { name: 'Gastar todo' })).toHaveAttribute('aria-pressed', 'true')
+      expect(grupo('Si sobra plata').getByRole('button', { name: 'Mejorar la mother' })).toHaveAttribute('aria-pressed', 'true')
     );
   });
 
@@ -641,6 +639,6 @@ describe('PcsPanel — Gastar todo persistido', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Alta' })).toHaveAttribute('aria-pressed', 'true')
     );
-    expect(grupo('Sobrante').getByRole('button', { name: 'Ahorrar' })).toHaveAttribute('aria-pressed', 'true');
+    expect(grupo('Si sobra plata').getByRole('button', { name: 'Ahorrarla' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

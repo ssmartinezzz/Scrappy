@@ -12,6 +12,7 @@ const MoneyInput = React.forwardRef(({
   id,
   placeholder,
   className,
+  sinSufijo = false,
   ...props
 }, ref) => {
   const inputRef = React.useRef(null);
@@ -66,12 +67,14 @@ const MoneyInput = React.forwardRef(({
         className={cn('min-h-[44px] pl-[26px] pr-[48px] text-right tabular-nums', className)}
         {...props}
       />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute right-[12px] top-1/2 -translate-y-1/2 text-[.8rem] font-medium tracking-[.04em] text-t4"
-      >
-        ARS
-      </span>
+      {!sinSufijo && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-[12px] top-1/2 -translate-y-1/2 text-[.8rem] font-medium tracking-[.04em] text-t4"
+        >
+          ARS
+        </span>
+      )}
     </div>
   );
 });

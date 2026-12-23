@@ -61,7 +61,7 @@ error. `GpuSpecsReader` ramifica por serie antes de mirar el tier.
 `gama` es lookup con FK, no un TEXT con CHECK (D8); `preferencia_armador` es
 **una fila por usuario** (D9), servida por `GET`/`PUT /api/pcs/preferencia` —
 GET da 204 hasta que el usuario guarda una, y **el armador nunca la aplica
-solo**: `/pcs` la precarga en los chips y manda `gama=` explícito.
+solo**: `/pcs` la precarga en las etiquetas y manda `gama=` explícito.
 Los atributos tipados se guardan con su propio write path (`AtributosPort.guardar`
 desde el cierre de cada corrida, no `sp_upsert_run` — D11), una tabla por
 familia desde `V152` (`producto_tech_specs` ya no existe); es la base del filtro por specs de `/catalogo`, que **no** es de esta
@@ -80,12 +80,15 @@ singular. `V152` lo resuelve con la tabla hija `producto_attr_cooler_socket`
 y persiste también `nivel`, `modelo`, `latencia_cl`,
 `anio_chipset`, `clase_disipador` y `heatpipes`.
 
-**Fase 3** es la página `/pcs` (`PcsPanel`, molde de `SuplementosPanel`): sin
-picker de tipos porque los slots son fijos del lado del servidor; chips de
-gama excluyentes (`Cualquiera` = sin filtro) + presupuesto + checkbox `conGpu`
-+ Generar/Regenerar con `excluir` por slot; `sinStock` y `sinCompatible` se
-pintan como placeholders distintos con su `mensaje`. La preferencia se
-persiste en Generar, no en Regenerar.
+**Fase 3** es la página `/pcs`, sin picker de tipos porque los slots son fijos
+del lado del servidor. `PcsPanel` sólo compone: `useArmadorPc` (estado),
+`lib/pcs.js` (opciones y wire), `ElegirPc` y `PcArmada`. Se elige con etiquetas
+(tocar de nuevo saca; no hay `Cualquiera`), presupuesto y **Armar la PC**; la
+placa de video es un grupo propio (`Sumar placa`, `NVIDIA`, `AMD Radeon`). El
+resultado reemplaza la elección, con Regenerar (`excluir` por slot), Guardar y
+**Armar otra**; `sinStock` y `sinCompatible` se pintan como placeholders
+distintos con su `mensaje`. La preferencia se persiste en Armar, no en
+Regenerar.
 
 **Fase 4** persiste el build (`saved_pcs` + `saved_pc_item`, molde
 `saved_outfits`, `gama_id` nullable desde `V35`) con Guardar en `/pcs` y
@@ -147,7 +150,7 @@ water, aire... más profundidad en los watts de las fuentes"*.
 |---|---|
 | **Cuatro preferencias nuevas**, mismo molde que las seis de la fase 7 | `capacidadMinimaGb` (piso de GB del disco) · `tamanioGabinete` (`mini\|mid\|full`) · `tipoCooler` (`liquido\|aire`) · `wattsMinimos` (piso de la fuente). Reglas `ReglaCapacidadMinima`, `ReglaTamanioGabinete`, `ReglaTipoCoolerPedido`; los watts NO son regla nueva (ver abajo) |
 | ⚠️ **El tamaño de torre es un eje DISTINTO del form factor, y "mid-ATX" no existe** | `TamanioGabinete` (`MINI`/`MID`/`FULL`/`DESCONOCIDO`) es cuánto ocupa el gabinete; `formFactor` (ITX/MATX/ATX/EATX) es qué placa entra. El catálogo los nombra por separado —`"MID-TOWER EATX"` trae los dos— y el veto Gabinete ⊇ Mother sigue corriendo sobre `formFactor`, sin tocarse |
-| ⚠️ **El gabinete es el eje pobre, y el número hay que medirlo sobre las filas ACTIVAS** | Sobre lo que el armador realmente ve —el snapshot, `activo IS NOT FALSE`— son **40 de 575**: MID 39 · MINI 1 · **FULL 0** (dev DB, 2026-09-22). Sobre el total de 622 filas dan 46 (MID 43 · FULL 2 · MINI 1), pero los dos full tower están soft-deleted, así que hoy pedir `full` no deja dos candidatos sino **ninguno**, y el slot sale en `sinCompatible`. Con la abstención vetando (D2, la misma inversión que `gama`), `/pcs` lo avisa en pantalla debajo de los chips: el resultado es contraintuitivo y el número tiene que estar a la vista. **Toda medición que pretenda describir lo que el armador hace tiene que filtrar por `activo`** — contar el catálogo entero describe otra cosa |
+| ⚠️ **El gabinete es el eje pobre, y el número hay que medirlo sobre las filas ACTIVAS** | Sobre lo que el armador realmente ve —el snapshot, `activo IS NOT FALSE`— son **40 de 575**: MID 39 · MINI 1 · **FULL 0** (dev DB, 2026-09-22). Sobre el total de 622 filas dan 46 (MID 43 · FULL 2 · MINI 1), pero los dos full tower están soft-deleted, así que hoy pedir `full` no deja dos candidatos sino **ninguno**, y el slot sale en `sinCompatible`. Con la abstención vetando (D2, la misma inversión que `gama`), pedir un tamaño puede dejar el slot vacío. **Toda medición que pretenda describir lo que el armador hace tiene que filtrar por `activo`** — contar el catálogo entero describe otra cosa |
 | **`ramMinimaGb` (fase 12): piso de GB de RAM, `ReglaRamMinimaGb`** | Mismo contrato que `capacidadMinimaGb`: "al menos N" sobre el total del kit (`2x16GB` = 32), `0` rechazado en el borde, abstención (`capacidadGb == 0`) veta cuando se pidió. Aplica al slot `ram` de gaming y homelab; el modo mini PC no tiene RAM. Entre los kits que pasan sigue decidiendo el eje de RAM, así que un 64 GB puede ganarle a un 32 GB. Se persiste en `preferencia_armador.ram_minima_gb` (`V47`). Activas: 8 GB (133) · 16 (197) · 32 (105) · 64 (8), más 2/4 GB DDR2/DDR3 residuales |
 | **Los dos pisos son "al menos", no valores exactos** | Pedir 1 TB admite un disco de 2 TB, que es justo el mejor candidato. Un piso de `0` se **rechaza** en el borde: un filtro que no filtra no es un pedido |
 | **Pedir un tipo de cooler ABRE el slot**, aunque la gama no sea ALTA | Hasta la fase 8 el cooler era una decisión de tier y sólo existía en gama alta. Pedir refrigeración líquida y recibir un armado sin cooler no responde la pregunta que se hizo. Sin pedido, byte por byte igual que antes |
@@ -210,7 +213,7 @@ categoría `Mini PC` — pedido del usuario (2026-09-24).
 | | |
 |---|---|
 | **`Uso` es un eje aparte de `Gama`** | `uso=gaming\|homelab` (dueño `UsoWire`), default gaming. Homelab cambia slots y ejes, no las reglas: `almacenamiento` se parte en `sistema` (el eje de siempre) + `datos` (capacidad desc, tecnología abstenida última), la RAM rankea por capacidad primero, cuotas propias. Persistido normalizado: lookup `uso` + FK en `preferencia_armador` (`V39`) |
-| **Modo mini PC** | `uso=homelab` + `tamanioGabinete=mini` arma sólo `minipc` + `datos`. En `/pcs` es el chip **Mini PC** de Uso (atajo de UI, no un valor de `UsoWire`): oculta los filtros de torre, y Homelab ya no ofrece "Mini tower" |
+| **Modo mini PC** | `uso=homelab` + `tamanioGabinete=mini` arma sólo `minipc` + `datos`. En `/pcs` es la etiqueta **Mini PC** de "¿Para qué?" (atajo de UI, no un valor de `UsoWire`): deja Potencia, Si sobra plata y Disco. **Servidor en casa** oculta la placa de video (viaja `conGpu=false`) y el gabinete Mini |
 | ⚠️ **No hay hardware de servidor en el catálogo** | Medido (2026-09-24, 6792 filas): 0 ECC, 0 EPYC, 1 Xeon sin mother, 0 rack. El tope "megaservidor" no se puede armar con estas tiendas |
 | **Sin presupuesto, el desempate por precio es DESC** (T18) | Adentro de un mismo escalón técnico gana el más caro — decisión del usuario, sólo sin presupuesto, en todos los slots. Con presupuesto sigue asc |
 | ⚠️ **Por eso los combos se filtran** | Con el desempate desc, `"Kit Mother ... + Procesador ..."` y `"Mini PC ... + Monitor"` ganaban por caros (y el CPU se compraba dos veces). `PcBuilder.esCombo` (`combo` o `+ <otro componente>`) los saca del pool, soft: sólo entran si son lo único del slot. `80 + Gold` y `+ Wraith Cooler` no son combos |
@@ -237,7 +240,7 @@ pedido del usuario (2026-10-13). Hasta acá la escalera no distinguía sufijos:
 | **Abstención última dentro de la gama** (D13) | `TechSpecs.modelo` (`""`) y `rendimiento` (`0`); `modelo` se persiste en `producto_attr_cpu`/`_gpu` y el puntaje se resuelve al leer (`EspecificacionesDeProducto`), no se guarda. Un modelo sin puntaje pierde contra cualquiera con puntaje de su gama — aunque sea más rápido de verdad |
 | **La gama sigue primero** | Es el tier pedido y un filtro duro; el rendimiento ordena **dentro** de ella |
 | **La plataforma sigue a la CPU** | La mother se rankea primero por la mejor CPU que su socket puede pagar. Con presupuesto, el techo por socket es la cuota de cpu **más lo que deja la mother más barata elegible de ese socket** (el arrastre real), y la mother descarta placas que, sumadas a esa CPU objetivo, pasan mother + cpu: un chipset mejor no puede comerse la plata de la CPU. Sin presupuesto, gana la mejor CPU del catálogo |
-| **`modo=gastar` (Gastar todo): el sobrante sube la mother** | `ModoPresupuesto` (`ahorrar` default, `gastar`; dueño `ModoPresupuestoWire`; param de request; la elección se recuerda en `preferencia_armador.gastar_todo` (`V48`, `gastarTodo` en el PUT/GET de `/api/pcs/preferencia`) y el agente la recibe como `modo` en `propose_pc`). Ahorrar es el armado de siempre, con la regla de arriba intacta. Gastar todo corre un paso después del armado: con `presupuesto > 0`, el sobrante `presupuesto - total` va **sólo a la mother** (no se redistribuye). Candidatas: mismo socket que la actual, `precio <= actual + sobrante`, pasan las reglas del slot mother y, con ella como mother, **todos los demás picks siguen pasando las reglas de su slot** (DDR, SODIMM, form factor del gabinete, socket del cooler…). Se rankea con el criterio de la mother pero el empate técnico se rompe hacia la más cara. Las placas `OUTLET` se descartan (soft, como los combos: sólo si queda alguna que no lo sea) únicamente en este modo; la CPU no cambia y el total nunca pasa del presupuesto |
+| **`modo=gastar` ("Mejorar la mother" en `/pcs`): el sobrante sube la mother** | `ModoPresupuesto` (`ahorrar` default, `gastar`; dueño `ModoPresupuestoWire`; param de request; la elección se recuerda en `preferencia_armador.gastar_todo` (`V48`, `gastarTodo` en el PUT/GET de `/api/pcs/preferencia`) y el agente la recibe como `modo` en `propose_pc`). Ahorrar es el armado de siempre, con la regla de arriba intacta. Gastar todo corre un paso después del armado: con `presupuesto > 0`, el sobrante `presupuesto - total` va **sólo a la mother** (no se redistribuye). Candidatas: mismo socket que la actual, `precio <= actual + sobrante`, pasan las reglas del slot mother y, con ella como mother, **todos los demás picks siguen pasando las reglas de su slot** (DDR, SODIMM, form factor del gabinete, socket del cooler…). Se rankea con el criterio de la mother pero el empate técnico se rompe hacia la más cara. Las placas `OUTLET` se descartan (soft, como los combos: sólo si queda alguna que no lo sea) únicamente en este modo; la CPU no cambia y el total nunca pasa del presupuesto |
 | **RAM: latencia real** | `CL30`, `Cl46`, `C16`, `CL30-38-38-96` → `latenciaCl`; eje en ps (`CL · 2 000 000 / MHz`), abstención última. Un código de modelo (`CMK16GX4M2B3200C16`) es un solo token y abstiene. Cobertura 39%: un kit que dice su CL le gana a uno más rápido que no lo dice |
 | **Mother: año del chipset dentro del tier** | `X870E > X670E`, `B850 > B650`, `Z890 > Z790`, `anioChipset` desde una sola tabla en `MotherboardSpecsReader`. **B840 baja al tier de A620**: es silicio A620 (PCIe 3.0, sin OC de CPU) y el año la ponía arriba de B650 |
 | **Blender CPU es render multihilo: sólo para `homelab`** | En gaming dejaba un `9800X3D` debajo de un `9950X` o un `14900K`. Resuelto en la fase 12 con un índice gaming aparte |

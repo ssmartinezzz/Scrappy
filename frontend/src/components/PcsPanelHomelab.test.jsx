@@ -46,7 +46,7 @@ function grupo(nombre) {
 }
 
 async function armar(user) {
-  await user.click(screen.getByRole('button', { name: 'Generar' }));
+  await user.click(screen.getByRole('button', { name: 'Armar la PC' }));
   await waitFor(() => expect(fetchPcsBuilder).toHaveBeenCalledTimes(1));
 }
 
@@ -65,8 +65,8 @@ describe('PcsPanel — chips de Uso', () => {
   it('Gaming está seleccionado por default, y uso no viaja', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    expect(grupo('Uso').getByRole('button', { name: 'Gaming' })).toHaveAttribute('aria-pressed', 'true');
-    expect(grupo('Uso').getByRole('button', { name: 'Homelab' })).toHaveAttribute('aria-pressed', 'false');
+    expect(grupo('¿Para qué?').getByRole('button', { name: 'Jugar' })).toHaveAttribute('aria-pressed', 'true');
+    expect(grupo('¿Para qué?').getByRole('button', { name: 'Servidor en casa' })).toHaveAttribute('aria-pressed', 'false');
 
     await armar(user);
 
@@ -76,19 +76,20 @@ describe('PcsPanel — chips de Uso', () => {
   it('los chips son excluyentes y Homelab viaja como uso=homelab', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Uso').getByRole('button', { name: 'Homelab' }));
+    await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Servidor en casa' }));
     await armar(user);
 
     expect(llamada(0).uso).toBe('homelab');
-    expect(grupo('Uso').getByRole('button', { name: 'Homelab' })).toHaveAttribute('aria-pressed', 'true');
-    expect(grupo('Uso').getByRole('button', { name: 'Gaming' })).toHaveAttribute('aria-pressed', 'false');
+    await user.click(screen.getByRole('button', { name: 'Armar otra' }));
+    expect(grupo('¿Para qué?').getByRole('button', { name: 'Servidor en casa' })).toHaveAttribute('aria-pressed', 'true');
+    expect(grupo('¿Para qué?').getByRole('button', { name: 'Jugar' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('volver a Gaming después de elegir Homelab deja de mandar uso', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Uso').getByRole('button', { name: 'Homelab' }));
-    await user.click(grupo('Uso').getByRole('button', { name: 'Gaming' }));
+    await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Servidor en casa' }));
+    await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Jugar' }));
     await armar(user);
 
     expect(llamada(0).uso).toBe('');
@@ -111,7 +112,7 @@ describe('PcsPanel — Uso y la preferencia guardada', () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
     await user.click(screen.getByRole('button', { name: 'Media' }));
-    await user.click(grupo('Uso').getByRole('button', { name: 'Homelab' }));
+    await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Servidor en casa' }));
     await armar(user);
 
     expect(savePcPreferencia).toHaveBeenCalledWith(expect.objectContaining({ uso: 'homelab' }));
@@ -121,7 +122,7 @@ describe('PcsPanel — Uso y la preferencia guardada', () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
     await user.click(screen.getByRole('button', { name: 'Media' }));
-    await user.click(grupo('Uso').getByRole('button', { name: 'Homelab' }));
+    await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Servidor en casa' }));
     await armar(user);
     savePcPreferencia.mockClear();
 
@@ -136,9 +137,9 @@ describe('PcsPanel — Uso y la preferencia guardada', () => {
     render(<PcsPanel />);
 
     await waitFor(() =>
-      expect(grupo('Uso').getByRole('button', { name: 'Homelab' })).toHaveAttribute('aria-pressed', 'true')
+      expect(grupo('¿Para qué?').getByRole('button', { name: 'Servidor en casa' })).toHaveAttribute('aria-pressed', 'true')
     );
-    expect(grupo('Uso').getByRole('button', { name: 'Gaming' })).toHaveAttribute('aria-pressed', 'false');
+    expect(grupo('¿Para qué?').getByRole('button', { name: 'Jugar' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('la preferencia guardada con uso=gaming precarga el chip Gaming', async () => {
@@ -146,7 +147,7 @@ describe('PcsPanel — Uso y la preferencia guardada', () => {
     render(<PcsPanel />);
 
     await waitFor(() =>
-      expect(grupo('Uso').getByRole('button', { name: 'Gaming' })).toHaveAttribute('aria-pressed', 'true')
+      expect(grupo('¿Para qué?').getByRole('button', { name: 'Jugar' })).toHaveAttribute('aria-pressed', 'true')
     );
   });
 
@@ -157,7 +158,7 @@ describe('PcsPanel — Uso y la preferencia guardada', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Alta' })).toHaveAttribute('aria-pressed', 'true')
     );
-    expect(grupo('Uso').getByRole('button', { name: 'Gaming' })).toHaveAttribute('aria-pressed', 'true');
+    expect(grupo('¿Para qué?').getByRole('button', { name: 'Jugar' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
@@ -198,7 +199,7 @@ describe('PcsPanel — chip Mini PC', () => {
   it('viaja como uso=homelab + tamanioGabinete=mini', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Uso').getByRole('button', { name: 'Mini PC' }));
+    await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Mini PC' }));
     await armar(user);
 
     expect(llamada(0)).toEqual(expect.objectContaining({ uso: 'homelab', tamanioGabinete: 'mini' }));
@@ -207,31 +208,30 @@ describe('PcsPanel — chip Mini PC', () => {
   it('oculta los filtros de torre y deja gama y disco', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Uso').getByRole('button', { name: 'Mini PC' }));
+    await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Mini PC' }));
 
-    for (const g of ['Memoria', 'CPU', 'Gabinete', 'Refrigeración', 'Watts mínimos de la fuente']) {
+    for (const g of ['Memoria', 'Procesador', 'Placa de video', 'Mother', 'Gabinete', 'Refrigeración', 'Fuente']) {
       expect(screen.queryByRole('group', { name: g })).not.toBeInTheDocument();
     }
-    expect(screen.queryByRole('button', { name: 'RAM dual (2x)' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Incluir placa de video')).not.toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Gama' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dos módulos' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Potencia' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Disco' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Capacidad mínima del disco' })).toBeInTheDocument();
+    expect(grupo('Disco').getByRole('button', { name: '1 TB o más' })).toBeInTheDocument();
   });
 
-  it('en Homelab, Gabinete ya no ofrece Mini tower', async () => {
+  it('en Homelab, Gabinete ya no ofrece Mini', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Uso').getByRole('button', { name: 'Homelab' }));
+    await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Servidor en casa' }));
 
-    expect(grupo('Gabinete').queryByRole('button', { name: 'Mini tower' })).not.toBeInTheDocument();
+    expect(grupo('Gabinete').queryByRole('button', { name: 'Mini' })).not.toBeInTheDocument();
   });
 
   it('guarda la preferencia como uso=homelab + tamanioGabinete=mini', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
     await user.click(screen.getByRole('button', { name: 'Media' }));
-    await user.click(grupo('Uso').getByRole('button', { name: 'Mini PC' }));
+    await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Mini PC' }));
     await armar(user);
 
     expect(savePcPreferencia).toHaveBeenCalledWith(
@@ -246,7 +246,7 @@ describe('PcsPanel — chip Mini PC', () => {
     render(<PcsPanel />);
 
     await waitFor(() =>
-      expect(grupo('Uso').getByRole('button', { name: 'Mini PC' })).toHaveAttribute('aria-pressed', 'true')
+      expect(grupo('¿Para qué?').getByRole('button', { name: 'Mini PC' })).toHaveAttribute('aria-pressed', 'true')
     );
   });
 });
@@ -255,7 +255,7 @@ describe('PcsPanel — Regenerar en modo homelab', () => {
   it('excluye lo ya visto también para los slots sistema, datos y minipc', async () => {
     const user = userEvent.setup();
     render(<PcsPanel />);
-    await user.click(grupo('Uso').getByRole('button', { name: 'Homelab' }));
+    await user.click(grupo('¿Para qué?').getByRole('button', { name: 'Servidor en casa' }));
     fetchPcsBuilder.mockResolvedValue(respuesta({
       picks: [pick('sistema', 'SSD 500GB'), pick('datos', 'HDD 4TB')],
     }));
