@@ -42,6 +42,8 @@ public class SupplementCombo {
         " syntha 6 "
     };
 
+    private static final int CADA_CIEN = 100;
+
     private static final Set<String> SUBTIPOS_CON_ROTACION_DE_MARCA =
             Set.of("Proteína en Polvo", "Creatina");
 
@@ -282,6 +284,17 @@ public class SupplementCombo {
                 p.precio(),
                 StringUtils.defaultString(p.url()),
                 img,
-                StringUtils.defaultString(p.marca()));
+                StringUtils.defaultString(p.marca()),
+                medidaDe(p));
+    }
+
+    private static OutfitService.Medida medidaDe(Product p) {
+        SupplementSizeParser.Tamano tamano = tamanioDe(p);
+        return switch (tamano.familia()) {
+            case MASA -> new OutfitService.Medida(tamano.magnitud(), "g", CADA_CIEN);
+            case VOLUMEN -> new OutfitService.Medida(tamano.magnitud(), "ml", CADA_CIEN);
+            case CONTEO -> new OutfitService.Medida(tamano.magnitud(), SupplementSizeParser.sustantivo(p.nombre()), 1);
+            case DESCONOCIDA -> null;
+        };
     }
 }

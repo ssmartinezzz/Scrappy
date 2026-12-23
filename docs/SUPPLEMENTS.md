@@ -23,9 +23,24 @@ decisión no vive en el armador**: la toma `TaxonomiaDeSuplementos` (reglas en
 `ReglasDeSuplementos`, `ar.scraper.atributos`) vía `ExtractorDeAtributosSuplemento`,
 se persiste en `producto_attr_suplemento` (`V154`, vocabulario de `V178`) y
 `SupplementCombo` lee `Product.atributos()`. El tamaño para el $/unidad (`MASA` en g,
-`VOLUMEN` en ml, `CONTEO` en unidades) sale de `SupplementSizeParser`. Los candidatos
+`VOLUMEN` en ml, `CONTEO` en unidades) sale de `SupplementSizeParser`
+(ver [Tamaño](#tamaño)). Los candidatos
 con `sin_stock` fresco se descartan antes del pick (`incluirSinStock=true` los
 admite; `desconocido` queda): ver `docs/API_REFERENCE.md` → GET /data.
+
+## Tamaño
+
+En orden:
+
+1. **Piezas** (cápsulas, comprimidos, tabletas, softgels, perlas, sobres, barras, gomitas) → `CONTEO`, porque la masa es la de cada una.
+2. **Unidades genéricas** (`unid`, `u`, `caja x N`, `12x64g`): hasta 6 envases de 150 g o más, o líquidos, es cantidad × contenido; si no, `CONTEO`. Barras, alfajores, geles y cookies nunca multiplican masa.
+3. **Volumen o masa**. La misma cantidad en dos sistemas (hasta 20 % de diferencia) usa la métrica; `20g Proteína` no es un tamaño.
+4. **Porciones o servicios**, sólo si no hay otra medida.
+
+`mg` es dosis y un número suelto no es tamaño. El tamaño se guarda en
+`producto_attr_suplemento`: un cambio del parser se ve recién con el próximo scrape o
+`renormalizar`. El sustantivo de un conteo (`cápsula`, `barra`, `porción`…) no se guarda:
+sale del nombre al armar el pick.
 
 ## Cómo se decide el subtipo
 

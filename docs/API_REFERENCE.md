@@ -841,6 +841,18 @@ detalle hidrata el pick por `/api/producto/{key}` y enlaza `/historial/{key}`.
 
 ---
 
+## Picks de suplementos (`/suplementos/builder`, `/outfits`)
+
+Cada pick trae `tipo`, `sitio`, `nombre`, `precio`, `url`, `img`, `marca` y, `null` si el tamaño no se conoce:
+
+```json
+"tamanio": { "valor": 907.0, "unidad": "g" },
+"precioUnitario": { "valor": 22545.0, "cada": 100, "unidad": "g" }
+```
+
+`g` y `ml` van `cada` 100. Un conteo va `cada` 1 y su unidad es `cápsula`, `comprimido`, `tableta`, `softgel`,
+`perla`, `sobre`, `barra`, `gomita`, `porción` o `unidad`. Cómo se mide: [`SUPPLEMENTS.md`](./SUPPLEMENTS.md).
+
 ## GET /mejores/picks
 
 Todos los productos elegibles de **una** categoría, mejores primero, paginados por cursor. Parámetros: `categoria`
