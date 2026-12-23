@@ -10,6 +10,7 @@ import { fetchData, fetchFacets, fetchFavoritos, addFavorito, removeFavorito, de
          fetchTendencias } from '../api';
 import Topbar        from './Topbar';
 import PrimaryNav    from './nav/PrimaryNav';
+import NavDrawer     from './nav/NavDrawer';
 import SearchHero    from './SearchHero';
 import CatalogoFilterBar from './CatalogoFilterBar';
 import SinResultados from './filtros/SinResultados';
@@ -768,6 +769,7 @@ export default function AppLayout() {
           onReScrape={onReScrape}
           canScrape={isAdmin}
           mlBanner={mlBanner}
+          menu={<NavDrawer className="shrink-0 md:hidden" />}
         />
         </div>
         <PrimaryNav ref={tabbarRef} />
