@@ -1802,7 +1802,10 @@ paths:
             `escala` (`gaming` for a gaming CPU, `blender` for a homelab CPU, `gpu`), `pick`
             ({modelo, puntaje}; puntaje 0 = no benchmark), and `mejorDeGama` / `mejorDelCatalogo`
             ({modelo, puntaje, gama} or null): the highest-scoring product of the pick's gama and of
-            the whole category's catalog, unaffected by `excluir`.
+            the whole category's catalog, unaffected by `excluir`. `excedente` is totalEstimado minus
+            presupuesto when the build goes over it, else 0. `cambioMasBarato` is null, or the one
+            replacement that brings the build within presupuesto: `pick` (same shape as an entry of
+            `picks`; its `slot` says which one it replaces) and `total`, the new total.
           content:
             application/json:
               schema:
