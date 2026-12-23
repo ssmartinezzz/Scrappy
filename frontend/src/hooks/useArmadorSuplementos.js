@@ -108,7 +108,7 @@ export function useArmadorSuplementos() {
     if (elegidos.length === 0) return;
     setResultado(null);
     const monto = presupuesto ? Number(presupuesto) : 0;
-    ejecutar({ accion: 'armar' }, async signal => {
+    void ejecutar({ accion: 'armar' }, async signal => {
       const data = await fetchSuplementosBuilder(
         { tipos: elegidos.map(e => e.tipo), presupuesto: monto, excluir: [] },
         { signal },
@@ -121,7 +121,7 @@ export function useArmadorSuplementos() {
   }
 
   function cambiarTodo() {
-    ejecutar({ accion: 'todo' }, async signal => {
+    void ejecutar({ accion: 'todo' }, async signal => {
       const { picks, sinStock } = resultado;
       const enStack = [...picks.map(p => p.tipo), ...sinStock];
       const nuevo = await pedirStack({
@@ -140,10 +140,10 @@ export function useArmadorSuplementos() {
   }
 
   function cambiar(tipo) {
-    ejecutar({ accion: 'cambiar', tipo }, async signal => {
+    void ejecutar({ accion: 'cambiar', tipo }, async signal => {
       const actual = resultado.picks.find(p => p.tipo === tipo);
       const resto = presupuestoRestante(resultado.presupuesto, totalDe(resultado.picks) - actual.precio);
-      const nuevo = await buscarOtro(actual, resto, excluirDeCambio(vistos[tipo], actual.url), signal);
+      const nuevo = await buscarOtro(actual, resto, excluirDeCambio(actual.url, vistos[tipo]), signal);
       if (signal.aborted) return;
       if (!nuevo) {
         setAviso({ accion: 'cambiar', tipo });
@@ -156,7 +156,7 @@ export function useArmadorSuplementos() {
   }
 
   function sumar(tipo) {
-    ejecutar({ accion: 'sumar', tipo }, async signal => {
+    void ejecutar({ accion: 'sumar', tipo }, async signal => {
       const resto = presupuestoRestante(resultado.presupuesto, totalDe(resultado.picks));
       const nuevo = await pedirUno(tipo, resto, [], signal);
       if (signal.aborted) return;
