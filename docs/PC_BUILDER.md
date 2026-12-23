@@ -188,6 +188,11 @@ que el bracket y el service de la fase 8:
   `renormalizar` relee la categoría guardada y lo devuelve a `Gabinete`. Medido
   sobre las filas activas: 800 -> 789, sin perder ningún gabinete. Las filas
   guardadas cambian con el próximo scrape o con `POST /api/ml/renormalizar`.
+- **Productos que sólo mencionan una parte** (`AccesorioDeEquipoReglas`). Una
+  recortadora "i7" ganaba el slot de CPU, dos reproductores de streaming con
+  "GB RAM" el de RAM, una lámina antiadherente el de fuente y una carcasa vacía
+  el de disco. Decide el sustantivo que abre el nombre. Medido sobre 240 partes
+  distintas elegidas: esas 5 salen y no entra ninguna ajena.
 
 **Fase 10** agrega el perfil **homelab** con hardware de consumo, y una
 categoría `Mini PC` — pedido del usuario (2026-09-24).

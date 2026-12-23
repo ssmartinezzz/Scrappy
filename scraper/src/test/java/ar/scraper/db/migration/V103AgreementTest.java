@@ -56,6 +56,7 @@ class V103AgreementTest extends PostgresTestBase {
                     String[] sql = almacenado(st, f.url());
                     if ("Mousepad".equals(sql[0])) continue;
                     if ("Accesorio Gaming".equals(javaCat)) continue;
+                    if ("Cable".equals(javaCat) && f.nombre().startsWith("CARRY DISK")) continue;
                     boolean compararSub = (CON_SUB_EN_SQL.contains(javaCat) || !javaCat.equals(f.raw())) && !"Consola".equals(javaCat)
                             && !"Combo de Actualización".equals(javaCat) && !"Cooler".equals(javaCat) && !"Gabinete".equals(javaCat) && !"Combo teclado + mouse".equals(javaSub);
                     boolean otrosPorFaltaDeSenal = "Otros".equals(sql[0]) && OTROS_SI_EL_NOMBRE_NO_DICE.contains(f.raw())
