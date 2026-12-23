@@ -159,6 +159,10 @@ public class OutfitService {
 
     public record Medida(double valor, String unidad, int cada) { }
 
+    public Map<String, Integer> contarCandidatosDeSuplementos(List<Product> productos) {
+        return supplementCombo.contarCandidatos(productos);
+    }
+
     public List<SupplementPick> armarComboSuplementos(List<Product> productos) {
         return supplementCombo.armarComboSuplementos(productos);
     }

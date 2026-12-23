@@ -37,6 +37,22 @@ const PASTEL_TIPO = {
   oferta: '#F3D5DE',
 };
 
+export const PASTEL_GRUPO = {
+  'Proteína': PASTEL_RUBRO.suplementos,
+  'Fuerza': PASTEL_RUBRO.tecnologia,
+  'Energía': PASTEL_RUBRO.juguetes,
+  'Recuperación': PASTEL_RUBRO.deporte,
+  'Definición': PASTEL_RUBRO.hogar,
+  'Salud': PASTEL_RUBRO.indumentaria,
+  'Snacks': PASTEL_RUBRO.gymrat,
+  'Siropes y untables': PASTEL_RUBRO.oficina,
+  'Cocina': PASTEL_RUBRO.celulares,
+};
+
+export function pastelDeGrupo(grupo) {
+  return PASTEL_GRUPO[grupo] ?? PASTEL_NEUTRO;
+}
+
 export function pastelDeParte(parte) {
   return PASTEL_PARTE[parte] ?? PASTEL_NEUTRO;
 }

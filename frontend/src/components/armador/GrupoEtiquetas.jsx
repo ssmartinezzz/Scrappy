@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
 
-function Etiqueta({ texto, nombre, elegida, separada, onTocar, pastel }) {
+function Etiqueta({ texto, nombre, cantidad, elegida, separada, onTocar, pastel }) {
   return (
     <button
       type="button"
@@ -19,6 +19,9 @@ function Etiqueta({ texto, nombre, elegida, separada, onTocar, pastel }) {
     >
       {elegida && <span aria-hidden="true" className="mr-[6px]">✓</span>}
       {texto}
+      {cantidad != null && (
+        <span className={cn('ml-[8px] text-[.8rem] font-normal tabular-nums', !elegida && 'text-t3')}>{cantidad}</span>
+      )}
     </button>
   );
 }
@@ -28,11 +31,11 @@ function marco(escritorio, destacado) {
   return cn('items-start py-[11px]', destacado ? 'border-t-2 border-t1' : 'border-t border-border');
 }
 
-export default function GrupoEtiquetas({ titulo, pastel, filas, escritorio, destacado }) {
+export default function GrupoEtiquetas({ titulo, pastel, filas, escritorio, destacado, claseTitulo }) {
   const id = useId();
   return (
     <fieldset aria-labelledby={id} className={cn('m-0 flex min-w-0 border-0 p-0', marco(escritorio, destacado))}>
-      <p id={id} className={cn('text-[.95rem] font-bold text-t1', escritorio && 'w-[148px] shrink-0 pt-[9px]')}>
+      <p id={id} className={cn('text-[.95rem] font-bold text-t1', escritorio && cn('w-[148px] shrink-0 pt-[9px]', claseTitulo))}>
         {titulo}
       </p>
       <div className="flex min-w-0 flex-1 flex-col gap-[8px]">

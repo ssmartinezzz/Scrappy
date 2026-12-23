@@ -85,6 +85,7 @@ public final class OutfitsDtos {
     public static class Tipo {
         private String tipo;
         private String grupo;
+        private Integer cantidad;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor

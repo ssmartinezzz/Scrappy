@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
 import { useArmadorPc } from '../hooks/useArmadorPc';
+import { useCambioDeVista } from '../hooks/useCambioDeVista';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import ElegirPc, { FormularioPresupuesto } from './pcs/ElegirPc';
 import BarraResultado from './pcs/BarraResultado';
@@ -11,21 +11,8 @@ export default function PcsPanel({ onSavePc } = {}) {
   const { armada, data } = armador;
   const puedeGuardar = Boolean(onSavePc);
   const conBarra = armada && !escritorio && data.picks?.length > 0;
-  const desplazamientoRef = useRef(null);
-  const tituloRef = useRef(null);
-  const armadaPrevia = useRef(armada);
+  const { desplazamientoRef, tituloRef } = useCambioDeVista(armada, data);
   if (!escritorio && armador.porEntrar.length > 0) armador.sinEntrada();
-
-  useEffect(() => {
-    if (armadaPrevia.current === armada) return;
-    armadaPrevia.current = armada;
-    desplazamientoRef.current.scrollTop = 0;
-    tituloRef.current.focus({ preventScroll: true });
-  }, [armada]);
-
-  useEffect(() => {
-    if (armada && document.activeElement === document.body) tituloRef.current.focus({ preventScroll: true });
-  }, [armada, data]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
@@ -38,9 +39,13 @@ public class SuplementosController {
 
     @GetMapping("/suplementos/tipos")
     public ResponseEntity<ApiResponse<OutfitsDtos.SuplementoTipos>> suplementosTipos() {
+        AggregatedResult r = service.getLastResult();
+        Map<String, Integer> cantidades = r == null ? Map.of() : outfitService.contarCandidatosDeSuplementos(
+                politicaStock.candidatosDelCatalogo(r.productos(), false));
         List<OutfitsDtos.Tipo> tipos = new ArrayList<>();
         for (var t : SupplementCombo.tiposDisponibles()) {
-            tipos.add(new OutfitsDtos.Tipo(t.tipo(), t.grupo()));
+            Integer cantidad = r == null ? null : cantidades.getOrDefault(t.tipo(), 0);
+            tipos.add(new OutfitsDtos.Tipo(t.tipo(), t.grupo(), cantidad));
         }
         return ResponseEntity.ok(ApiResponse.ok(new OutfitsDtos.SuplementoTipos(tipos)));
     }

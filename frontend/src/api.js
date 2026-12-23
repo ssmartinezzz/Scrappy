@@ -487,12 +487,12 @@ export async function fetchSuplementosTipos() {
   return Array.isArray(body?.tipos) ? body.tipos : [];
 }
 
-export async function fetchSuplementosBuilder({ tipos, presupuesto = 0, excluir = [] }) {
+export async function fetchSuplementosBuilder({ tipos, presupuesto = 0, excluir = [] }, { signal } = {}) {
   const p = new URLSearchParams();
   p.set('tipos', tipos.join(','));
   if (presupuesto > 0) p.set('presupuesto', presupuesto);
   if (excluir.length > 0) p.set('excluir', excluir.join(','));
-  const r = await authedFetch(`${BASE}/api/suplementos/builder?${p}`);
+  const r = await authedFetch(`${BASE}/api/suplementos/builder?${p}`, { signal });
   return softUnwrap(r);
 }
 
