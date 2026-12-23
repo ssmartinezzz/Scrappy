@@ -6,7 +6,7 @@ import { BOTON_OSCURO } from './botones';
 
 export default function AvisoExcedente({ armador, escritorio }) {
   const { data, loading, usarCambioMasBarato } = armador;
-  if (!(data.excedente > 0)) return null;
+  if ((data.excedente ?? 0) <= 0) return null;
   const cambio = propuesta(data);
   const deCuanto = escritorio ? ` de $${fmt(data.presupuesto)}.` : '';
 
