@@ -175,6 +175,18 @@ que el bracket y el service de la fase 8:
   recurso. `externo`/`externa` sola cubre las 18; `portable`/`portatil` no suma
   ninguna por su cuenta y por eso no entra al vocabulario.
 
+- **El slot `cooler` sólo acepta un cooler de CPU** (`ReglaCoolerDeCpu`,
+  2026-12-23). Cuando ningún candidato entra en la cuota gana el más barato, y
+  el más barato era un fan de gabinete o un bracket de $5.490. La regla veta
+  `tipoCooler` `DESCONOCIDO`. `CoolerSpecsReader` abstiene en `"Cooler para
+  gabinete"`, bracket, soporte y controladora, y lee como `AIRE` un `"Fan
+  Cooler"` que nombra la CPU (28 filas activas que antes abstenían).
+- **Fans, pedales y accesorios fuera de `Gabinete`** (`AccesorioDeEquipoReglas`).
+  Cada uno recibe una categoría explícita: si el nombre sólo se abstiene,
+  `renormalizar` relee la categoría guardada y lo devuelve a `Gabinete`. Medido
+  sobre las filas activas: 800 -> 789, sin perder ningún gabinete. Las filas
+  guardadas cambian con el próximo scrape o con `POST /api/ml/renormalizar`.
+
 **Fase 10** agrega el perfil **homelab** con hardware de consumo, y una
 categoría `Mini PC` — pedido del usuario (2026-09-24).
 

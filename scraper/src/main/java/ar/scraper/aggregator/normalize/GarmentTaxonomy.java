@@ -1301,7 +1301,7 @@ public final class GarmentTaxonomy {
         " freidora "," freidoras "," tostadora "," tostadoras "," sandwichera "," sandwicheras "," pava electrica",
         " cafetera "," cafeteras "," licuadora "," licuadoras "," batidora "," batidoras "," procesadora "," procesadoras ",
         " molinillo "," picadora "," fondue "," deshidratador "," deshidratadora "," maquina de pan"," fabrica de pastas",
-        " plancha de ropa"," plancha a vapor"," exprimidor electrico"," yogurtera "," pequenos electrodomesticos",
+        " plancha de ropa"," plancha a vapor"," centro de planchado"," exprimidor electrico"," yogurtera "," pequenos electrodomesticos",
         " multiprocesadora"," multiprocesadoras"," minipimer",
         " afeitadora "," afeitadoras "," exprimidor "," exprimidora "," juguera "," jugueras ",
         " cortadora de pelo"," cortadora pelo"," cortadora de cabello"," combo barberia",

@@ -4,6 +4,7 @@ import ar.scraper.model.Product;
 import ar.scraper.pcs.reglas.ReglaCapacidadMinima;
 import ar.scraper.pcs.reglas.ReglaCertificacion;
 import ar.scraper.pcs.reglas.ReglaCompatibilidad;
+import ar.scraper.pcs.reglas.ReglaCoolerDeCpu;
 import ar.scraper.pcs.reglas.ReglaDdr;
 import ar.scraper.pcs.reglas.ReglaDdrPedidaMother;
 import ar.scraper.pcs.reglas.ReglaDdrPedidaRam;
@@ -45,7 +46,7 @@ public class PcBuilder {
 
     private static SlotDeArmado slotCooler(PreferenciasDeArmado prefs) {
         return new SlotDeArmado("cooler", "Cooler",
-                List.of(new ReglaSocketCooler(), new ReglaTipoCoolerPedido(prefs.tipoCooler())),
+                List.of(new ReglaCoolerDeCpu(), new ReglaSocketCooler(), new ReglaTipoCoolerPedido(prefs.tipoCooler())),
                 new CriterioPorEjesTecnicos(EjesTecnicos.COOLER));
     }
 

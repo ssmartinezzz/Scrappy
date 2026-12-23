@@ -13,6 +13,9 @@ public final class CoolerSpecsReader implements LectorDeSpecs {
 
     private static final String[] TOKENS_LIMPIEZA_O_PASTA = { "pasta", "grasa", "pano", "pad", "thermal" };
     private static final String[] TOKENS_LIDER_CASE_FAN = { "fan", "ventilador", "kit" };
+    private static final String[] TOKENS_LIDER_ACCESORIO = { "bracket", "soporte", "controladora", "enfriador" };
+    private static final String[] TOKENS_CPU = { "cpu", "procesador" };
+    private static final Pattern COOLER_PARA_GABINETE = Pattern.compile("^ (?:outlet )?coolers? (?:para|p|de) (?:el )?gabinetes? ");
     private static final String[] TOKENS_LIQUIDO = { "water", "aio", "liquid", "liquida", "liquido", "watercooling", "watercooler", "coreliquid", "masterliquid" };
     private static final String[] TOKENS_RADIADOR = { "240mm", "280mm", "360mm", "420mm" };
     private static final Pattern RADIADOR = Pattern.compile("^(\\d{3})mm$");
@@ -69,10 +72,18 @@ public final class CoolerSpecsReader implements LectorDeSpecs {
 
     private static TipoCooler tipoCooler(Tokens tokens) {
         if (tieneAlguno(tokens, TOKENS_LIMPIEZA_O_PASTA)) return TipoCooler.DESCONOCIDO;
-        if (esLiderCaseFan(tokens)) return TipoCooler.DESCONOCIDO;
+        if (esLiderAccesorio(tokens)) return TipoCooler.DESCONOCIDO;
+        if (COOLER_PARA_GABINETE.matcher(tokens.padded()).find()) return TipoCooler.DESCONOCIDO;
+        if (esLiderCaseFan(tokens) && !tieneAlguno(tokens, TOKENS_CPU)) return TipoCooler.DESCONOCIDO;
         if (esLiquido(tokens)) return TipoCooler.LIQUIDO;
         if (tokens.has("cooler") || tokens.has("disipador")) return TipoCooler.AIRE;
         return TipoCooler.DESCONOCIDO;
+    }
+
+    private static boolean esLiderAccesorio(Tokens tokens) {
+        String[] arr = tokens.array();
+        int i = (arr.length > 0 && arr[0].equals("outlet")) ? 1 : 0;
+        return arr.length > i && tieneAlguno(arr[i], TOKENS_LIDER_ACCESORIO);
     }
 
     private static boolean esLiderCaseFan(Tokens tokens) {
