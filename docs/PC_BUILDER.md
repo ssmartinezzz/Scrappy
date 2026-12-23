@@ -105,6 +105,9 @@ conoce el socket. La respuesta se acepta sólo si no pierde ninguna parte (en
 otra plataforma puede irse el cooler); si no, la PC queda igual y la fila avisa.
 Un solo pedido vivo: el nuevo aborta el anterior. Después de un cambio, o de
 **Usar**, una tira permite volver un paso sin pedir nada.
+El dibujo sólo anima lo que entra por un toque o por un armado nuevo (60 ms
+entre piezas), nunca al restaurar, cambiar, deshacer o redimensionar; con
+`prefers-reduced-motion` queda sólo la opacidad.
 
 **Fase 4** persiste el build (`saved_pcs` + `saved_pc_item`, molde
 `saved_outfits`, `gama_id` nullable desde `V35`) con Guardar en `/pcs` y

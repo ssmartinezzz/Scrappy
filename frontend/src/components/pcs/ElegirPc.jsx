@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { PASTEL_PARTE, pastelDeTipo } from '../../lib/pasteles';
 import {
@@ -9,9 +10,9 @@ import { MoneyInput } from '../ui/money-input';
 import AvisoDeError from './AvisoDeError';
 import GrupoEtiquetas from './GrupoEtiquetas';
 
-function gruposDe(eleccion, setEleccion, escritorio) {
+function gruposDe(eleccion, tocar, escritorio) {
   const etiqueta = (clave, texto, elegida, cambio, extra) => ({
-    clave, texto, elegida, onTocar: () => setEleccion(cambio), ...extra,
+    clave, texto, elegida, onTocar: () => tocar(cambio), ...extra,
   });
   const exclusivas = (campo, opciones, cambio) => opciones.map(o =>
     etiqueta(o.label, o.label, eleccion[campo] === o.value, cambio(o.value)));
@@ -63,6 +64,27 @@ function gruposDe(eleccion, setEleccion, escritorio) {
       filas: [opcionales('tamanioGabinete', gabinetes)],
     },
   ].filter(grupo => grupo.visible !== false);
+}
+
+function useEntradas(eleccion, setEleccion, escritorio) {
+  const [entrada, setEntrada] = useState({ escritorio, partes: [] });
+  if (entrada.escritorio !== escritorio) setEntrada({ escritorio, partes: [] });
+
+  function tocar(cambio) {
+    const antes = partesPedidas(eleccion);
+    const despues = partesPedidas(cambio(eleccion));
+    setEntrada(previa => ({
+      escritorio,
+      partes: despues.filter(parte => previa.partes.includes(parte) || !antes.includes(parte)),
+    }));
+    setEleccion(cambio);
+  }
+
+  function terminar(parte) {
+    setEntrada(previa => ({ ...previa, partes: previa.partes.filter(p => p !== parte) }));
+  }
+
+  return { entran: entrada.escritorio === escritorio ? entrada.partes : [], tocar, terminar };
 }
 
 function Avisos({ error, vacia }) {
@@ -169,7 +191,8 @@ export default function ElegirPc({ armador, escritorio, tituloRef }) {
   const { eleccion, setEleccion } = armador;
   const partes = partesPedidas(eleccion);
   const pedidos = resumenPedido(eleccion);
-  const grupos = gruposDe(eleccion, setEleccion, escritorio);
+  const { entran, tocar, terminar } = useEntradas(eleccion, setEleccion, escritorio);
+  const grupos = gruposDe(eleccion, tocar, escritorio);
   const primeroDelResto = grupos.find(g => !g.principal);
   const filas = grupos.map(({ titulo, pastel, filas: etiquetas }) => (
     <GrupoEtiquetas
@@ -197,7 +220,12 @@ export default function ElegirPc({ armador, escritorio, tituloRef }) {
         {titulo}
         <div className="mt-[32px] flex items-start gap-[48px]">
           <div className="sticky top-[16px] flex w-[clamp(340px,38vw,460px)] shrink-0 flex-col gap-[20px] rounded-[16px] bg-s2 p-[28px]">
-            <IlustracionPc partes={partes} className="h-auto max-h-[min(444px,calc(100dvh-392px))] w-full" />
+            <IlustracionPc
+              partes={partes}
+              entran={entran}
+              onEntrada={terminar}
+              className="h-auto max-h-[min(444px,calc(100dvh-392px))] w-full"
+            />
             <FormularioPresupuesto armador={armador} escritorio />
           </div>
           <div className="min-w-0 flex-1">{filas}</div>
@@ -210,7 +238,13 @@ export default function ElegirPc({ armador, escritorio, tituloRef }) {
     <>
       {titulo}
       <div className="flex items-start gap-[20px] bg-s2 px-[16px] py-[12px]">
-        <IlustracionPc partes={partes} detalle={false} className="h-[170px] w-[153px] shrink-0" />
+        <IlustracionPc
+          partes={partes}
+          entran={entran}
+          onEntrada={terminar}
+          detalle={false}
+          className="h-[170px] w-[153px] shrink-0"
+        />
         {pedidos.length > 0 && <Pediste pedidos={pedidos} />}
       </div>
       <div className="flex flex-col gap-[16px] px-[16px] py-[16px]">{filas}</div>

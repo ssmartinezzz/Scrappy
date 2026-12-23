@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchIndices, fetchPcPreferencia, fetchPcsBuilder, fmt, savePcPreferencia } from '../api';
 import {
-  anotarVistos, aplicarCambio, avisoDeCambio, pedidoDeCambio, revisarCambio,
+  anotarVistos, aplicarCambio, avisoDeCambio, partesElegidas, pedidoDeCambio, revisarCambio,
 } from '../lib/pcArmada';
 import { ELECCION_INICIAL, aPeticion, aPreferencia, desdePreferencia } from '../lib/pcs';
 
@@ -35,6 +35,7 @@ export function useArmadorPc(onSavePc) {
   const [cambiando, setCambiando] = useState(null);
   const [aviso, setAviso] = useState(null);
   const [vuelta, setVuelta] = useState(null);
+  const [porEntrar, setPorEntrar] = useState([]);
   const controlRef = useRef(null);
 
   useEffect(() => () => controlRef.current?.abort(), []);
@@ -91,6 +92,7 @@ export function useArmadorPc(onSavePc) {
       setPedido(nueva);
       setVistos(anotarVistos({}, resp.picks ?? []));
       setVuelta(null);
+      setPorEntrar(partesElegidas(resp.picks ?? []));
     } catch {
       if (!signal.aborted) setError(SIN_CONEXION);
     } finally {
@@ -110,6 +112,7 @@ export function useArmadorPc(onSavePc) {
 
   function reemplazar(objetivo, nueva, previas) {
     setData(nueva);
+    setPorEntrar([]);
     setVuelta({ ...objetivo, antes: data, despues: nueva });
     setVistos(anotarVistos(previas, nueva.picks));
   }
@@ -151,6 +154,7 @@ export function useArmadorPc(onSavePc) {
     setError(null);
     setData(vuelta.antes);
     setVuelta(null);
+    setPorEntrar([]);
   }
 
   async function guardar() {
@@ -177,6 +181,15 @@ export function useArmadorPc(onSavePc) {
     cortar();
     setData(null);
     setError(null);
+    setPorEntrar([]);
+  }
+
+  function entro(parte) {
+    setPorEntrar(previas => previas.filter(p => p !== parte));
+  }
+
+  function sinEntrada() {
+    setPorEntrar([]);
   }
 
   const armada = tieneContenido(data);
@@ -194,6 +207,9 @@ export function useArmadorPc(onSavePc) {
     estadoGuardado: guardado.data === data ? guardado.estado : '',
     generar,
     rearmar,
+    porEntrar,
+    entro,
+    sinEntrada,
     cambiando,
     aviso,
     vuelta: vuelta && vuelta.despues === data ? vuelta : null,

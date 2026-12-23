@@ -14,6 +14,7 @@ export default function PcsPanel({ onSavePc } = {}) {
   const desplazamientoRef = useRef(null);
   const tituloRef = useRef(null);
   const armadaPrevia = useRef(armada);
+  if (!escritorio && armador.porEntrar.length > 0) armador.sinEntrada();
 
   useEffect(() => {
     if (armadaPrevia.current === armada) return;

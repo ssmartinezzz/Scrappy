@@ -297,21 +297,62 @@ export function DibujoParte({ parte, className }) {
   );
 }
 
-export default function IlustracionPc({ partes = [], detalle = true, className }) {
+const ORDEN_DE_ARMADO = ['gabinete', 'mother', 'cpu', 'ram', 'disco', 'cooler', 'fuente', 'gpu'];
+const PASO_DE_ARMADO_MS = 60;
+
+function Pieza({ parte, entra, espera, children }) {
+  return (
+    <g
+      className="pc-pieza"
+      data-entra={entra ? parte : undefined}
+      style={entra && espera > 0 ? { '--pc-espera': `${espera}ms` } : undefined}
+    >
+      {children}
+    </g>
+  );
+}
+
+export default function IlustracionPc({
+  partes = [], detalle = true, className, entran = [], secuencia = false, onEntrada,
+}) {
   const puestas = new Set(partes);
+  const entrando = new Set(entran.filter(parte => puestas.has(parte)));
+  const enOrden = ORDEN_DE_ARMADO.filter(parte => puestas.has(parte));
   const g = grosorPara(detalle);
   const comun = { detalle, g };
+  const pieza = parte => ({
+    parte,
+    entra: entrando.has(parte),
+    espera: secuencia ? enOrden.indexOf(parte) * PASO_DE_ARMADO_MS : 0,
+  });
+  const mother = puesta => <Mother puesta={puesta} conCpu={puestas.has('cpu')} {...comun} />;
+  const bahia = gabinete => <BahiaDeFuente gabinete={gabinete} {...comun} />;
+
+  function alTerminar(evento) {
+    const parte = evento.target.getAttribute('data-entra');
+    if (parte) onEntrada?.(parte);
+  }
+
   return (
-    <svg viewBox="0 0 420 466" className={className} aria-hidden="true" focusable="false">
-      <Gabinete puesto={puestas.has('gabinete')} g={g} />
-      <Mother puesta={puestas.has('mother')} conCpu={puestas.has('cpu')} {...comun} />
-      {puestas.has('cpu') && <Cpu {...comun} />}
-      {puestas.has('ram') && <Ram {...comun} />}
-      {puestas.has('disco') && <Disco {...comun} />}
-      {puestas.has('cooler') && <Cooler g={g} />}
-      <BahiaDeFuente gabinete={puestas.has('gabinete')} {...comun} />
-      {puestas.has('gpu') && <Gpu conFuente={puestas.has('fuente')} {...comun} />}
-      {puestas.has('fuente') && <Fuente conMother={puestas.has('mother')} {...comun} />}
+    <svg
+      viewBox="0 0 420 466"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+      onAnimationEnd={alTerminar}
+    >
+      {entrando.has('gabinete') && <g data-contorno="gabinete"><Gabinete puesto={false} g={g} /></g>}
+      <Pieza {...pieza('gabinete')}><Gabinete puesto={puestas.has('gabinete')} g={g} /></Pieza>
+      {entrando.has('mother') && <g data-contorno="mother">{mother(false)}</g>}
+      <Pieza {...pieza('mother')}>{mother(puestas.has('mother'))}</Pieza>
+      {puestas.has('cpu') && <Pieza {...pieza('cpu')}><Cpu {...comun} /></Pieza>}
+      {puestas.has('ram') && <Pieza {...pieza('ram')}><Ram {...comun} /></Pieza>}
+      {puestas.has('disco') && <Pieza {...pieza('disco')}><Disco {...comun} /></Pieza>}
+      {puestas.has('cooler') && <Pieza {...pieza('cooler')}><Cooler g={g} /></Pieza>}
+      {entrando.has('gabinete') && <g data-contorno="bahia">{bahia(false)}</g>}
+      <Pieza {...pieza('gabinete')}>{bahia(puestas.has('gabinete'))}</Pieza>
+      {puestas.has('gpu') && <Pieza {...pieza('gpu')}><Gpu conFuente={puestas.has('fuente')} {...comun} /></Pieza>}
+      {puestas.has('fuente') && <Pieza {...pieza('fuente')}><Fuente conMother={puestas.has('mother')} {...comun} /></Pieza>}
     </svg>
   );
 }

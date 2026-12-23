@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { cn } from '@/lib/utils';
 import { useArrastreCierre } from '../../hooks/useArrastreCierre';
 import { pastelDeParte } from '../../lib/pasteles';
 import { nombreConArticulo, parteDeSlot, resumenPlataforma } from '../../lib/pcArmada';
@@ -52,11 +53,11 @@ function Asa({ panelRef, onCerrar }) {
   );
 }
 
-export default function SelectorDeCambio({ slot, picks, escritorio, onElegir, onCerrar, devolverFocoA }) {
+export default function SelectorDeCambio({ abierto, slot, picks, escritorio, onElegir, onCerrar, devolverFocoA }) {
   const panelRef = useRef(null);
   const estilo = { background: pastelDeParte(parteDeSlot(slot)), color: 'var(--tinta-pastel)' };
-  const alCambiar = abierto => {
-    if (!abierto) onCerrar();
+  const alCambiar = siguiente => {
+    if (!siguiente) onCerrar();
   };
   const alCerrarFoco = evento => {
     evento.preventDefault();
@@ -66,9 +67,13 @@ export default function SelectorDeCambio({ slot, picks, escritorio, onElegir, on
 
   if (escritorio) {
     return (
-      <Dialog open onOpenChange={alCambiar}>
+      <Dialog open={abierto} onOpenChange={alCambiar}>
         <DialogContent
-          className="gap-[16px] border-0 p-[24px]"
+          className={cn(
+            'pc-selector gap-[16px] border-0 p-[24px]',
+            'data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-1/2',
+            'data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-1/2'
+          )}
           style={estilo}
           aria-describedby={undefined}
           onCloseAutoFocus={alCerrarFoco}
@@ -80,11 +85,11 @@ export default function SelectorDeCambio({ slot, picks, escritorio, onElegir, on
   }
 
   return (
-    <Sheet open onOpenChange={alCambiar}>
+    <Sheet open={abierto} onOpenChange={alCambiar}>
       <SheetContent
         ref={panelRef}
         side="bottom"
-        className="flex flex-col gap-[16px] px-[16px] pb-[calc(16px+env(safe-area-inset-bottom))] pt-0"
+        className="pc-selector flex flex-col gap-[16px] px-[16px] pb-[calc(16px+env(safe-area-inset-bottom))] pt-0"
         style={estilo}
         aria-describedby={undefined}
         onCloseAutoFocus={alCerrarFoco}
