@@ -467,6 +467,7 @@ function PcsRoute() {
             createdAt: new Date().toISOString(),
           }});
         }
+        return Boolean(result?.ok);
       }}
     />
   );

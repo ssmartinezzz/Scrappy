@@ -6,6 +6,7 @@ import {
 } from '../../lib/pcs';
 import IlustracionPc from '../IlustracionPc';
 import { MoneyInput } from '../ui/money-input';
+import AvisoDeError from './AvisoDeError';
 import GrupoEtiquetas from './GrupoEtiquetas';
 
 function gruposDe(eleccion, setEleccion, escritorio) {
@@ -67,11 +68,7 @@ function gruposDe(eleccion, setEleccion, escritorio) {
 function Avisos({ error, vacia }) {
   return (
     <>
-      {error && (
-        <div role="alert" className="rounded-btn border border-warning bg-s1 px-[16px] py-[12px] text-[.88rem] text-warning">
-          {error}
-        </div>
-      )}
+      <AvisoDeError mensaje={error} />
       {vacia && (
         <output className="block text-center text-[.9rem] text-t3">No se encontró ningún componente.</output>
       )}

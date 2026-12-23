@@ -25,6 +25,8 @@ export const PASTEL_PARTE = {
   gabinete: '#DAD9D5',
 };
 
+export const PASTEL_EXCEDENTE = PASTEL_PARTE.gpu;
+
 const PASTEL_NEUTRO = PASTEL_RUBRO.construccion;
 
 const PASTEL_TIPO = {
