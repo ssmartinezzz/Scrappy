@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.microsoft.playwright.Page;
 
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.*;
@@ -17,6 +18,7 @@ public class TiendanubePage extends StorePage implements CatalogPage {
 
     public static final int MAX_PAGINAS_DEFAULT = 60;
 
+    private static final Pattern NUMERO_DE_PAGINA = Pattern.compile("[?&/]page[=/](\\d{1,6})\\b");
     private static final Pattern GIFT_CARD = Pattern.compile(
             "\\b(gift\\s*cards?|tarjetas?\\s+de\\s+regalo)\\b",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -349,6 +351,7 @@ public class TiendanubePage extends StorePage implements CatalogPage {
             }
 
             String nextUrl = nextPageUrl(startUrl, pagina);
+            if (retrocede(nextUrl, pagina)) nextUrl = null;
 
             if (nextUrl == null && pagina < maxPaginas) {
                 String candidata = urlPagina(startUrl, pagina + 1);
@@ -542,6 +545,12 @@ public class TiendanubePage extends StorePage implements CatalogPage {
             "return JSON.stringify(results);" +
             "})()";
     }
+    static boolean retrocede(String url, int paginaActual) {
+        if (url == null) return false;
+        Matcher m = NUMERO_DE_PAGINA.matcher(url);
+        return m.find() && Integer.parseInt(m.group(1)) <= paginaActual;
+    }
+
     static boolean repiteLaAnterior(List<String> urlsDePagina, Set<String> anterior) {
         Set<String> actual = urlsDePagina.stream()
                 .filter(StringUtils::isNotBlank).collect(Collectors.toSet());
