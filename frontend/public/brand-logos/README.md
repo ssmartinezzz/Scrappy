@@ -146,3 +146,4 @@ result by eye and add white marks to `LOGOS_SOBRE_OSCURO`. Stores behind a WAF (
 | Play Doh | `play-doh.svg` | https://commons.wikimedia.org/wiki/File:Play_doh_craftbrand_logo.svg | wikimedia Commons |
 | Flint | `flint.png` | https://acdn-us.mitiendanube.com/stores/006/007/424/themes/common/logo-1927810000-1749657005-f81ea3fd5b5bdafb52757bcab3c252021749657005.ico | store site (favicon: the header logo is a seasonal one) |
 | Lufit | `lufit.png` | https://acdn-us.mitiendanube.com/stores/001/407/992/themes/common/logo-1672997174-1767630438-e47ca7a486ecc572cffc3401c9c459e91767630438.ico | store site (favicon: the header logo is a seasonal one) |
+| Blinktrash | `blinktrash.png` | https://acdn-us.mitiendanube.com/stores/005/724/763/themes/common/logo-2812523662011568839-1769705887-bd02b8ecc2453c91b58f5af5233bac441769705888-480-0.webp | store site |

@@ -283,6 +283,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V179` | `sitio_plataforma_check` suma `flint` (Tiendanube con page propia) |
 | `V180` | Seed de Flint y ENA (Shopify), tiendas de marca propia de suplementos (`monomarca`, `rubro_por_defecto = 'suplementos'`), y la fila `Flint` en `marca` |
 | `V181` | Seed de Lufit (Tiendanube, gym de mujer, marca propia): fila en `sitio` con `monomarca` y su fila en `marca` |
+| `V182` | Seed de Blinktrash (Tiendanube, coleccionables, `rubro_por_defecto = 'juguetes'`), 18 marcas de juguetes y la sub `Model Kit` de `Figura Coleccionable` |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -8037,4 +8038,33 @@ DELETE FROM flyway_schema_history WHERE version = '181';
 -- <<< rollback:V181
 ```
 
-Un sitio con productos, corridas o promos se conserva junto con su marca. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V180`.
+Un sitio con productos, corridas o promos se conserva junto con su marca. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V182` y antes que el de `V180`.
+
+---
+
+## `V182` — seed de Blinktrash, marcas de juguetes y `Model Kit`
+
+Blinktrash (`blinktrashh.com.ar`, con doble `h`) vende figuras, model kits, Playmobil, autos a escala y TCG de muchas marcas sobre Tiendanube: `rubro_por_defecto = 'juguetes'`, sin `monomarca`. Las 18 marcas van con `BrandExtractor.MARCAS_DE_JUGUETES` (FK de `productos.marca`) y la sub `Model Kit` con `FiguraColeccionableSubcategoryResolver`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V182
+UPDATE productos SET sub_categoria = NULL WHERE categoria = 'Figura Coleccionable' AND sub_categoria = 'Model Kit';
+DELETE FROM sub_categoria_chip WHERE categoria = 'Figura Coleccionable' AND sub_categoria = 'Model Kit';
+DELETE FROM sub_categoria s WHERE s.nombre = 'Model Kit'
+  AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sub_categoria = s.nombre)
+  AND NOT EXISTS (SELECT 1 FROM sitio_categoria sc WHERE sc.sub_categoria = s.nombre)
+  AND NOT EXISTS (SELECT 1 FROM sub_categoria_chip k WHERE k.sub_categoria = s.nombre)
+  AND NOT EXISTS (SELECT 1 FROM categoria_rubro r WHERE r.sub_categoria = s.nombre);
+UPDATE productos SET marca = NULL WHERE marca IN ('Playmobil', 'Blokees', 'McFarlane', 'Jada', 'Hot Toys', 'Iron Studios', 'Mezco', 'Jazwares', 'Kotobukiya', 'Kaiyodo', 'Joytoy', 'Kenner', 'Sideshow', 'Max Factory', 'Ultra Pro', 'Dragon Shield', 'Devir', 'Konami');
+DELETE FROM marca WHERE nombre IN ('Playmobil', 'Blokees', 'McFarlane', 'Jada', 'Hot Toys', 'Iron Studios', 'Mezco', 'Jazwares', 'Kotobukiya', 'Kaiyodo', 'Joytoy', 'Kenner', 'Sideshow', 'Max Factory', 'Ultra Pro', 'Dragon Shield', 'Devir', 'Konami');
+DELETE FROM sitio s WHERE s.sitio_key = 'blinktrash'
+  AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sitio_key = s.sitio_key)
+  AND NOT EXISTS (SELECT 1 FROM scrape_run_site r WHERE r.sitio_key = s.sitio_key)
+  AND NOT EXISTS (SELECT 1 FROM promo_financiacion f WHERE f.sitio_key = s.sitio_key);
+DELETE FROM flyway_schema_history WHERE version = '182';
+-- <<< rollback:V182
+```
+
+Un sitio con productos, corridas o promos se conserva. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V181`.

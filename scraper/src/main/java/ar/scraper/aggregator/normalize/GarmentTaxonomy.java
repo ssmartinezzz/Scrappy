@@ -2176,7 +2176,8 @@ public final class GarmentTaxonomy {
 
     public static final String[] KW_JUEGO_DE_MESA_LIDER = {
         " juego de mesa"," juegos de mesa"," board game"," boardgame"," juego de cartas"," juegos de cartas",
-        " juego de tablero"," juegos de tablero"," card game"
+        " juego de tablero"," juegos de tablero"," card game",
+        " devir "," juego de naipes"
     };
     public static final String[] KW_JUEGO_DE_MESA_CALIFICADOR = {
         " tcg "," tcg:"," tcg,"," tcg-"," trading card"," card game"," booster pack"," booster box"," booster bundle",
@@ -2184,21 +2185,25 @@ public final class GarmentTaxonomy {
     };
     public static final String[] KW_TCG = {
         " tcg "," tcg:"," tcg,"," tcg-"," tcg)"," trading card"," booster pack"," booster box"," booster bundle",
-        " booster display"," elite trainer box"," etb)"
+        " booster display"," elite trainer box"," etb)",
+        " dragon shield "," deck protector "," ultimate guard "," deckbox "," lairen "," magic modern horizons"," bundle ingles "
     };
     public static final String[] KW_TCG_CON_FRANQUICIA_CALIFICADOR = {
-        " card game "," card game:"," starter deck"," structure deck"," booster"," carddass"
+        " card game "," card game:"," starter deck"," structure deck"," booster"," carddass",
+        " battle deck"," theme deck"," commander deck"," draft night"," premium collection"," mega pack"," sobres "," barajas "," deck "
     };
     public static final String[] KW_TCG_FRANQUICIA = {
         " pokemon"," dragon ball"," magic the gathering"," magic:"," mtg "," lorcana"," yu-gi-oh"," yugioh"," yu gi oh",
-        " one piece"," digimon"
+        " one piece"," digimon",
+        " magic lorwyn"," yi gi oh"
     };
     public static final String[] KW_TCG_VETO = {
         " taza "," mug "," llavero"," keychain"," funda "," remera"," camiseta"," mochila"," peluche"," plush"," figura"," figure",
         " nintendo switch"," playstation"," xbox"," ps4 "," ps5 "
     };
     public static final String[] KW_PELUCHE_LIDER = {
-        " peluche "," peluches "," peluchito"," plush "," plush,"," plushie"," plushies "
+        " peluche "," peluches "," peluchito"," plush "," plush,"," plushie"," plushies ",
+        " stitch peluche "
     };
     public static final String[] KW_PELUCHE_CALIFICADOR = { " plush "," plush,"," plushie"," plushies " };
     public static final String[] KW_PELUCHE_VETO = {
@@ -2274,8 +2279,82 @@ public final class GarmentTaxonomy {
     };
     public static final String[] KW_VIDEOJUEGO_LIDER = { " videojuego "," videojuegos " };
 
+    public static final String[] KW_TCG_ACCESORIO_LIDER = {
+        " ultra pro ", " folios ultra pro ", " bandeja para dados "
+    };
+
+    public static final String[] KW_JUEGO_DE_ROL = {
+        " juego de rol "
+    };
+
+    public static final String[] KW_LINEA_DE_FIGURAS = {
+        " model kit", " gunpla", " sd gundam", " entry grade ", " action base ", " figuarts", " chogokin", " revoltech",
+        " metalfigs", " mafex", " joytoy", " hot toys ", " mezco", " kotobukiya", " sideshow", " blokees", " mcfarlane",
+        " marvel universe ", " marvel select ", " marvel legends ", " dc comics signature", " dc signature collection",
+        " dc classics ", " dc universe ", " dc direct ", " dc collectibles ", " domez ", " zoteki ", " play arts kai",
+        " playarts kai", " world box ", " megahouse ", " tamashii", " d-arts ", " shokugan ", " ultimagear ",
+        " figure rise ", " medicom ", " toynami ", " premium format ", " motion statue", " action statue",
+        " figura de accion", " figuras de accion", " figura coleccionable", " figura accion ", " adult collector",
+        " super warriors figure", " good smile ", " mini figura ", " mini figuras ", " iron studio ", " neca ",
+        " diamond select ", " figura de plomo ", " vinyl idolz ", " super action ", " set de figuras ", " figuras anime ",
+        " figura anime ", " fine art statue ", " maketoys ", " mech fans toys ", " badcube ", " igear ", " sotatoys ",
+        " figure set ", " escala 1/6 ", " signature collection ", " matty collector ", " play imaginative ", " 1/6 scale ",
+        " ko toys ", " galoob ", " justice league unlimited ", " evil-lyn he-man ", " one: 12 ", " blizzard collectibles ",
+        " mashup collectibles ", " cazafantasmas ghostbusters ", " comic books heroes "
+    };
+
+    public static final String[] KW_FRANQUICIA_DE_FIGURAS = {
+        " star wars ", " ghostbusters ", " cazafantasmas ", " masters of the universe ", " street fighter ",
+        " transformers ", " gundam ", " evangelion ", " saint seiya ", " saintseiya ", " macross ", " super mario ",
+        " sonic ", " batman ", " marvel ", " thundercats ", " minecraft ", " gravity falls ", " toy story ", " dbz ",
+        " dragon ball ", " he-man ", " tortugas ninja", " pokemon ", " looney tunes ", " evil-lyn ",
+        " five nights at freddys ", " justice league ", " superman ", " futurama ", " yu-gi-oh ", " mazinger ",
+        " walking dead ", " one piece ", " naruto ", " sagat ", " evangelion eva "
+    };
+
+    public static final String[] KW_FABRICANTE_DE_FIGURAS = {
+        " hasbro ", " mattel ", " kenner ", " jada ", " jazwares ", " jakks", " applause ", " galoob ", " playmates ",
+        " figura ", " figuras ", " statue ", " bandai ", " 1:32 ", " 1:10 ", " 1/10 ", " optikk ", " pack x3 ", " pvc ",
+        " 3'75 ", " hg "
+    };
+
+    public static final String[] KW_LINEA_DE_JUGUETES = {
+        " hot wheels ", " mega construx ", " playmobil ", " matchbox ", " hotwheels ", " goo jit zu ", " terror fried ",
+        " greenlight 1:", " hollywood rides ", " pullback "
+    };
+
+    public static final String[] KW_LINEA_VETO = {
+        " remera", " camiseta", " buzo", " campera ", " gorra", " gorro", " medias ", " mochila", " bolso ", " billetera",
+        " reloj ", " llavero", " keychain", " taza ", " mug ", " vaso ", " vasos ", " lampara ", " velador ", " peluche",
+        " plush", " libro ", " manga ivrea", " ivrea ", " comic pack x", " ps4 ", " ps5 ", " playstation", " xbox",
+        " switch ", " rompecabezas", " puzzle ", " bicicleta", " pijama", " zapatilla", " disfraz", " cartuchera",
+        " lunchera", " botella ", " sticker", " cuaderno", " mantel", " poster ", " funda ", " cuadro ", " alfombra",
+        " mousepad", " funko", " amiibo", " juego de mesa", " tcg ", " booster", " ojota", " sandalia", " perfume",
+        " colonia ", " shampoo", " sabana", " acolchado", " toallon", " andador", " triciclo", " pileta ", " inflable",
+        " globo ", " cotillon", " mould king ", " monopoly", " lego ", " micro bloques ", " nintendo 3ds ", " pouch",
+        " pinata"
+    };
+
+    public static final String[] KW_RADIO_CONTROL_LIDER = {
+        " auto ", " mini auto ", " mini racer ", " mini tanque ", " mini tiburon ", " moto acuatica ", " tanque ",
+        " camioneta ", " helicoptero ", " lancha "
+    };
+
+    public static final String[] KW_RADIO_CONTROL = {
+        " rc ", " radio control ", " control remoto ", " radiocontrol "
+    };
+
+    public static final String[] KW_ESCALA_DE_AUTO = {
+        " 1:18 ", " 1:24 ", " 1:32 ", " 1:43 ", " 1:64 "
+    };
+
+    public static final String[] KW_FABRICANTE_DE_AUTOS = {
+        " jada ", " greenlight ", " majorette ", " maisto ", " bburago "
+    };
+
     public static final String[] KW_LIBRO_LIDER = {
-        " libro "," libros "," comic "," comics "," artbook "," novela ligera "," light novel"," tomo "
+        " libro "," libros "," comic "," comics "," artbook "," novela ligera "," light novel"," tomo ",
+        " revista "," almanaque sports "
     };
     public static final String[] KW_LIBRO_CALIFICADOR = {
         " ivrea"," ovni press"," kemuri"," distrito manga"," planeta comic"," norma editorial"," milky way ediciones",
@@ -2284,7 +2363,8 @@ public final class GarmentTaxonomy {
         " paginas"," tomo "," vol. "," inio asano"," junji ito"," urasawa",
         " the legend of zelda 01:"," the legend of zelda 02:"," the legend of zelda 03:"," the legend of zelda 04:",
         " the legend of zelda 05:"," the legend of zelda 06:"," the legend of zelda 07:"," the legend of zelda 08:",
-        " the legend of zelda 09:"," the legend of zelda 10:"
+        " the legend of zelda 09:"," the legend of zelda 10:",
+        " edicion salvat"
     };
     public static final String[] KW_LIBRO_VETO = { " decorativ" };
     public static final String[] KW_MANGA_SERIE = {

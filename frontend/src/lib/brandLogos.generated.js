@@ -12,6 +12,7 @@ export const LOGO_FILES_BY_NAME = {
   "barbie": "barbie.svg",
   "barnes": "barnes.png",
   "batuk": "batuk.png",
+  "blinktrash": "blinktrash.png",
   "brooks": "brooks.svg",
   "bsn": "bsn.svg",
   "bulks": "bulks.png",

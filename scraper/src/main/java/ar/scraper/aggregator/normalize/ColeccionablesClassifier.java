@@ -14,13 +14,16 @@ final class ColeccionablesClassifier implements FamiliaClassifier {
     private boolean esTcg(TextoClasificable texto) {
         if (texto.contiene(GarmentTaxonomy.KW_TCG_VETO)) return false;
         return texto.contiene(GarmentTaxonomy.KW_TCG)
+                || texto.sinPrefijoDeVentaEmpiezaCon(GarmentTaxonomy.KW_TCG_ACCESORIO_LIDER)
                 || (texto.contiene(GarmentTaxonomy.KW_TCG_FRANQUICIA)
                     && texto.contiene(GarmentTaxonomy.KW_TCG_CON_FRANQUICIA_CALIFICADOR));
     }
 
     private boolean esJuegoDeMesa(TextoClasificable texto) {
         return texto.sinPrefijoDeVentaEmpiezaCon(GarmentTaxonomy.KW_JUEGO_DE_MESA_LIDER)
-                || texto.contiene(GarmentTaxonomy.KW_JUEGO_DE_MESA_CALIFICADOR);
+                || texto.contiene(GarmentTaxonomy.KW_JUEGO_DE_MESA_CALIFICADOR)
+                || (texto.contiene(GarmentTaxonomy.KW_JUEGO_DE_ROL)
+                    && !texto.sinPrefijoDeVentaEmpiezaCon(GarmentTaxonomy.KW_LIBRO_LIDER));
     }
 
     private boolean esPeluche(TextoClasificable texto) {
