@@ -15,6 +15,7 @@ public class CategoryClassifier {
     private static final AccesorioDeTelefonoClassifier ACCESORIO_DE_TELEFONO = new AccesorioDeTelefonoClassifier();
 
     private static final FamiliaClassifier[] FAMILIAS_DE_TIEMPO_LIBRE = {
+        new LineasDeJuguetesClassifier(),
         new CamarasClassifier(),
         new BicicletasClassifier(),
         new FitnessClassifier(),

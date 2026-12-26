@@ -36,9 +36,9 @@ class V166SubcategoriaJuguetesTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection(); Statement st = c.createStatement()) {
             assertThat(columna(st, "SELECT sub_categoria FROM sub_categoria_chip WHERE categoria = 'Figura Coleccionable' ORDER BY orden"))
                     .containsExactly("Amiibo", "Figura Mini de Videojuego", "Blind Box y Miniatura", "Figura Articulada",
-                            "Figura de Premio", "Estatua y Diorama");
+                            "Figura de Premio", "Estatua y Diorama", "Model Kit");
             assertThat(columna(st, "SELECT count(*) FROM sub_categoria_chip WHERE categoria = 'Artículo de Bebé'")).containsExactly("14");
-            assertThat(columna(st, "SELECT count(*) FROM sub_categoria_chip WHERE categoria IN (" + CATEGORIAS + ")")).containsExactly("20");
+            assertThat(columna(st, "SELECT count(*) FROM sub_categoria_chip WHERE categoria IN (" + CATEGORIAS + ")")).containsExactly("21");
             assertThat(columna(st, "SELECT count(*) FROM sub_categoria_chip WHERE categoria IN ('Juguete', 'Peluche', 'Juego de Mesa')")).containsExactly("0");
             assertThat(columna(st, "SELECT categoria FROM sub_categoria_chip k WHERE NOT EXISTS (SELECT 1 FROM sub_categoria s WHERE s.nombre = k.sub_categoria)")).isEmpty();
         }
@@ -55,7 +55,7 @@ class V166SubcategoriaJuguetesTest extends PostgresTestBase {
                 st.executeUpdate("INSERT INTO productos (url, sitio, nombre, precio, rubro, categoria, sub_categoria) VALUES ('" + URL + "ami', 'Hadriatica', "
                         + "'Amiibo Kirby', 1000, 'juguetes', 'Figura Coleccionable', 'Amiibo')");
 
-                st.execute(DocumentedRollback.sqlFor("V166"));
+                st.execute(DocumentedRollback.sqlWithNewer("V166"));
 
                 assertThat(columna(st, "SELECT coalesce(sub_categoria, 'NULL') FROM productos WHERE url = '" + URL + "coc'")).containsExactly("NULL");
                 assertThat(columna(st, "SELECT coalesce(sub_categoria, 'NULL') FROM productos WHERE url = '" + URL + "ami'")).containsExactly("NULL");

@@ -20,10 +20,12 @@ public final class FranquiciaDeJuguete {
             Map.entry(" magic the gathering", "Magic: The Gathering"),
             Map.entry(" magic:", "Magic: The Gathering"),
             Map.entry(" mtg ", "Magic: The Gathering"),
+            Map.entry(" magic lorwyn", "Magic: The Gathering"),
             Map.entry(" lorcana", "Lorcana"),
             Map.entry(" yu-gi-oh", "Yu-Gi-Oh!"),
             Map.entry(" yugioh", "Yu-Gi-Oh!"),
             Map.entry(" yu gi oh", "Yu-Gi-Oh!"),
+            Map.entry(" yi gi oh", "Yu-Gi-Oh!"),
             Map.entry(" one piece", "One Piece"),
             Map.entry(" digimon", "Digimon"));
 

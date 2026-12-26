@@ -3,7 +3,7 @@ import { SITIO_LOGO_MARCA, getBrandLogoUrl } from './brandLogos.js';
 
 export const LABELS = {
   ambiancedeco: 'Ambiance Deco', arredo: 'Arredo', armytech: 'Armytech', ayrun: 'Ayrun', baesics: 'Baesics',
-  barnes: 'Barnes', batuk: 'Batuk', bulks: 'Bulks', bullbenny: 'Bullbenny',
+  barnes: 'Barnes', batuk: 'Batuk', blinktrash: 'Blinktrash', bulks: 'Bulks', bullbenny: 'Bullbenny',
   burtonargentina: 'Burton', cetrogar: 'Cetrogar', city: 'City', compragamer: 'CompraGamer', dcshoes: 'DC Shoes',
   dellorean: 'Dellorean', easy: 'Easy', eldon: 'Eldon', elmundodeljuguete: 'El Mundo del Juguete', ena: 'ENA',
   entreno: 'Entreno', equus: 'Equus', flint: 'Flint', flowin: 'Flowin', forever: 'Forever', fravega: 'Frávega',

@@ -34,7 +34,9 @@ public class BrandExtractor {
         "Funko","LEGO","Hot Wheels","Barbie","Ditoys","Dolce Bambino","Ruibal","Squishmallows",
         "Sanei","Pinypon","Hasbro","Banpresto","Zuru","LOL Surprise","Duravit","Rasti","Nerf",
         "Play Doh","Bandai","Cry Babies","Fisher Price","Good Smile","Tiny Love","Top Toys",
-        "Matchbox","Mattel"
+        "Matchbox","Mattel","Playmobil","Blokees","McFarlane","Jada","Hot Toys","Iron Studios",
+        "Mezco","Jazwares","Kotobukiya","Kaiyodo","Joytoy","Kenner","Sideshow","Max Factory",
+        "Ultra Pro","Dragon Shield","Devir","Konami"
     );
 
     static final List<String> MARCAS_SOLO_DE_SUPLEMENTOS = List.of("Flint");
