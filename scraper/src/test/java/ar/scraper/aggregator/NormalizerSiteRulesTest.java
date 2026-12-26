@@ -19,6 +19,7 @@ import io.qameta.allure.Feature;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
@@ -40,7 +41,8 @@ class NormalizerSiteRulesTest {
                 "kingofthekongo", new Sitio("Kingofthekongo", "kingofthekongo", "tiendanube", false, null, "config", true),
                 "midway", new Sitio("Midway", "midway", "tiendanube", false, null, "config", false),
                 "laspepas", new Sitio("Laspepas", "laspepas", "magento", false, null, "config", true),
-                "ayrun", new Sitio("Ayrun", "ayrun", "tiendanube", false, null, "config", true)));
+                "ayrun", new Sitio("Ayrun", "ayrun", "tiendanube", false, null, "config", true),
+                "lufit", new Sitio("Lufit", "lufit", "tiendanube", false, null, "config", true)));
         return new NormalizerService(new PackQuantityDetector(), new CategoryClassifier(), new BrandExtractor(),
                 new GenderResolver(), new SizeNormalizer(), new SubcategoryResolver(),
                 TestRubros.resolver(registry), new GymratTagger(), new SportResolver(), registry,
@@ -90,6 +92,23 @@ class NormalizerSiteRulesTest {
     void ayrunIsMujer(String nombre) {
         assertThat(normalizar("Ayrun", nombre, "").genero()).isEqualTo("mujer");
         assertThat(normalizar("Ayrun", nombre, "unisex").genero()).isEqualTo("mujer");
+    }
+
+    @ParameterizedTest(name = "[{index}] {0} -> {1}")
+    @CsvSource({
+        "Biker Push up Gris, Calza",
+        "Musculosa Rush Seamless Negro, Musculosa",
+        "OUTLET Top Savage Seamless Blanco (SIN CAMBIO), Top",
+        "Catsuit Shade Seamless Negro (Con frunce sutil), Traje Deportivo",
+        "Set seamless importado Amelia Mostaza, Conjunto"
+    })
+    @DisplayName("every Lufit product is mujer and gymrat; a colour named mostaza is not food")
+    void lufitIsWomensGymWear(String nombre, String categoria) {
+        Product p = normalizar("Lufit", nombre, "");
+        assertThat(p.categoria()).isEqualTo(categoria);
+        assertThat(p.genero()).isEqualTo("mujer");
+        assertThat(p.marca()).isEqualTo("Lufit");
+        assertThat(p.gymrat()).isTrue();
     }
 
     @Test

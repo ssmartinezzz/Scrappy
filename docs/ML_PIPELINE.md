@@ -638,7 +638,7 @@ de audio; los `My Arcade` son `Consola`; y `Combo Actualización ...` es `Combo 
 ` rx 4..9`, ` arc a3/a5/a7/b5/pro `.
 
 **Género fijo por sitio.** `NormalizerService.GENERO_FIJO_POR_SITIO` (sitio → género) gana
-sobre todo: `elmundodeljuguete` → `infantil`, `equus` → `hombre`, `laspepas` y `ayrun` → `mujer`.
+sobre todo: `elmundodeljuguete` → `infantil`, `equus` → `hombre`, `laspepas`, `ayrun` y `lufit` → `mujer`.
 
 **Ruido a `Otros` por sitio.** `NormalizerService.PALABRAS_OTROS_POR_SITIO` manda a `Otros`, antes
 del clasificador, los nombres con ciertas palabras completas sólo en ese sitio: `oneplaceworld`

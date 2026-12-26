@@ -10,7 +10,8 @@ final class NutricionTempranaClassifier implements FamiliaClassifier {
 
     @Override
     public String clasificar(TextoClasificable texto) {
-        if (texto.empiezaCon(GarmentTaxonomy.KW_ROPA_O_CALZADO_LIDER)) return "";
+        if (texto.empiezaCon(GarmentTaxonomy.KW_ROPA_O_CALZADO_LIDER)
+                || texto.contiene(GarmentTaxonomy.KW_TEJIDO_DE_ROPA)) return "";
         if (!texto.contiene(GarmentTaxonomy.KW_ALIMENTO_TEMPRANO)
                 && !texto.contiene(GarmentTaxonomy.KW_MARCA_ALIMENTO))
             return "";

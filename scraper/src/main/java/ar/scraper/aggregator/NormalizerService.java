@@ -52,7 +52,7 @@ public class NormalizerService {
             "Cámara", Set.of("Artículo de Bebé"),
             "Monitor", Set.of("Artículo de Bebé"));
     private static final Map<String, String> GENERO_FIJO_POR_SITIO =
-            Map.of("elmundodeljuguete", "infantil", "equus", "hombre", "laspepas", "mujer", "ayrun", "mujer",
+            Map.of("elmundodeljuguete", "infantil", "equus", "hombre", "laspepas", "mujer", "ayrun", "mujer", "lufit", "mujer",
                     "somosrex", "", "sommiercenter", "");
     private static final Set<String> SITIOS_CON_LINEA_INFANTIL = Set.of("laspepas");
 

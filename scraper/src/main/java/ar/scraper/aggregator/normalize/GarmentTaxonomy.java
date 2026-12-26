@@ -212,11 +212,11 @@ public final class GarmentTaxonomy {
     public static final String[] KW_PIERNAS_LIDER = {
         " pantalon"," short "," shorts "," bermuda"," jogging "," jean "," jeans "," calza "," calzas "," pollera "
     };
-    public static final String[] KW_CONJUNTO_FUERTE = { "conjunto","dos piezas","2 piezas","total look" };
+    public static final String[] KW_CONJUNTO_FUERTE = { "conjunto","dos piezas","2 piezas","total look"," set seamless " };
     public static final String[] KW_CONJUNTO_DEBIL = { "combo"," set ","set de"," kit "," pack " };
     public static final String[] KW_CONJUNTO = {
         "conjunto","combo"," set ","set de"," kit "," pack ","dos piezas","2 piezas",
-        "total look"
+        "total look"," set seamless "
     };
 
     public static final String[] KW_PUFFER = {
@@ -294,6 +294,8 @@ public final class GarmentTaxonomy {
         " adidas "," nike "," puma "," asics "," saucony "," under armour "," topper "," reebok "," new balance ",
         " atomik "," fila "," mizuno "," umbro "," lotto "," kappa "," diadora "
     };
+
+    public static final String[] KW_TEJIDO_DE_ROPA = { " seamless " };
 
     public static final String[] KW_ALIMENTO_TEMPRANO = {
         "salsa ","ketchup","mostaza ","mayonesa","vinagre ","mermelada ","pudding","chia ",
