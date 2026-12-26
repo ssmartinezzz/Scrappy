@@ -590,6 +590,13 @@ Si medís latencia después de reescribir filas por otra vía (un `UPDATE` de mi
 
 ### Leer un sitio
 
+**Un scrape Tiendanube que tarda muchísimo y trae pocos productos está yendo y
+viniendo:** si el primer link del paginador es "anterior", el scraper lo tomaba como
+siguiente y oscilaba entre las páginas 2 y 3 hasta `max_paginas` (Lufit: 180 de 539
+productos). `TiendanubePage.retrocede` descarta un "siguiente" con número menor o igual
+al actual y sigue por URL. `repiteLaAnterior` no lo ve: sólo compara con la página
+inmediata anterior.
+
 **Un sitio Shopify/Cloudflare da 403 "Quick security check" aunque FlareSolverr y un
 Chrome actual lo abren:** run 47 (2026-11-30) perdió 7 sitios así. No era la IP:
 Cloudflare puntúa la huella del navegador. Con Playwright 1.44 (Chromium 125) y un
