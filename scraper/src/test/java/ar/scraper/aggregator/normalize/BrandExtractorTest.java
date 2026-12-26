@@ -135,6 +135,17 @@ class BrandExtractorTest {
     }
 
     @Test
+    void extraerMarcaFlintSoloEnSuplementos() {
+        assertThat(extractor.extraer("FLINT Creatina Monohidrato Ultramicronized 300 gr", "Entreno", "Creatina", "suplementos"))
+                .isEqualTo("Flint");
+        assertThat(extractor.extraer("FLINT ON - DAY FORMULA 60 CÁPSULAS", "Entreno", "Otros", "suplementos")).isEqualTo("Flint");
+        assertThat(extractor.extraer("Router Wi-Fi 6 GL.iNet GL-MT6000 Flint 2 Gaming", "Oncity", "Networking", "tecnologia"))
+                .isEmpty();
+        assertThat(extractor.extraer("Alfombra Lana Beige 160X230 Cm Flint Ivory DT", "Easy", "Alfombra", "hogar")).isEmpty();
+        assertThat(extractor.extraer("Creatina Flint 300 gr", "Entreno")).isEmpty();
+    }
+
+    @Test
     void extraerMarcaDeJugueteDelNombre() {
         assertThat(extractor.extraer("Funko Pop! Marvel Iron Man 285", "Hadriatica", "Figura Coleccionable", "juguetes"))
                 .isEqualTo("Funko");
