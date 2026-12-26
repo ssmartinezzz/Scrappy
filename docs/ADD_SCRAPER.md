@@ -162,6 +162,7 @@ Los seams de `TiendanubePage`, todos `protected`:
 | Seam | Default | Para qué se overridea |
 |------|---------|----------------------|
 | `nombreSelectorJs()` | `h1,h2,h3,h4` y después `[class*=name]` | El tema mete otra cosa en el heading (Monkyforce: un `<h4>Sin stock</h4>` en cada card) |
+| `imagenPreferidaJs()` | `''` (la foto de la tarjeta) | Un script del tema cambia las fotos después de cargar (Flint: toma la del JSON-LD) |
 | `catalogoUrls()` | `List.of(baseUrl)` | La tienda no tiene una URL de catálogo única |
 | `usaApi()` | `true` | La API de TN devuelve la tienda **entera** sin filtro por sección: apagala si sólo querés una parte |
 
@@ -309,7 +310,7 @@ sitio.nombre.activo=true
 ## Promos de pago: qué le toca al sitio nuevo
 
 Un sitio nuevo **ya lee promos sin tocar nada**: `ScraperFactory.fuenteDePromos` le asigna una fuente de sitio por plataforma (`TiendanubeSitePromoSource` para
-`tiendanube`/`hadriatica`/`monkyforce`, `BannerSitePromoSource` para el resto; home + hasta 2 páginas de pagos del mismo host). Qué lee cada plataforma:
+`tiendanube`/`hadriatica`/`monkyforce`/`flint`, `BannerSitePromoSource` para el resto; home + hasta 2 páginas de pagos del mismo host). Qué lee cada plataforma:
 [`SITES.md`](./SITES.md) § Señal de promos de pago por sitio. Sólo hace falta código si querés más que eso.
 
 | Querés… | Hacé | Dónde |

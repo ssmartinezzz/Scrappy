@@ -132,6 +132,9 @@ final class ReglasDeSuplementos {
             Map.entry("Magnesio", MAGNESIO),
             Map.entry("Quemadores", QUEMADOR));
 
+    private static final Set<String> CATEGORIAS_DE_POLVO = Set.of("Proteína", "Proteína Isolada", VEGETAL_DE_CATALOGO);
+    private static final Pattern PROTEINA_POR_PESO = palabras("protein \\d+ (?:lb|lbs|kg) ");
+
     static String decidir(String nombre, String categoria) {
         List<String> partes = sinRegalos(nombre);
         String principal = normalizar(String.join(" ", partes));
@@ -139,6 +142,8 @@ final class ReglasDeSuplementos {
             return NINGUNO;
         }
         String tipo = porNombre(principal, categoria);
+        if (MERMELADA_DULCE.equals(tipo) && CATEGORIAS_DE_POLVO.contains(categoria)
+                && PROTEINA_POR_PESO.matcher(principal).find()) tipo = PROTEINA_EN_POLVO;
         if (tipo == null) tipo = SUBTIPO_POR_CATEGORIA.getOrDefault(categoria, NINGUNO);
         return ajustarProteina(tipo, principal, categoria);
     }

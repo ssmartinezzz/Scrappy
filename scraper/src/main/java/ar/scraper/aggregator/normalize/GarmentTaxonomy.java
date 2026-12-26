@@ -1743,7 +1743,7 @@ public final class GarmentTaxonomy {
 
     public static final String[] KW_GAINERS = {
         "mass gainer","hipercalorico","gainer","true-mass","true mass",
-        "maxi gain","mega gain","weight gain","serious mass"
+        "maxi gain","mega gain","weight gain","serious mass"," ultra mass "
     };
 
     public static final String[] KW_SUPLEMENTO = {
@@ -1757,10 +1757,13 @@ public final class GarmentTaxonomy {
         "barra proteica","barra energetica","snack proteico",
         "magnesio","magnesium","citrato de magnesio",
         "quemador","fat burner","termogenico","l-carnitina","carnitina"," cla ",
-        "suplemento","supplement","nutri","proteico","proteica"," zma "," recovery drink "," full recovery "
+        "suplemento","supplement","nutri","proteico","proteica"," zma "," recovery drink "," full recovery ",
+        " carbo energy "," electrolitos "," resveratrol "," melena de leon "
     };
 
-    public static final String[] KW_GEL_ENERGETICO = { " iron gel ", " gel energetico ", " energy gel ", " gel de carbohidratos " };
+    public static final String[] KW_CAFEINA_LIDER = { " cafeina " };
+
+    public static final String[] KW_GEL_ENERGETICO = { " iron gel ", " enargy gel", " gel energetico ", " energy gel ", " gel de carbohidratos " };
 
     public static final String[] KW_COMIDA = {
         "yerba","cafe"," te verde","infusion","cereal","granola",

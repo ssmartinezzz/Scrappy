@@ -72,6 +72,8 @@ class V177EmpretiendaRollbackTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlFor("V180"));
+                st.execute(DocumentedRollback.sqlFor("V179"));
                 st.execute(migracion());
 
                 assertThat(count(st, "sitio_categoria", HOJAS)).isEqualTo(16);
@@ -91,6 +93,8 @@ class V177EmpretiendaRollbackTest extends PostgresTestBase {
         try (Connection c = dataSource().getConnection()) {
             c.setAutoCommit(false);
             try (Statement st = c.createStatement()) {
+                st.execute(DocumentedRollback.sqlFor("V180"));
+                st.execute(DocumentedRollback.sqlFor("V179"));
                 st.execute(migracion());
                 long ajenas = count(st, "sitio_categoria", "NOT (" + HOJAS + ")");
 

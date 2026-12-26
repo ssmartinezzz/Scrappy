@@ -33,6 +33,7 @@ final class NutricionClassifier implements FamiliaClassifier {
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_SUPLEMENTO)
                 && !GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_SUPLEMENTO_VETO))
             return "Suplemento";
+        if (texto.empiezaCon(GarmentTaxonomy.KW_CAFEINA_LIDER))               return "Suplemento";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_COMIDA)
                 && !GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_COMIDA_VETO))
             return "Alimentos";

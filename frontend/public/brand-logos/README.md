@@ -144,3 +144,4 @@ result by eye and add white marks to `LOGOS_SOBRE_OSCURO`. Stores behind a WAF (
 | Rasti | `rasti.png` | https://www.rasti.com.ar/ | brand site |
 | Xtrenght | `xtrenght.png` | https://xtrenght-nutrition.com/ | brand site (white mark: `LOGOS_SOBRE_OSCURO`) |
 | Play Doh | `play-doh.svg` | https://commons.wikimedia.org/wiki/File:Play_doh_craftbrand_logo.svg | wikimedia Commons |
+| Flint | `flint.png` | https://acdn-us.mitiendanube.com/stores/006/007/424/themes/common/logo-1927810000-1749657005-f81ea3fd5b5bdafb52757bcab3c252021749657005.ico | store site (favicon: the header logo is a seasonal one) |

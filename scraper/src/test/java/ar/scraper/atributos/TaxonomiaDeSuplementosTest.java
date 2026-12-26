@@ -143,6 +143,8 @@ class TaxonomiaDeSuplementosTest {
             Proteína Vegana|Proteína Vegetal|Vegetal Protein Isolate 2lbs 100% B12 Gold Nutrition Vegan Sabor Coco
             Proteína en Polvo|Proteína|Mervick Whey Protein 80% Proteína + BCAA + Glutamina 5LB (75 Dosis)
             Proteína en Polvo|Alimentos|Nutrex Muscle Infusion Blend X 2 Lb Sabor Vainilla Vainilla
+            Proteína en Polvo|Proteína|DULCE DE LECHE BUT FOR REAL - PROTEIN 2 LB
+            Mermelada / Dulce|Proteína|Dulce de Leche Protein Zero 400 g
             Barra Proteica|Proteína|B3ST Barras Proteicas 60g Alta Fibra Pack x10 unid 20G PROTEINA
             Barra Proteica|Barra Proteica|Barras Proteicas Entrenuts X10 Unidades Sabor Chocolate Mani
             Magnesio|Magnesio|NATULIV Magnesio Plus Zinc Vitamina B6 30 Capsulas Sin Tacc

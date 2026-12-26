@@ -10,6 +10,7 @@ import org.apache.commons.lang3.StringUtils;
 public class BrandExtractor {
 
     private static final String RUBRO_JUGUETES = "juguetes";
+    private static final String RUBRO_SUPLEMENTOS = "suplementos";
 
     private static final List<String> MARCAS_GENERALES = List.of(
         "Nike","Adidas","Puma","Reebok","New Balance","Asics","Saucony","Brooks",
@@ -36,7 +37,10 @@ public class BrandExtractor {
         "Matchbox","Mattel"
     );
 
-    public static final List<String> MARCAS = Stream.concat(MARCAS_GENERALES.stream(), MARCAS_DE_JUGUETES.stream())
+    static final List<String> MARCAS_SOLO_DE_SUPLEMENTOS = List.of("Flint");
+
+    public static final List<String> MARCAS = Stream.of(MARCAS_GENERALES, MARCAS_DE_JUGUETES, MARCAS_SOLO_DE_SUPLEMENTOS)
+            .flatMap(List::stream)
             .toList();
 
     private static final List<Pattern> MARCA_PATTERNS = MARCAS.stream()
@@ -50,12 +54,19 @@ public class BrandExtractor {
     public String extraer(String nombre, String sitio, String categoria, String rubro) {
         if (StringUtils.isBlank(nombre)) return "";
         String lower = nombre.toLowerCase();
-        int limite = esDeJuguetes(categoria, rubro) ? MARCAS.size() : MARCAS_GENERALES.size();
+        int finGenerales = MARCAS_GENERALES.size();
+        int finJuguetes = finGenerales + MARCAS_DE_JUGUETES.size();
 
-        for (int i = 0; i < limite; i++) {
-            if (MARCA_PATTERNS.get(i).matcher(lower).find()) return MARCAS.get(i);
+        String marca = primeraEntre(lower, 0, finGenerales);
+        if (marca.isEmpty() && esDeJuguetes(categoria, rubro)) marca = primeraEntre(lower, finGenerales, finJuguetes);
+        if (marca.isEmpty() && RUBRO_SUPLEMENTOS.equals(rubro)) marca = primeraEntre(lower, finJuguetes, MARCAS.size());
+        return marca;
+    }
+
+    private static String primeraEntre(String nombre, int desde, int hasta) {
+        for (int i = desde; i < hasta; i++) {
+            if (MARCA_PATTERNS.get(i).matcher(nombre).find()) return MARCAS.get(i);
         }
-
         return "";
     }
 
