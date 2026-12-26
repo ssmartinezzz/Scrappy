@@ -280,7 +280,8 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V176` | Tabla `tipo_producto` (identidad de un artículo entre tiendas: `categoria` FK, `marca`, `modelo`, `clave` exacta, `etiqueta`, UNIQUE `(categoria, clave)`), columna `productos.tipo_producto_id` (FK, NULL = sin entidad) con índice parcial, función `tipo_producto_asegurar` y el trigger que lo anula si cambia la categoría |
 | `V177` | Plataforma `empretienda`, seed de `tazasrayuela` (`rubro_forzado = hogar`, `monomarca`) y su fila en `marca` |
 | `V178` | Nuevo vocabulario de `suplemento_subtipo` (43 subtipos en 9 grupos, antes 33) y borrado de `producto_attr_suplemento`, que la reposición al arrancar recalcula |
-| `V179` | Plataforma `flint` (Tiendanube con page propia); seed de Flint y ENA (Shopify), tiendas de marca propia de suplementos (`monomarca`, `rubro_por_defecto = 'suplementos'`), y la fila `Flint` en `marca` |
+| `V179` | `sitio_plataforma_check` suma `flint` (Tiendanube con page propia) |
+| `V180` | Seed de Flint y ENA (Shopify), tiendas de marca propia de suplementos (`monomarca`, `rubro_por_defecto = 'suplementos'`), y la fila `Flint` en `marca` |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -7963,22 +7964,14 @@ Antes de correrlo hay que volver a la versión anterior de `TaxonomiaDeSuplement
 
 ---
 
-## `V179` — plataforma `flint` y seed de Flint y ENA
+## `V179` — plataforma `flint`
 
-`sitio_plataforma_check` suma `flint`: la tienda es Tiendanube, pero su tema reescribe nombres y fotos por JavaScript y necesita `FlintPage` (ver [`SITES.md`](./SITES.md)). Flint (`flint.com.ar`) y ENA (`enasport.com`, Shopify) venden su propia marca de suplementos, así que las dos son `monomarca`. ENA lleva como `nombre` la grafía que ya existe en `marca` desde `V21` y que `SupplementCombo` tiene entre las preferidas; `Flint` es una fila nueva.
-`rubro_por_defecto = 'suplementos'` y no `rubro_forzado`: ENA también vende calzas, shorts, remeras y tops, que van a `indumentaria` por su categoría, y los combos sin sustantivo ("Combo Elite") quedan en `Otros` dentro de `suplementos`.
+Flint es Tiendanube, pero su tema reescribe nombres y fotos por JavaScript y necesita `FlintPage` (ver [`SITES.md`](./SITES.md)), así que `sitio_plataforma_check` suma `flint`. El sitio se siembra en `V180`.
 
 ### Rollback
 
 ```sql
 -- >>> rollback:V179
-DELETE FROM sitio s WHERE s.sitio_key IN ('flint', 'ena')
-  AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sitio_key = s.sitio_key)
-  AND NOT EXISTS (SELECT 1 FROM scrape_run_site r WHERE r.sitio_key = s.sitio_key)
-  AND NOT EXISTS (SELECT 1 FROM promo_financiacion f WHERE f.sitio_key = s.sitio_key);
-DELETE FROM marca m WHERE m.nombre = 'Flint'
-  AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.marca = m.nombre)
-  AND NOT EXISTS (SELECT 1 FROM sitio s WHERE s.sitio_key = 'flint');
 DO $rollback$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM sitio WHERE plataforma = 'flint') THEN
@@ -7996,4 +7989,28 @@ DELETE FROM flyway_schema_history WHERE version = '179';
 -- <<< rollback:V179
 ```
 
-Un sitio con productos, corridas o promos se conserva junto con su marca, y `flint` queda en el CHECK. La fila `ENA` de `marca` no se toca: es de `V21`. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V178`.
+Si queda una fila con plataforma `flint` (el rollback de `V180` la conserva cuando tiene historia), el CHECK no se angosta. En una cadena de rollbacks corre después del de `V180` y antes que el de `V178`.
+
+---
+
+## `V180` — seed de Flint y ENA
+
+Flint (`flint.com.ar`) y ENA (`enasport.com`, Shopify) venden su propia marca de suplementos, así que las dos son `monomarca`. ENA lleva como `nombre` la grafía que ya existe en `marca` desde `V21` y que `SupplementCombo` tiene entre las preferidas; `Flint` es una fila nueva.
+`rubro_por_defecto = 'suplementos'` y no `rubro_forzado`: ENA también vende calzas, shorts, remeras y tops, que van a `indumentaria` por su categoría, y los combos sin sustantivo ("Combo Elite") quedan en `Otros` dentro de `suplementos`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V180
+DELETE FROM sitio s WHERE s.sitio_key IN ('flint', 'ena')
+  AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sitio_key = s.sitio_key)
+  AND NOT EXISTS (SELECT 1 FROM scrape_run_site r WHERE r.sitio_key = s.sitio_key)
+  AND NOT EXISTS (SELECT 1 FROM promo_financiacion f WHERE f.sitio_key = s.sitio_key);
+DELETE FROM marca m WHERE m.nombre = 'Flint'
+  AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.marca = m.nombre)
+  AND NOT EXISTS (SELECT 1 FROM sitio s WHERE s.sitio_key = 'flint');
+DELETE FROM flyway_schema_history WHERE version = '180';
+-- <<< rollback:V180
+```
+
+Un sitio con productos, corridas o promos se conserva junto con su marca. La fila `ENA` de `marca` no se toca: es de `V21`. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V179`.

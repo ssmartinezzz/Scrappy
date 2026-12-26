@@ -12,8 +12,8 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("V179 — Flint and ENA seeds, contained rollback")
-class V179SeedFlintEnaTest extends PostgresTestBase {
+@DisplayName("V179 / V180 — flint platform value, Flint and ENA seeds, contained rollbacks")
+class V179V180FlintEnaTest extends PostgresTestBase {
 
     private static final String CHECK_CON_FLINT =
             "conname = 'sitio_plataforma_check' AND pg_get_constraintdef(oid) LIKE '%flint%'";
@@ -36,6 +36,7 @@ class V179SeedFlintEnaTest extends PostgresTestBase {
             try (Statement st = c.createStatement()) {
                 int antes = count(st, "sitio", "true");
 
+                st.execute(DocumentedRollback.sqlFor("V180"));
                 st.execute(DocumentedRollback.sqlFor("V179"));
 
                 assertThat(count(st, "sitio", "sitio_key IN ('flint', 'ena')")).isZero();
@@ -65,6 +66,7 @@ class V179SeedFlintEnaTest extends PostgresTestBase {
                         WHERE scrape_uuid = '17917917-9179-4179-8179-179179179179'
                         """);
 
+                st.execute(DocumentedRollback.sqlFor("V180"));
                 st.execute(DocumentedRollback.sqlFor("V179"));
 
                 assertThat(count(st, "sitio", "sitio_key = 'flint'")).isEqualTo(1);

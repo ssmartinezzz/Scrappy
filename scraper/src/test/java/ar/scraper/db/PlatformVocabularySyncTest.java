@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PlatformVocabularySyncTest {
 
     private static final String NEWEST_PLATAFORMA_MIGRATION =
-            "/db/migration/V179__platform_vocabulary_flint_seed_flint_ena.sql";
+            "/db/migration/V179__platform_vocabulary_flint.sql";
 
     private static final Pattern CHECK_LIST = Pattern.compile(
             "CHECK\\s*\\(\\s*plataforma\\s+IN\\s*\\(([^)]*)\\)\\s*\\)", Pattern.CASE_INSENSITIVE);
