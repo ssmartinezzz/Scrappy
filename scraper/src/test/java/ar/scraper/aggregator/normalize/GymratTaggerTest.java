@@ -43,6 +43,11 @@ class GymratTaggerTest {
     }
 
     @Test
+    void ropaDeLufitEsGymrat() {
+        assertThat(tagger.esGymrat("Top Savage Seamless Negro", "lufit", "Top", "", null)).isTrue();
+    }
+
+    @Test
     void ropaDeAyrunEsGymrat() {
         Allure.parameter("nombre", "Musculosa Seamless Animal Rbrn (Rosa)");
         Allure.parameter("sitioKey", "ayrun");

@@ -282,6 +282,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V178` | Nuevo vocabulario de `suplemento_subtipo` (43 subtipos en 9 grupos, antes 33) y borrado de `producto_attr_suplemento`, que la reposición al arrancar recalcula |
 | `V179` | `sitio_plataforma_check` suma `flint` (Tiendanube con page propia) |
 | `V180` | Seed de Flint y ENA (Shopify), tiendas de marca propia de suplementos (`monomarca`, `rubro_por_defecto = 'suplementos'`), y la fila `Flint` en `marca` |
+| `V181` | Seed de Lufit (Tiendanube, gym de mujer, marca propia): fila en `sitio` con `monomarca` y su fila en `marca` |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -8013,4 +8014,27 @@ DELETE FROM flyway_schema_history WHERE version = '180';
 -- <<< rollback:V180
 ```
 
-Un sitio con productos, corridas o promos se conserva junto con su marca. La fila `ENA` de `marca` no se toca: es de `V21`. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V179`.
+Un sitio con productos, corridas o promos se conserva junto con su marca. La fila `ENA` de `marca` no se toca: es de `V21`. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V181` y antes que el de `V179`.
+
+---
+
+## `V181` — seed de Lufit
+
+Lufit (`lufit.com.ar`) es ropa de gym de mujer, marca propia, sobre Tiendanube: sólo seed, igual que Ayrun (`V98`). El tag `gymrat` y el género no son dato de la base: salen de `SiteClassification.GYM_SITIOS` y `NormalizerService.GENERO_FIJO_POR_SITIO` (`lufit` → `mujer`).
+
+### Rollback
+
+```sql
+-- >>> rollback:V181
+DELETE FROM sitio s WHERE s.sitio_key = 'lufit'
+  AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sitio_key = s.sitio_key)
+  AND NOT EXISTS (SELECT 1 FROM scrape_run_site r WHERE r.sitio_key = s.sitio_key)
+  AND NOT EXISTS (SELECT 1 FROM promo_financiacion f WHERE f.sitio_key = s.sitio_key);
+DELETE FROM marca m WHERE m.nombre = 'Lufit'
+  AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.marca = m.nombre)
+  AND NOT EXISTS (SELECT 1 FROM sitio s WHERE s.sitio_key = 'lufit');
+DELETE FROM flyway_schema_history WHERE version = '181';
+-- <<< rollback:V181
+```
+
+Un sitio con productos, corridas o promos se conserva junto con su marca. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V180`.

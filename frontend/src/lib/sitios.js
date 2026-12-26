@@ -10,7 +10,7 @@ export const LABELS = {
   foreverbstrd: 'Forever BSTRD', freres: 'Freres', fuark: 'Fuark', fullh4rd: 'FullH4rd',
   fursten: 'Fursten', gamerfactory: 'GamerFactory', hadriatica: 'Hadriatica', harvey: 'Harvey',
   inpro: 'Inpro', kevingston: 'Kevingston', kingofthekongo: 'King of the Kongo',
-  laspepas: 'Las Pepas', maximus: 'Maximus', midway: 'Midway', mmartinez: 'M. Martinez',
+  laspepas: 'Las Pepas', lufit: 'Lufit', maximus: 'Maximus', midway: 'Midway', mmartinez: 'M. Martinez',
   monkyforce: 'Monkyforce', morashop: 'Morashop', mrplacadeco: 'MrPlacaDeco', naldo: 'Naldo', nike: 'Nike',
   notebookspro: 'NotebooksPro', oncity: 'Oncity', oneplaceworld: 'One Place World', rockethard: 'RocketHard', prestigio: 'Prestigio', samsung: 'Samsung', sportline: 'Sportline',
   somosrex: 'Somos Rex', sommiercenter: 'Sommier Center', sporting: 'Sporting', tazasrayuela: 'Tazas Rayuela', tussy: 'Tussy', underarmour: 'Under Armour', vaypol: 'Vaypol',

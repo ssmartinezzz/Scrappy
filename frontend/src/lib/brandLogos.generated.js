@@ -73,6 +73,7 @@ export const LOGO_FILES_BY_NAME = {
   "le coq sportif": "le-coq-sportif.svg",
   "lego": "lego.svg",
   "leguilab": "leguilab.png",
+  "lufit": "lufit.png",
   "macstation": "macstation.png",
   "matchbox": "matchbox.svg",
   "mattel": "mattel.svg",

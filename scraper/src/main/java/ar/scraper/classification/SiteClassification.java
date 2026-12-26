@@ -7,7 +7,7 @@ public final class SiteClassification {
     private SiteClassification() {}
 
     public static final Set<String> GYM_SITIOS = Set.of(
-        "bulks", "fuark", "monkyforce", "fursten", "baesics", "ayrun"
+        "bulks", "fuark", "monkyforce", "fursten", "baesics", "ayrun", "lufit"
     );
 
     public static final Set<String> GYM_MARCAS = Set.of(

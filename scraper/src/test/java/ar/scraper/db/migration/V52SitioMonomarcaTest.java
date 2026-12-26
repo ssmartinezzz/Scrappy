@@ -39,7 +39,7 @@ class V52SitioMonomarcaTest extends PostgresTestBase {
             "samsung",
             "gentech",
             "tazasrayuela",
-            "flint", "ena");
+            "flint", "ena", "lufit");
 
     private static final List<String> MULTIMARCA = List.of(
             "zentra", "sporting", "entreno", "morashop", "vaypol", "city", "dcshoes", "maximus", "fullh4rd",
