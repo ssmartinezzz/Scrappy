@@ -401,6 +401,10 @@ public class TiendanubePage extends StorePage implements CatalogPage {
              + "||el.querySelector('[class*=name],[class*=title],[class*=nombre],[class*=tit]')";
     }
 
+    protected String imagenPreferidaJs() {
+        return "''";
+    }
+
     private String buildExtractorJs() {
         return "(function() {" +
             "var results=[];" +
@@ -504,7 +508,7 @@ public class TiendanubePage extends StorePage implements CatalogPage {
             "      var iattrs=['data-zoom-src','data-srcset','data-src','data-lazy-src','data-original','src'];" +
             "      for(var k=0;k<iattrs.length;k++){" +
             "        var v=imgEl.getAttribute(iattrs[k])||'';" +
-            "        if(v&&v.length>10&&v.indexOf('data:image/gif')<0&&v.indexOf('placeholder')<0&&v.indexOf('base64')<0){" +
+            "        if(v&&v.length>10&&v.indexOf('data:image/gif')<0&&v.indexOf('placeholder')<0&&v.indexOf('base64')<0&&v.indexOf('blob:')!==0){" +
             "          if(iattrs[k]==='data-srcset'||iattrs[k]==='srcset'){" +
             "            var parts=v.split(',').map(function(x){return x.trim().split(' ')[0];});" +
             "            v=parts[parts.length-1]||'';" +
@@ -518,6 +522,7 @@ public class TiendanubePage extends StorePage implements CatalogPage {
             "      if(src){var sv=src.getAttribute('srcset')||src.getAttribute('data-srcset')||'';" +
             "        if(sv){var sp=sv.split(',').map(function(x){return x.trim().split(' ')[0];});img=sp[sp.length-1]||'';}}" +
             "    }" +
+            "    img=" + imagenPreferidaJs() + "||img;" +
 
             "    var talles=[];" +
             "    var talleEls=el.querySelectorAll('[class*=size],[class*=talle],[data-size],[data-talle]');" +

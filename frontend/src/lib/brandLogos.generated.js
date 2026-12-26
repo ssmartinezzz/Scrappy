@@ -41,6 +41,7 @@ export const LOGO_FILES_BY_NAME = {
   "equus": "equus.svg",
   "fila": "fila.svg",
   "fisher price": "fisher-price.svg",
+  "flint": "flint.png",
   "flowin": "flowin.png",
   "forever": "forever.png",
   "foreverbstrd": "foreverbstrd.png",

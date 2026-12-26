@@ -29,7 +29,7 @@ class SitiosRepository implements SitiosPort {
             "tiendanube", "shopify", "vtex", "vaypol", "woocommerce",
             "monkyforce", "maximus", "fullh4rd", "compragamer",
             "qloud", "oscommerce", "inpro", "morashop", "prestashop", "gamerfactory", "ambiancedeco", "hadriatica",
-            "kevingston", "magento", "sfcc", "odoo", "empretienda");
+            "kevingston", "magento", "sfcc", "odoo", "empretienda", "flint");
 
     private final JdbcTemplate jdbc;
     private final SiteRegistry siteRegistry;

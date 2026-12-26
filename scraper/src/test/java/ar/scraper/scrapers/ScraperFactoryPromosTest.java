@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ScraperFactoryPromosTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"tiendanube", "hadriatica", "monkyforce"})
+    @ValueSource(strings = {"tiendanube", "hadriatica", "monkyforce", "flint"})
     void tiendanubeYSusDerivadas(String plataforma) {
         assertThat(ScraperFactory.fuenteDePromos(plataforma, true)).isInstanceOf(TiendanubeSitePromoSource.class);
     }
