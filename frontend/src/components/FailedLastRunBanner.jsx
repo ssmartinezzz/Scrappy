@@ -1,68 +1,131 @@
-import { clasificarFallidos } from '../lib/blockedSites';
-import { cn } from '../lib/utils';
+import { ChevronDown, LoaderCircle, RotateCw, X } from 'lucide-react';
+import { useId, useState } from 'react';
 
-const MAX_ERROR = 80;
+import { useSalidaDiferida } from '../hooks/useSalidaDiferida';
+import { agruparPorCausa, motivoCorto } from '../lib/blockedSites';
+import { fechaHoraCercana } from '../lib/fechas';
+import { sitioLabel } from '../lib/sitios';
 
-function resumenError(error) {
-  const texto = String(error);
-  const mensaje = /message='([^\n']+)/.exec(texto);
-  const linea = (mensaje ? mensaje[1] : texto.split('\n')[0]).trim();
-  return linea.length > MAX_ERROR ? `${linea.slice(0, MAX_ERROR - 1)}…` : linea;
+const ESCALONADO_MS = 360;
+const PASO_MS = 30;
+const MARCAS_DENSAS = 20;
+
+function Marcas({ grupos, total }) {
+  const paso = Math.min(PASO_MS, ESCALONADO_MS / total);
+  const marcas = grupos.flatMap(g => g.sitios.map(f => ({ causa: g.causa, sitio: f.sitio })));
+  return (
+    <div className="cf-marcas" data-densas={total > MARCAS_DENSAS} aria-hidden="true">
+      {marcas.map((m, i) => (
+        <span
+          key={m.sitio} className="cf-marca" data-causa={m.causa}
+          style={{ '--cf-espera': `${Math.round(i * paso)}ms` }}
+        />
+      ))}
+    </div>
+  );
 }
 
-function etiqueta(fallido) {
-  return fallido.error ? `${fallido.sitio} (${resumenError(fallido.error)})` : fallido.sitio;
+function ListaDeSitios({ id, grupos, abierta }) {
+  return (
+    <div id={id} className="cf-plegable" data-abierto={abierta} aria-hidden={!abierta}>
+      <div className="cf-recorte">
+        <div className="cf-lista">
+          {grupos.map(g => (
+            <section key={g.causa}>
+              <h3 className="cf-grupo">
+                <span className="cf-color" data-causa={g.causa} aria-hidden="true" />
+                {g.nombre}
+                {g.nota && <span className="cf-nota">{g.nota}</span>}
+              </h3>
+              <ul>
+                {g.sitios.map(f => (
+                  <li key={f.sitio} className="cf-sitio">
+                    <span>{sitioLabel(f.sitio)}</span>
+                    {g.causa !== 'tiempo' && f.error && (
+                      <span className="cf-motivo" title={f.error}>{motivoCorto(f.error)}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
-export default function FailedLastRunBanner({ run, busy = false, error = '', onRetry, onDismiss }) {
-  if (!run) return null;
-
-  const fallidos = run.fallidos || [];
-  const porDeadline = fallidos.filter(f => f.porDeadline);
-  const { bloqueados, reintentables } = clasificarFallidos(fallidos);
+function Cartel({ run, busy, error, saliendo, onSalida, onRetry, onDismiss }) {
+  const [abierta, setAbierta] = useState(false);
+  const idLista = useId();
+  const grupos = agruparPorCausa(run.fallidos);
+  const total = grupos.reduce((n, g) => n + g.sitios.length, 0);
+  const reintentables = grupos
+    .filter(g => g.causa !== 'bloqueado')
+    .reduce((n, g) => n + g.sitios.length, 0);
+  const cuando = fechaHoraCercana(run.finishedAt);
+  const inactivo = busy || saliendo;
 
   return (
     <div
-      role="alert"
-      className="mb-3 flex flex-col gap-2 rounded-card border border-warning bg-[color-mix(in_srgb,var(--sem-warn)_10%,transparent)] px-4 py-3"
+      className="cf-entrada" data-state={saliendo ? 'closed' : 'open'}
+      onAnimationEnd={e => { if (saliendo && e.target === e.currentTarget) onSalida(); }}
     >
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="text-[.82rem] font-bold text-t1">⚠ La última corrida dejó sitios sin completar</span>
-        {porDeadline.length > 0 && (
-          <span className="text-[.72rem] text-t4">{porDeadline.length} por deadline global</span>
-        )}
-      </div>
-
-      {reintentables.length > 0 && (
-        <div className="text-[.75rem] leading-relaxed text-t3">
-          {reintentables.map(etiqueta).join(', ')}
+      <div className="cf-recorte">
+        <div role="alert" className="cf-cartel" data-ocupado={busy}>
+          <div className="cf-cabecera">
+            <Marcas grupos={grupos} total={total} />
+            <div className="cf-titulo">
+              <h2>{total === 1 ? '1 sitio sin completar' : `${total} sitios sin completar`}</h2>
+              {cuando && <time dateTime={run.finishedAt}>{cuando}</time>}
+            </div>
+            <div className="cf-detalle">
+              <ul className="cf-causas">
+                {grupos.map(g => (
+                  <li key={g.causa}>
+                    <span className="cf-color" data-causa={g.causa} aria-hidden="true" />
+                    <b>{g.sitios.length}</b> {g.nombre}
+                  </li>
+                ))}
+              </ul>
+              {error && <p className="cf-falla">{error}</p>}
+            </div>
+            <div className="cf-acciones">
+              <button
+                type="button" className="cf-boton cf-ver" onClick={() => setAbierta(!abierta)}
+                aria-expanded={abierta} aria-controls={idLista}
+              >
+                Sitios
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+              {reintentables > 0 && (
+                <button type="button" className="cf-boton cf-reintentar" onClick={onRetry} disabled={inactivo}>
+                  {busy
+                    ? <LoaderCircle size={16} className="cf-girando" aria-hidden="true" />
+                    : <RotateCw size={16} aria-hidden="true" />}
+                  {busy ? 'Reintentando' : `Reintentar ${reintentables}`}
+                </button>
+              )}
+            </div>
+            <button type="button" className="cf-boton cf-ocultar" onClick={onDismiss} disabled={inactivo}>
+              <span>Ocultar</span>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <ListaDeSitios id={idLista} grupos={grupos} abierta={abierta} />
         </div>
-      )}
-
-      {bloqueados.length > 0 && (
-        <div className="text-[.72rem] leading-relaxed text-t4">
-          Bloqueados por la tienda (HTTP 403/429) — probá en unas horas: {bloqueados.map(f => f.sitio).join(', ')}
-        </div>
-      )}
-
-      {error && <div className="text-[.72rem] text-danger">{error}</div>}
-
-      <div className="flex flex-wrap gap-2">
-        {reintentables.length > 0 && (
-          <button
-            type="button" onClick={onRetry} disabled={busy}
-            className={cn('btn-sm border-none bg-primary text-on-accent', busy && 'cursor-not-allowed opacity-60')}
-          >
-            {busy ? 'Reintentando…' : '↻ Reintentar estos sitios'}
-          </button>
-        )}
-        <button
-          type="button" onClick={onDismiss} disabled={busy}
-          className={cn('btn-sm btn-ghost text-t4', busy && 'cursor-not-allowed opacity-60')}
-        >
-          Ocultar
-        </button>
       </div>
     </div>
+  );
+}
+
+export default function FailedLastRunBanner({ run, busy = false, error = '', onRetry, onDismiss }) {
+  const { valor, saliendo, aperturas, terminar } = useSalidaDiferida(run || null);
+  if (!valor) return null;
+  return (
+    <Cartel
+      key={aperturas} run={valor} busy={busy} error={error} saliendo={saliendo}
+      onSalida={terminar} onRetry={onRetry} onDismiss={onDismiss}
+    />
   );
 }

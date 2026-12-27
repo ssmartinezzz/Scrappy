@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseFechaApi, formatFecha, formatFechaHora } from './fechas';
+import { parseFechaApi, formatFecha, formatFechaHora, fechaHoraCercana } from './fechas';
 
 describe('parseFechaApi', () => {
   it('parses the UTC ISO-8601 the API emits now', () => {
@@ -44,5 +44,21 @@ describe('formatFecha / formatFechaHora', () => {
     expect(salida).not.toContain('T');
     expect(salida).not.toContain('Z');
     expect(salida).toMatch(/\d{2}:\d{2}/);
+  });
+});
+
+describe('fechaHoraCercana', () => {
+  const ahora = new Date(2026, 2, 1, 0, 30);
+
+  it.each([
+    [new Date(2026, 2, 1, 0, 5), 'Hoy 00:05'],
+    [new Date(2026, 1, 28, 23, 50), 'Ayer 23:50'],
+    [new Date(2026, 1, 27, 4, 12), '27/02/2026 04:12'],
+  ])('names the day by the calendar, not by elapsed hours', (fecha, esperado) => {
+    expect(fechaHoraCercana(fecha.toISOString(), ahora)).toBe(esperado);
+  });
+
+  it('returns null without a date', () => {
+    expect(fechaHoraCercana(undefined, ahora)).toBeNull();
   });
 });
