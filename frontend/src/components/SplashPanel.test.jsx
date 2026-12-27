@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { fetchSitios } from '../api';
 import SplashPanel from './SplashPanel';
 
 vi.mock('../api', () => ({
@@ -151,5 +152,58 @@ describe('SplashPanel — brand', () => {
     const { container } = renderSplash({ scrapeStatus: 'IDLE' });
     expect(screen.getByRole('heading', { level: 1, name: 'Scrappy' })).toBeInTheDocument();
     expect(container.querySelector('img[src$="favicon.svg"]')).not.toBeNull();
+  });
+});
+
+function terminarAnimacion(nodo) {
+  act(() => {
+    for (const nombre of ['animationend', 'webkitAnimationEnd']) nodo.dispatchEvent(new Event(nombre, { bubbles: true }));
+  });
+}
+
+describe('SplashPanel — NEW marks the sites added and not scraped yet', () => {
+  const SITIOS = {
+    base: [
+      { nombre: 'hadriatica', rubro: 'juguetes', nuevo: false },
+      { nombre: 'blinktrash', rubro: 'juguetes', nuevo: true },
+    ],
+    extras: [],
+  };
+  const corriendo = estado => ({
+    scrapeStatus: 'RUNNING',
+    progreso: { total: 1, completados: 0, sitios: [{ nombre: 'blinktrash', estado, count: 896 }] },
+  });
+
+  async function montar(props) {
+    fetchSitios.mockResolvedValueOnce(SITIOS);
+    const r = renderSplash(props);
+    await screen.findByRole('button', { name: /Blinktrash/ });
+    return r;
+  }
+  const chip = () => screen.getByRole('button', { name: /Blinktrash/ });
+
+  it('marks only the new site', async () => {
+    await montar({ scrapeStatus: 'DONE' });
+    expect(chip()).toHaveTextContent('NEW');
+    expect(screen.getByRole('button', { name: /Hadriatica/ })).not.toHaveTextContent('NEW');
+  });
+
+  it.each(['pending', 'running', 'error'])('stays while the site is %s', async estado => {
+    await montar(corriendo(estado));
+    expect(chip()).toHaveTextContent('NEW');
+    expect(screen.getByText('NEW')).toHaveAttribute('data-state', 'open');
+  });
+
+  it('leaves when the site finishes and does not come back when the run ends', async () => {
+    const { rerender } = await montar(corriendo('running'));
+    rerender(<SplashPanel {...BASE_PROPS} {...corriendo('done')} />);
+
+    const marca = screen.getByText('NEW');
+    expect(marca).toHaveAttribute('data-state', 'closed');
+    terminarAnimacion(marca);
+    expect(screen.queryByText('NEW')).not.toBeInTheDocument();
+
+    rerender(<SplashPanel {...BASE_PROPS} scrapeStatus="DONE" />);
+    expect(screen.queryByText('NEW')).not.toBeInTheDocument();
   });
 });

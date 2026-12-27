@@ -284,6 +284,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V180` | Seed de Flint y ENA (Shopify), tiendas de marca propia de suplementos (`monomarca`, `rubro_por_defecto = 'suplementos'`), y la fila `Flint` en `marca` |
 | `V181` | Seed de Lufit (Tiendanube, gym de mujer, marca propia): fila en `sitio` con `monomarca` y su fila en `marca` |
 | `V182` | Seed de Blinktrash (Tiendanube, coleccionables, `rubro_por_defecto = 'juguetes'`), 18 marcas de juguetes y la sub `Model Kit` de `Figura Coleccionable` |
+| `V183` | `sitio.creado_en`: cuándo entró el sitio al registro. Con el historial de corridas da los sitios nuevos sin scrapear |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -8067,4 +8068,23 @@ DELETE FROM flyway_schema_history WHERE version = '182';
 -- <<< rollback:V182
 ```
 
-Un sitio con productos, corridas o promos se conserva. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V181`.
+Un sitio con productos, corridas o promos se conserva. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V183` y antes que el de `V181`.
+
+---
+
+## `V183` — `sitio.creado_en`
+
+`GET /api/sitios` marca `nuevo` en los sitios agregados al scraper que todavía no se scrapearon. "Nunca scrapeado" sólo no alcanza: una primera corrida sobre tres sitios dejaría a todos los demás como nuevos. Por eso `ScrapeRunRepository.sitiosNuevos()` pide las tres cosas: `creado_en` posterior a la primera corrida `COMPLETED`, ninguna fila `DONE` en `scrape_run_site` y ningún producto. En una instalación nueva no hay corrida completa y la lista sale vacía.
+
+Las filas que ya existían toman el `started_at` de la primera corrida que las incluyó; las que nunca corrieron quedan con la fecha de la migración.
+
+### Rollback
+
+```sql
+-- >>> rollback:V183
+ALTER TABLE sitio DROP COLUMN creado_en;
+DELETE FROM flyway_schema_history WHERE version = '183';
+-- <<< rollback:V183
+```
+
+Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V182`.

@@ -23,6 +23,18 @@ export function formatFecha(valor) {
   return fecha.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
+const DIA_MS = 86_400_000;
+
+export function fechaHoraCercana(valor, ahora = new Date()) {
+  const fecha = parseFechaApi(valor);
+  if (!fecha) return null;
+  const inicioDelDia = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dias = Math.round((inicioDelDia(ahora) - inicioDelDia(fecha)) / DIA_MS);
+  const hora = fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const dia = { 0: 'Hoy', 1: 'Ayer' }[dias] ?? formatFecha(valor);
+  return `${dia} ${hora}`;
+}
+
 export function formatFechaHora(valor) {
   const fecha = parseFechaApi(valor);
   if (!fecha) return SIN_DATO;

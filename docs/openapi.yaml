@@ -2531,7 +2531,7 @@ paths:
       x-access: AUTHENTICATED
       responses:
         "200":
-          description: "`data`: `{ base, extras, precioMinimo, precioMaximo, moneda }`"
+          description: "`data`: `{ base, extras, precioMinimo, precioMaximo, moneda }`. Every site carries `nuevo`: added after the first completed run and never scraped successfully."
           content:
             application/json:
               schema:
