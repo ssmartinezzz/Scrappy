@@ -4,6 +4,7 @@ import ar.scraper.classification.SiteRegistry;
 import ar.scraper.config.ScraperConfig;
 import ar.scraper.api.ApiException;
 import ar.scraper.api.ApiResponse;
+import ar.scraper.scrape.ScrapeRunPort;
 import ar.scraper.security.OutboundUrl;
 import ar.scraper.web.dto.OpResult;
 import ar.scraper.web.dto.ScrapeDtos;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 import static ar.scraper.classification.SiteClassification.sitioKey;
@@ -27,17 +29,21 @@ public class SitiosController {
     private final ScraperService service;
     private final ScraperConfig config;
     private final SiteRegistry siteRegistry;
+    private final ScrapeRunPort scrapeRunPort;
 
     @GetMapping("/sitios")
     public ResponseEntity<ApiResponse<ScrapeDtos.Sitios>> getSitios() {
+        Set<String> nuevos = scrapeRunPort.sitiosNuevos();
         List<ScrapeDtos.SitioBase> base = new ArrayList<>();
         for (var s : config.getSitiosActivos()) {
-            String rubro = StringUtils.defaultIfBlank(siteRegistry.rubroPorDefecto(sitioKey(s.nombre())), s.rubro());
-            base.add(new ScrapeDtos.SitioBase(s.nombre(), s.url(), "config", rubro));
+            String key = sitioKey(s.nombre());
+            String rubro = StringUtils.defaultIfBlank(siteRegistry.rubroPorDefecto(key), s.rubro());
+            base.add(new ScrapeDtos.SitioBase(s.nombre(), s.url(), "config", rubro, nuevos.contains(key)));
         }
         List<ScrapeDtos.SitioExtra> extras = new ArrayList<>();
         for (var s : service.getSitiosExtras()) {
-            extras.add(new ScrapeDtos.SitioExtra(s.nombre(), s.url(), s.plataforma(), "dinamico"));
+            extras.add(new ScrapeDtos.SitioExtra(s.nombre(), s.url(), s.plataforma(), "dinamico",
+                    nuevos.contains(sitioKey(s.nombre()))));
         }
         return ResponseEntity.ok(ApiResponse.ok(new ScrapeDtos.Sitios(base, extras,
                 config.getPrecioMinimo(), config.getPrecioMaximo(), config.getMoneda())));

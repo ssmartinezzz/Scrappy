@@ -2175,3 +2175,19 @@ button.mer-fila:focus-visible { outline: 2px solid var(--p); outline-offset: 2px
 @keyframes cf-desaparece { to { opacity: 0; } }
 @keyframes cf-onda { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 @keyframes cf-gira { to { transform: rotate(360deg); } }
+
+.marca-nuevo { position: absolute; top: -10.5px; right: -8.5px; display: grid; place-items: center; width: 34px; height: 18px; border: 2px solid var(--s1);
+  border-radius: 999px; background: var(--t1); color: var(--bg); font: 700 10px/1 var(--font); overflow: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .marca-nuevo[data-state='open'] { animation: nuevo-entra var(--dur-star) var(--ease-spring) 200ms backwards; }
+  .marca-nuevo[data-state='closed'] { animation: nuevo-sale var(--dur-close) var(--ease-exit) forwards; }
+  .marca-nuevo[data-state='open']::after { content: ''; position: absolute; inset: -4px auto -4px 0; width: 7px; background: var(--p); opacity: .75;
+    transform: translateX(-14px) rotate(20deg); animation: nuevo-brilla var(--dur-ruler) var(--ease-out-soft) 600ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marca-nuevo[data-state='open'] { animation: cf-aparece var(--dur-fade) linear backwards; }
+  .marca-nuevo[data-state='closed'] { animation: cf-desaparece var(--dur-fade) linear forwards; }
+}
+@keyframes nuevo-entra { from { opacity: 0; transform: scale(.45) rotate(-14deg); } }
+@keyframes nuevo-sale { to { opacity: 0; transform: scale(.8); } }
+@keyframes nuevo-brilla { to { transform: translateX(44px) rotate(20deg); } }

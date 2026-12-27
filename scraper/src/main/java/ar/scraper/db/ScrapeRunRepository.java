@@ -20,9 +20,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 
@@ -392,6 +394,23 @@ class ScrapeRunRepository implements ScrapeRunPort {
                 """, ps -> ps.setLong(1, excluirRunId),
                 rs -> { out.put(rs.getString(1), rs.getInt(2)); });
         return out;
+    }
+
+    @Override
+    public Set<String> sitiosNuevos() {
+        return Sql.traducir(this::sitiosNuevosSql);
+    }
+
+    private Set<String> sitiosNuevosSql() {
+        return new LinkedHashSet<>(jdbc.queryForList("""
+                SELECT s.sitio_key
+                  FROM sitio s
+                 WHERE s.creado_en > (SELECT min(finished_at) FROM scrape_run WHERE status = 'COMPLETED')
+                   AND NOT EXISTS (SELECT 1 FROM scrape_run_site rs
+                                    WHERE rs.sitio_key = s.sitio_key AND rs.status = 'DONE')
+                   AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sitio_key = s.sitio_key)
+                 ORDER BY s.sitio_key
+                """, String.class));
     }
 
     private static OffsetDateTime enUtc(Instant instante) {

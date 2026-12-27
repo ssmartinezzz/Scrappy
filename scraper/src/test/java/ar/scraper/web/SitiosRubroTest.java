@@ -5,6 +5,7 @@ import ar.scraper.web.support.Wire;
 
 import ar.scraper.classification.SiteRegistry;
 import ar.scraper.config.ScraperConfig;
+import ar.scraper.scrape.ScrapeRunPort;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
@@ -17,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -30,6 +32,7 @@ class SitiosRubroTest {
 
     private ScraperService service;
     private ScraperConfig config;
+    private ScrapeRunPort scrapeRunPort;
     private SitiosController controller;
 
     @BeforeEach
@@ -51,9 +54,10 @@ class SitiosRubroTest {
     private void wireController() {
         service               = mock(ScraperService.class);
         config                = mock(ScraperConfig.class);
+        scrapeRunPort         = mock(ScrapeRunPort.class);
 
         controller = new SitiosController(service, config, SiteRegistry.forTesting(Map.of(
-                "easy", new SiteRegistry.Sitio("Easy", "easy", "vtex", false, null, "config", false, "construccion"))));
+                "easy", new SiteRegistry.Sitio("Easy", "easy", "vtex", false, null, "config", false, "construccion"))), scrapeRunPort);
     }
 
     @Test
@@ -120,5 +124,27 @@ class SitiosRubroTest {
         }
         assertThat(easy).isNotNull();
         assertThat(easy.path("rubro").asText()).isEqualTo("construccion");
+    }
+
+    @Test
+    void onlySitesReportedByTheRunHistoryAreMarkedNew() {
+        when(scrapeRunPort.sitiosNuevos()).thenReturn(Set.of("easy", "tiendanueva"));
+        when(service.getSitiosExtras()).thenReturn(List.of(
+                new ScraperService.SitioExtra("Tienda Nueva", "https://tiendanueva.test", "tiendanube"),
+                new ScraperService.SitioExtra("Otra", "https://otra.test", "tiendanube")));
+
+        JsonNode data = Wire.data(controller.getSitios());
+
+        assertThat(nuevos(data.path("base"))).containsExactly("easy");
+        assertThat(nuevos(data.path("extras"))).containsExactly("Tienda Nueva");
+    }
+
+    private static List<String> nuevos(JsonNode sitios) {
+        List<String> out = new java.util.ArrayList<>();
+        for (JsonNode sitio : sitios) {
+            assertThat(sitio.has("nuevo")).isTrue();
+            if (sitio.path("nuevo").asBoolean()) out.add(sitio.path("nombre").asText());
+        }
+        return out;
     }
 }

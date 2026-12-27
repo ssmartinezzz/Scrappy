@@ -134,6 +134,7 @@ public final class ScrapeDtos {
         private String url;
         private String tipo;
         private String rubro;
+        private boolean nuevo;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor
@@ -142,6 +143,7 @@ public final class ScrapeDtos {
         private String url;
         private String plataforma;
         private String tipo;
+        private boolean nuevo;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor

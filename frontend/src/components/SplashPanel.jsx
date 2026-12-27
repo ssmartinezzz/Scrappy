@@ -2,6 +2,7 @@ import { BrandMark } from './brand/Brand';
 import { useState, useEffect, useRef } from 'react';
 import { fetchSitios, startScrape, limpiarCatalogo, limpiarMl } from '../api';
 import { cn } from '../lib/utils';
+import { useSalidaDiferida } from '../hooks/useSalidaDiferida';
 import MlStatusPanel from './MlStatusPanel';
 import { SEMANTIC } from '../lib/colors';
 import { PRECIO_MIN_DEFAULT, PRECIO_MAX_DEFAULT } from '../lib/scrapeDefaults';
@@ -63,6 +64,18 @@ function TriCheck({ state, onChange, label, disabled }) {
   );
 }
 
+function MarcaNuevo({ visible }) {
+  const { valor, saliendo, terminar } = useSalidaDiferida(visible || null);
+  if (!valor) return null;
+  return (
+    <span
+      className="marca-nuevo"
+      data-state={saliendo ? 'closed' : 'open'}
+      onAnimationEnd={saliendo ? terminar : undefined}
+    >NEW</span>
+  );
+}
+
 function SitioChip({ sitio, sel, state, count, disabled, onToggle }) {
   const [logoOk, setLogoOk] = useState(true);
   const marca = sitioLogoMarca(sitio.nombre);
@@ -74,7 +87,7 @@ function SitioChip({ sitio, sel, state, count, disabled, onToggle }) {
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        'flex items-center gap-1.5 rounded-full border-[1.5px] py-[4px] pl-2.5 pr-2.5 text-[.72rem] font-semibold transition-colors',
+        'relative flex items-center gap-1.5 rounded-full border-[1.5px] py-[4px] pl-2.5 pr-2.5 text-[.72rem] font-semibold transition-colors',
         disabled ? 'cursor-default' : 'cursor-pointer'
       )}
       style={{
@@ -101,6 +114,7 @@ function SitioChip({ sitio, sel, state, count, disabled, onToggle }) {
       {state === 'done' && count > 0 && (
         <span className="text-[.6rem] opacity-60">{count}</span>
       )}
+      <MarcaNuevo visible={sitio.nuevo} />
     </button>
   );
 }
@@ -134,6 +148,13 @@ export default function SplashPanel({
     }).catch(() => {
     });
   }, []);
+
+  const terminadosOk = isRunning
+    ? (progreso?.sitios || []).filter(s => s.estado === 'done').map(s => s.nombre)
+    : [];
+  if (sitios.some(s => s.nuevo && terminadosOk.includes(s.nombre))) {
+    setSitios(sitios.map(s => (terminadosOk.includes(s.nombre) ? { ...s, nuevo: false } : s)));
+  }
 
   async function handleScrape() {
     if (selected.length === 0) return;
@@ -450,7 +471,7 @@ export default function SplashPanel({
                         className={cn('text-[.65rem] text-t4 transition-transform lg:hidden', abierto && 'rotate-90')}
                       >▸</span>
                     </div>
-                    <div className={cn('mt-[12px] flex-wrap gap-1.5 lg:flex', abierto ? 'flex' : 'hidden')}>
+                    <div className={cn('mt-[12px] flex-wrap gap-x-1.5 gap-y-[10px] lg:flex', abierto ? 'flex' : 'hidden')}>
                       {visibles.map(s => (
                         <SitioChip
                           key={s.nombre}
