@@ -1,4 +1,53 @@
-# Set de evaluación de categorías (300 productos)
+# Eval de categorías
+
+Mide la accuracy de `categoria` sobre 1.200 productos etiquetados sin ver la respuesta del clasificador.
+
+| | |
+|---|---|
+| Set | `scraper/src/test/resources/eval/categorias.jsonl` |
+| Baseline | `scraper/src/test/resources/eval/baseline-fallos.tsv` |
+| Test | `CategoriasEvalTest`, corre con la suite del backend |
+| Reporte | `scraper/target/eval/categorias.md` |
+| Criterio de etiquetado | [`GUIA_ETIQUETADO.md`](./GUIA_ETIQUETADO.md) |
+
+## Resultado (2026-12-28)
+
+| | scrape | renormalizado |
+|---|---|---|
+| Set | 92,6 % | 93,7 % |
+| Ponderada por tamaño de rubro | 91,9 % | 92,5 % |
+
+`scrape` es la primera pasada, sin rubro. `renormalizado` vuelve a normalizar esa salida.
+
+Antes de corregir reglas de `Libro` y suplementos mirando sólo `dev`: 90,2 % y 91,3 %. Con ellas `dev` pasó de 91,1 % a 95,0 % y `test` de 91,4 % a 92,4 %.
+
+## Muestra
+
+100 filas activas por rubro de salida, orden `md5('eval-v2' || url)`. La hoja del árbol del sitio está congelada en cada caso. Donde no hay árbol la categoría cruda va vacía: la base no la guarda, y pasar la categoría guardada filtraría la respuesta. La salida renormalizada coincidía con la base en 1.199 de 1.200 al armar el set.
+
+`particion` separa `dev` y `test`. Las reglas se corrigen mirando `dev`; `test` sólo se mide.
+
+## Etiquetas
+
+1. Dos pasadas ciegas e independientes del mismo modelo: 1.157 iguales de 1.200. Al ser el mismo modelo, ese acuerdo mide consistencia y no descarta errores compartidos.
+2. Desempate y vuelta de consistencia con la guía. En esta etapa la salida del clasificador ya era visible.
+3. Revisión humana de 255 filas: las contradicciones con el clasificador, los desempates y 105 acuerdos al azar. En esa auditoría, 0 de 105 etiquetas principales estaban mal. `origen` es `humano` en cada fila decidida.
+4. De la revisión salieron dos categorías nuevas, `Bebida` y `Patineta y Skate` (`V189`). Cambiaron cinco etiquetas: 196, 631, 671, 796 y 905.
+
+## Uso
+
+```bash
+python3 ml-tests/eval/revision.py armar     # escribe revision.tsv
+python3 ml-tests/eval/revision.py aplicar   # vuelca la columna decision al set
+```
+
+`decision`: `ok`, otra categoría, `A;B` para etiquetar A y aceptar sólo B además, `+Categoría` para sumar una aceptada, `null` si no se puede saber. Vacía queda pendiente.
+
+Tras cambiar etiquetas o mejorar reglas, correr el test con `-Deval.actualizar=true` para reescribir el baseline.
+
+---
+
+# Histórico: set de 300 productos (2026-09-23)
 
 Primer set de etiquetas de categoría **independiente del clasificador por
 keywords**. Generado 2026-09-23 contra la dev DB (16.052 productos activos).
