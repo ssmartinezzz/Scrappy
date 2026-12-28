@@ -13,6 +13,7 @@ POR_SITIO = RECURSOS / "sitios"
 TRABAJO = Path(__file__).with_name("etiquetado")
 DESEMPATES = TRABAJO / "desempates.tsv"
 PSQL = os.environ.get("EVAL_PSQL", "docker exec -i fashion-scraper-pg psql -U postgres -d scraper")
+JSONL = "*.jsonl"
 MUESTRA = 60
 PRIMER_ID = 10_000
 POR_PARTE = 1_300
@@ -65,7 +66,7 @@ def guardar(archivo, casos):
 def muestrear(sitios):
     POR_SITIO.mkdir(parents=True, exist_ok=True)
     previos = {c["url"]: c for c in leer(RECURSOS / "categorias.jsonl")}
-    existentes = {a.stem: leer(a) for a in POR_SITIO.glob("*.jsonl")}
+    existentes = {a.stem: leer(a) for a in POR_SITIO.glob(JSONL)}
     siguiente = max((c["id"] for casos in existentes.values() for c in casos), default=PRIMER_ID - 1) + 1
     nuevos = {}
     for linea in consultar(CONSULTA % {"m": MUESTRA}):
@@ -86,7 +87,7 @@ def muestrear(sitios):
 
 
 def pendientes():
-    return [c for a in sorted(POR_SITIO.glob("*.jsonl")) for c in leer(a) if c["origen"] == "pendiente"]
+    return [c for a in sorted(POR_SITIO.glob(JSONL)) for c in leer(a) if c["origen"] == "pendiente"]
 
 
 def ciego(_):
@@ -115,7 +116,7 @@ def leer_pasada(pasada):
 
 
 def aplicar_a_sitios(decisiones):
-    for archivo in POR_SITIO.glob("*.jsonl"):
+    for archivo in POR_SITIO.glob(JSONL):
         casos = leer(archivo)
         for c in casos:
             c.update(decisiones.get(c["id"], {}))
