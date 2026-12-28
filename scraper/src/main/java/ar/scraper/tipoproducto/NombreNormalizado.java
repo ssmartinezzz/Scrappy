@@ -167,6 +167,10 @@ public final class NombreNormalizado {
         return residuo;
     }
 
+    public static Set<String> colores() {
+        return COLORES;
+    }
+
     static boolean esRelleno(String palabra) {
         return RUIDO_COMUN.contains(palabra) || COLORES.contains(palabra);
     }

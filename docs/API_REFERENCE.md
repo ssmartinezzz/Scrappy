@@ -830,6 +830,12 @@ afuera siempre. Ausente, no filtra por género. Con `gymrat=true` la sección ad
 `Otros` y las remeras con `sub_categoria` `compresión` forman su propia tarjeta,
 `Remera de compresión`, en vez de contar dentro de `Remera`.
 
+En los rubros `hogar`, `construccion` y `electrodomesticos` los productos en `Otros` no forman tarjeta ni
+cuentan, acá y en `/mejores/picks`; el catálogo, la búsqueda y los filtros los conservan. En esos tres rubros los picks
+de una categoría traen además **uno por modelo** (mismo sitio y marca, mismo nombre sin acentos, colores ni terminaciones;
+un código final distinto sólo se iguala si el precio coincide; medidas y capacidades distinguen modelos). Se queda el
+mejor posicionado y no se rellena con variantes. `count`, la mediana y `/mejores/picks` siguen con todos los productos.
+
 Cada categoría trae los destacados curados y hasta **20** picks (`MAX_PICKS_POR_CATEGORIA`); no se descarta ninguna
 categoría. Para ver el resto, `GET /mejores/picks`.
 
