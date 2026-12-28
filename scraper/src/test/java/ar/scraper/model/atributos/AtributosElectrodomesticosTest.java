@@ -22,6 +22,8 @@ class AtributosElectrodomesticosTest {
     @DisplayName("the four electro categorias are exactly the ones the extractor covers")
     void categoriasDeElectro() {
         assertThat(AtributosElectro.CATEGORIAS)
-                .containsExactlyInAnyOrder("Pequeño Electrodoméstico", "Calefactor", "Aspiradora", "Cocina y Horno");
+                .containsExactlyInAnyOrder("Pequeño Electrodoméstico", "Calefactor", "Aspiradora", "Cocina y Horno",
+                        "Cafetera", "Licuadora y Procesadora", "Batidora y Mixer", "Freidora de Aire", "Pava Eléctrica",
+                "Tostadora y Sandwichera", "Cuidado Personal", "Plancha y Costura", "Balanza", "Cocina", "Horno", "Anafe", "Microondas");
     }
 }

@@ -65,7 +65,7 @@ Gymrat sin género.
 **una sola** ruta `picks/*`: rutas separadas lo remontarían y perdería la cache por rubro. Un link viejo
 `/picks/<categoria>` (primer segmento que no es rubro) se redirige con `replace` al rubro dueño de la categoría.
 La landing y la grilla tienen buscador (`?q=`) y la grilla orden (`?orden=nombre`; por defecto, más productos primero y
-`Otros` al final). La búsqueda corre en el cliente sobre lo ya cargado (`lib/picks.js`): compara desde el inicio de cada
+`Otros` al final; en `hogar`, `construccion` y `electrodomesticos` el backend no manda `Otros`). La búsqueda corre en el cliente sobre lo ya cargado (`lib/picks.js`): compara desde el inicio de cada
 palabra, sin acentos, contra la categoría y sus subcategorías, y debajo ofrece las coincidencias de otros rubros. Cada
 tarjeta tiene atajos que abren la subcategoría. La foto de una categoría es la del pick con precio más cercano a la
 mediana; la de un rubro sale de `CATEGORIA_DE_PORTADA`. Los colores por rubro y por etiqueta son los pasteles de

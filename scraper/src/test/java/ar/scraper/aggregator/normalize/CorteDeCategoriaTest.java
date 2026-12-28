@@ -77,7 +77,7 @@ class CorteDeCategoriaTest {
     @Test
     @DisplayName("every destination has an origin the model must not send it back to, and none is its own origin")
     void guardMapIsCompleteAndOneWay() {
-        assertThat(CategoriasPartidas.destinos()).hasSize(6);
+        assertThat(CategoriasPartidas.destinos()).hasSize(49);
         for (String destino : CategoriasPartidas.destinos()) {
             assertThat(CategoriasPartidas.esDestino(destino)).isTrue();
             assertThat(CategoriasPartidas.volveriaAlOrigen(destino, destino)).isFalse();

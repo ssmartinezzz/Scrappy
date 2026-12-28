@@ -62,8 +62,8 @@ class FravegaHojaGanaTest {
     void leafGivesCategoryAndSub() {
         Product p = normalizar("FREI. GAFA FGHF101B 96 L BLANCO", FREEZERS);
 
-        assertThat(p.categoria()).isEqualTo("Heladera");
-        assertThat(p.subCategoria()).isEqualTo("Freezer");
+        assertThat(p.categoria()).isEqualTo("Freezer");
+        assertThat(p.subCategoria()).isEmpty();
         assertThat(p.rubro()).isEqualTo("electrodomesticos");
     }
 
@@ -72,14 +72,14 @@ class FravegaHojaGanaTest {
     void leafOutranksTheName() {
         Product p = normalizar("Procesador de alimentos Atma 400 W", PEQUENOS);
 
-        assertThat(p.categoria()).isEqualTo("Pequeño Electrodoméstico");
+        assertThat(p.categoria()).isEqualTo("Licuadora y Procesadora");
     }
 
     @Test
     @DisplayName("control: a store outside SITIOS_DONDE_LA_HOJA_GANA lets the name override the same leaf, so Fravega's result comes from the set")
     void controlWithoutTheSet() {
         String nombre = "Mouse Logitech M110 Silent";
-        assertThat(normalizar("Fravega", nombre, FREEZERS).categoria()).isEqualTo("Heladera");
+        assertThat(normalizar("Fravega", nombre, FREEZERS).categoria()).isEqualTo("Freezer");
         assertThat(normalizar("Easy", nombre, FREEZERS).categoria()).isEqualTo("Mouse");
     }
 }

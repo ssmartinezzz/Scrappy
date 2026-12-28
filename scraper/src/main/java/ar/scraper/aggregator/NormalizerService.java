@@ -1,18 +1,23 @@
 package ar.scraper.aggregator;
 
+import ar.scraper.aggregator.normalize.AmbienteDeMuebles;
 import ar.scraper.aggregator.normalize.CategoryClassifier;
 import ar.scraper.aggregator.normalize.GenderResolver;
 import ar.scraper.aggregator.normalize.GymratTagger;
 import ar.scraper.aggregator.normalize.PackQuantityDetector;
+import ar.scraper.aggregator.normalize.RescateDeOtros;
 import ar.scraper.aggregator.normalize.SizeNormalizer;
 import ar.scraper.aggregator.normalize.SportResolver;
 import ar.scraper.classification.BrandExtractor;
 import ar.scraper.classification.CategoryGroups;
+import ar.scraper.classification.CategoriasPartidas;
 import ar.scraper.classification.RubroResolver;
 import ar.scraper.catalog.SitioCategoriaPort;
 import ar.scraper.classification.SiteRegistry;
 import ar.scraper.aggregator.normalize.CorteDeCategoria;
+import ar.scraper.aggregator.normalize.CorteDeProducto;
 import ar.scraper.aggregator.normalize.SubcategoryResolver;
+import ar.scraper.aggregator.normalize.ReubicacionPorNombre;
 import ar.scraper.model.Product;
 import org.springframework.stereotype.Component;
 
@@ -48,8 +53,10 @@ public class NormalizerService {
             "GPU", Set.of("Motherboard", "CPU", "RAM"),
             "Cable", Set.of("Ficha y Prolongador"),
             "Tablet", Set.of("Juguete"),
-            "Otros", Set.of("Artículo de Bebé", "Salud", "Librería"),
+            "Otros", Set.of("Artículo de Bebé", "Salud", "Librería", CategoriasPartidas.REPUESTO_DE_ELECTRODOMESTICO),
             "Cámara", Set.of("Artículo de Bebé"),
+            CategoriasPartidas.HIGIENE_PERSONAL, Set.of(CategoriasPartidas.CUIDADO_PERSONAL, CategoriasPartidas.REPUESTO_DE_ELECTRODOMESTICO,
+                    "Desodorante", "Accesorio de Baño", "Cuidado de la Piel", "Cuidado del Cabello", "Artículo de Bebé"),
             "Monitor", Set.of("Artículo de Bebé"));
     private static final Map<String, String> GENERO_FIJO_POR_SITIO =
             Map.of("elmundodeljuguete", "infantil", "equus", "hombre", "laspepas", "mujer", "ayrun", "mujer", "lufit", "mujer",
@@ -161,15 +168,21 @@ public class NormalizerService {
         String nombre = StringUtils.defaultString(p.nombre());
         String sitioKey       = sitioKey(p.sitio());
         String delArbol       = categoriaDelArbol(p, hojas);
-        String catBase        = celularDelArbol(sitioKey, delArbol, hojaJugueteGana(sitioKey, delArbol)
+        String catClasificada = celularDelArbol(sitioKey, delArbol, hojaJugueteGana(sitioKey, delArbol)
                 ? CategoryClassifier.separarLego(delArbol, nombre)
                 : esOtrosEnSuSitio(sitioKey, nombre)
                         ? "Otros"
                         : soloHogar(sitioKey, categoryClassifier.normalizarCategoria(p.categoria(), nombre, delArbol, rutaDeLaHoja(p, hojas), p.rubro()), delArbol),
                 nombre);
-        String subDelNombre   = subcategoryResolver.resolver(nombre, catBase);
-        String subBase        = subDelNombre.isEmpty() ? subDeLaHoja(p, hojas, delArbol, catBase) : subDelNombre;
-        CorteDeCategoria.Resultado corte = CorteDeCategoria.aplicar(catBase, subBase, nombre);
+        String catBase        = RescateDeOtros.aplicar(ReubicacionPorNombre.aplicar(catClasificada, nombre, rutaDeLaHoja(p, hojas)),
+                nombre, rutaDeLaHoja(p, hojas), p);
+        String catFamilia     = CorteDeProducto.familia(catBase);
+        String subDelNombre   = subcategoryResolver.resolver(nombre, catFamilia);
+        String subBase        = subDelNombre.isEmpty() ? subDeLaHoja(p, hojas, delArbol, catFamilia) : subDelNombre;
+        CorteDeCategoria.Resultado partida = CorteDeProducto.aplicar(
+                catBase, CorteDeCategoria.aplicar(catFamilia, subBase, nombre), nombre);
+        CorteDeCategoria.Resultado corte = AmbienteDeMuebles.aplicar(
+                partida.categoria(), partida.subCategoria(), nombre, rutaDeLaHoja(p, hojas));
         String cat            = corte.categoria();
         String subCategoria   = corte.subCategoria();
         String rubro          = rubroResolver.resolver(sitioKey, cat, p.rubro(), subCategoria);

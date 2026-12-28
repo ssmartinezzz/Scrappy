@@ -15,6 +15,7 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,6 +34,10 @@ abstract class AbstractSubcategoryBackfillTest extends PostgresTestBase {
     protected abstract Muestra muestra();
 
     protected abstract String categoriaAjena();
+
+    protected Map<String, String> subsCambiadasDespues() {
+        return Map.of();
+    }
 
     @Test
     @DisplayName("every fixture name ends with the sub the Java rules give it")
@@ -54,7 +59,7 @@ abstract class AbstractSubcategoryBackfillTest extends PostgresTestBase {
                     String java = resolver.resolver(f.nombre(), f.categoria());
                     String sql = almacenado(st, f.url());
                     if (!java.isEmpty()) conSub++;
-                    if (!java.equals(sql)) distintos.add("%s [%s]%n    java=%s  sql=%s".formatted(f.nombre(), f.categoria(), java, sql));
+                    if (!java.equals(subsCambiadasDespues().getOrDefault(f.nombre(), sql))) distintos.add("%s [%s]%n    java=%s  sql=%s".formatted(f.nombre(), f.categoria(), java, sql));
                 }
                 assertThat(conSub).as("names that get a sub (the comparison is not all-empty)").isGreaterThan(filas.size() / 2);
                 assertThat(distintos).as("rows where %s and the Java rules disagree (of %d)", version(), filas.size()).isEmpty();

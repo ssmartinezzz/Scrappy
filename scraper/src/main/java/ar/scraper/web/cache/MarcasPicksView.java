@@ -31,6 +31,7 @@ final class MarcasPicksView {
     private static final int MAX_PICKS_POR_CATEGORIA = 20;
     private static final String SUB_COMPRESION = "compresión";
     private static final String CATEGORIA_COMPRESION = "Remera de compresión";
+    private static final java.util.Set<String> RUBROS_SIN_OTROS = java.util.Set.of("hogar", "construccion", "electrodomesticos");
 
     private MarcasPicksView() {}
 
@@ -268,7 +269,7 @@ final class MarcasPicksView {
                                                               String genero, PoliticaStock politica) {
         return r.productos().stream()
             .filter(p -> StringUtils.isNotBlank(p.categoria()))
-            .filter(p -> !gymrat || !"Otros".equals(p.categoria()))
+            .filter(p -> !"Otros".equals(p.categoria()) || (!gymrat && (p.rubro() == null || !RUBROS_SIN_OTROS.contains(p.rubro()))))
             .filter(p -> StringUtils.isBlank(rubro)
                 || rubro.equalsIgnoreCase(p.rubro() != null ? p.rubro() : "indumentaria"))
             .filter(p -> !gymrat || (p.esGymrat() && SiteClassification.esMarcaGymPicks(p.sitio(), p.marca())))
@@ -437,6 +438,7 @@ final class MarcasPicksView {
         private double[] precios;
         private final List<Product> top = new ArrayList<>(MAX_PICKS_POR_CATEGORIA + 1);
         private final List<Integer> topIdx = new ArrayList<>(MAX_PICKS_POR_CATEGORIA + 1);
+        private final List<String> topModelo = new ArrayList<>(MAX_PICKS_POR_CATEGORIA + 1);
 
         static Seleccion de(List<Product> prods) {
             Seleccion s = new Seleccion();
@@ -472,30 +474,30 @@ final class MarcasPicksView {
         }
 
         private void ofrecer(Product p, int idx) {
-            String url = StringUtils.defaultString(p.url());
-            if (!url.isBlank()) {
-                for (int k = 0; k < top.size(); k++) {
-                    if (url.equals(StringUtils.defaultString(top.get(k).url()))) {
-                        if (antes(p, idx, top.get(k), topIdx.get(k))) { top.remove(k); topIdx.remove(k); insertar(p, idx); }
-                        return;
-                    }
-                }
+            boolean lleno = top.size() >= MAX_PICKS_POR_CATEGORIA;
+            if (lleno && !antes(p, idx, top.get(top.size() - 1), topIdx.get(topIdx.size() - 1))) return;
+            String modelo = ModeloDeProducto.clave(p);
+            int repetido = modelo == null ? -1 : topModelo.indexOf(modelo);
+            if (repetido >= 0) {
+                if (!antes(p, idx, top.get(repetido), topIdx.get(repetido))) return;
+                quitar(repetido);
             }
-            if (top.size() < MAX_PICKS_POR_CATEGORIA
-                    || antes(p, idx, top.get(top.size() - 1), topIdx.get(topIdx.size() - 1))) {
-                insertar(p, idx);
-                if (top.size() > MAX_PICKS_POR_CATEGORIA) {
-                    top.remove(top.size() - 1);
-                    topIdx.remove(topIdx.size() - 1);
-                }
-            }
+            insertar(p, idx, modelo);
+            if (top.size() > MAX_PICKS_POR_CATEGORIA) quitar(top.size() - 1);
         }
 
-        private void insertar(Product p, int idx) {
+        private void quitar(int pos) {
+            top.remove(pos);
+            topIdx.remove(pos);
+            topModelo.remove(pos);
+        }
+
+        private void insertar(Product p, int idx, String modelo) {
             int pos = top.size();
             while (pos > 0 && antes(p, idx, top.get(pos - 1), topIdx.get(pos - 1))) pos--;
             top.add(pos, p);
             topIdx.add(pos, idx);
+            topModelo.add(pos, modelo);
         }
 
         List<Product> mejoresPorScore() { return top; }
@@ -510,8 +512,8 @@ final class MarcasPicksView {
                                    Product p, String tipo, String label,
                                    java.util.Set<String> incluidos, PoliticaStock politica) {
         if (p == null) return;
-        String url = StringUtils.defaultString(p.url());
-        if (!url.isBlank() && !incluidos.add(url)) return;
+        String modelo = ModeloDeProducto.clave(p);
+        if (modelo != null && !incluidos.add(modelo)) return;
         picks.add(toPick(p, tipo, label, politica));
     }
 

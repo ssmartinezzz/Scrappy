@@ -18,8 +18,8 @@ public final class ExtractorDeAtributosElectrodomesticos implements ExtractorDeA
     public Set<String> categorias() {
         Set<String> categorias = new HashSet<>(AtributosElectro.CATEGORIAS);
         categorias.add(AtributosTelevisor.CATEGORIA);
-        categorias.add(AtributosHeladera.CATEGORIA);
-        categorias.add(AtributosLavarropas.CATEGORIA);
+        categorias.addAll(AtributosHeladera.CATEGORIAS);
+        categorias.addAll(AtributosLavarropas.CATEGORIAS);
         return Set.copyOf(categorias);
     }
 
@@ -31,8 +31,8 @@ public final class ExtractorDeAtributosElectrodomesticos implements ExtractorDeA
                     ? EspecificacionesDeElectrodomestico.televisor(p.nombre())
                     : new AtributosTelevisor(0.0);
         }
-        if (AtributosHeladera.CATEGORIA.equals(categoria)) return EspecificacionesDeElectrodomestico.heladera(p.nombre());
-        if (AtributosLavarropas.CATEGORIA.equals(categoria)) return EspecificacionesDeElectrodomestico.lavarropas(p.nombre());
+        if (AtributosHeladera.CATEGORIAS.contains(categoria)) return EspecificacionesDeElectrodomestico.heladera(p.nombre());
+        if (AtributosLavarropas.CATEGORIAS.contains(categoria)) return EspecificacionesDeElectrodomestico.lavarropas(p.nombre());
         if (AtributosElectro.CATEGORIAS.contains(categoria)) return EspecificacionesDeElectrodomestico.electro(p.nombre());
         return SinAtributos.INSTANCIA;
     }

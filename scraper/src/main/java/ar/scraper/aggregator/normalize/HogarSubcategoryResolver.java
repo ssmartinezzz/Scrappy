@@ -32,13 +32,18 @@ final class HogarSubcategoryResolver {
         "il|Lamparita| lampara , lamparas , lamp | e27 , e14 , gu10 , g9 , gu5 , g4 , r7s , b22 , mr16 , dicroica , filamento , bulbo , globo , vela , t10 , t8 , 12v , smart , foco , focos ;" +
         "il|Lamparita| luz | bulbo , e27 , gu10 , dicroica , filamento ;" +
         "il|Lamparita| led || lineal , difuso , panel , tira , spot ;" +
+        "mu|Cocina Modular| alacena , alacenas | bajo mesada , bajo mesadas , bajomesada ;" +
+        "mu|Cocina Modular| esquinero , completo | cocina , alacena , alacenas , bajo mesada , bajo mesadas ;" +
+        "mu|Mesada| mesada , mesadas ;" +
+        "mu|Portahorno| mueble | microondas ;" +
+        "mu|Cocina Modular| auxiliar de cocina , mueble auxiliar de cocina , columna cocina , columna de cocina , isla de cocina , mueble superior ;" +
         "mu|Cocina Modular| cocina , cocinas , muebles de cocina , mueble de cocina, muebles cocina , mueble cocina , completo de cocina ;" +
         "mu|Bajo Mesada| bajo mesada, bajos mesada , mueble bajo mesada, modulo bajo mesada, modulo bajomesada , muebles bajo mesada, mueble de bajo mesada , juego de bajo mesada , bajomesada ;" +
         "mu|Alacena| alacena , alacenas , mueble alacena , armario aereo , modulo alacena ;" +
         "mu|Despensero| despensero , despensera , despenseros , mueble despensero ;" +
         "mu|Despensero| organizador , armario , escobero | despensero ;" +
         "mu|Portahorno| portahorno , portahornos , mueble para microondas , muebles para microondas , mueble porta microondas , mueble para horno , porta hornos , porta horno , porta microondas ;" +
-        "mu|Rack de TV| rack , racks , panel rack , panel de tv , panel tv , mesa rack , mesa tv , mesa para tv , mueble para tv , mueble tv , mueble rack , mueble de tv , centro de entretenimiento ;" +
+        "mu|Rack de TV| rack , racks , panel rack , panel de tv , panel tv , mesa rack , mesa tv , mesa de tv , mesa para tv , mueble para tv , mueble tv , mueble rack , mueble de tv , centro de entretenimiento ;" +
         "mu|Biblioteca| biblioteca , bibliotecas , librero , libreros , mueble biblioteca ;" +
         "mu|Cómoda y Cajonera| comoda , comodas , cajonera , cajoneras , cajonero , mueble comoda ;" +
         "mu|Chifonier| chifonier , chiffonier , chifonnier , sifonier ;" +

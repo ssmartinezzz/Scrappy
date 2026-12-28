@@ -288,6 +288,9 @@ public class SubcategoryResolver {
             subs.add("Batería Externa");
         }
         if (CategoriasPartidas.INSUMO_DE_IMPRESION.equals(categoria)) subs.addAll(SUBS_DE_INSUMO);
+        subs.addAll(AmbienteDeMuebles.subs(categoria));
+        subs.addAll(CorteDeProducto.subs(categoria));
+        if (CategoriasPartidas.MUEBLE_DE_COCINA.equals(categoria)) subs.addAll(CorteDeCategoria.SUBS_DE_COCINA);
         if ("Celular".equals(categoria)) {
             Arrays.stream(SUB_CELULAR).map(fila -> fila[0]).forEach(subs::add);
             subs.addAll(List.of("Batería Externa", "Smartphone"));
@@ -382,6 +385,10 @@ public class SubcategoryResolver {
         if (CategoriasPartidas.INSUMO_DE_IMPRESION.equals(categoria)) {
             String sub = resolver(nombre, "Impresión");
             return SUBS_DE_INSUMO.contains(sub) ? sub : "";
+        }
+        if (CategoriasPartidas.MUEBLE_DE_COCINA.equals(categoria)) {
+            String sub = resolver(nombre, "Mueble");
+            return CorteDeCategoria.SUBS_DE_COCINA.contains(sub) ? sub : "";
         }
         return "";
     }

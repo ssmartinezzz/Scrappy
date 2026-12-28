@@ -24,6 +24,7 @@ final class ElectroSubcategoryResolver {
         "pe|Afeitadora y Cortadora| afeitadora , afeitadoras , rasuradora , maquina de afeitar , maquina para afeitar , maquinas para afeitar , maquinas de afeitar , maquinita de pelo , cortapelo , cortapelos , cortacabello , cortabarba , recortadora , cortacabellos , corta barba , corta cabello , corta cabellos , corta pelo , corte de pelo , trimmer , clipper , patillera , multigroom , oneblade , barberia ;" +
         "pe|Afeitadora y Cortadora| peluqueria , peluqueria barberia | cortadora , cortar pelo , patillera , clipper | tijera , tijeras , planchita , secador ;" +
         "pe|Afeitadora y Cortadora| cortadora , maquina de cortar , maquina para cortar , maquina cortar , maquina cortadora , maquina corta || fiambre , fiambres , alimentos , papas , verduras , queso , cesped , pasto ;" +
+        "tv|Tocadiscos| tocadiscos , tornamesa , victrola , placa de vinilo , placa vinilo , reproductor vinilo , reproductor vinilos , reproductor de vinilo ||;" +
         "pe|Depiladora| depiladora , depiladoras , maquina depiladora , epiladora , depilador ;" +
         "tv|Soporte| soporte , soportes , bandeja para , tripode , tripodes , brazo , pie , rackera , estante , aro ;" +
         "tv|Barra de Sonido| barra de sonido , barra sonido , sound bar , soundbar , barra ;" +

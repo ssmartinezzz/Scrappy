@@ -58,12 +58,12 @@ class SubDeLaHojaTest {
     @DisplayName("a name that says no sub takes the leaf's, on a store whose leaf wins and on one whose name wins")
     void leafFillsABlankSub() {
         Product oncity = normalizar("Oncity", "Gafa FGHF101B 96 L Blanco", FREEZERS);
-        assertThat(oncity.categoria()).isEqualTo("Heladera");
-        assertThat(oncity.subCategoria()).isEqualTo("Freezer");
+        assertThat(oncity.categoria()).isEqualTo("Freezer");
+        assertThat(oncity.subCategoria()).isEmpty();
 
         Product easy = normalizar("Easy", "Gafa FGHF101B 96 L Blanco", FREEZERS);
-        assertThat(easy.categoria()).isEqualTo("Heladera");
-        assertThat(easy.subCategoria()).isEqualTo("Freezer");
+        assertThat(easy.categoria()).isEqualTo("Freezer");
+        assertThat(easy.subCategoria()).isEmpty();
     }
 
     @Test

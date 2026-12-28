@@ -70,10 +70,12 @@ public final class CategoryGroups {
         "Caño", "Accesorio de Caño", "Llave de Paso", "Flexible", "Tanque de Agua", "Bomba de Agua",
         "Canaleta", "Regulador de Gas", "Cable Eléctrico", "Llave de Luz", "Térmica", "Caja Eléctrica",
         "Cablecanal", "Ficha y Prolongador", "Iluminación",
+        "Lámpara y Aplique", "Lamparita", "Reflector", "Iluminación de Exterior", "Tira LED y Accesorio de Iluminación",
         "Taladro", "Amoladora", "Sierra", "Soldadora", "Hidrolavadora", "Herramienta Eléctrica",
         "Herramienta Manual", "Accesorio de Herramienta", "Lija", "Caja de Herramientas", "Tornillo",
         "Tarugo", "Clavo", "Fijación", "Bisagra", "Cerradura", "Candado", "Herraje", "Cinta Adhesiva",
-        "Guante de Trabajo", "Protección Personal"
+        "Guante de Trabajo", "Protección Personal",
+        "Soga y Cadena", "Burlete", "Rejilla y Desagüe"
     );
 
     private static final Set<String> CATEGORIAS_HOGAR = Set.of(
@@ -84,15 +86,18 @@ public final class CategoryGroups {
         "Toalla", "Decoración", "Bazar", "Pila",
         "Planta", "Semilla", "Tierra y Fertilizante", "Maceta", "Riego", "Pulverizador", "Cerco y Media Sombra",
         "Decoración de Jardín", "Herramienta de Jardín", "Máquina de Jardín", "Gazebo y Sombrilla", "Reposera y Hamaca", "Mueble de Exterior", "Depósito de Jardín",
+        "Mesa de Exterior", "Silla de Exterior", "Sillón de Exterior", "Juego de Jardín", "Juego de Comedor",
+        "Mueble de Cocina", "Rack de TV", "Mesa de Luz", "Cómoda y Chifonier", "Biblioteca", "Vajillero y Aparador", "Zapatero",
         "Parrilla", "Accesorio de Parrilla", "Carbón y Leña", "Pileta", "Inflable", "Químico de Pileta", "Accesorio de Pileta",
         "Carpa", "Bolsa de Dormir", "Conservadora", "Termo y Botella", "Artículo de Camping", "Alimento para Mascota", "Cama para Mascota",
         "Higiene de Mascota", "Accesorio para Mascota", "Lubricante", "Líquido Automotor", "Batería de Auto", "Escobilla de Auto", "Limpieza de Auto",
-        "Accesorio de Auto", "Herramienta de Auto", "Seguridad Vial"
+        "Accesorio de Auto", "Herramienta de Auto", "Seguridad Vial", "Neumático", "Seguridad del Hogar"
     );
 
     private static final Set<String> CATEGORIAS_ELECTRODOMESTICOS = Set.of(
         "Termotanque", "Calefón", "Calefactor", "Ventilador", "Aire Acondicionado", "Heladera", "Lavarropas",
         "Cocina y Horno", "Campana y Extractor", "Aspiradora", "Pequeño Electrodoméstico",
+        "Cafetera", "Licuadora y Procesadora", "Batidora y Mixer", "Freidora de Aire", "Pava Eléctrica", "Tostadora y Sandwichera", "Plancha y Costura", "Balanza", "Cocina", "Horno", "Anafe", "Microondas", "Freezer", "Cava y Exhibidora", "Secarropas", "Lavavajillas", "Campana", "Purificador de Cocina", "Extractor",
         "Soporte TV", "Repuesto de Electrodoméstico"
     );
 
@@ -100,7 +105,7 @@ public final class CategoryGroups {
 
     private static final Set<String> CATEGORIAS_SIN_RUBRO = Set.of("Llavero");
 
-    private static final Set<String> CATEGORIAS_BELLEZA = Set.of("Perfume","Desodorante","Maquillaje","Cuidado de la Piel","Cuidado del Cabello","Salud");
+    private static final Set<String> CATEGORIAS_BELLEZA = Set.of("Perfume","Desodorante","Maquillaje","Cuidado de la Piel","Cuidado del Cabello","Salud","Cuidado Personal","Higiene Personal");
 
     public static Set<String> canonicalCategories() {
         Set<String> all = new java.util.HashSet<>();

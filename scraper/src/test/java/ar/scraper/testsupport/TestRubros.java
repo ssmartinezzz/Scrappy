@@ -32,7 +32,7 @@ public final class TestRubros {
             new Rubro("celulares", "Celulares", 12, USD, 0, 0));
 
     private static final List<String[]> SUBS_DE_SILLA = List.of(
-            new String[] {"Silla", "comedor"}, new String[] {"Silla", "exterior"}, new String[] {"Silla", "infantil"});
+            new String[] {"Silla", "comedor"}, new String[] {"Silla", "exterior"}, new String[] {"Silla", "infantil"}, new String[] {"Silla", "Banqueta y Taburete"});
 
     public static final List<String> SUBS_ELECTRO_DE_TV_Y_AUDIO = List.of(
             "Televisor", "Parlante", "Soporte", "Barra de Sonido", "Proyector", "Radio", "Tocadiscos", "Equipo de Música");

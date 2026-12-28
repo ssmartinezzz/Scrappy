@@ -25,9 +25,10 @@ class ExtractorDeAtributosHogarTest {
     }
 
     @Test
-    @DisplayName("covers Colchón, Pintura and Iluminación only")
+    @DisplayName("covers Colchón, Pintura and the lighting categorias only")
     void categorias() {
-        assertThat(extractor.categorias()).containsExactlyInAnyOrder("Colchón", "Pintura", "Iluminación");
+        assertThat(extractor.categorias()).containsExactlyInAnyOrder("Colchón", "Pintura", "Iluminación",
+                "Lámpara y Aplique", "Lamparita", "Reflector", "Iluminación de Exterior", "Tira LED y Accesorio de Iluminación");
         assertThat(extraer("Sillon", "", "Sillon 2x1 3 L 100W")).isEqualTo(SinAtributos.INSTANCIA);
     }
 
