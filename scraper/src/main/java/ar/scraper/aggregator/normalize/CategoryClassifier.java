@@ -145,6 +145,7 @@ public class CategoryClassifier {
             return "Bijouterie";
         String belleza = BELLEZA.clasificar(clasificable);
         if (!belleza.isEmpty()) return belleza;
+        if (BebidaReglas.esListaParaTomar(clasificable)) return BebidaReglas.CATEGORIA;
         if (clasificable.lideraSinVeto(GarmentTaxonomy.KW_LUMINARIA_LIDER, GarmentTaxonomy.KW_LUMINARIA_VETO))
             return "Iluminación";
         if (clasificable.lideraSinVeto(GarmentTaxonomy.KW_ALMOHADA_LIDER, GarmentTaxonomy.KW_ALMOHADA_VETO))

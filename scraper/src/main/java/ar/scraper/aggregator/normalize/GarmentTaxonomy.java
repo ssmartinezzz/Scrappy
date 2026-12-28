@@ -2053,6 +2053,13 @@ public final class GarmentTaxonomy {
     public static final String[] KW_BICICLETA_VETO = {
         " soporte "," funda "," candado "," cubre "," kit "," guante"," remera "," zapatill "," casco "
     };
+    public static final String[] KW_SKATE_LIDER = {
+        " patineta "," patinetas "," skate "," skates "," skateboard "," skate board "," super skate "," longboard "
+    };
+    public static final String[] KW_SKATE_VETO = {
+        " zapatill"," gorra"," mochila"," bermuda"," bolso"," remera"," nafta"," cc "," repuesto",
+        " electric"," hoverboard"," de dedo"," botella"," mouse"
+    };
     public static final String[] KW_MONOPATIN_LIDER = {
         " monopatin "," monopatines "," scooter "," scooters "," triscooter "," waveboard "," skateboard ",
         " skate board "," skate penny "," skate retro "," patineta "," longboard "," hoverboard "

@@ -27,6 +27,9 @@ final class SubsPorNombre {
             r("Mini / Micro", "^(?!.* (?:teclado|keyboard) )(?=.* (?:mini itx|itx|micro atx|matx|m atx|mini tower|mini|micro) )"),
             r("Full Tower", " (?:full tower|e atx|eatx) "),
             r("Airflow / Mesh", " (?:mesh|airflow) "))),
+        Map.entry(BebidaReglas.CATEGORIA, List.of(
+            r(BebidaReglas.PROTEICAS, " (?:protein|proteic[oa]s?|protear|whey|gold standard) "),
+            r(BebidaReglas.ENERGIZANTES, " (?:energizantes?|energy) "))),
         Map.entry("Webcam", List.of(
             r("4k", " (?:4k|uhd|ultra hd|2160p) "),
             r("2k", " (?:2k|qhd|1440p|2592x1944) "),

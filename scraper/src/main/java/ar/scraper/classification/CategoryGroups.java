@@ -22,7 +22,7 @@ public final class CategoryGroups {
         "Suplemento","Alimentos","Creatina","Proteína","Colágeno",
         "Magnesio","Pre-Workout","BCAA","Vitaminas","Quemadores","Gainer",
         "Barra Proteica","Pancake Proteico","Snack Proteico",
-        "Proteína Isolada","Proteína Vegetal"
+        "Proteína Isolada","Proteína Vegetal","Bebida"
     );
 
     private static final Set<String> CATEGORIAS_CALZADO = Set.of(
@@ -44,7 +44,7 @@ public final class CategoryGroups {
     private static final Set<String> CATEGORIAS_CELULARES = Set.of("Celular", "Accesorio de Celular");
 
     private static final Set<String> CATEGORIAS_DEPORTE = Set.of(
-        "Pelota","Paleta","Bicicleta","Monopatín","Repuesto de Bicicleta","Pesas","Accesorio de Fitness",
+        "Pelota","Paleta","Bicicleta","Monopatín","Patineta y Skate","Repuesto de Bicicleta","Pesas","Accesorio de Fitness",
         "Kayak y Bote","Equipamiento Deportivo"
     );
 
