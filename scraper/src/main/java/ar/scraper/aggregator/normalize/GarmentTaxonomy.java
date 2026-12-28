@@ -1670,7 +1670,7 @@ public final class GarmentTaxonomy {
         "barra proteica","protein bar","barra de proteina","barita proteica",
         "bar proteico","barrita proteica","barrita de proteina","barritas de proteina",
         " snack bar "," iron bar "," energy bar "," super bar "," veggie bar "," crudda bar ",
-        "barras de proteina","barras proteina","barra de whey","crisp bar","layered bar"
+        "barras de proteina","barras proteina","barras proteica","barra de whey","crisp bar","layered bar"
     };
 
     public static final String[] KW_PROTEINA_PANCAKE = {
@@ -1724,11 +1724,13 @@ public final class GarmentTaxonomy {
     };
 
     public static final String[] KW_PRE_WORKOUT_SUP = {
-        "pre workout","preworkout","pre-workout","pre entreno","cafeina en polvo","oxido nitrico","nitric oxide"
+        "pre workout","preworkout","pre-workout","pre entreno","pre entrenamiento","pre work ","cafeina en polvo","oxido nitrico","nitric oxide"
     };
 
+    public static final String[] KW_BEBIDA_ISOTONICA = { "isotonica","isotonico" };
+
     public static final String[] KW_BCAA_SUP = {
-        "bcaa","aminoacido","amino acid","glutamina","glutamine"
+        "bcaa","aminoacido","amino acid"
     };
 
     public static final String[] KW_AMINO_SUELTO = { " amino "," aminos " };
@@ -2361,7 +2363,7 @@ public final class GarmentTaxonomy {
 
     public static final String[] KW_LIBRO_LIDER = {
         " libro "," libros "," comic "," comics "," artbook "," novela ligera "," light novel"," tomo ",
-        " revista "," almanaque sports "
+        " revista "
     };
     public static final String[] KW_LIBRO_CALIFICADOR = {
         " ivrea"," ovni press"," kemuri"," distrito manga"," planeta comic"," norma editorial"," milky way ediciones",
@@ -2373,13 +2375,13 @@ public final class GarmentTaxonomy {
         " the legend of zelda 09:"," the legend of zelda 10:",
         " edicion salvat"
     };
-    public static final String[] KW_LIBRO_VETO = { " decorativ" };
+    public static final String[] KW_LIBRO_VETO = { " decorativ"," badge"," blind box" };
     public static final String[] KW_MANGA_SERIE = {
         " one piece"," dandadan"," death note"," evangelion"," frieren"," fullmetal alchemist"," demon slayer"," kimetsu",
         " jujutsu"," naruto"," bleach"," berserk"," chainsaw man"," spy x family"," spyxfamily"," hunter x hunter",
         " yu yu hakusho"," dragon ball"," attack on titan"," my hero academia"," one punch"," sailor moon"," tokyo ghoul",
         " vagabond"," slam dunk"," uzumaki"," fire force"," haikyu"," blue lock"," captain tsubasa"," cardcaptor sakura",
-        " card captor"," dr stone"," vinland saga"
+        " card captor"," dr stone"," vinland saga"," madoka magica"
     };
     public static final String[] KW_LIBRO_VETO_LIDER = {
         " remera"," camiseta"," buzo"," campera"," malla"," short "," medias"," mochila"," gorra"," zapatilla"," estanteria",

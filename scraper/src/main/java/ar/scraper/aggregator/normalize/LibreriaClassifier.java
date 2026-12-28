@@ -6,10 +6,10 @@ final class LibreriaClassifier implements FamiliaClassifier {
 
     static final String CATEGORIA = "Librería";
 
-    private static final String PREFIJO = "(?:(?:kit|set|pack|combo|outlet|x|de|por|[0-9]+|x[0-9]+) )*";
+    private static final String PREFIJO = "(?:(?:kit|set|pack|combo|outlet|rivadavia|x|de|por|[0-9]+|x[0-9]+) )*";
 
     private static final Pattern PIEZA = Pattern.compile("^ " + PREFIJO
-            + "(?:cuadernos?|cartucheras?|canoplas?|resmas?|agendas?|libretas?|anotador(?:es)?|biblioratos?|resaltador(?:es)?|lapiceras?|lapices"
+            + "(?:cuadernos?|album(?:es)? (?:de |para )?fotos|cartucheras?|canoplas?|resmas?|agendas?|libretas?|anotador(?:es)?|biblioratos?|resaltador(?:es)?|lapiceras?|lapices"
             + "|biromes?|boligrafos?|marcador(?:es)?|abrochadoras?|perforadoras?|calculadoras?|sacapuntas|compases|plasticolas?"
             + "|voligomas?|boligomas?|fibrones|crayones|acuarelas?|temperas?|plastilinas?|folios?|post ?it|notas adhesivas|utiles escolares"
             + "|set escolar|kit escolar|tijeras? escolar(?:es)?|sobres? (?:oficio|carta|ingles|tarjeta|americano)|etiquetas? (?:autoadhesivas?|adhesivas?)"

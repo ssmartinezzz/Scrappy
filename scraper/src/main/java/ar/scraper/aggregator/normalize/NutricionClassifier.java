@@ -1,6 +1,13 @@
 package ar.scraper.aggregator.normalize;
 
+import java.util.regex.Pattern;
+
 final class NutricionClassifier implements FamiliaClassifier {
+
+    private static final Pattern DOSIS = Pattern.compile("\\b\\d+ ?(?:caps|capsulas|tabs|tabletas|comprimidos|softgels|gummies|gomitas)\\b"
+            + "|\\bgummies \\d+ ?mg\\b");
+    private static final Pattern NO_ES_UNA_DOSIS = Pattern.compile("\\b(?:cafe|cafes|cafetera|nespresso|dolce|espresso|portacapsulas"
+            + "|organizador|dispenser|lavavajillas|cloro|perros?|gatos?|mascotas?)\\b");
 
     @Override
     public String clasificar(TextoClasificable texto) {
@@ -25,19 +32,25 @@ final class NutricionClassifier implements FamiliaClassifier {
             return "Proteína Isolada";
         if (cabezaDeProteina)                                                 return "Proteína";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_COLAGENO))         return "Colágeno";
-        if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_MAGNESIO))         return "Magnesio";
+        if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_MAGNESIO)
+                && !GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_BEBIDA_ISOTONICA)) return "Magnesio";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_BCAA_SUP))         return "BCAA";
+        if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_BEBIDA_ISOTONICA)) return "Suplemento";
         if (!esCombo(t) && GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_AMINO_SUELTO)) return "BCAA";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_VITAMINAS))        return "Vitaminas";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_QUEMADORES))       return "Quemadores";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_SUPLEMENTO)
                 && !GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_SUPLEMENTO_VETO))
             return "Suplemento";
-        if (texto.empiezaCon(GarmentTaxonomy.KW_CAFEINA_LIDER))               return "Suplemento";
+        if (texto.empiezaCon(GarmentTaxonomy.KW_CAFEINA_LIDER) || esUnaDosis(t)) return "Suplemento";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_COMIDA)
                 && !GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_COMIDA_VETO))
             return "Alimentos";
         return "";
+    }
+
+    private static boolean esUnaDosis(String t) {
+        return DOSIS.matcher(t).find() && !NO_ES_UNA_DOSIS.matcher(t).find();
     }
 
     private static boolean esCombo(String t) {
