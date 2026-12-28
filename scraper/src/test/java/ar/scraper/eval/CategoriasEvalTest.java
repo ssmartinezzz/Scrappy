@@ -69,7 +69,7 @@ class CategoriasEvalTest {
 
     @ParameterizedTest(name = "{0} / {1}")
     @CsvSource({"scrape,dev", "scrape,test", "renormalizado,dev", "renormalizado,test"})
-    @DisplayName("no more misses than the baseline, and the message names the products that broke")
+    @DisplayName("no labelled product that was right is now wrong")
     void noEmpeora(String etapa, String particion) throws IOException {
         Set<String> conocidos = Files.readAllLines(BASELINE).stream()
                 .filter(l -> l.startsWith(etapa + "\t" + particion + "\t")).collect(Collectors.toSet());
@@ -77,8 +77,7 @@ class CategoriasEvalTest {
         List<String> nuevos = fallos.stream().filter(c -> !conocidos.contains(clave(etapa, c)))
                 .map(c -> c.id() + " " + c.nombre() + ": esperaba " + c.etiqueta() + ", dio "
                         + reporte.salidas().get(etapa).get(c.id())).toList();
-        assertThat(fallos.size()).as("fallos nuevos:%n%s", String.join(System.lineSeparator(), nuevos))
-                .isLessThanOrEqualTo(conocidos.size());
+        assertThat(nuevos).isEmpty();
     }
 
     @Test

@@ -38,7 +38,7 @@ class PrendaLiderTest {
     @DisplayName("a Nike shoe whose only signal is the Calzado leaf is a Zapatilla, not a Calza")
     void theCalzadoLeafIsNotACalza() {
         assertThat(categoria(HOJA_CALZADO, "Nike Reax 8 SL")).isEqualTo("Zapatilla");
-        assertThat(categoria(HOJA_CALZADO, "Nike SB Force 58")).isEqualTo("Zapatilla");
+        assertThat(categoria(HOJA_CALZADO, "Nike SB Force 58")).isEqualTo("Zapatilla Skate");
         assertThat(categoria("CATEGORÍAS > Calzados", "Zapato MOSCÚ")).isEqualTo("Zapato");
     }
 

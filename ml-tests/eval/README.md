@@ -1,12 +1,64 @@
 # Eval de categorías
 
-Mide la accuracy de `categoria` sobre 1.200 productos etiquetados sin ver la respuesta del clasificador.
+Mide la accuracy de `categoria` contra productos etiquetados sin ver la respuesta del clasificador. Hay dos sets: uno por sitio, que es requisito del alta, y uno global de 1.200.
+
+## Eval por sitio
+
+| | |
+|---|---|
+| Set | `scraper/src/test/resources/eval/sitios/<sitio_key>.jsonl`, hasta 60 nombres distintos por sitio |
+| Baseline | `baseline-sitios.txt` (fallos conocidos) y `sitios-bajo-minimo.txt` (sitios bajo 90 %) |
+| Test | `SitiosEvalTest`, corre con la suite del backend |
+| Reporte | `scraper/target/eval/sitios.md` |
+
+El test falla si un sitio activo no tiene set, si un producto que estaba bien pasa a estar mal, o si un sitio que no está en la lista baja de 90 %.
+
+### Sitio nuevo
+
+Con el primer scrape ya en la base:
+
+```bash
+python3 ml-tests/eval/sitios.py muestrear <sitio_key>   # congela la muestra
+python3 ml-tests/eval/sitios.py ciego                   # arma etiquetado/, con dos pasadas mezcladas distinto
+python3 ml-tests/eval/sitios.py cruzar                  # guarda los acuerdos y escribe desempates.tsv
+python3 ml-tests/eval/sitios.py desempatar              # vuelca la columna decision
+```
+
+1. Entre `ciego` y `cruzar`, cada archivo `a*.tsv` y `b*.tsv` se etiqueta por separado con la [guía](./GUIA_ETIQUETADO.md) y `categorias.txt`. La salida va a `labels_a*.tsv` y `labels_b*.tsv`, con columnas `id`, `categoria`, `alternativas` separadas por `;`. Quien etiqueta no ve la categoría guardada.
+2. Correr `SitiosEvalTest` y leer `sitios.md`. Las reglas y hojas se corrigen mirando sólo los fallos de `dev`.
+3. Cerrar con `-Deval.actualizar=true`. Reescribe el baseline, así que antes hay que correr el test sin esa opción: si no, una regresión queda guardada como fallo conocido.
+
+`EVAL_PSQL` cambia el comando con el que se lee la base.
+
+### Resultado (2026-12-28, 69 sitios, 3.816 productos puntuables)
+
+| | reglas anteriores | reglas actuales |
+|---|---|---|
+| dev | 90,9 % | 98,4 % |
+| test | 90,8 % | 94,8 % |
+
+Las dos columnas usan las mismas etiquetas. El número honesto es el de `test`. Es un promedio por producto de la muestra, no ponderado por el tamaño de cada sitio.
+
+Ningún sitio queda bajo 90 %; el más bajo es `nike`, justo en 90 %. Los cuatro últimos en llegar, set completo y mitad reservada:
+
+| Sitio | set antes | set ahora | test antes | test ahora |
+|---|---|---|---|---|
+| `baesics` | 82,8 % | 91,4 % | 22/30 | 25/30 |
+| `hadriatica` | 86,7 % | 96,7 % | 26/30 | 28/30 |
+| `easy` | 88,3 % | 91,7 % | 27/31 | 27/31 |
+| `somosrex` | 88,3 % | 93,3 % | 26/30 | 26/30 |
+
+En `easy` y `somosrex` la mejora está sólo en `dev`: la mitad reservada no se movió. Con 60 productos por sitio, un punto y medio es un solo producto.
+
+Las dos pasadas son del mismo modelo: coincidieron en 3.624 de 3.789, y eso mide consistencia, no descarta errores compartidos.
+
+## Set global
 
 | | |
 |---|---|
 | Set | `scraper/src/test/resources/eval/categorias.jsonl` |
 | Baseline | `scraper/src/test/resources/eval/baseline-fallos.tsv` |
-| Test | `CategoriasEvalTest`, corre con la suite del backend |
+| Test | `CategoriasEvalTest`, corre con la suite del backend; falla con cualquier producto que estaba bien y pasa a estar mal |
 | Reporte | `scraper/target/eval/categorias.md` |
 | Criterio de etiquetado | [`GUIA_ETIQUETADO.md`](./GUIA_ETIQUETADO.md) |
 
@@ -14,12 +66,12 @@ Mide la accuracy de `categoria` sobre 1.200 productos etiquetados sin ver la res
 
 | | scrape | renormalizado |
 |---|---|---|
-| Set | 92,6 % | 93,7 % |
-| Ponderada por tamaño de rubro | 91,9 % | 92,5 % |
+| Set | 93,7 % | 95,0 % |
+| Ponderada por tamaño de rubro | 93,1 % | 94,2 % |
 
 `scrape` es la primera pasada, sin rubro. `renormalizado` vuelve a normalizar esa salida.
 
-Antes de corregir reglas de `Libro` y suplementos mirando sólo `dev`: 90,2 % y 91,3 %. Con ellas `dev` pasó de 91,1 % a 95,0 % y `test` de 91,4 % a 92,4 %.
+Incluye las reglas del eval por sitio. Antes de corregir reglas de `Libro` y suplementos mirando sólo `dev`: 90,2 % y 91,3 %. Con ellas solas `dev` pasó de 91,1 % a 95,0 % y `test` de 91,4 % a 92,4 %.
 
 ## Muestra
 
@@ -39,6 +91,7 @@ Antes de corregir reglas de `Libro` y suplementos mirando sólo `dev`: 90,2 % y 
 ```bash
 python3 ml-tests/eval/revision.py armar     # escribe revision.tsv
 python3 ml-tests/eval/revision.py aplicar   # vuelca la columna decision al set
+python3 ml-tests/eval/revision.py armar sitios   # lo mismo sobre los sets por sitio
 ```
 
 `decision`: `ok`, otra categoría, `A;B` para etiquetar A y aceptar sólo B además, `+Categoría` para sumar una aceptada, `null` si no se puede saber. Vacía queda pendiente.

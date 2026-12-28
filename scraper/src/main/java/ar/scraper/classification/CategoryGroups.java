@@ -13,7 +13,7 @@ public final class CategoryGroups {
         "Calza","Baggy","Jean","Jogging","Short","Bermuda","Pollera",
         "Vestido","Enterito","Pantalón",
         "Calzoncillos","Bombacha","Corpino","Top","Top Deportivo","Malla",
-        "Mochila","Bolso","Riñonera","Billetera","Cinturón",
+        "Mochila","Bolso","Valija","Riñonera","Billetera","Cinturón",
         "Bufanda","Corbata","Body","Guantes","Gorro","Gorra","Vincha","Bandana","Traje Deportivo","Lentes","Medias","Bijouterie",
         "Accesorio Deportivo"
     );
@@ -38,14 +38,14 @@ public final class CategoryGroups {
         "Joystick","Micrófono","UPS","Tablet","Cámara","Reloj",
         "Mini PC", "Combo de Actualización", "TV y Audio",
         "Consola", "Videojuego", "Accesorio Apple", "Accesorio Gaming",
-        "Insumo de Impresión", "Correa de Reloj", "Pasta Térmica"
+        "Dock y Hub", "Insumo de Impresión", "Correa de Reloj", "Pasta Térmica"
     );
 
     private static final Set<String> CATEGORIAS_CELULARES = Set.of("Celular", "Accesorio de Celular");
 
     private static final Set<String> CATEGORIAS_DEPORTE = Set.of(
         "Pelota","Paleta","Bicicleta","Monopatín","Patineta y Skate","Repuesto de Bicicleta","Pesas","Accesorio de Fitness",
-        "Kayak y Bote","Equipamiento Deportivo"
+        "Kayak y Bote","Casco","Equipamiento Deportivo"
     );
 
     private static final Set<String> CATEGORIAS_JUGUETES = Set.of(
@@ -83,7 +83,7 @@ public final class CategoryGroups {
         "Sanitario", "Grifería", "Ducha", "Bañera", "Mampara", "Vanitory", "Bacha", "Accesorio de Baño",
         "Mueble", "Placard", "Cama", "Colchón", "Mesa", "Sillón", "Estantería", "Caja y Canasto", "Basurero",
         "Tendedero", "Colgador", "Artículo de Limpieza", "Sistema Modular", "Espejo", "Cortina", "Ropa de Cama",
-        "Toalla", "Decoración", "Bazar", "Pila",
+        "Toalla", "Decoración", "Bazar", "Mate", "Pila",
         "Planta", "Semilla", "Tierra y Fertilizante", "Maceta", "Riego", "Pulverizador", "Cerco y Media Sombra",
         "Decoración de Jardín", "Herramienta de Jardín", "Máquina de Jardín", "Gazebo y Sombrilla", "Reposera y Hamaca", "Mueble de Exterior", "Depósito de Jardín",
         "Mesa de Exterior", "Silla de Exterior", "Sillón de Exterior", "Juego de Jardín", "Juego de Comedor",

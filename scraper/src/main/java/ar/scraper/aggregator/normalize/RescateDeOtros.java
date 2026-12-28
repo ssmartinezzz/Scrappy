@@ -93,12 +93,17 @@ public final class RescateDeOtros {
         if (!OTROS.equals(categoria) || !esRescatable(producto)) return categoria;
         String texto = limpiar(nombre);
         String conRuta = limpiar(ruta) + " | " + texto;
-        return primera(POR_NOMBRE, texto, primera(POR_RUTA_Y_NOMBRE, conRuta, categoria));
+        String rescatada = primera(POR_NOMBRE, texto, primera(POR_RUTA_Y_NOMBRE, conRuta, categoria));
+        return OTROS.equals(rescatada) && esDeObraOHogar(producto) ? RescateDeObraYHogar.aplicar(texto) : rescatada;
     }
 
     private static boolean esRescatable(Product producto) {
-        return producto.rubro() != null && RUBROS.contains(producto.rubro())
+        return esDeObraOHogar(producto)
                 || producto.categoria() != null && DESTINOS.contains(producto.categoria());
+    }
+
+    private static boolean esDeObraOHogar(Product producto) {
+        return producto.rubro() != null && RUBROS.contains(producto.rubro());
     }
 
     private static String primera(List<Regla> reglas, String texto, String porDefecto) {

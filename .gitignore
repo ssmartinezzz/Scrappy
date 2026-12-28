@@ -121,3 +121,4 @@ tests/perf/micro/target/
 # Mutation testing (PIT output lives in scraper/target/). mutmut work dirs and results:
 .mutation/
 mutants/
+ml-tests/eval/etiquetado/

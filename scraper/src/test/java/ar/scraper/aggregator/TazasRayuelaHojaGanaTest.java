@@ -54,12 +54,12 @@ class TazasRayuelaHojaGanaTest {
 
     @ParameterizedTest(name = "[{index}] {0} -> {3} / {4}")
     @CsvSource(delimiter = '|', textBlock = """
-        Criollo - Purma            | Mates de calabaza         | 3997007 | Bazar           | Mate y Accesorios
-        Criollo Denim Celeste      | Mates de calabaza         | 3997007 | Bazar           | Mate y Accesorios
-        Huevito con virola         | Mates                     | 3997008 | Bazar           | Mate y Accesorios
-        Media Canasta - Donna      | Bolsos y canastas materas | 3790503 | Bazar           | Mate y Accesorios
-        Matera Denim               | Bolsos y canastas materas | 3790503 | Bazar           | Mate y Accesorios
-        Bombilla Torzada           | Almohadon matero          | 4406548 | Bazar           | Mate y Accesorios
+        Criollo - Purma            | Mates de calabaza         | 3997007 | Mate            | ''
+        Criollo Denim Celeste      | Mates de calabaza         | 3997007 | Mate            | ''
+        Huevito con virola         | Mates                     | 3997008 | Mate            | ''
+        Media Canasta - Donna      | Bolsos y canastas materas | 3790503 | Mate            | ''
+        Matera Denim               | Bolsos y canastas materas | 3790503 | Mate            | ''
+        Bombilla Torzada           | Almohadon matero          | 4406548 | Mate            | ''
         Budinera Bruna             | Ensaladeras y bowls       | 4590699 | Bazar           | Molde y Asadera
         Ensaladera Bruna           | Ensaladeras y bowls       | 4590699 | Bazar           | Vajilla y Servicio
         Botella bicolor - Botanica | Termos                    | 3997016 | Termo y Botella | Botella

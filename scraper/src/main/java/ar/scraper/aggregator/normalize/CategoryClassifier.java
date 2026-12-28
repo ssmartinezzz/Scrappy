@@ -7,10 +7,12 @@ import org.springframework.stereotype.Component;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
 
 @Component
 public class CategoryClassifier {
 
+    private static final Pattern PAR_DE_PRENDAS = Pattern.compile("^(shorts)-bermudas$");
     private static final NutricionClassifier NUTRICION = new NutricionClassifier();
     private static final BellezaClassifier BELLEZA = new BellezaClassifier();
     private static final AccesorioDeTelefonoClassifier ACCESORIO_DE_TELEFONO = new AccesorioDeTelefonoClassifier();
@@ -62,7 +64,8 @@ public class CategoryClassifier {
         new AccesoriosClassifier(),
         new CalzadoPorModeloClassifier(),
         new BebeClassifier(),
-        new LibreriaClassifier()
+        new LibreriaClassifier(),
+        texto -> texto.contiene(" figure ") ? "Figura Coleccionable" : ""
     };
 
     public String normalizarCategoria(String raw, String nombre) {
@@ -77,13 +80,23 @@ public class CategoryClassifier {
         UnaryOperator<String> prenda = PrendaLider.aplicaA(rubro)
             ? categoria -> PrendaLider.reconciliar(categoria, nombre, hoja)
             : UnaryOperator.identity();
-        return separarLego(resolverCategoria(raw, nombre, categoriaDelArbol, prenda), nombre);
+        return separarCasaca(separarLego(resolverCategoria(raw, nombre, categoriaDelArbol, prenda), nombre), nombre);
+    }
+
+    private static String separarCasaca(String categoria, String nombre) {
+        if ("Remera".equals(categoria) && StringUtils.isNotBlank(nombre)
+                && LiderDeNombreReglas.esCamisetaDeEquipo(TextoClasificable.de(nombre))) return "Casaca";
+        return categoria;
     }
 
     public static String separarLego(String categoria, String nombre) {
         if ("Juguete".equals(categoria) && StringUtils.isNotBlank(nombre)
                 && TextoClasificable.de(nombre).contiene(GarmentTaxonomy.KW_LEGO)) return "LEGO";
         return categoria;
+    }
+
+    public static boolean pisaLaHoja(String categoria, String categoriaDelArbol) {
+        return ObjetosPropiosReglas.CATEGORIAS.contains(categoria) && !CategoryGroups.esCategoriaJuguetes(categoriaDelArbol);
     }
 
     public static boolean esAccesorioDeReloj(String nombre) {
@@ -101,7 +114,7 @@ public class CategoryClassifier {
         if (StringUtils.isNotBlank(categoriaDelArbol)) return porAparato(categoriaDelArbol, nombre);
 
         if (StringUtils.isNotBlank(raw)) {
-            String fromRaw = clasificar(raw);
+            String fromRaw = clasificar(PAR_DE_PRENDAS.matcher(raw).replaceFirst("$1"));
             if (!fromRaw.isEmpty()) return prenda.apply(fromRaw);
             String cleaned = raw.replaceAll("(?i)\\b(vcp|sporting|vaypol|freres|batuk|city|bulks|"
                            + "midway|tussy|bullbenny|dcshoes|eldon|entreno|fuark)\\b", "")
@@ -133,6 +146,10 @@ public class CategoryClassifier {
         if (StringUtils.isBlank(texto)) return "";
         TextoClasificable clasificable = TextoClasificable.de(texto);
         if (clasificable.contiene(GarmentTaxonomy.KW_FUNKO)) return "Juguete";
+        String objeto = ObjetosPropiosReglas.categoria(clasificable);
+        if (!objeto.isEmpty()) return objeto;
+        String porLider = LiderDeNombreReglas.categoria(clasificable);
+        if (!porLider.isEmpty()) return porLider;
         if (clasificable.contiene(GarmentTaxonomy.KW_LLAVERO)
                 && !clasificable.sinPrefijoDeVentaEmpiezaCon(GarmentTaxonomy.KW_LLAVERO_VETO_LIDER)
                 && !clasificable.contiene(GarmentTaxonomy.KW_LLAVERO_VETO))

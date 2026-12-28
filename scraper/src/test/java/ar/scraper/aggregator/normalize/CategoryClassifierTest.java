@@ -178,11 +178,11 @@ class CategoryClassifierTest {
     }
 
     @Test
-    void shakerEsAccesorioDeportivo() {
+    void shakerEsTermoYBotella() {
         Allure.parameter("raw", (String) null);
         Allure.parameter("nombre", "Raw Shaker Elite 700ml Transparente");
         assertThat(classifier.normalizarCategoria(null, "Raw Shaker Elite 700ml Transparente"))
-                .isEqualTo("Accesorio Deportivo");
+                .isEqualTo("Termo y Botella");
     }
 
     @Test
@@ -228,10 +228,10 @@ class CategoryClassifierTest {
     }
 
     @Test
-    void nutremaxHydromaxEsAlimentos() {
+    void nutremaxHydromaxEsSuplemento() {
         Allure.parameter("raw", (String) null);
         Allure.parameter("nombre", "NUTREMAX HYDROMAX");
-        assertThat(classifier.normalizarCategoria(null, "NUTREMAX HYDROMAX")).isEqualTo("Alimentos");
+        assertThat(classifier.normalizarCategoria(null, "NUTREMAX HYDROMAX")).isEqualTo("Suplemento");
     }
 
     @Test

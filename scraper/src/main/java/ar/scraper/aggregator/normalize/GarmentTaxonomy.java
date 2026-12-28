@@ -198,6 +198,8 @@ public final class GarmentTaxonomy {
         "tricot","cardigan"," lana","merino","crochet"
     };
 
+    public static final String[] KW_BUZO_LIDER = { " buzo " };
+
     public static final String[] KW_BUZO = {
         " buzo "," buzos ","hoodie","hoody","sweatshirt","sudadera",
         "fleece","polar","zip hoodie","full zip","half zip","canguro"
@@ -206,14 +208,14 @@ public final class GarmentTaxonomy {
     public static final String[] KW_ROPA_O_CALZADO_LIDER = {
         " remera "," remeras "," zapatilla"," short "," shorts "," pantalon"," buzo "," buzos "," campera "," camperas "," musculosa "," musculosas ",
         " camiseta "," camisetas "," calza "," calzas "," medias "," mochila "," mochilas "," bolso "," bolsos "," gorra "," gorras ",
-        " botines "," botin "," ojotas "," sandalias "," chomba "," chombas "," bermuda "," pollera "," vestido "," top "," camisa "," jogging "
+        " botines "," botin "," ojotas "," sandalias "," chomba "," chombas "," bermuda "," jean "," jeans "," pollera "," vestido "," top "," camisa "," jogging "
     };
     public static final String[] KW_ROPA_INTERIOR_LIDER = { " ropa interior " };
     public static final String[] KW_PIERNAS_LIDER = {
         " pantalon"," short "," shorts "," bermuda"," jogging "," jean "," jeans "," calza "," calzas "," pollera "
     };
     public static final String[] KW_CONJUNTO_FUERTE = { "conjunto","dos piezas","2 piezas","total look"," set seamless " };
-    public static final String[] KW_CONJUNTO_DEBIL = { "combo"," set ","set de"," kit "," pack " };
+    public static final String[] KW_CONJUNTO_DEBIL = { "combo"," set ","set de"," kit " };
     public static final String[] KW_CONJUNTO = {
         "conjunto","combo"," set ","set de"," kit "," pack ","dos piezas","2 piezas",
         "total look"," set seamless "
@@ -255,7 +257,7 @@ public final class GarmentTaxonomy {
     };
 
     public static final String[] KW_CHOMBA = {
-        "chomba","polo shirt","polera","rugby shirt",
+        "chomba","polo shirt","rugby shirt",
         "pique polo","lacoste polo","fred perry polo"
     };
 
@@ -271,7 +273,7 @@ public final class GarmentTaxonomy {
     };
 
     public static final String[] KW_MUSCULOSA = {
-        "musculosa","tank top","camiseta de tirantes","sin mangas"
+        "musculosa","muscle tee","tank top","camiseta de tirantes","sin mangas"
     };
 
     public static final String[] KW_TOP_DEPORTIVO = {"top deportivo","sports bra","corpino deportivo"};
@@ -311,7 +313,7 @@ public final class GarmentTaxonomy {
     };
 
     public static final String[] KW_REMERA = {
-        "remera","t-shirt","t shirt","tshirt"," shirt ","tee","camiseta",
+        "remera","remeron","t-shirt","t shirt","tshirt"," shirt ","tee","camiseta",
         "top cuello","manga corta","basic tee"
     };
 
@@ -406,6 +408,8 @@ public final class GarmentTaxonomy {
         "bolsa de mano","bandolera","shoulder bag","crossbody","lonchera"
     };
 
+    public static final String[] KW_BAG_VETO = { " gift "," blind "," core "," vac "," sandbag "," snack "," punching "," sleeping " };
+
     public static final String[] KW_MOCHILA = {
         "mochila","backpack","daypack","hiking pack","school bag","laptop bag"
     };
@@ -474,8 +478,7 @@ public final class GarmentTaxonomy {
 
     public static final String[] KW_ACCESORIO_DEPORTIVO = {
         "munequera","muñequera","rodillera","codillera","tobillera deportiva",
-        "vendaje deportivo","cinta deportiva","soporte rodilla","soporte muneca",
-        "shaker","bidon","bidón","botella deportiva","botella termica","termo deportivo"
+        "vendaje deportivo","cinta deportiva","soporte rodilla","soporte muneca","bidon","bidón"
     };
 
     public static final String[] KW_NOTEBOOK = {
@@ -1606,7 +1609,7 @@ public final class GarmentTaxonomy {
     };
 
     public static final String[] KW_GPU = {
-        "gpu","tarjeta de video","video card","graphics card",
+        " gpu","tarjeta de video","video card","graphics card",
         " rtx "," gtx "," rx 4"," rx 5"," rx 6"," rx 7"," rx 9","radeon","geforce",
         " arc a3"," arc a5"," arc a7"," arc b5"," arc pro ",
         "placa de video","placa video"
@@ -1707,7 +1710,7 @@ public final class GarmentTaxonomy {
     };
 
     public static final String[] KW_PROTEINA = {
-        " proteina "," protein ","whey","isolate","caseina","casein",
+        " proteina "," proteinas "," protein ","whey","isolate","caseina","casein",
         "proteina isolada","proteina hidrolizada"
     };
 
@@ -1737,7 +1740,7 @@ public final class GarmentTaxonomy {
 
     public static final String[] KW_VITAMINAS = {
         "vitamina ","vitamin ","vitaminas ","vitamins ",
-        "multivitaminico","omega 3","omega3","omega-3"
+        "multivitaminico","omega 3","omega3","omega-3"," biotina "," biotin "
     };
 
     public static final String[] KW_QUEMADORES = {
@@ -1800,7 +1803,7 @@ public final class GarmentTaxonomy {
     public static final String[] KW_DESODORANTE = {"desodorante ","antitranspirante"};
 
     public static final String[] KW_PERFUME = {
-        "perfume"," colonia ","eau de toilette","eau de parfum","fragancia","body splash","body mist"
+        "perfume"," parfum "," colonia ","eau de toilette","eau de parfum","fragancia","body splash","body mist"
     };
 
     public static final String[] KW_BELLEZA_VETO = {

@@ -13,13 +13,14 @@ final class NutricionClassifier implements FamiliaClassifier {
     public String clasificar(TextoClasificable texto) {
         if (texto.empiezaCon(GarmentTaxonomy.KW_ROPA_O_CALZADO_LIDER)) return "";
         String t = sinMarcasQueNombranProteina(texto.normalizado());
-        if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_CREATINA))         return "Creatina";
+        boolean cabezaDeProteina = GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_PROTEINA);
+        if (!(cabezaDeProteina && esCombo(t))
+                && GarmentTaxonomy.anyMatch(t.replace("(con creatina)", ""), GarmentTaxonomy.KW_CREATINA)) return "Creatina";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_PROTEINA_BARRA))   return "Barra Proteica";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_PROTEINA_PANCAKE)) return "Pancake Proteico";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_PROTEINA_SNACK))   return "Snack Proteico";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_GAINERS))          return "Gainer";
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_PRE_WORKOUT_SUP))  return "Pre-Workout";
-        boolean cabezaDeProteina = GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_PROTEINA);
         if (GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_PROTEINA_VEGETAL)
                 || (cabezaDeProteina
                     && GarmentTaxonomy.anyMatch(t, GarmentTaxonomy.KW_PROTEINA_VEGETAL_RECLAMO)))

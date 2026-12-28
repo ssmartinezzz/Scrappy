@@ -132,7 +132,7 @@ class KeywordBoundaryContaminationTest {
         "'Zapatillas adidas Dropset 4 De Mujer',                Sneaker",
         "'Conjunto Deportivo Remera y Short',                   Conjunto",
         "'Kit x2 Remeras Basicas',                              Conjunto",
-        "'Pack x3 Medias Deportivas',                           Conjunto",
+        "'Pack x3 Medias Deportivas',                           Medias",
     })
     @DisplayName("'set', 'kit' y 'pack' no se comen Sunset, Windkit ni Doypack")
     void setKitYPackNoContaminan(String nombre, String esperado) {

@@ -56,12 +56,12 @@ class ArredoSoloHogarTest {
     @Test
     @DisplayName("a kit or a knit word does not turn a home product into a garment")
     void garmentAndKitNamesYieldToTheLeaf() {
-        for (String nombre : List.of("Set x4 Individuales Fibra Natural Lisos", "Portaplato Tejido Liso")) {
+        Map.of("Set x4 Individuales Fibra Natural Lisos", "Mantel", "Portaplato Tejido Liso", "Bazar").forEach((nombre, categoria) -> {
             Product p = normalizar(nombre, HOJA_INDIVIDUALES);
-            assertThat(p.categoria()).as(nombre).isEqualTo("Bazar");
+            assertThat(p.categoria()).as(nombre).isEqualTo(categoria);
             assertThat(p.rubro()).as(nombre).isEqualTo("hogar");
-        }
-        assertThat(normalizar("Funda de Acolchado Algodón Panamá Lisa", HOJA_FUNDAS).categoria()).isEqualTo("Funda");
+        });
+        assertThat(normalizar("Funda de Acolchado Algodón Panamá Lisa", HOJA_FUNDAS).categoria()).isEqualTo("Ropa de Cama");
     }
 
     @Test
@@ -73,7 +73,7 @@ class ArredoSoloHogarTest {
     @Test
     @DisplayName("without a mapped leaf the non-home name falls to Otros, still in the hogar rubro")
     void unmappedLeafFallsToOtros() {
-        Product p = normalizar("Camino de Mesa Tejido Calado", HOJA_SIN_MAPEAR);
+        Product p = normalizar("Portaplato Tejido Calado", HOJA_SIN_MAPEAR);
         assertThat(p.categoria()).isEqualTo("Otros");
         assertThat(p.rubro()).isEqualTo("hogar");
     }

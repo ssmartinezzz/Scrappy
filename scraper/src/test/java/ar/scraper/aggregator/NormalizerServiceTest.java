@@ -108,11 +108,11 @@ class NormalizerServiceTest {
     }
 
     @Test
-    void clubKitGetsTheSportAndKeepsItsGarmentCategory() {
+    void clubKitGetsTheSportAndIsCasaca() {
         Product out = normalizarUno("Camiseta adidas Titular Boca Juniors 26/27 de Hombre", "adidas", "Remera");
 
         assertThat(out.deporte()).isEqualTo("futbol");
-        assertThat(out.categoria()).isEqualTo("Remera");
+        assertThat(out.categoria()).isEqualTo("Casaca");
     }
 
     @Test

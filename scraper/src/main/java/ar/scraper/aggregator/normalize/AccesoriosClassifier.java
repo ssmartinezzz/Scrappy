@@ -22,6 +22,8 @@ final class AccesoriosClassifier implements FamiliaClassifier {
         if (texto.contiene(GarmentTaxonomy.KW_ACCESORIO_DEPORTIVO)
                 && !texto.contiene(GarmentTaxonomy.KW_ACCESORIO_DEPORTIVO_VETO))
             return "Accesorio Deportivo";
+        if (texto.contiene(" bag pack "))                            return "Mochila";
+        if (texto.contiene(" bag ") && !texto.contiene(GarmentTaxonomy.KW_BAG_VETO)) return "Bolso";
         if (texto.contiene(GarmentTaxonomy.KW_MUSCULOSA_TARDIA))     return "Musculosa";
         if (texto.contiene(GarmentTaxonomy.KW_REMERA_TARDIA))        return "Remera";
         if (texto.contiene(GarmentTaxonomy.KW_CORPINO_TARDIO))       return "Corpino";
