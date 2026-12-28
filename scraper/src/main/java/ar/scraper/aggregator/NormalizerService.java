@@ -5,6 +5,7 @@ import ar.scraper.aggregator.normalize.CategoryClassifier;
 import ar.scraper.aggregator.normalize.GenderResolver;
 import ar.scraper.aggregator.normalize.GymratTagger;
 import ar.scraper.aggregator.normalize.PackQuantityDetector;
+import ar.scraper.aggregator.normalize.MercaderiaDeFranquicia;
 import ar.scraper.aggregator.normalize.RescateDeOtros;
 import ar.scraper.aggregator.normalize.SizeNormalizer;
 import ar.scraper.aggregator.normalize.SportResolver;
@@ -50,6 +51,7 @@ public class NormalizerService {
     private static final Set<String> SITIOS_DONDE_LA_HOJA_GANA = Set.of("samsung", "prestigio", "naldo", "cetrogar", "oncity", "dexter", "moov", "fravega", "tazasrayuela");
     private static final Map<String, Set<String>> CATEGORIAS_QUE_PISAN_LA_HOJA = Map.of(
             "Fuente", Set.of("Bazar"),
+            "Bazar", Set.of("Termo y Botella"),
             "GPU", Set.of("Motherboard", "CPU", "RAM"),
             "Cable", Set.of("Ficha y Prolongador"),
             "Tablet", Set.of("Juguete"),
@@ -67,6 +69,8 @@ public class NormalizerService {
     private static final Map<String, Set<String>> PALABRAS_OTROS_POR_SITIO = Map.of(
             "oneplaceworld", Set.of("hamaca", "hamacas", "combo", "combos"),
             "kingofthekongo", Set.of("tote"));
+    private static final String SUPLEMENTOS = "suplementos";
+    private static final Pattern NO_ES_SUPLEMENTO = Pattern.compile("\\b(?:vendas?|tinte|spray|esponja|regalo|amigo invisible|gift|toalla|pastillero|crema|alfajor)\\b");
     private static final Pattern NO_ALNUM = Pattern.compile("[^a-z0-9]+");
 
     private final PackQuantityDetector packQuantityDetector;
@@ -143,8 +147,15 @@ public class NormalizerService {
         boolean hojaGana = "Celular".equals(categoriaDelArbol) || SITIOS_DONDE_LA_HOJA_GANA.contains(sitioKey);
         return hojaGana && StringUtils.isNotBlank(categoriaDelArbol) && !OTROS_EQUIPOS_QUE_NO_CEDEN.contains(categoria)
                 && !CATEGORIAS_QUE_PISAN_LA_HOJA.getOrDefault(categoriaDelArbol, Set.of()).contains(categoria)
+                && !CategoryClassifier.pisaLaHoja(categoria, categoriaDelArbol)
                 && !("Reloj".equals(categoriaDelArbol) && CategoryClassifier.esAccesorioDeReloj(nombre))
                 ? categoriaDelArbol : categoria;
+    }
+
+    private String suplementoSiNoEsOtraCosa(String sitioKey, String nombre, String categoria) {
+        if (!"Otros".equals(categoria)) return categoria;
+        boolean vendeSuplementos = SUPLEMENTOS.equals(siteRegistry.rubroForzado(sitioKey)) || SUPLEMENTOS.equals(siteRegistry.rubroPorDefecto(sitioKey));
+        return vendeSuplementos && !NO_ES_SUPLEMENTO.matcher(AccentStripper.strip(nombre.toLowerCase())).find() ? "Suplemento" : categoria;
     }
 
     private static boolean esOtrosEnSuSitio(String sitioKey, String nombre) {
@@ -169,14 +180,15 @@ public class NormalizerService {
         String nombre = StringUtils.defaultString(p.nombre());
         String sitioKey       = sitioKey(p.sitio());
         String delArbol       = categoriaDelArbol(p, hojas);
-        String catClasificada = celularDelArbol(sitioKey, delArbol, hojaJugueteGana(sitioKey, delArbol)
+        String deFranquicia   = MercaderiaDeFranquicia.objeto(sitioKey, nombre);
+        String catClasificada = !deFranquicia.isEmpty() ? deFranquicia : MercaderiaDeFranquicia.resolver(sitioKey, celularDelArbol(sitioKey, delArbol, hojaJugueteGana(sitioKey, delArbol)
                 ? CategoryClassifier.separarLego(delArbol, nombre)
                 : esOtrosEnSuSitio(sitioKey, nombre)
                         ? "Otros"
                         : soloHogar(sitioKey, categoryClassifier.normalizarCategoria(p.categoria(), nombre, delArbol, rutaDeLaHoja(p, hojas), p.rubro()), delArbol),
-                nombre);
-        String catBase        = RescateDeOtros.aplicar(ReubicacionPorNombre.aplicar(catClasificada, nombre, rutaDeLaHoja(p, hojas)),
-                nombre, rutaDeLaHoja(p, hojas), p);
+                nombre), nombre);
+        String catBase        = suplementoSiNoEsOtraCosa(sitioKey, nombre, RescateDeOtros.aplicar(
+                ReubicacionPorNombre.aplicar(catClasificada, nombre, rutaDeLaHoja(p, hojas)), nombre, rutaDeLaHoja(p, hojas), p));
         String catFamilia     = CorteDeProducto.familia(catBase);
         String subDelNombre   = subcategoryResolver.resolver(nombre, catFamilia);
         String subBase        = subDelNombre.isEmpty() ? subDeLaHoja(p, hojas, delArbol, catFamilia) : subDelNombre;

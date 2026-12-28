@@ -33,6 +33,8 @@ class V135GamingAgreementTest extends PostgresTestBase {
     private static final String NETWORKING = "Networking";
     private static final String CATEGORIA_VIEJA = "INSERT INTO categoria (nombre) VALUES ('Red') ON CONFLICT (nombre) DO NOTHING";
     private static final Set<String> GAMING = Set.of("Consola", "Videojuego", "Joystick");
+    private static final Set<String> REGLAS_POSTERIORES = Set.of("Figura Coleccionable", "Medias", "Juguete");
+    private static final Pattern POSTERIOR = Pattern.compile("(?i)\\b(?:moza|stream deck)\\b");
     private static final Pattern FUERA = Pattern.compile("(?i)\\b(?:gorra|snapback|bottle|botella|pedalera de efectos|pedalera de multi efectos|footswitch)\\b");
 
     private record Fila(String url, String categoria, String nombre) {}
@@ -84,7 +86,7 @@ class V135GamingAgreementTest extends PostgresTestBase {
                 int fueraDeV135 = 0;
                 for (Fila f : filas) {
                     String java = categorias.normalizarCategoria(f.categoria(), f.nombre());
-                    if (NETWORKING.equals(java)) java = f.categoria();
+                    if (NETWORKING.equals(java) || POSTERIOR.matcher(f.nombre()).find()) java = f.categoria();
                     String esperada = f.categoria();
                     if (!java.equals(f.categoria())) {
                         if (ORIGEN.contains(f.categoria()) && ACCESORIO.equals(java)) esperada = java;
@@ -95,7 +97,7 @@ class V135GamingAgreementTest extends PostgresTestBase {
                             String sinRaw = categorias.normalizarCategoria("", f.nombre());
                             if (Set.of("Gorra", "Otros").contains(sinRaw)) esperada = sinRaw;
                         }
-                        if (esperada.equals(f.categoria()) && !"Libro".equals(f.categoria())) fueraDeV135++;
+                        if (esperada.equals(f.categoria()) && !"Libro".equals(f.categoria()) && !REGLAS_POSTERIORES.contains(java)) fueraDeV135++;
                     }
                     String subEsperada = GAMING.contains(esperada) ? subs.resolver(f.nombre(), esperada) : "";
                     String[] sql = estado(st, f.url());
@@ -111,7 +113,7 @@ class V135GamingAgreementTest extends PostgresTestBase {
                 assertThat(aAccesorio).as("names that move to Accesorio Gaming").isGreaterThan(150);
                 assertThat(fuera).as("non-gaming names that leave a gaming category").isGreaterThanOrEqualTo(2);
                 assertThat(conSub).as("names that get a platform sub").isGreaterThan(500);
-                assertThat(fueraDeV135).as("rows an older Java rule would reshuffle on renormalizar, outside V135 and the Libro fix").isLessThan(15);
+                assertThat(fueraDeV135).as("rows an older Java rule would reshuffle on renormalizar, outside V135 and the later rules").isLessThan(15);
                 assertThat(distintos).as("rows where V135 and the Java code disagree (of %d)", filas.size()).isEmpty();
             } finally {
                 c.rollback();

@@ -291,6 +291,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V187` | Iluminación partida en cinco categorías, `Neumático`, y subs de `Accesorio de Pintura`, `Sanitario` y `Artículo de Camping` |
 | `V188` | Hojas de `Otros` mapeadas y cinco categorías para los grupos sin lugar |
 | `V189` | Categorías `Bebida` (subs `Bebidas Proteicas` y `Energizantes`) y `Patineta y Skate` |
+| `V190` | Categorías `Mate`, `Valija`, `Casco` y `Dock y Hub`, y las hojas de tienda que les corresponden |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -8504,4 +8505,43 @@ DELETE FROM flyway_schema_history WHERE version = '189';
 -- <<< rollback:V189
 ```
 
-Las filas vuelven a `Suplemento` y `Monopatín`, no a su categoría exacta anterior; eso lo repone un `renormalizar` con el código anterior. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V188`.
+Las filas vuelven a `Suplemento` y `Monopatín`, no a su categoría exacta anterior; eso lo repone un `renormalizar` con el código anterior. En una cadena de rollbacks corre después del de `V190` y antes que el de `V188`.
+
+---
+
+## `V190` — `Mate`, `Valija`, `Casco` y `Dock y Hub`
+
+`ObjetosPropiosReglas` las reconoce por el sustantivo que abre el nombre, antes que el resto del clasificador, y le ganan a la hoja de la tienda salvo que la hoja sea de juguetes. `Mate` (`hogar`) junta mates, bombillas, yerberas y materas, y recibe lo que era `Bazar` con sub `Mate y Accesorios` (menos los sorbetes). `Valija` (`indumentaria`) sale de `Bolso`; las de juguete siguen en `Juguete`. `Casco` (`deporte`) es de moto, bici o nieve: el de obra sigue en `Protección Personal` y el de rugby o boxeo en `Accesorio Deportivo`. `Dock y Hub` (`tecnologia`) son docks, hubs USB y adaptadores multipuerto: los docks de disco, de consola y los hubs domóticos o de ventiladores no entran. Los productos se mueven en el próximo scrape o `renormalizar`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V190
+UPDATE sitio_categoria s SET categoria = h.origen, sub_categoria = h.sub
+  FROM (VALUES ('oncity', 535, 'Bolso', NULL), ('fravega', 1000636, 'Bolso', NULL),
+               ('dexter', 203832457, 'Bolso', NULL), ('fravega', 1001211, 'Otros', NULL),
+               ('cetrogar', 205, 'Accesorio de Auto', 'Accesorio de Moto'), ('fravega', 1000870, NULL, NULL), ('samsung', 137, 'Otros', NULL),
+               ('tazasrayuela', 4406548, 'Bazar', 'Mate y Accesorios')) AS h (sitio_key, origen_id, origen, sub)
+ WHERE s.sitio_key = h.sitio_key AND s.origen_id = h.origen_id;
+UPDATE productos SET categoria = CASE categoria WHEN 'Mate' THEN 'Bazar' WHEN 'Valija' THEN 'Bolso' WHEN 'Casco' THEN 'Accesorio Deportivo' ELSE 'Otros' END,
+       sub_categoria = CASE categoria WHEN 'Mate' THEN 'Mate y Accesorios' END
+ WHERE categoria IN ('Mate', 'Valija', 'Casco', 'Dock y Hub');
+UPDATE sitio_categoria SET categoria = NULL, sub_categoria = NULL WHERE categoria IN ('Mate', 'Valija', 'Casco', 'Dock y Hub');
+UPDATE categoria_dismiss SET categoria = 'Otros' WHERE categoria IN ('Mate', 'Valija', 'Casco', 'Dock y Hub');
+UPDATE saved_outfit_item SET categoria = 'Otros' WHERE categoria IN ('Mate', 'Valija', 'Casco', 'Dock y Hub');
+CREATE TEMP TABLE segmentos_v190 ON COMMIT DROP AS
+SELECT id FROM segmento WHERE categoria IN ('Mate', 'Valija', 'Casco', 'Dock y Hub');
+UPDATE productos SET ml_segmento_id = NULL WHERE ml_segmento_id IN (SELECT id FROM segmentos_v190);
+UPDATE productos SET segmento_id = NULL WHERE segmento_id IN (SELECT id FROM segmentos_v190);
+DELETE FROM segmento_precio_stats WHERE segmento_id IN (SELECT id FROM segmentos_v190);
+DELETE FROM segmento WHERE padre_id IN (SELECT id FROM segmentos_v190);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v190);
+DELETE FROM tipo_producto WHERE categoria IN ('Mate', 'Valija', 'Casco', 'Dock y Hub');
+DELETE FROM categoria_stats WHERE categoria IN ('Mate', 'Valija', 'Casco', 'Dock y Hub');
+DELETE FROM categoria_rubro WHERE categoria IN ('Mate', 'Valija', 'Casco', 'Dock y Hub');
+DELETE FROM categoria WHERE nombre IN ('Mate', 'Valija', 'Casco', 'Dock y Hub');
+DELETE FROM flyway_schema_history WHERE version = '190';
+-- <<< rollback:V190
+```
+
+Las filas vuelven a la categoría de la que salió la mayoría, no a la exacta; eso lo repone un `renormalizar` con el código anterior. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V189`.

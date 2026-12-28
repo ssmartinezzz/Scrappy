@@ -132,7 +132,7 @@ class ConstruccionHogarCategoryClassifierTest {
                 "Lubricante", "Líquido Automotor", "Batería de Auto", "Escobilla de Auto", "Limpieza de Auto", "Accesorio de Auto",
                 "Herramienta de Auto", "Seguridad Vial", "Neumático",
                 "Mesa de Exterior", "Silla de Exterior", "Sillón de Exterior", "Juego de Jardín", "Juego de Comedor",
-                "Mueble de Cocina", "Rack de TV", "Mesa de Luz", "Cómoda y Chifonier", "Biblioteca", "Vajillero y Aparador", "Zapatero", "Seguridad del Hogar");
+                "Mueble de Cocina", "Rack de TV", "Mesa de Luz", "Cómoda y Chifonier", "Biblioteca", "Vajillero y Aparador", "Zapatero", "Seguridad del Hogar", "Mate");
         assertThat(CategoryGroups.categoriasElectrodomesticos()).containsExactlyInAnyOrder(
                 "Termotanque", "Calefón", "Calefactor", "Ventilador", "Aire Acondicionado", "Heladera", "Lavarropas",
                 "Cocina y Horno", "Campana y Extractor", "Aspiradora", "Pequeño Electrodoméstico",

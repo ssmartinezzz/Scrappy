@@ -30,6 +30,11 @@ public final class ReubicacionPorNombre {
     private static final String VINILO = "Vinilo Decorativo";
     private static final String HERRAMIENTA_ELECTRICA = "Herramienta Eléctrica";
     private static final String PILA = "Pila";
+    private static final String PINTURA = "Pintura";
+    private static final String LIMPIEZA = "Artículo de Limpieza";
+    private static final String REVESTIMIENTO = "Revestimiento";
+    private static final String PLACA_DECORATIVA = "Placa Decorativa";
+    private static final String ACCESORIO_DE_PILETA = "Accesorio de Pileta";
 
     private static final Pattern NO_ALNUM = Pattern.compile("[^a-z0-9]+");
     private static final Pattern PREFIJO_DE_VENTA = Pattern.compile("^(?:(?:combo|set|kit|pack|juego|conjunto|completo|de|x[0-9]*|[0-9]+) )+");
@@ -88,11 +93,13 @@ public final class ReubicacionPorNombre {
                     ACCESORIO_DE_HERRAMIENTA),
             regla(BATERIA_DE_AUTO, "^(?:cargador|arrancador|cables?)\\b", "Herramienta de Auto"),
             regla("Herramienta de Auto", "^bateria para vehiculo\\b", BATERIA_DE_AUTO),
+            regla("Caja y Canasto", "^estanterias?\\b", ESTANTERIA),
+            regla(PINTURA, "^pastinas?\\b", "Pastina"),
             regla(ACCESORIO_DE_PINTURA, "^lijas?\\b", "Lija"),
             regla(ACCESORIO_DE_PINTURA, "^(?:masilla|enduido)\\b", "Enduido"),
             regla(ACCESORIO_DE_PINTURA, "^(?!.*\\b(?:rodillos?|pinceles|pincel|brochas?|bandeja|cinta|stencil|abridor|revolvedor)\\b)"
                     + "(?:pintura|esmalte|entonador|tinta|fondo|convertidor|antioxido|primer|fijador|sellador|aerosol|latex|barniz|protector (?:acrilico|satinado)"
-                    + "|piscinas|base solvente|hidroplastificante|plastificante|plastificador|recubrimiento|cielos rasos|foresta|recublock)\\b", "Pintura"),
+                    + "|piscinas|base solvente|hidroplastificante|plastificante|plastificador|recubrimiento|cielos rasos|foresta|recublock)\\b", PINTURA),
             regla(VINILO, "\\b(?:reproductor|victrola|tocadiscos|tornamesa|placa (?:de )?vinilo)\\b", "TV y Audio"),
             regla(VINILO, "^cartel(?:es)?\\b", "Seguridad Vial"),
             regla(VINILO, "^burletes?\\b", HERRAJE),
@@ -118,9 +125,25 @@ public final class ReubicacionPorNombre {
             regla(ACCESORIO_DE_HERRAMIENTA, "^aceite\\b", "Lubricante"),
             regla(ACCESORIO_DE_HERRAMIENTA, "^(?:tapa ciega|llave de luz)\\b", "Llave de Luz"),
             regla("Accesorio de Caño", "^(?:diafragma|termocupla)\\b", CategoriasPartidas.REPUESTO_DE_ELECTRODOMESTICO),
+            regla(REVESTIMIENTO, "^revestimiento para maderas\\b", PINTURA),
+            regla(PLACA_DECORATIVA, "^(?:hidroesmalte|aerosol|protector para pisos)\\b", PINTURA),
+            regla(PLACA_DECORATIVA, "^(?:cepillo|limpiador)\\b", LIMPIEZA),
+            regla(PLACA_DECORATIVA, "^punta\\b", ACCESORIO_DE_HERRAMIENTA),
+            regla("Organización", "^limpiador\\b", LIMPIEZA),
+            regla("Tierra y Fertilizante", "^insecticida para maderas\\b", PINTURA),
+            regla(ACCESORIO_DE_PILETA, "^pintura\\b", PINTURA),
+            regla(ACCESORIO_DE_PILETA, "^diluyente\\b", "Diluyente"),
+            regla("Escobilla de Auto", "^escobilla (?:multiuso|plastica sanitaria|con tapa|de bano|inodoro|sanitaria)\\b", LIMPIEZA),
+            regla("Seguridad Vial", "^botiquin\\b(?!.*\\b(?:auxilios|organizadora|bolso|elementos)\\b)", "Accesorio de Baño"),
+            regla("Pelota", "\\b(?:perros?|gatos?)\\b", "Accesorio para Mascota"),
             regla(CategoriasPartidas.HIGIENE_PERSONAL, "^tijeras?\\b", CategoriasPartidas.CUIDADO_PERSONAL));
 
     private static final Pattern LIDER_DE_DEPOSITO = Pattern.compile("^(?:armario|deposito|galpon|baul)\\b");
+
+    private static final Pattern HOJA_DE_PANTALONES_Y_CALZAS = Pattern.compile("pantalones-calzas$");
+    private static final Pattern RUTA_DE_MUJER = Pattern.compile("\\bmujer\\b");
+    private static final Pattern NOMBRE_DE_CALZA = Pattern.compile("\\b(?:calzas?|leggings?|tights?)\\b");
+    private static final Pattern NOMBRE_DE_PANTALON = Pattern.compile("\\b(?:pantalon(?:es)?|fleece|french terry|woven|windrunner|cargo)\\b");
 
     private ReubicacionPorNombre() {
     }
@@ -129,6 +152,7 @@ public final class ReubicacionPorNombre {
         String texto = NO_ALNUM.matcher(AccentStripper.strip(nombre.toLowerCase())).replaceAll(" ").trim();
         String sinPrefijo = PREFIJO_DE_VENTA.matcher(texto).replaceFirst("");
         if (esDepositoDeJardin(categoria, sinPrefijo, ruta)) return "Depósito de Jardín";
+        if (esPantalonEntreCalzas(categoria, texto, ruta)) return "Pantalón";
         return REGLAS.stream()
                 .filter(r -> r.origen().equals(categoria) && r.patron().matcher(sinPrefijo).find())
                 .map(Regla::destino)
@@ -139,6 +163,13 @@ public final class ReubicacionPorNombre {
     private static boolean esDepositoDeJardin(String categoria, String texto, String ruta) {
         return PLACARD.equals(categoria) && LIDER_DE_DEPOSITO.matcher(texto).find()
                 && (AmbienteDeMuebles.esRutaDeAfuera(ruta) || NOMBRE_DE_JARDIN.matcher(texto).find());
+    }
+
+    private static boolean esPantalonEntreCalzas(String categoria, String texto, String ruta) {
+        if (!"Calza".equals(categoria) || ruta == null || NOMBRE_DE_CALZA.matcher(texto).find()) return false;
+        String enMinuscula = ruta.toLowerCase();
+        return HOJA_DE_PANTALONES_Y_CALZAS.matcher(enMinuscula).find()
+                && (NOMBRE_DE_PANTALON.matcher(texto).find() || !RUTA_DE_MUJER.matcher(enMinuscula).find());
     }
 
     private static Regla regla(String origen, String patron, String destino) {

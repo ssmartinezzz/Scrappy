@@ -40,15 +40,15 @@ class GarmentTaxonomyFlatDerivationGuardTest {
          "camiseta seleccion","camiseta club","replica","kit futbol",
          "camiseta oficial","camiseta de juego","camiseta deportiva",
          "casaca deportiva","camiseta nba","jersey nba"},
-        {"chomba","polo shirt","polera","rugby shirt",
+        {"chomba","polo shirt","rugby shirt",
          "pique polo","lacoste polo","fred perry polo"},
-        {"musculosa","tank top","camiseta de tirantes","sin mangas"},
+        {"musculosa","muscle tee","tank top","camiseta de tirantes","sin mangas"},
         {"top deportivo","sports bra","corpino deportivo"},
         {" top "},
         {"camisa","camisaco","oxford","flannel","chambray","denim shirt",
          "dress shirt","lumberjack","camisa lenador","button down","overshirt",
          "over shirt"},
-        {"remera","t-shirt","t shirt","tshirt"," shirt ","tee","camiseta",
+        {"remera","remeron","t-shirt","t shirt","tshirt"," shirt ","tee","camiseta",
          "top cuello","manga corta","basic tee"}
     };
 

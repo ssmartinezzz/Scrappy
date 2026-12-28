@@ -52,12 +52,12 @@ class SfccLeafWinsOverNameTest {
     }
 
     @Test
-    @DisplayName("a pack of socks the name reads as Conjunto is Medias on the curated leaf, on both sites")
+    @DisplayName("a pack of socks is Medias with and without the curated leaf, on both sites")
     void packOfSocksIsMedias() {
         String nombre = "Pack de Medias adidas Clasicos X3";
 
         assertThat(normalizer("dexter", "Dexter").normalizar(List.of(producto("Dexter", nombre, null))).get(0).categoria())
-                .as("without the leaf the name is read as a set").isEqualTo("Conjunto");
+                .as("without the leaf").isEqualTo("Medias");
         assertThat(normalizer("dexter", "Dexter").normalizar(List.of(producto("Dexter", nombre, PACK_DE_MEDIAS))).get(0).categoria())
                 .isEqualTo("Medias");
         assertThat(normalizer("moov", "Moov").normalizar(List.of(producto("Moov", nombre, PACK_DE_MEDIAS))).get(0).categoria())

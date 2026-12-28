@@ -33,7 +33,7 @@ final class IndumentariaClassifier implements FamiliaClassifier {
                     && !texto.contiene(GarmentTaxonomy.KW_SACO_VETO)) return "Saco";
             if (texto.contiene(GarmentTaxonomy.KW_CHALECO))  return "Chaleco";
             if (texto.contiene(GarmentTaxonomy.KW_CAMPERA))  return "Campera";
-            if (texto.contiene(GarmentTaxonomy.KW_SWEATER) && !texto.contiene(GarmentTaxonomy.KW_SWEATER_VETO)) return "Sweater";
+            if (texto.contiene(GarmentTaxonomy.KW_SWEATER) && !texto.empiezaLiteralmenteCon(GarmentTaxonomy.KW_BUZO_LIDER) && !texto.contiene(GarmentTaxonomy.KW_SWEATER_VETO)) return "Sweater";
             if (texto.contiene(GarmentTaxonomy.KW_BUZO) && !texto.contiene(GarmentTaxonomy.KW_BUZO_VETO)) return "Buzo";
             if (texto.contiene(GarmentTaxonomy.KW_CASACA))   return "Casaca";
             if (texto.contiene(GarmentTaxonomy.KW_CHOMBA)

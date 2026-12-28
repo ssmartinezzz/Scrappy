@@ -69,7 +69,7 @@ class MagentoHomeSitesTaxonomyTest {
             "Mixer Minipimer Atma 3 en 1 1000W|Pequeño Electrodoméstico",
             "Multiprocesadora Liliana 5 en 1 Simplix AM700|Pequeño Electrodoméstico",
             "Salamandra Calefactor Eco 7000 Tromen|Calefactor",
-            "Mate Stanley Acero Inoxidable Térmico 236ml|Termo y Botella",
+            "Mate Stanley Acero Inoxidable Térmico 236ml|Mate",
             "Lunchera Rígida Conservadora 6 Lts Azul Mor|Conservadora",
             "Lámpara Techo Colgante Leuk Charti Blanco E27 Metal|Iluminación",
             "Yeso Tuyango Proyectable SG 30kg|Cemento",

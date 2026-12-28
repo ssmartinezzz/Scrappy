@@ -33,9 +33,9 @@ class CategoryClassifierManiBoundaryTest {
 
     @Test
     @DisplayName("the German kit still classifies as the garment it is")
-    void laCamisetaDeAlemaniaSigueSiendoRemera() {
+    void laCamisetaDeAlemaniaEsCasaca() {
         assertThat(categoriaDe("Camiseta adidas Titular Alemania 1994 De Hombre"))
-                .isEqualTo("Remera");
+                .isEqualTo("Casaca");
         assertThat(categoriaDe("Medias adidas Titulares Alemania 26 Unisex"))
                 .isEqualTo("Medias");
     }

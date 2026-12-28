@@ -42,6 +42,8 @@ public final class CorteDeProducto {
     }
 
     private static final List<Regla> REGLAS = List.of(
+            regla(ILUMINACION, "^floron decorativo\\b", LAMPARA, ""),
+            regla(ILUMINACION, "^lampara led high power\\b", CategoriasPartidas.LAMPARITA, ""),
             regla(ILUMINACION, "Reflector", CUALQUIERA, CategoriasPartidas.REFLECTOR, ""),
             regla(ILUMINACION, "Tira LED", CUALQUIERA, TIRA, "Tira"),
             regla(ILUMINACION, "Portalámpara", CUALQUIERA, TIRA, "Portalámpara"),
@@ -73,6 +75,7 @@ public final class CorteDeProducto {
             regla(PEQUENO, "^(?:molinillo|tiernizador|rallador|exprimidor|picador[a]?|cortadora de fiambres?|maquina (?:de|para) pastas?)\\b.*\\bmanual\\b",
                     BAZAR, SIN_SUB),
             regla(PEQUENO, "^tetera\\b(?!.*electric)", BAZAR, SIN_SUB),
+            regla(PEQUENO, "^(?!.*(?:mascota|perro|pet )).*\\bgrooming\\b", PERSONAL, "Afeitadora y Cortadora"),
             regla(PEQUENO, "\\bmaquina (?:de |para )?coser\\b", COSTURA, "Máquina de Coser"),
             regla(PEQUENO, "\\bvaporizador (?:de )?(?:prendas|ropa)\\b", COSTURA, "Plancha de Ropa"),
             regla(PEQUENO, "Plancha de Ropa", CUALQUIERA, COSTURA, "Plancha de Ropa"),
@@ -91,6 +94,7 @@ public final class CorteDeProducto {
             regla(PEQUENO, "^picador[a]?\\b", CategoriasPartidas.LICUADORA_Y_PROCESADORA, "Picadora"),
             regla(PEQUENO, "Licuadora y Exprimidor", "\\b(?:exprimidor[a]?|juguera|extractor de jugos?)\\b",
                     CategoriasPartidas.LICUADORA_Y_PROCESADORA, "Exprimidor y Juguera"),
+            regla(PEQUENO, "Licuadora y Exprimidor", "\\blicuadora de mano\\b|\\bmixer\\b", CategoriasPartidas.BATIDORA_Y_MIXER, "Mixer"),
             regla(PEQUENO, "Licuadora y Exprimidor", CUALQUIERA, CategoriasPartidas.LICUADORA_Y_PROCESADORA, "Licuadora"),
             regla(PEQUENO, "Procesadora", CUALQUIERA, CategoriasPartidas.LICUADORA_Y_PROCESADORA, "Procesadora"),
             regla(PEQUENO, "Batidora y Mixer", "\\b(?:mixer|minipimer)\\b", CategoriasPartidas.BATIDORA_Y_MIXER, "Mixer"),

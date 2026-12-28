@@ -116,7 +116,7 @@ class ElectrodomesticosNormalizacionTest {
     @Test
     @DisplayName("Cetrogar: a row no category decides is an appliance, a Heladera is too, a TV sub moves and a Notebook does not")
     void cetrogar() {
-        assertThat(normalizar("Cetrogar", "Casco Moto Integral", HOJA_SIN_MAPEAR).rubro()).isEqualTo(ELECTRO);
+        assertThat(normalizar("Cetrogar", "Intercomunicador Bluetooth Integral", HOJA_SIN_MAPEAR).rubro()).isEqualTo(ELECTRO);
         assertThat(normalizar("Cetrogar", "Heladera No Frost 400 Litros", HOJA_HELADERA).rubro()).isEqualTo(ELECTRO);
         Product notebook = normalizar("Cetrogar", "Notebook Lenovo IdeaPad 15 Ryzen 5", HOJA_SIN_MAPEAR);
         assertThat(notebook.categoria()).isEqualTo("Notebook");

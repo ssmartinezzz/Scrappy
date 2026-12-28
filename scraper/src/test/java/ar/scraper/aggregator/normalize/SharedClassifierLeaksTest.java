@@ -46,7 +46,7 @@ class SharedClassifierLeaksTest {
         "Set Lijas para Taladro 127 Mm 5 Piezas Black & Decker|Accesorio de Herramienta",
         "Set X 2 Velas Votivas Green Lemon Aromas Spirit|Decoración",
         "Set de Espejos Hexagonales Dorado 20x23 Cm 3 Un M+Design|Espejo",
-        "Set x4 Individuales Fibra Natural Lisos|Bazar",
+        "Set x4 Individuales Fibra Natural Lisos|Mantel",
     })
     @DisplayName("a Set of something that is not a garment is not Conjunto: the name abstains and the curated leaf decides")
     void setOfNonGarments(String nombre, String hoja) {

@@ -45,6 +45,8 @@ class AccesorioDeTelefonoClassifierTest {
         "Cargador magnético inalámbrico para auto OMNIA C2 de 15 W de Adam Elements - Negro",
         "Mini Cargador 2 En 1 Inalámbrico Rápido Para Iwatch Y iPhone, Carga Magnética Dehuka",
         "CARGADOR NOGANET MICRO USB 5V 2A NGA-520",
+        "Cargador Pared Dellorean 140W Ultra Rápido 4 Salidas USB-C USB Macbook iPhone Notebook",
+        "Cargador 65W + Hub",
     })
     @DisplayName("a phone charger (wall, car, wireless, magnetic, USB-C, brand) is Celular")
     void chargers(String nombre) {
@@ -113,13 +115,11 @@ class AccesorioDeTelefonoClassifierTest {
         "Cargador Para Forerunner 45 55 165 255 265 955 Fenix 5 6 7 8 Vivoactive 3 4 4s",
         "Cargador magnético inalámbrico de carga rápida OMNIA A1 + para Apple Watch de Adam Elements - Blanco",
         "Cargador universal p/notebooks -90w -8 conectores -Probattery",
-        "Cargador Pared Dellorean 140W Ultra Rápido 4 Salidas USB-C USB Macbook iPhone Notebook",
         "Cargador Portátil Dellorean PowerOn Travel 15000mAh 65W 4 en 1 Magsafe Enchufe Rebatible Carga Notebook USB-C",
         "Cargador USB-C de 96 W de Apple",
         "Baterías Recargables Akaso 1350 mAh Cargador Doble USB Compatible Cámara Brave 7 LE",
         "Hub Cargador de Baterías para Drone DJI Tello",
         "Batería Powerbank Portátil Para Starlink Mini Gadnic Hasta 5Hs",
-        "Cargador 65W + Hub",
         "Farol Linterna Dellorean LTDO1/1 Trípode Telescópico 97cm 450 Lúmenes IPX5 Power Bank Batería 10000mAh",
         "Cortadora Pelo Profesional Dellorean HoverCut Motor Magnético 11500 RPM Autonomía 150min Carga Rápida USB-C Pantalla Digi",
         "Dehuka Cable Cargador De Carga Usb Para iPhone",
