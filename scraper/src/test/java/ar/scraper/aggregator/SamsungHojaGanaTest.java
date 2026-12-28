@@ -88,7 +88,7 @@ class SamsungHojaGanaTest {
                 new GymratTagger(), new SportResolver(), registry, arbol);
         Product p = Product.builder().sitio("Prestigio").nombre("Procesador 400 W AM115").url("https://x/p").sitioCategoriaOrigenId(9).build();
         Product n = prestigio.normalizar(List.of(p)).get(0);
-        assertThat(n.categoria()).isEqualTo("Pequeño Electrodoméstico");
+        assertThat(n.categoria()).isEqualTo("Licuadora y Procesadora");
         assertThat(n.rubro()).isEqualTo("electrodomesticos");
     }
 

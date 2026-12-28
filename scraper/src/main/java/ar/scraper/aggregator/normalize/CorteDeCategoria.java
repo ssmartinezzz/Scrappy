@@ -20,6 +20,11 @@ public final class CorteDeCategoria {
 
     private static final Set<String> SUBS_DE_INSUMO = Set.of("tinta", "toner", "filamento");
 
+    static final Set<String> SUBS_DE_COCINA = Set.of(
+        "Cocina Modular", "Alacena", "Bajo Mesada", "Despensero", "Mesada", "Portahorno");
+
+    private static final String MUEBLE = "Mueble";
+
     private static final List<Regla> REGLAS = List.of(
         new Regla("Celular", CategoriasPartidas.ACCESORIO_DE_CELULAR, (sub, nombre) -> !"Smartphone".equals(sub), true),
         new Regla("Impresión", CategoriasPartidas.INSUMO_DE_IMPRESION, (sub, nombre) -> SUBS_DE_INSUMO.contains(sub), true),
@@ -27,7 +32,18 @@ public final class CorteDeCategoria {
         new Regla("Cooler", CategoriasPartidas.PASTA_TERMICA, (sub, nombre) -> "pasta".equals(sub), false),
         new Regla("Pequeño Electrodoméstico", CategoriasPartidas.REPUESTO_DE_ELECTRODOMESTICO,
             (sub, nombre) -> "Accesorio y Repuesto".equals(sub), false),
-        new Regla("TV y Audio", CategoriasPartidas.SOPORTE_TV, (sub, nombre) -> "Soporte".equals(sub) && mencionaTv(nombre), false));
+        new Regla("TV y Audio", CategoriasPartidas.SOPORTE_TV, (sub, nombre) -> "Soporte".equals(sub) && mencionaTv(nombre), false),
+        new Regla(MUEBLE, CategoriasPartidas.MUEBLE_DE_COCINA, (sub, nombre) -> SUBS_DE_COCINA.contains(sub), true),
+        porSub(CategoriasPartidas.RACK_DE_TV, Set.of("Rack de TV")),
+        porSub(CategoriasPartidas.MESA_DE_LUZ, Set.of("Mesa de Luz")),
+        porSub(CategoriasPartidas.COMODA_Y_CHIFONIER, Set.of("Cómoda y Cajonera", "Chifonier")),
+        porSub(CategoriasPartidas.BIBLIOTECA, Set.of("Biblioteca")),
+        porSub(CategoriasPartidas.VAJILLERO_Y_APARADOR, Set.of("Vajillero", "Aparador")),
+        porSub(CategoriasPartidas.ZAPATERO, Set.of("Zapatero")));
+
+    private static Regla porSub(String destino, Set<String> subs) {
+        return new Regla(MUEBLE, destino, (sub, nombre) -> subs.contains(sub), false);
+    }
 
     private CorteDeCategoria() {
     }

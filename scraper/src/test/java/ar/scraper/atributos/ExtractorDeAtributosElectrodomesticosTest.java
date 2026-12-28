@@ -25,7 +25,10 @@ class ExtractorDeAtributosElectrodomesticosTest {
     @DisplayName("covers the three single-family categorias and the four electro categorias")
     void categorias() {
         assertThat(extractor.categorias()).containsExactlyInAnyOrder("TV y Audio", "Heladera", "Lavarropas",
-                "Pequeño Electrodoméstico", "Calefactor", "Aspiradora", "Cocina y Horno");
+                "Pequeño Electrodoméstico", "Calefactor", "Aspiradora", "Cocina y Horno",
+                "Cafetera", "Licuadora y Procesadora", "Batidora y Mixer", "Freidora de Aire", "Pava Eléctrica",
+                "Tostadora y Sandwichera", "Cuidado Personal", "Plancha y Costura", "Balanza", "Cocina", "Horno", "Anafe", "Microondas",
+                "Freezer", "Cava y Exhibidora", "Secarropas", "Lavavajillas");
         assertThat(extraer("Perfume", "", "Perfume 100ml")).isEqualTo(SinAtributos.INSTANCIA);
     }
 

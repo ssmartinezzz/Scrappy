@@ -276,12 +276,19 @@ class ConstruccionSubcategoriaTest {
         assertThat(subs.resolver(nombre, "Fijación")).isEmpty();
     }
 
+    @ParameterizedTest(name = "Accesorio de Pintura tool: {0} -> {1}")
+    @CsvSource(delimiter = '|', value = {
+            "Rodillo Poliester N40 Espuma 22 Cm El Cazador | Rodillo",
+            "Pincel El Galgo Quick Cabo Naranja N 7 v1     | Pincel y Pinceleta",
+    })
+    void accesoriodePinturaTieneSub(String nombre, String sub) {
+        assertThat(subs.resolver(nombre, "Accesorio de Pintura")).isEqualTo(sub);
+    }
+
     @ParameterizedTest(name = "Accesorio de Pintura stays without a sub: {0}")
     @CsvSource(delimiter = '|', value = {
             "Esmalte Aerosol Sinteplast 3 en 1 Negro 440 cc",
             "Entonador Universal de Pintura Alba Tonalba Amarillo 120 ML",
-            "Rodillo Poliester N40 Espuma 22 Cm El Cazador",
-            "Pincel El Galgo Quick Cabo Naranja N 7 v1",
     })
     void accesoriodePinturaNoTieneSub(String nombre) {
         assertThat(subs.resolver(nombre, "Accesorio de Pintura")).isEmpty();

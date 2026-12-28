@@ -82,6 +82,11 @@ final class ConstruccionSubcategoryResolver {
         "ll|Línea Armada| linea , l , llave armada , llave | arm , armada , semiarmado , armado , armadas |;" +
         "ll|Línea Armada| linea , l | interruptor , toma , tomas , modulos , modulo , llave |;" +
         "ll|Tomacorriente| toma , tomas , tomacorriente , tomacorrientes , enchufe , modulo , placa civil | toma , tomacorriente , enchufe , usb , perno , civil |;" +
+        "pz|Stencil| stencil , stencils , plantilla , plantillas ||;" +
+        "pz|Pincel y Pinceleta| pincel , pinceles , pinceleta , brocha , brochas ||;" +
+        "pz|Rodillo| rodillo , rodillos , rodillin , minirodillo , repuesto rodillo , repuesto de rodillo , pad , extensor , porta mini , porta rodillo ||;" +
+        "pz|Bandeja y Kit| bandeja , cubeta , tineta , balde , recipiente , pintor , accesorios , pintura rodillos , rodillos ||;" +
+        "pz|Cinta y Protección| cinta , carton , plastico , protector de superficie , cobertura , lona , film , manta ||;" +
         "ll|Interruptor y Pulsador| interruptor , interruptores , pulsador , pulsadores , tecla , teclas , modulo , llave | interruptor , pulsador , tecla , combinado , simple , luz , llave de luz , 10a , 16a |;" +
         "ll|Tapa y Placa| tapa , tapas , placa , placas , marco , marcos , tapon , tapones , casquete , bastidor , bastidores , modulo | tapa , placa , ciego , ciega , tapon , bastidor , marco , casquete |;" +
         "fj|Pitón y Gancho| piton , pitones , gancho , ganchos , argolla , argollas , escarpia , escarpias , cancamo , cancamos , grillete , grilletes ||;" +
@@ -91,14 +96,15 @@ final class ConstruccionSubcategoryResolver {
         "fj|Alambre y Cable| alambre , alambres , cable , cables , varilla , varillas , cuerda ||;" +
         "fj|Soporte, Grampa y Caja| soporte , soportes , grampa , grampas , angulo , escuadra , mensula , fijacion , fijaciones ||";
 
-    static final LeadingNounRules REGLAS = new LeadingNounRules(VOCABULARIO, Map.of(
-        "Pintura", "pt",
-        "Impermeabilizante", "im",
-        "Accesorio de Caño", "ac",
-        "Herraje", "hr",
-        "Herramienta Eléctrica", "hl",
-        "Revestimiento", "rv",
-        "Tornillo", "tn",
-        "Llave de Luz", "ll",
-        "Fijación", "fj"), "");
+    static final LeadingNounRules REGLAS = new LeadingNounRules(VOCABULARIO, Map.ofEntries(
+        Map.entry("Pintura", "pt"),
+        Map.entry("Impermeabilizante", "im"),
+        Map.entry("Accesorio de Caño", "ac"),
+        Map.entry("Herraje", "hr"),
+        Map.entry("Herramienta Eléctrica", "hl"),
+        Map.entry("Revestimiento", "rv"),
+        Map.entry("Tornillo", "tn"),
+        Map.entry("Llave de Luz", "ll"),
+        Map.entry("Fijación", "fj"),
+        Map.entry("Accesorio de Pintura", "pz")), "");
 }

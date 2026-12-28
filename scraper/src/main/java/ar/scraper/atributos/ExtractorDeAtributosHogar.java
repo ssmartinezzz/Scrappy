@@ -9,6 +9,8 @@ import ar.scraper.model.atributos.AtributosPintura;
 import ar.scraper.model.atributos.SinAtributos;
 
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class ExtractorDeAtributosHogar implements ExtractorDeAtributos {
 
@@ -19,7 +21,9 @@ public final class ExtractorDeAtributosHogar implements ExtractorDeAtributos {
 
     @Override
     public Set<String> categorias() {
-        return Set.of(AtributosColchon.CATEGORIA, AtributosPintura.CATEGORIA, AtributosIluminacion.CATEGORIA);
+        return Stream.concat(Stream.of(AtributosColchon.CATEGORIA, AtributosPintura.CATEGORIA),
+                        AtributosIluminacion.CATEGORIAS.stream())
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
@@ -27,8 +31,8 @@ public final class ExtractorDeAtributosHogar implements ExtractorDeAtributos {
         return switch (p.categoria()) {
             case AtributosColchon.CATEGORIA -> MedidasDeColchon.de(p.nombre());
             case AtributosPintura.CATEGORIA -> pintura(p.nombre());
-            case AtributosIluminacion.CATEGORIA -> iluminacion(p.nombre());
-            default -> SinAtributos.INSTANCIA;
+            default -> AtributosIluminacion.CATEGORIAS.contains(p.categoria())
+                    ? iluminacion(p.nombre()) : SinAtributos.INSTANCIA;
         };
     }
 

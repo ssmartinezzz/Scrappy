@@ -108,7 +108,7 @@ class BebeSaludLibreriaClassifierTest {
     @ParameterizedTest(name = "[{index}] \"{0}\" -> {1}")
     @CsvSource(delimiter = '|', value = {
         "Balanza Digital De Cocina Gadnic 5kg Precisión 1g Acero Inoxidable   | Pequeño Electrodoméstico",
-        "Balanza De Precisión Miligramos Gadnic 0,001 Gramos A 50 Gramos Portatil | Otros",
+        "Balanza De Precisión Miligramos Gadnic 0,001 Gramos A 50 Gramos Portatil | Pequeño Electrodoméstico",
         "Balanza Comercial Systel Cuora Max ST Con Mastil 30kg Ticket Digital Led | Otros",
         "Termómetro Digital para Parrilla 20,5 Cm Weber 6750                  | Otros",
         "Tobillera Elástica Ajustable Deportiva Soporte                       | Accesorio Deportivo",

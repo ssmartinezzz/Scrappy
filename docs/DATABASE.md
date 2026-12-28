@@ -285,6 +285,11 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V181` | Seed de Lufit (Tiendanube, gym de mujer, marca propia): fila en `sitio` con `monomarca` y su fila en `marca` |
 | `V182` | Seed de Blinktrash (Tiendanube, coleccionables, `rubro_por_defecto = 'juguetes'`), 18 marcas de juguetes y la sub `Model Kit` de `Figura Coleccionable` |
 | `V183` | `sitio.creado_en`: cuándo entró el sitio al registro. Con el historial de corridas da los sitios nuevos sin scrapear |
+| `V184` | Muebles de interior y de exterior separados: categorías `Mesa de Exterior`, `Silla de Exterior`, `Sillón de Exterior`, `Juego de Jardín` y `Juego de Comedor`, la sub `Banqueta y Taburete` de `Silla`, subs y chips; no mueve ningún producto, los mueve `AmbienteDeMuebles` en el próximo scrape o `renormalizar` |
+| `V185` | `Mueble` partido en `Mueble de Cocina`, `Rack de TV`, `Mesa de Luz`, `Cómoda y Chifonier`, `Biblioteca`, `Vajillero y Aparador` y `Zapatero` |
+| `V186` | Electrodomésticos partidos por producto (`Cafetera`, `Cocina`, `Horno`, `Freezer`, `Cuidado Personal`…) y las subs nuevas de `Calefactor` |
+| `V187` | Iluminación partida en cinco categorías, `Neumático`, y subs de `Accesorio de Pintura`, `Sanitario` y `Artículo de Camping` |
+| `V188` | Hojas de `Otros` mapeadas y cinco categorías para los grupos sin lugar |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -8087,4 +8092,381 @@ DELETE FROM flyway_schema_history WHERE version = '183';
 -- <<< rollback:V183
 ```
 
-Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V182`.
+Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V184` y antes que el de `V182`.
+
+---
+
+## `V184` — muebles de interior y de exterior
+
+Los muebles de exterior vivían en `Silla`, `Mesa` y `Sillón` junto a los de interior, y 321 de 537 filas lo decían sólo en la ruta del sitio. `AmbienteDeMuebles` corta después de `CorteDeCategoria`, con la categoría, la sub, el nombre y la ruta de la hoja:
+
+| Señal | Regla |
+|---|---|
+| Ruta | Los niveles **debajo** de la raíz (`Jardín` y `Exterior` sí cuentan como raíz). Una ruta de exterior gana siempre |
+| Nombre fuerte | `exterior`, `outdoor`, `jardín`, `camping`, `playa`, `patio` |
+| Nombre débil | `rattan`, `plegable`, `director`, `hamaca`… y las subs de exterior del resolver: sólo sin ruta de interior |
+
+`Juego de Comedor` sale de `Mesa`; las banquetas de interior van a `Silla`/`Banqueta y Taburete`; los bancos de trabajo a `Caja de Herramientas` y los bancos escalera a `Escalera`. `Mueble de Exterior` se queda con bancos, barras y el resto de exterior. Las sillas `oficina` y `gamer` no se tocan. `CategoriasPartidas.volveriaAlOrigen` impide que el ML deshaga el corte. La migración **sólo siembra vocabulario**.
+
+### Rollback
+
+```sql
+-- >>> rollback:V184
+UPDATE productos p SET categoria = m.origen, sub_categoria = m.sub, rubro = 'hogar'
+  FROM (VALUES ('Mesa de Exterior', 'Mesa', 'Mesa Plegable y de Exterior'), ('Silla de Exterior', 'Silla', 'exterior'),
+               ('Sillón de Exterior', 'Sillón', 'Sillón de Exterior'), ('Juego de Jardín', 'Mueble de Exterior', NULL),
+               ('Juego de Comedor', 'Mesa', 'Juego de Comedor')) AS m(destino, origen, sub)
+ WHERE p.categoria = m.destino;
+UPDATE productos SET sub_categoria = 'comedor' WHERE categoria = 'Silla' AND sub_categoria = 'Banqueta y Taburete';
+UPDATE sitio_categoria s SET categoria = m.origen
+  FROM (VALUES ('Mesa de Exterior', 'Mesa'), ('Silla de Exterior', 'Silla'), ('Sillón de Exterior', 'Sillón'),
+               ('Juego de Jardín', 'Mueble de Exterior'), ('Juego de Comedor', 'Mesa')) AS m(destino, origen)
+ WHERE s.categoria = m.destino;
+UPDATE categoria_dismiss d SET categoria = m.origen
+  FROM (VALUES ('Mesa de Exterior', 'Mesa'), ('Silla de Exterior', 'Silla'), ('Sillón de Exterior', 'Sillón'),
+               ('Juego de Jardín', 'Mueble de Exterior'), ('Juego de Comedor', 'Mesa')) AS m(destino, origen)
+ WHERE d.categoria = m.destino;
+UPDATE saved_outfit_item i SET categoria = m.origen
+  FROM (VALUES ('Mesa de Exterior', 'Mesa'), ('Silla de Exterior', 'Silla'), ('Sillón de Exterior', 'Sillón'),
+               ('Juego de Jardín', 'Mueble de Exterior'), ('Juego de Comedor', 'Mesa')) AS m(destino, origen)
+ WHERE i.categoria = m.destino;
+CREATE TEMP TABLE segmentos_v184 ON COMMIT DROP AS
+SELECT id, padre_id FROM segmento
+ WHERE categoria = ANY (string_to_array('Mesa de Exterior;Silla de Exterior;Sillón de Exterior;Juego de Jardín;Juego de Comedor', ';'))
+    OR sub = 'Banqueta y Taburete';
+UPDATE productos SET ml_segmento_id = NULL WHERE ml_segmento_id IN (SELECT id FROM segmentos_v184);
+UPDATE productos SET segmento_id = NULL WHERE segmento_id IN (SELECT id FROM segmentos_v184);
+DELETE FROM segmento_precio_stats WHERE segmento_id IN (SELECT id FROM segmentos_v184);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v184 WHERE padre_id IS NOT NULL);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v184);
+DELETE FROM tipo_producto
+ WHERE categoria = ANY (string_to_array('Mesa de Exterior;Silla de Exterior;Sillón de Exterior;Juego de Jardín;Juego de Comedor', ';'));
+DELETE FROM categoria_stats
+ WHERE categoria = ANY (string_to_array('Mesa de Exterior;Silla de Exterior;Sillón de Exterior;Juego de Jardín;Juego de Comedor', ';'));
+DELETE FROM sub_categoria_chip
+ WHERE categoria = 'Juego de Jardín' OR (categoria = 'Silla' AND sub_categoria IN ('Banqueta y Taburete', 'infantil'));
+INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden) VALUES
+    ('Mesa', 'Juego de Comedor', 'Juego de Comedor', 1),
+    ('Mesa', 'Mesa Plegable y de Exterior', 'Mesa Plegable y de Exterior', 3),
+    ('Sillón', 'Sillón de Exterior', 'Sillón de Exterior', 3)
+ON CONFLICT (categoria, sub_categoria) DO NOTHING;
+DELETE FROM categoria_rubro
+ WHERE categoria = ANY (string_to_array('Mesa de Exterior;Silla de Exterior;Sillón de Exterior;Juego de Jardín;Juego de Comedor', ';'))
+    OR (categoria = 'Silla' AND sub_categoria = 'Banqueta y Taburete');
+DELETE FROM categoria
+ WHERE nombre = ANY (string_to_array('Mesa de Exterior;Silla de Exterior;Sillón de Exterior;Juego de Jardín;Juego de Comedor', ';'));
+DELETE FROM sub_categoria s
+ WHERE s.nombre = ANY (string_to_array('Comedor;Living;Bistró;Banqueta y Taburete', ';'))
+   AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sitio_categoria sc WHERE sc.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM segmento g WHERE g.sub = s.nombre);
+DELETE FROM flyway_schema_history WHERE version = '184';
+-- <<< rollback:V184
+```
+
+Las filas vuelven a su categoría anterior con la sub de exterior vieja; las que venían de `Mueble de Exterior` y eran sillas, sillones o mesas vuelven a `Silla`, `Sillón` o `Mesa`, y las banquetas quedan en `Silla`: el origen exacto de cada fila no se guarda y lo repone un `renormalizar` con el código anterior. Se borran los segmentos, las estadísticas y los tipos de producto de las categorías nuevas (se recalculan). Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V185` y antes que el de `V183`.
+
+---
+
+## `V185` — `Mueble` partido
+
+`Mueble` juntaba cocina, racks de TV, mesas de luz, cómodas, bibliotecas, vajilleros y zapateros, y la tarjeta de `/picks` los comparaba entre sí. `UbicacionDeMuebles` corrige filas mal puestas (roperos, mesadas, camas, butacas de auto…) antes del resolver de subs, y `CorteDeCategoria` parte `Mueble` por sub. `Mueble` queda con el resto. La migración **sólo siembra vocabulario**.
+
+### Rollback
+
+```sql
+-- >>> rollback:V185
+UPDATE productos SET categoria = 'Mesa', rubro = 'hogar' WHERE categoria = 'Mueble de Cocina' AND sub_categoria = 'Mesada';
+UPDATE productos p SET categoria = 'Mueble', sub_categoria = coalesce(m.sub, p.sub_categoria), rubro = 'hogar'
+  FROM (VALUES ('Mueble de Cocina', NULL), ('Rack de TV', 'Rack de TV'), ('Mesa de Luz', 'Mesa de Luz'),
+               ('Cómoda y Chifonier', 'Cómoda y Cajonera'), ('Biblioteca', 'Biblioteca'), ('Vajillero y Aparador', 'Aparador'),
+               ('Zapatero', 'Zapatero')) AS m(destino, sub)
+ WHERE p.categoria = m.destino;
+UPDATE sitio_categoria SET categoria = 'Mueble'
+ WHERE categoria = ANY (string_to_array('Mueble de Cocina;Rack de TV;Mesa de Luz;Cómoda y Chifonier;Biblioteca;Vajillero y Aparador;Zapatero', ';'));
+UPDATE categoria_dismiss SET categoria = 'Mueble'
+ WHERE categoria = ANY (string_to_array('Mueble de Cocina;Rack de TV;Mesa de Luz;Cómoda y Chifonier;Biblioteca;Vajillero y Aparador;Zapatero', ';'));
+UPDATE saved_outfit_item SET categoria = 'Mueble'
+ WHERE categoria = ANY (string_to_array('Mueble de Cocina;Rack de TV;Mesa de Luz;Cómoda y Chifonier;Biblioteca;Vajillero y Aparador;Zapatero', ';'));
+CREATE TEMP TABLE segmentos_v185 ON COMMIT DROP AS
+SELECT id, padre_id FROM segmento
+ WHERE categoria = ANY (string_to_array('Mueble de Cocina;Rack de TV;Mesa de Luz;Cómoda y Chifonier;Biblioteca;Vajillero y Aparador;Zapatero', ';'));
+UPDATE productos SET ml_segmento_id = NULL WHERE ml_segmento_id IN (SELECT id FROM segmentos_v185);
+UPDATE productos SET segmento_id = NULL WHERE segmento_id IN (SELECT id FROM segmentos_v185);
+DELETE FROM segmento_precio_stats WHERE segmento_id IN (SELECT id FROM segmentos_v185);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v185 WHERE padre_id IS NOT NULL);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v185);
+DELETE FROM tipo_producto
+ WHERE categoria = ANY (string_to_array('Mueble de Cocina;Rack de TV;Mesa de Luz;Cómoda y Chifonier;Biblioteca;Vajillero y Aparador;Zapatero', ';'));
+DELETE FROM categoria_stats
+ WHERE categoria = ANY (string_to_array('Mueble de Cocina;Rack de TV;Mesa de Luz;Cómoda y Chifonier;Biblioteca;Vajillero y Aparador;Zapatero', ';'));
+DELETE FROM sub_categoria_chip WHERE categoria = 'Mueble de Cocina';
+INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden)
+SELECT 'Mueble', s.sub, s.sub, s.orden
+  FROM unnest(string_to_array(
+      'Alacena;Aparador;Bajo Mesada;Biblioteca;Chifonier;Cocina Modular;Cómoda y Cajonera;Despensero;Mesa de Luz;Portahorno;Rack de TV;Vajillero;Zapatero', ';'))
+       WITH ORDINALITY AS s (sub, orden)
+ON CONFLICT (categoria, sub_categoria) DO NOTHING;
+INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden) VALUES ('Mesa', 'Mesada', 'Mesada', 5)
+ON CONFLICT (categoria, sub_categoria) DO NOTHING;
+DELETE FROM categoria_rubro
+ WHERE categoria = ANY (string_to_array('Mueble de Cocina;Rack de TV;Mesa de Luz;Cómoda y Chifonier;Biblioteca;Vajillero y Aparador;Zapatero', ';'));
+DELETE FROM categoria
+ WHERE nombre = ANY (string_to_array('Mueble de Cocina;Rack de TV;Mesa de Luz;Cómoda y Chifonier;Biblioteca;Vajillero y Aparador;Zapatero', ';'));
+DELETE FROM flyway_schema_history WHERE version = '185';
+-- <<< rollback:V185
+```
+
+Las filas de las siete categorías vuelven a `Mueble` con su sub (las mesadas a `Mesa`). Las reubicadas en otras categorías no guardan el origen y las repone un `renormalizar` con el código anterior. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V186` y antes que el de `V184`.
+
+---
+
+## `V186` — electrodomésticos partidos
+
+`Pequeño Electrodoméstico`, `Cocina y Horno`, `Heladera`, `Lavarropas` y `Campana y Extractor` juntaban productos distintos. `CorteDeElectro` corre después de `CorteDeCategoria` y decide por la sub del resolver y el nombre; la categoría original queda con el resto. `Cuidado Personal` va a `belleza`, el resto a `electrodomesticos`. `Freezer`, `Cava y Exhibidora`, `Secarropas` y `Lavavajillas` conservan los atributos tipados de su familia. La migración **sólo siembra vocabulario**.
+
+### Rollback
+
+```sql
+-- >>> rollback:V186
+UPDATE productos p SET categoria = m.origen, sub_categoria = CASE WHEN m.conserva THEN p.sub_categoria ELSE m.sub END,
+       rubro = 'electrodomesticos'
+  FROM (VALUES ('Cafetera', 'Pequeño Electrodoméstico', 'Cafetera', false),
+               ('Licuadora y Procesadora', 'Pequeño Electrodoméstico', 'Licuadora y Exprimidor', false),
+               ('Batidora y Mixer', 'Pequeño Electrodoméstico', 'Batidora y Mixer', false),
+               ('Freidora de Aire', 'Pequeño Electrodoméstico', 'Freidora', false),
+               ('Pava Eléctrica', 'Pequeño Electrodoméstico', 'Pava Eléctrica', false),
+               ('Tostadora y Sandwichera', 'Pequeño Electrodoméstico', 'Tostadora y Sandwichera', false),
+               ('Cuidado Personal', 'Pequeño Electrodoméstico', NULL, true),
+               ('Plancha y Costura', 'Pequeño Electrodoméstico', 'Plancha de Ropa', false),
+               ('Balanza', 'Pequeño Electrodoméstico', NULL, false),
+               ('Cocina', 'Cocina y Horno', 'Cocina', false), ('Horno', 'Cocina y Horno', 'Horno', false),
+               ('Anafe', 'Cocina y Horno', 'Anafe', false), ('Microondas', 'Cocina y Horno', 'Microondas', false),
+               ('Freezer', 'Heladera', 'Freezer', false), ('Cava y Exhibidora', 'Heladera', NULL, true),
+               ('Secarropas', 'Lavarropas', 'Secarropas', false), ('Lavavajillas', 'Lavarropas', 'Lavavajillas', false),
+               ('Campana', 'Campana y Extractor', NULL, false), ('Purificador de Cocina', 'Campana y Extractor', NULL, false),
+               ('Extractor', 'Campana y Extractor', NULL, false)) AS m(destino, origen, sub, conserva)
+ WHERE p.categoria = m.destino;
+UPDATE productos SET sub_categoria = 'Lavarropas' WHERE categoria = 'Lavarropas' AND sub_categoria = 'Lavasecarropas';
+UPDATE productos SET sub_categoria = NULL
+ WHERE categoria = 'Calefactor' AND sub_categoria = ANY (string_to_array('Salamandra y Leña;Hogar a Gas;Tiro Natural;Toallero;Eléctrico', ';'));
+UPDATE sitio_categoria d SET categoria = m.origen
+  FROM (VALUES ('Cafetera', 'Pequeño Electrodoméstico', 'Cafetera', false),
+               ('Licuadora y Procesadora', 'Pequeño Electrodoméstico', 'Licuadora y Exprimidor', false),
+               ('Batidora y Mixer', 'Pequeño Electrodoméstico', 'Batidora y Mixer', false),
+               ('Freidora de Aire', 'Pequeño Electrodoméstico', 'Freidora', false),
+               ('Pava Eléctrica', 'Pequeño Electrodoméstico', 'Pava Eléctrica', false),
+               ('Tostadora y Sandwichera', 'Pequeño Electrodoméstico', 'Tostadora y Sandwichera', false),
+               ('Cuidado Personal', 'Pequeño Electrodoméstico', NULL, true),
+               ('Plancha y Costura', 'Pequeño Electrodoméstico', 'Plancha de Ropa', false),
+               ('Balanza', 'Pequeño Electrodoméstico', NULL, false),
+               ('Cocina', 'Cocina y Horno', 'Cocina', false), ('Horno', 'Cocina y Horno', 'Horno', false),
+               ('Anafe', 'Cocina y Horno', 'Anafe', false), ('Microondas', 'Cocina y Horno', 'Microondas', false),
+               ('Freezer', 'Heladera', 'Freezer', false), ('Cava y Exhibidora', 'Heladera', NULL, true),
+               ('Secarropas', 'Lavarropas', 'Secarropas', false), ('Lavavajillas', 'Lavarropas', 'Lavavajillas', false),
+               ('Campana', 'Campana y Extractor', NULL, false), ('Purificador de Cocina', 'Campana y Extractor', NULL, false),
+               ('Extractor', 'Campana y Extractor', NULL, false)) AS m(destino, origen, sub, conserva)
+ WHERE d.categoria = m.destino;
+UPDATE categoria_dismiss d SET categoria = m.origen
+  FROM (VALUES ('Cafetera', 'Pequeño Electrodoméstico', 'Cafetera', false),
+               ('Licuadora y Procesadora', 'Pequeño Electrodoméstico', 'Licuadora y Exprimidor', false),
+               ('Batidora y Mixer', 'Pequeño Electrodoméstico', 'Batidora y Mixer', false),
+               ('Freidora de Aire', 'Pequeño Electrodoméstico', 'Freidora', false),
+               ('Pava Eléctrica', 'Pequeño Electrodoméstico', 'Pava Eléctrica', false),
+               ('Tostadora y Sandwichera', 'Pequeño Electrodoméstico', 'Tostadora y Sandwichera', false),
+               ('Cuidado Personal', 'Pequeño Electrodoméstico', NULL, true),
+               ('Plancha y Costura', 'Pequeño Electrodoméstico', 'Plancha de Ropa', false),
+               ('Balanza', 'Pequeño Electrodoméstico', NULL, false),
+               ('Cocina', 'Cocina y Horno', 'Cocina', false), ('Horno', 'Cocina y Horno', 'Horno', false),
+               ('Anafe', 'Cocina y Horno', 'Anafe', false), ('Microondas', 'Cocina y Horno', 'Microondas', false),
+               ('Freezer', 'Heladera', 'Freezer', false), ('Cava y Exhibidora', 'Heladera', NULL, true),
+               ('Secarropas', 'Lavarropas', 'Secarropas', false), ('Lavavajillas', 'Lavarropas', 'Lavavajillas', false),
+               ('Campana', 'Campana y Extractor', NULL, false), ('Purificador de Cocina', 'Campana y Extractor', NULL, false),
+               ('Extractor', 'Campana y Extractor', NULL, false)) AS m(destino, origen, sub, conserva)
+ WHERE d.categoria = m.destino;
+UPDATE saved_outfit_item d SET categoria = m.origen
+  FROM (VALUES ('Cafetera', 'Pequeño Electrodoméstico', 'Cafetera', false),
+               ('Licuadora y Procesadora', 'Pequeño Electrodoméstico', 'Licuadora y Exprimidor', false),
+               ('Batidora y Mixer', 'Pequeño Electrodoméstico', 'Batidora y Mixer', false),
+               ('Freidora de Aire', 'Pequeño Electrodoméstico', 'Freidora', false),
+               ('Pava Eléctrica', 'Pequeño Electrodoméstico', 'Pava Eléctrica', false),
+               ('Tostadora y Sandwichera', 'Pequeño Electrodoméstico', 'Tostadora y Sandwichera', false),
+               ('Cuidado Personal', 'Pequeño Electrodoméstico', NULL, true),
+               ('Plancha y Costura', 'Pequeño Electrodoméstico', 'Plancha de Ropa', false),
+               ('Balanza', 'Pequeño Electrodoméstico', NULL, false),
+               ('Cocina', 'Cocina y Horno', 'Cocina', false), ('Horno', 'Cocina y Horno', 'Horno', false),
+               ('Anafe', 'Cocina y Horno', 'Anafe', false), ('Microondas', 'Cocina y Horno', 'Microondas', false),
+               ('Freezer', 'Heladera', 'Freezer', false), ('Cava y Exhibidora', 'Heladera', NULL, true),
+               ('Secarropas', 'Lavarropas', 'Secarropas', false), ('Lavavajillas', 'Lavarropas', 'Lavavajillas', false),
+               ('Campana', 'Campana y Extractor', NULL, false), ('Purificador de Cocina', 'Campana y Extractor', NULL, false),
+               ('Extractor', 'Campana y Extractor', NULL, false)) AS m(destino, origen, sub, conserva)
+ WHERE d.categoria = m.destino;
+CREATE TEMP TABLE segmentos_v186 ON COMMIT DROP AS
+SELECT id, padre_id FROM segmento
+ WHERE categoria = ANY (string_to_array('Cafetera;Licuadora y Procesadora;Batidora y Mixer;Freidora de Aire;Pava Eléctrica;Tostadora y Sandwichera;Cuidado Personal;Plancha y Costura;Balanza;Cocina;Horno;Anafe;Microondas;Freezer;Cava y Exhibidora;Secarropas;Lavavajillas;Campana;Purificador de Cocina;Extractor', ';'))
+    OR (categoria = 'Lavarropas' AND sub = 'Lavasecarropas')
+    OR (categoria = 'Calefactor' AND sub = ANY (string_to_array('Salamandra y Leña;Hogar a Gas;Tiro Natural;Toallero;Eléctrico', ';')));
+UPDATE productos SET ml_segmento_id = NULL WHERE ml_segmento_id IN (SELECT id FROM segmentos_v186);
+UPDATE productos SET segmento_id = NULL WHERE segmento_id IN (SELECT id FROM segmentos_v186);
+DELETE FROM segmento_precio_stats WHERE segmento_id IN (SELECT id FROM segmentos_v186);
+DELETE FROM segmento WHERE padre_id IN (SELECT id FROM segmentos_v186);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v186 WHERE padre_id IS NOT NULL);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v186);
+DELETE FROM tipo_producto
+ WHERE categoria = ANY (string_to_array('Cafetera;Licuadora y Procesadora;Batidora y Mixer;Freidora de Aire;Pava Eléctrica;Tostadora y Sandwichera;Cuidado Personal;Plancha y Costura;Balanza;Cocina;Horno;Anafe;Microondas;Freezer;Cava y Exhibidora;Secarropas;Lavavajillas;Campana;Purificador de Cocina;Extractor', ';'));
+DELETE FROM categoria_stats
+ WHERE categoria = ANY (string_to_array('Cafetera;Licuadora y Procesadora;Batidora y Mixer;Freidora de Aire;Pava Eléctrica;Tostadora y Sandwichera;Cuidado Personal;Plancha y Costura;Balanza;Cocina;Horno;Anafe;Microondas;Freezer;Cava y Exhibidora;Secarropas;Lavavajillas;Campana;Purificador de Cocina;Extractor', ';'));
+DELETE FROM sub_categoria_chip
+ WHERE categoria = ANY (string_to_array('Cafetera;Licuadora y Procesadora;Batidora y Mixer;Freidora de Aire;Pava Eléctrica;Tostadora y Sandwichera;Cuidado Personal;Plancha y Costura;Balanza;Cocina;Horno;Anafe;Microondas;Freezer;Cava y Exhibidora;Secarropas;Lavavajillas;Campana;Purificador de Cocina;Extractor', ';'))
+    OR categoria = 'Lavarropas'
+    OR (categoria = 'Calefactor' AND sub_categoria = ANY (string_to_array('Salamandra y Leña;Hogar a Gas;Tiro Natural;Toallero;Eléctrico', ';')));
+INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden)
+SELECT 'Pequeño Electrodoméstico', s.sub, s.sub, s.orden + 1 FROM unnest(string_to_array('Afeitadora y Cortadora;Batidora y Mixer;Cafetera;Depiladora;Freidora;Licuadora y Exprimidor;Pava Eléctrica;Plancha de Ropa;Planchita y Rizador;Procesadora;Secador de Pelo;Tostadora y Sandwichera', ';')) WITH ORDINALITY AS s (sub, orden)
+ON CONFLICT (categoria, sub_categoria) DO NOTHING;
+INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden)
+SELECT 'Cocina y Horno', s.sub, s.sub, s.orden + 0 FROM unnest(string_to_array('Cocina;Horno;Microondas;Anafe', ';')) WITH ORDINALITY AS s (sub, orden)
+ON CONFLICT (categoria, sub_categoria) DO NOTHING;
+INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden)
+SELECT 'Heladera', s.sub, s.sub, s.orden + 0 FROM unnest(string_to_array('Heladera;Freezer;Cava;Exhibidora', ';')) WITH ORDINALITY AS s (sub, orden)
+ON CONFLICT (categoria, sub_categoria) DO NOTHING;
+INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden)
+SELECT 'Lavarropas', s.sub, s.sub, s.orden + 0 FROM unnest(string_to_array('Lavarropas;Lavavajillas;Secarropas', ';')) WITH ORDINALITY AS s (sub, orden)
+ON CONFLICT (categoria, sub_categoria) DO NOTHING;
+DELETE FROM categoria_rubro
+ WHERE categoria = ANY (string_to_array('Cafetera;Licuadora y Procesadora;Batidora y Mixer;Freidora de Aire;Pava Eléctrica;Tostadora y Sandwichera;Cuidado Personal;Plancha y Costura;Balanza;Cocina;Horno;Anafe;Microondas;Freezer;Cava y Exhibidora;Secarropas;Lavavajillas;Campana;Purificador de Cocina;Extractor', ';'));
+DELETE FROM categoria
+ WHERE nombre = ANY (string_to_array('Cafetera;Licuadora y Procesadora;Batidora y Mixer;Freidora de Aire;Pava Eléctrica;Tostadora y Sandwichera;Cuidado Personal;Plancha y Costura;Balanza;Cocina;Horno;Anafe;Microondas;Freezer;Cava y Exhibidora;Secarropas;Lavavajillas;Campana;Purificador de Cocina;Extractor', ';'));
+DELETE FROM sub_categoria s
+ WHERE s.nombre = ANY (string_to_array('Express;Cápsulas;Filtro;Molinillo;Espumador;Licuadora;Exprimidor y Juguera;Picadora;Batidora de Mano;Batidora de Pie;Mixer;Tostadora;Sandwichera;Waflera;Máquina de Coser;Personal;Comercial;Lavasecarropas;Salamandra y Leña;Hogar a Gas;Tiro Natural;Toallero', ';'))
+   AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sitio_categoria sc WHERE sc.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sub_categoria_chip c WHERE c.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM segmento g WHERE g.sub = s.nombre);
+DELETE FROM flyway_schema_history WHERE version = '186';
+-- <<< rollback:V186
+```
+
+Las filas de las categorías nuevas vuelven a su categoría anterior con la sub que la representa. Las reubicadas en `Repuesto de Electrodoméstico`, `Bazar`, `Conservadora` o `Accesorio de Pileta` no guardan el origen y las repone un `renormalizar` con el código anterior. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V187` y antes que el de `V185`.
+
+---
+
+## `V187` — obra y auto
+
+`Iluminación` se parte en `Lámpara y Aplique`, `Lamparita`, `Reflector`, `Iluminación de Exterior` y `Tira LED y Accesorio de Iluminación`; `Accesorio de Auto` pierde `Neumático`. `Accesorio de Pintura`, `Sanitario` y `Artículo de Camping` suman subs. Las filas mal ubicadas de batería, pintura, vinilo y herramientas las mueve `ReubicacionPorNombre`. La migración **sólo siembra vocabulario**.
+
+### Rollback
+
+```sql
+-- >>> rollback:V187
+UPDATE productos p SET categoria = m.origen,
+       sub_categoria = CASE p.categoria WHEN 'Lamparita' THEN 'Lamparita' WHEN 'Reflector' THEN 'Reflector'
+                                        WHEN 'Neumático' THEN 'Neumático y Rueda' ELSE p.sub_categoria END,
+       rubro = CASE m.origen WHEN 'Accesorio de Auto' THEN 'hogar' ELSE p.rubro END
+  FROM (VALUES ('Lámpara y Aplique', 'Iluminación'), ('Lamparita', 'Iluminación'), ('Reflector', 'Iluminación'),
+               ('Iluminación de Exterior', 'Iluminación'), ('Tira LED y Accesorio de Iluminación', 'Iluminación'),
+               ('Neumático', 'Accesorio de Auto')) AS m(destino, origen)
+ WHERE p.categoria = m.destino;
+UPDATE productos SET sub_categoria = CASE sub_categoria WHEN 'Tira' THEN 'Tira LED' WHEN 'Estaca' THEN 'Farol y Estaca'
+                                                        WHEN 'Farol' THEN 'Farol y Estaca' WHEN 'Tortuga' THEN 'Aplique'
+                                                        WHEN 'Solar' THEN NULL WHEN 'Fuente y Driver' THEN NULL WHEN 'Riel' THEN NULL
+                                                        ELSE sub_categoria END
+ WHERE categoria = 'Iluminación';
+UPDATE productos SET sub_categoria = NULL
+ WHERE categoria = ANY (string_to_array('Accesorio de Pintura;Sanitario;Artículo de Camping', ';'));
+UPDATE sitio_categoria d SET categoria = m.origen
+  FROM (VALUES ('Lámpara y Aplique', 'Iluminación'), ('Lamparita', 'Iluminación'), ('Reflector', 'Iluminación'),
+               ('Iluminación de Exterior', 'Iluminación'), ('Tira LED y Accesorio de Iluminación', 'Iluminación'),
+               ('Neumático', 'Accesorio de Auto')) AS m(destino, origen)
+ WHERE d.categoria = m.destino;
+UPDATE categoria_dismiss d SET categoria = m.origen
+  FROM (VALUES ('Lámpara y Aplique', 'Iluminación'), ('Lamparita', 'Iluminación'), ('Reflector', 'Iluminación'),
+               ('Iluminación de Exterior', 'Iluminación'), ('Tira LED y Accesorio de Iluminación', 'Iluminación'),
+               ('Neumático', 'Accesorio de Auto')) AS m(destino, origen)
+ WHERE d.categoria = m.destino;
+UPDATE saved_outfit_item d SET categoria = m.origen
+  FROM (VALUES ('Lámpara y Aplique', 'Iluminación'), ('Lamparita', 'Iluminación'), ('Reflector', 'Iluminación'),
+               ('Iluminación de Exterior', 'Iluminación'), ('Tira LED y Accesorio de Iluminación', 'Iluminación'),
+               ('Neumático', 'Accesorio de Auto')) AS m(destino, origen)
+ WHERE d.categoria = m.destino;
+CREATE TEMP TABLE segmentos_v187 ON COMMIT DROP AS
+SELECT id, padre_id FROM segmento
+ WHERE categoria = ANY (string_to_array('Lámpara y Aplique;Lamparita;Reflector;Iluminación de Exterior;Tira LED y Accesorio de Iluminación;Neumático', ';'))
+    OR categoria = ANY (string_to_array('Accesorio de Pintura;Sanitario;Artículo de Camping', ';')) AND sub <> '';
+UPDATE productos SET ml_segmento_id = NULL WHERE ml_segmento_id IN (SELECT id FROM segmentos_v187);
+UPDATE productos SET segmento_id = NULL WHERE segmento_id IN (SELECT id FROM segmentos_v187);
+DELETE FROM segmento_precio_stats WHERE segmento_id IN (SELECT id FROM segmentos_v187);
+DELETE FROM segmento WHERE padre_id IN (SELECT id FROM segmentos_v187);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v187 WHERE padre_id IS NOT NULL);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v187);
+DELETE FROM tipo_producto
+ WHERE categoria = ANY (string_to_array('Lámpara y Aplique;Lamparita;Reflector;Iluminación de Exterior;Tira LED y Accesorio de Iluminación;Neumático', ';'));
+DELETE FROM categoria_stats
+ WHERE categoria = ANY (string_to_array('Lámpara y Aplique;Lamparita;Reflector;Iluminación de Exterior;Tira LED y Accesorio de Iluminación;Neumático', ';'));
+DELETE FROM sub_categoria_chip
+ WHERE categoria = ANY (string_to_array('Lámpara y Aplique;Lamparita;Reflector;Iluminación de Exterior;Tira LED y Accesorio de Iluminación;Neumático', ';'))
+    OR categoria = ANY (string_to_array('Accesorio de Pintura;Sanitario;Artículo de Camping', ';'));
+INSERT INTO sub_categoria_chip (categoria, sub_categoria, etiqueta, orden)
+SELECT 'Iluminación', s.sub, s.sub, s.orden
+  FROM unnest(string_to_array('Aplique;Colgante;Farol y Estaca;Guirnalda;Lamparita;Lámpara de Pie;Luz de Emergencia;Panel y Listón;Plafón;Portalámpara;Reflector;Spot;Tira LED;Velador', ';'))
+       WITH ORDINALITY AS s (sub, orden)
+ON CONFLICT (categoria, sub_categoria) DO NOTHING;
+DELETE FROM categoria_rubro
+ WHERE categoria = ANY (string_to_array('Lámpara y Aplique;Lamparita;Reflector;Iluminación de Exterior;Tira LED y Accesorio de Iluminación;Neumático', ';'));
+DELETE FROM categoria
+ WHERE nombre = ANY (string_to_array('Lámpara y Aplique;Lamparita;Reflector;Iluminación de Exterior;Tira LED y Accesorio de Iluminación;Neumático', ';'));
+DELETE FROM sub_categoria s
+ WHERE s.nombre = ANY (string_to_array('Estaca;Farol;Solar;Tortuga;Tira;Fuente y Driver;Riel;Cubierta;Cámara;Llanta y Rueda;Pincel y Pinceleta;Rodillo;Bandeja y Kit;Cinta y Protección;Stencil;Inodoro y Bidet;Lavatorio;Asiento y Tapa;Repuesto de Depósito;Válvula y Cabezal;Linterna;Colchón y Colchoneta;Cocina de Camping;Hamaca;Pesca;Herramienta', ';'))
+   AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sitio_categoria sc WHERE sc.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sub_categoria_chip c WHERE c.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM segmento g WHERE g.sub = s.nombre);
+DELETE FROM flyway_schema_history WHERE version = '187';
+-- <<< rollback:V187
+```
+
+Las categorías nuevas vuelven a su categoría anterior. Las filas reubicadas a categorías que ya existían (`Llave de Luz`, `Pintura`, `Lija`, `Cuidado Personal`…) no guardan el origen y las repone un `renormalizar` con el código anterior. Ya no es el bloque más nuevo: en una cadena de rollbacks corre después del de `V188` y antes que el de `V186`.
+
+---
+
+## `V188` — hojas de `Otros`
+
+Mapea hojas homogéneas de Easy, Oncity, Cetrogar y Naldo y crea `Higiene Personal`, `Seguridad del Hogar`, `Soga y Cadena`, `Burlete` y `Rejilla y Desagüe`. Las hojas mezcladas las resuelve `RescateDeOtros` por ruta y nombre, sólo sobre filas en `Otros`. La migración no toca `productos`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V188
+UPDATE sitio_categoria s SET categoria = NULLIF(f.antes, ''), sub_categoria = NULL
+  FROM (SELECT split_part(h, '|', 1) AS sitio_key, split_part(h, '|', 2)::int AS origen_id, split_part(h, '|', 3) AS antes
+          FROM unnest(string_to_array('easy|397|;easy|522|;easy|524|;easy|479|;easy|115|;easy|426|;easy|490|;easy|504|;easy|537|;easy|497|;easy|531|;easy|481|;'
+                                      || 'easy|525|;easy|398|;easy|570|;easy|356|;easy|590|;easy|48|;easy|464|;easy|422|;oncity|210|;oncity|401|;oncity|404|;'
+                                      || 'oncity|373|;oncity|339|;oncity|342|;oncity|352|;oncity|371|;oncity|389|;oncity|388|;oncity|589|;oncity|230|;oncity|236|;'
+                                      || 'oncity|243|;oncity|229|;oncity|324|;oncity|552|;oncity|288|;oncity|80|;oncity|79|;cetrogar|91|;cetrogar|165|;'
+                                      || 'cetrogar|205|;naldo|32|;naldo|78|;naldo|900035|;oncity|208|Otros;oncity|209|Otros;oncity|195|Otros;oncity|164|Otros', ';')) AS h) AS f
+ WHERE s.sitio_key = f.sitio_key AND s.origen_id = f.origen_id;
+UPDATE productos SET categoria = 'Otros', sub_categoria = NULL, rubro = CASE categoria WHEN 'Higiene Personal' THEN 'hogar' ELSE rubro END
+ WHERE categoria = ANY (string_to_array('Higiene Personal;Seguridad del Hogar;Soga y Cadena;Burlete;Rejilla y Desagüe', ';'));
+UPDATE sitio_categoria SET categoria = 'Otros' WHERE categoria = ANY (string_to_array('Higiene Personal;Seguridad del Hogar;Soga y Cadena;Burlete;Rejilla y Desagüe', ';'));
+UPDATE categoria_dismiss SET categoria = 'Otros' WHERE categoria = ANY (string_to_array('Higiene Personal;Seguridad del Hogar;Soga y Cadena;Burlete;Rejilla y Desagüe', ';'));
+UPDATE saved_outfit_item SET categoria = 'Otros' WHERE categoria = ANY (string_to_array('Higiene Personal;Seguridad del Hogar;Soga y Cadena;Burlete;Rejilla y Desagüe', ';'));
+CREATE TEMP TABLE segmentos_v188 ON COMMIT DROP AS
+SELECT id, padre_id FROM segmento
+ WHERE categoria = ANY (string_to_array('Higiene Personal;Seguridad del Hogar;Soga y Cadena;Burlete;Rejilla y Desagüe', ';'));
+UPDATE productos SET ml_segmento_id = NULL WHERE ml_segmento_id IN (SELECT id FROM segmentos_v188);
+UPDATE productos SET segmento_id = NULL WHERE segmento_id IN (SELECT id FROM segmentos_v188);
+DELETE FROM segmento_precio_stats WHERE segmento_id IN (SELECT id FROM segmentos_v188);
+DELETE FROM segmento WHERE padre_id IN (SELECT id FROM segmentos_v188);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v188);
+DELETE FROM tipo_producto
+ WHERE categoria = ANY (string_to_array('Higiene Personal;Seguridad del Hogar;Soga y Cadena;Burlete;Rejilla y Desagüe', ';'));
+DELETE FROM categoria_stats
+ WHERE categoria = ANY (string_to_array('Higiene Personal;Seguridad del Hogar;Soga y Cadena;Burlete;Rejilla y Desagüe', ';'));
+DELETE FROM categoria_rubro
+ WHERE categoria = ANY (string_to_array('Higiene Personal;Seguridad del Hogar;Soga y Cadena;Burlete;Rejilla y Desagüe', ';'));
+DELETE FROM categoria
+ WHERE nombre = ANY (string_to_array('Higiene Personal;Seguridad del Hogar;Soga y Cadena;Burlete;Rejilla y Desagüe', ';'));
+DELETE FROM flyway_schema_history WHERE version = '188';
+-- <<< rollback:V188
+```
+
+Las filas de las categorías nuevas vuelven a `Otros`. Las movidas a categorías que ya existían no guardan el origen y las repone un `renormalizar` con el código anterior. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V187`.

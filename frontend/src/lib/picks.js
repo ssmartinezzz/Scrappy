@@ -14,7 +14,7 @@ const CATEGORIA_DE_PORTADA = {
   suplementos: 'Proteína',
   oficina: 'Silla',
   construccion: 'Pintura',
-  hogar: 'Mueble',
+  hogar: 'Mueble de Cocina',
   deporte: 'Bicicleta',
   juguetes: 'Peluche',
   libros: 'Libro',

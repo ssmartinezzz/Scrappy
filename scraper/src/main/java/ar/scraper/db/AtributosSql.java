@@ -185,10 +185,10 @@ final class AtributosSql {
                     AtributosTelevisor.class, List.of(
                     decimal("pulgadas", AtributosTelevisor::pulgadas)),
                     (rs, i) -> new AtributosTelevisor(rs.getDouble("pulgadas"))),
-            new FamiliaDeAtributosSql<>(AtributosHeladera.CATEGORIA, "producto_attr_heladera",
+            new FamiliaDeAtributosSql<>(AtributosHeladera.CATEGORIAS, "producto_attr_heladera",
                     AtributosHeladera.class, List.of(entero("litros", AtributosHeladera::litros)),
                     (rs, i) -> new AtributosHeladera(leerEntero(rs, "litros"))),
-            new FamiliaDeAtributosSql<>(AtributosLavarropas.CATEGORIA, "producto_attr_lavarropas",
+            new FamiliaDeAtributosSql<>(AtributosLavarropas.CATEGORIAS, "producto_attr_lavarropas",
                     AtributosLavarropas.class, List.of(decimal("carga_kg", AtributosLavarropas::cargaKg)),
                     (rs, i) -> new AtributosLavarropas(rs.getDouble("carga_kg"))),
             new FamiliaDeAtributosSql<>(AtributosElectro.CATEGORIAS, "producto_attr_electro", AtributosElectro.class,
@@ -206,7 +206,7 @@ final class AtributosSql {
             new FamiliaDeAtributosSql<>(AtributosPintura.CATEGORIA, "producto_attr_pintura", AtributosPintura.class,
                     List.of(decimal("litros", AtributosPintura::litros)),
                     (rs, i) -> new AtributosPintura(rs.getDouble("litros"))),
-            new FamiliaDeAtributosSql<>(AtributosIluminacion.CATEGORIA, "producto_attr_iluminacion",
+            new FamiliaDeAtributosSql<>(AtributosIluminacion.CATEGORIAS, "producto_attr_iluminacion",
                     AtributosIluminacion.class, List.of(decimal("watts", AtributosIluminacion::watts)),
                     (rs, i) -> new AtributosIluminacion(rs.getDouble("watts"))));
 

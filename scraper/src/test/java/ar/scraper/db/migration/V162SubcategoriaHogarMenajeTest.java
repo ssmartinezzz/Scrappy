@@ -38,7 +38,7 @@ class V162SubcategoriaHogarMenajeTest extends PostgresTestBase {
             assertThat(columna(st, "SELECT sub_categoria FROM sub_categoria_chip WHERE categoria = 'Cama' ORDER BY orden"))
                     .containsExactly("Sommier y Colchón", "Cama y Plataforma", "Cama Nido y Box", "Base de Sommier", "Cama Infantil");
             assertThat(columna(st, "SELECT count(*) FROM sub_categoria_chip WHERE categoria IN ('Bazar', 'Decoración', 'Termo y Botella', "
-                    + "'Mesa', 'Cortina', 'Caja y Canasto', 'Sillón', 'Cama', 'Grifería', 'Maceta')")).containsExactly("64");
+                    + "'Mesa', 'Cortina', 'Caja y Canasto', 'Sillón', 'Cama', 'Grifería', 'Maceta')")).containsExactly("60");
             assertThat(columna(st, "SELECT sub_categoria FROM sub_categoria_chip WHERE categoria = 'Maceta' ORDER BY orden").subList(0, 2))
                     .containsExactly("Plástico", "Cerámica");
             assertThat(columna(st, "SELECT count(DISTINCT categoria) FROM sub_categoria_chip WHERE categoria IN ('Bazar', 'Decoración', "

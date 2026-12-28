@@ -79,18 +79,31 @@ final class CasaYMascotaSubcategoryResolver {
         "mj|Motosierra y Electrosierra| motosierra , motosierras , electrosierra , electrosierras , sierra , chipeadora , ahoyadora , ahoyador , barreno , hachas , hacha ||;" +
         "mj|Soplador y Aspiradora| soplador , sopladora , sopladores , soplaspirador , soploaspirador , sopla , aspiradora , aspiradores , aspirasoplador , barredora ||;" +
         "mj|Cortacerco y Podadora| cortacerco , cortacercos , cortasetos , tijera , tijeras , podadora , podadoras , cortasetos , podadores , poda || hojalatera;" +
+        "sa|Repuesto de Depósito| conexion , boya , completo para deposito , completo deposito , automatizador , junta desplazadora , desplaza inodoro , herrajes inodoro , regatones , deposito , mochila , flotante , boton , pulsador , tecla , fuelle , flapper , obturador , palanca , descarga , accionamiento , herraje , desplazador , tapa deposito , tapa para deposito , tapa de deposito ||;" +
+        "sa|Asiento y Tapa| asiento , asientos , tapa , sobretapa , aro ||;" +
+        "sa|Inodoro y Bidet| abruzzo inodoro , padova inodoro , mingitorio , inodoro , inodoros , bidet , bide ||;" +
+        "sa|Lavatorio| lavatorio , lavatorios , columna , pedestal ||;" +
+        "sa|Válvula y Cabezal| valvula , valvulas , cabezal , cabezales , volante , cartucho , pico , picos , llave ||;" +
+        "cm|Linterna| reflector linterna , linterna , linternas , farol , faroles , antorcha , lampara , luz ||;" +
+        "cm|Colchón y Colchoneta| catre , colchon , colchones , colchoneta , colchonetas , aislante , inflador ||;" +
+        "cm|Cocina de Camping| soplete , biocalentador , marmita , marmitas , ollas , utensilio , cubierto , quemador , anafe , cocina , hornalla , calentador , cartucho , garrafa , mechero , pava , olla , parrilla ||;" +
+        "cm|Hamaca| hamaca , hamacas ||;" +
+        "cm|Pesca| cebo , senuelos , de senuelos , red copo , accesorios de pesca , accesorios pesca , de pesca , caja organizadora de pesca , funda para cana , soporte vertical para canas , balde plegable pesca , carrete , completo de combinacion de carrete , reel , cana , wader , senuelo , anzuelo , pesca , sonda ||;" +
+        "cm|Herramienta| estacas , cuerdas , mosqueton , mosquetones , cortaplumas , navaja , multiherramienta , multi , machete , pala , hacha , pinza , soga , cuchillo ||;" +
         "am|Gato| | gato , gatos , cat , cats , kitten , kiten , kittens , gatito , gatitos , felino , felinos , katze , whiskas , cat chow , vitalcat , sheba , felix , fancy feast , gati , fit 32 , feline , sterilised , indoor , persian , longhair , hairball | perro , perros , dog , dogs ||;" +
         "am|Perro| | perro , perros , dog , dogs , canino , cachorro , cachorros , puppy , caniche , pedigree , dog chow , ricocan , dogui , pointer , cocker , labrador , bulldog , golden , yorkshire , shih tzu , pug , razas , raza , mini , medium , maxi , giant , pastor , chihuahua , schnauzer , golocan , dachshund , ovejero , mediano , large , small bread , adult small | gato , gatos , cat , cats , kitten , kiten , gatito , felino , katze ||";
 
-    static final LeadingNounRules REGLAS = new LeadingNounRules(VOCABULARIO, Map.of(
-        "Toalla", "to",
-        "Artículo de Limpieza", "lm",
-        "Accesorio de Auto", "au",
-        "Estantería", "es",
-        "Accesorio de Baño", "ab",
-        "Parrilla", "pa",
-        "Accesorio para Mascota", "ap",
-        "Cama para Mascota", "cp",
-        "Máquina de Jardín", "mj",
-        "Alimento para Mascota", "am"), "");
+    static final LeadingNounRules REGLAS = new LeadingNounRules(VOCABULARIO, Map.ofEntries(
+        Map.entry("Toalla", "to"),
+        Map.entry("Artículo de Limpieza", "lm"),
+        Map.entry("Accesorio de Auto", "au"),
+        Map.entry("Estantería", "es"),
+        Map.entry("Accesorio de Baño", "ab"),
+        Map.entry("Parrilla", "pa"),
+        Map.entry("Accesorio para Mascota", "ap"),
+        Map.entry("Cama para Mascota", "cp"),
+        Map.entry("Máquina de Jardín", "mj"),
+        Map.entry("Alimento para Mascota", "am"),
+        Map.entry("Sanitario", "sa"),
+        Map.entry("Artículo de Camping", "cm")), "");
 }

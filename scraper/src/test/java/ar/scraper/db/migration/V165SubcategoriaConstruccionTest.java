@@ -32,7 +32,7 @@ class V165SubcategoriaConstruccionTest extends PostgresTestBase {
     }
 
     @Test
-    @DisplayName("each categoria carries its chips in order, every chip refers to a seeded sub, Accesorio de Pintura, Taladro and Accesorio de Herramienta have none")
+    @DisplayName("each categoria carries its chips in order, every chip refers to a seeded sub, Taladro and Accesorio de Herramienta have none")
     void chips() throws Exception {
         try (Connection c = dataSource().getConnection(); Statement st = c.createStatement()) {
             assertThat(columna(st, "SELECT sub_categoria FROM sub_categoria_chip WHERE categoria = 'Llave de Luz' ORDER BY orden"))
@@ -42,7 +42,7 @@ class V165SubcategoriaConstruccionTest extends PostgresTestBase {
                             "Tirafondo", "Kit de Tornillos y Tarugos");
             assertThat(columna(st, "SELECT count(*) FROM sub_categoria_chip WHERE categoria IN (" + CATEGORIAS + ")")).containsExactly("74");
             assertThat(columna(st, "SELECT count(DISTINCT categoria) FROM sub_categoria_chip WHERE categoria IN (" + CATEGORIAS + ")")).containsExactly("9");
-            assertThat(columna(st, "SELECT count(*) FROM sub_categoria_chip WHERE categoria IN ('Accesorio de Pintura', 'Taladro', 'Accesorio de Herramienta')")).containsExactly("0");
+            assertThat(columna(st, "SELECT count(*) FROM sub_categoria_chip WHERE categoria IN ('Taladro', 'Accesorio de Herramienta')")).containsExactly("0");
             assertThat(columna(st, "SELECT categoria FROM sub_categoria_chip k WHERE NOT EXISTS (SELECT 1 FROM sub_categoria s WHERE s.nombre = k.sub_categoria)")).isEmpty();
         }
     }

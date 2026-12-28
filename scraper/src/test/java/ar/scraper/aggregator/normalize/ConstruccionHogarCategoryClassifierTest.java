@@ -113,10 +113,11 @@ class ConstruccionHogarCategoryClassifierTest {
                 "Caño", "Accesorio de Caño", "Llave de Paso", "Flexible", "Tanque de Agua", "Bomba de Agua",
                 "Canaleta", "Regulador de Gas", "Cable Eléctrico", "Llave de Luz", "Térmica", "Caja Eléctrica",
                 "Cablecanal", "Ficha y Prolongador", "Iluminación",
+                "Lámpara y Aplique", "Lamparita", "Reflector", "Iluminación de Exterior", "Tira LED y Accesorio de Iluminación",
                 "Taladro", "Amoladora", "Sierra", "Soldadora", "Hidrolavadora", "Herramienta Eléctrica",
                 "Herramienta Manual", "Accesorio de Herramienta", "Lija", "Caja de Herramientas", "Tornillo",
                 "Tarugo", "Clavo", "Fijación", "Bisagra", "Cerradura", "Candado", "Herraje", "Cinta Adhesiva",
-                "Guante de Trabajo", "Protección Personal");
+                "Guante de Trabajo", "Protección Personal", "Soga y Cadena", "Burlete", "Rejilla y Desagüe");
         assertThat(CategoryGroups.categoriasHogar()).containsExactlyInAnyOrder(
                 "Almohadón", "Funda", "Manta", "Mantel", "Alfombra", "Respaldo",
                 "Sanitario", "Grifería", "Ducha", "Bañera", "Mampara", "Vanitory", "Bacha", "Accesorio de Baño",
@@ -129,11 +130,16 @@ class ConstruccionHogarCategoryClassifierTest {
                 "Inflable", "Químico de Pileta", "Accesorio de Pileta", "Carpa", "Bolsa de Dormir", "Conservadora",
                 "Termo y Botella", "Artículo de Camping", "Alimento para Mascota", "Cama para Mascota", "Higiene de Mascota", "Accesorio para Mascota",
                 "Lubricante", "Líquido Automotor", "Batería de Auto", "Escobilla de Auto", "Limpieza de Auto", "Accesorio de Auto",
-                "Herramienta de Auto", "Seguridad Vial");
+                "Herramienta de Auto", "Seguridad Vial", "Neumático",
+                "Mesa de Exterior", "Silla de Exterior", "Sillón de Exterior", "Juego de Jardín", "Juego de Comedor",
+                "Mueble de Cocina", "Rack de TV", "Mesa de Luz", "Cómoda y Chifonier", "Biblioteca", "Vajillero y Aparador", "Zapatero", "Seguridad del Hogar");
         assertThat(CategoryGroups.categoriasElectrodomesticos()).containsExactlyInAnyOrder(
                 "Termotanque", "Calefón", "Calefactor", "Ventilador", "Aire Acondicionado", "Heladera", "Lavarropas",
                 "Cocina y Horno", "Campana y Extractor", "Aspiradora", "Pequeño Electrodoméstico",
-                "Soporte TV", "Repuesto de Electrodoméstico");
+                "Soporte TV", "Repuesto de Electrodoméstico",
+                "Cafetera", "Licuadora y Procesadora", "Batidora y Mixer", "Freidora de Aire", "Pava Eléctrica",
+                "Tostadora y Sandwichera", "Plancha y Costura", "Balanza", "Cocina", "Horno", "Anafe", "Microondas",
+                "Freezer", "Cava y Exhibidora", "Secarropas", "Lavavajillas", "Campana", "Purificador de Cocina", "Extractor");
         assertThat(CategoryGroups.canonicalCategories())
                 .containsAll(CategoryGroups.categoriasConstruccion())
                 .containsAll(CategoryGroups.categoriasHogar())

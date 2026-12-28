@@ -1,5 +1,6 @@
 package ar.scraper.aggregator.normalize;
 
+import ar.scraper.classification.CategoriasPartidas;
 import ar.scraper.classification.CategoryGroups;
 import org.springframework.stereotype.Component;
 
@@ -97,7 +98,7 @@ public class CategoryClassifier {
                 && !SaludClassifier.CATEGORIA.equals(fromName)) return categoriaDelArbol;
         if (!fromName.isEmpty()) return fromName;
 
-        if (StringUtils.isNotBlank(categoriaDelArbol)) return categoriaDelArbol;
+        if (StringUtils.isNotBlank(categoriaDelArbol)) return porAparato(categoriaDelArbol, nombre);
 
         if (StringUtils.isNotBlank(raw)) {
             String fromRaw = clasificar(raw);
@@ -114,10 +115,18 @@ public class CategoryClassifier {
             String accesorio = ACCESORIO_DE_TELEFONO.clasificar(TextoClasificable.de(nombre));
             if (!accesorio.isEmpty()) return accesorio;
         }
+        String aparato = CuidadoPersonalReglas.clasificar(nombre);
+        if (!aparato.isEmpty()) return aparato;
         String porPrenda = prenda.apply("");
         if (!porPrenda.isEmpty()) return porPrenda;
         if (StringUtils.isBlank(raw) && TextoClasificable.tieneIndicadorPeso(nombre)) return "Alimentos";
         return "Otros";
+    }
+
+    private static String porAparato(String categoriaDelArbol, String nombre) {
+        if (!"Otros".equals(categoriaDelArbol) && !CategoriasPartidas.HIGIENE_PERSONAL.equals(categoriaDelArbol)) return categoriaDelArbol;
+        String aparato = CuidadoPersonalReglas.clasificar(nombre);
+        return aparato.isEmpty() ? categoriaDelArbol : aparato;
     }
 
     private String clasificar(String texto) {
