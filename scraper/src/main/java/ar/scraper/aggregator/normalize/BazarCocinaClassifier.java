@@ -24,8 +24,11 @@ final class BazarCocinaClassifier implements FamiliaClassifier {
             + "|horno|vidrio|porcelana|asas|antiadherente|rectangular|cuadrada|oval|ovalada|redonda|ensaladera"
             + "|[0-9]+ ?(?:l|lt|lts|litros)) ");
 
+    private static final Pattern TARRO_PARA_GALLETAS = Pattern.compile("\\bcookie jar\\b|\\b(?:tarro|jarron|frasco)s? para gallet");
+
     @Override
     public String clasificar(TextoClasificable texto) {
+        if (TARRO_PARA_GALLETAS.matcher(texto.normalizado()).find()) return "Bazar";
         String t = GamingReglas.tokens(texto.normalizado());
         return esDeCocina(t) ? "Bazar" : "";
     }

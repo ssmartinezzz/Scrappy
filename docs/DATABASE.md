@@ -290,6 +290,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V186` | Electrodomésticos partidos por producto (`Cafetera`, `Cocina`, `Horno`, `Freezer`, `Cuidado Personal`…) y las subs nuevas de `Calefactor` |
 | `V187` | Iluminación partida en cinco categorías, `Neumático`, y subs de `Accesorio de Pintura`, `Sanitario` y `Artículo de Camping` |
 | `V188` | Hojas de `Otros` mapeadas y cinco categorías para los grupos sin lugar |
+| `V189` | Categorías `Bebida` (subs `Bebidas Proteicas` y `Energizantes`) y `Patineta y Skate` |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -8469,4 +8470,38 @@ DELETE FROM flyway_schema_history WHERE version = '188';
 -- <<< rollback:V188
 ```
 
-Las filas de las categorías nuevas vuelven a `Otros`. Las movidas a categorías que ya existían no guardan el origen y las repone un `renormalizar` con el código anterior. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V187`.
+Las filas de las categorías nuevas vuelven a `Otros`. Las movidas a categorías que ya existían no guardan el origen y las repone un `renormalizar` con el código anterior. En una cadena de rollbacks corre después del de `V189` y antes que el de `V187`.
+
+---
+
+## `V189` — `Bebida` y `Patineta y Skate`
+
+`Bebida` (`suplementos`) es lo listo para tomar, en lata o botella: `BebidaReglas` pide un tipo de bebida y un volumen en ml. Lo que viene en polvo sigue en su categoría de suplemento. `Patineta y Skate` (`deporte`) sale de `Monopatín`, `Otros` y `Juguete`; el hoverboard eléctrico sigue en `Monopatín` y el skate de dedo en `Juguete`. La migración no toca `productos`: las filas se mueven en el próximo scrape o `renormalizar`.
+
+### Rollback
+
+```sql
+-- >>> rollback:V189
+UPDATE productos SET categoria = CASE categoria WHEN 'Bebida' THEN 'Suplemento' ELSE 'Monopatín' END, sub_categoria = NULL
+ WHERE categoria IN ('Bebida', 'Patineta y Skate');
+UPDATE sitio_categoria SET categoria = CASE categoria WHEN 'Bebida' THEN 'Suplemento' ELSE 'Monopatín' END, sub_categoria = NULL
+ WHERE categoria IN ('Bebida', 'Patineta y Skate');
+UPDATE categoria_dismiss SET categoria = 'Otros' WHERE categoria IN ('Bebida', 'Patineta y Skate');
+UPDATE saved_outfit_item SET categoria = 'Otros' WHERE categoria IN ('Bebida', 'Patineta y Skate');
+CREATE TEMP TABLE segmentos_v189 ON COMMIT DROP AS
+SELECT id FROM segmento WHERE categoria IN ('Bebida', 'Patineta y Skate');
+UPDATE productos SET ml_segmento_id = NULL WHERE ml_segmento_id IN (SELECT id FROM segmentos_v189);
+UPDATE productos SET segmento_id = NULL WHERE segmento_id IN (SELECT id FROM segmentos_v189);
+DELETE FROM segmento_precio_stats WHERE segmento_id IN (SELECT id FROM segmentos_v189);
+DELETE FROM segmento WHERE padre_id IN (SELECT id FROM segmentos_v189);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v189);
+DELETE FROM tipo_producto WHERE categoria IN ('Bebida', 'Patineta y Skate');
+DELETE FROM categoria_stats WHERE categoria IN ('Bebida', 'Patineta y Skate');
+DELETE FROM categoria_rubro WHERE categoria IN ('Bebida', 'Patineta y Skate');
+DELETE FROM sub_categoria WHERE nombre IN ('Bebidas Proteicas', 'Energizantes');
+DELETE FROM categoria WHERE nombre IN ('Bebida', 'Patineta y Skate');
+DELETE FROM flyway_schema_history WHERE version = '189';
+-- <<< rollback:V189
+```
+
+Las filas vuelven a `Suplemento` y `Monopatín`, no a su categoría exacta anterior; eso lo repone un `renormalizar` con el código anterior. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V188`.

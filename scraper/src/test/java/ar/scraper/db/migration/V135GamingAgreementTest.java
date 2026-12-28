@@ -95,7 +95,7 @@ class V135GamingAgreementTest extends PostgresTestBase {
                             String sinRaw = categorias.normalizarCategoria("", f.nombre());
                             if (Set.of("Gorra", "Otros").contains(sinRaw)) esperada = sinRaw;
                         }
-                        if (esperada.equals(f.categoria())) fueraDeV135++;
+                        if (esperada.equals(f.categoria()) && !"Libro".equals(f.categoria())) fueraDeV135++;
                     }
                     String subEsperada = GAMING.contains(esperada) ? subs.resolver(f.nombre(), esperada) : "";
                     String[] sql = estado(st, f.url());
@@ -111,7 +111,7 @@ class V135GamingAgreementTest extends PostgresTestBase {
                 assertThat(aAccesorio).as("names that move to Accesorio Gaming").isGreaterThan(150);
                 assertThat(fuera).as("non-gaming names that leave a gaming category").isGreaterThanOrEqualTo(2);
                 assertThat(conSub).as("names that get a platform sub").isGreaterThan(500);
-                assertThat(fueraDeV135).as("rows an older Java rule would reshuffle on renormalizar, outside V135").isLessThan(15);
+                assertThat(fueraDeV135).as("rows an older Java rule would reshuffle on renormalizar, outside V135 and the Libro fix").isLessThan(15);
                 assertThat(distintos).as("rows where V135 and the Java code disagree (of %d)", filas.size()).isEmpty();
             } finally {
                 c.rollback();

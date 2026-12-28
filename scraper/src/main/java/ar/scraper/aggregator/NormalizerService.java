@@ -53,6 +53,7 @@ public class NormalizerService {
             "GPU", Set.of("Motherboard", "CPU", "RAM"),
             "Cable", Set.of("Ficha y Prolongador"),
             "Tablet", Set.of("Juguete"),
+            "Juguete", Set.of("Patineta y Skate"),
             "Otros", Set.of("Artículo de Bebé", "Salud", "Librería", CategoriasPartidas.REPUESTO_DE_ELECTRODOMESTICO),
             "Cámara", Set.of("Artículo de Bebé"),
             CategoriasPartidas.HIGIENE_PERSONAL, Set.of(CategoriasPartidas.CUIDADO_PERSONAL, CategoriasPartidas.REPUESTO_DE_ELECTRODOMESTICO,
