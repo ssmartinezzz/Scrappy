@@ -345,6 +345,7 @@ el test falla aunque la base esté bien. Al agregar la primera red nueva hay que
 - [ ] Promos: la plataforma ya tiene fuente de sitio; si la home no publica pagos, `[promos] lectura de … fallida` es esperable y no es un error del alta (ver § Promos de pago)
 - [ ] Si fotos = 0/X: revisar extractor de imágenes
 - [ ] Si productos = 0: activar modo `headless=false` en `config.properties` para ver el browser
+- [ ] Eval de categorías: 60 productos etiquetados y 90 % de acierto. `SitiosEvalTest` falla mientras el sitio no tenga set (ver [`ml-tests/eval/README.md`](../ml-tests/eval/README.md) § Eval por sitio)
 
 ## Activar modo debug visual
 

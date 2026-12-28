@@ -5,20 +5,22 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-SET = RAIZ / "scraper/src/test/resources/eval/categorias.jsonl"
-SALIDAS = RAIZ / "scraper/target/eval/salidas.tsv"
-COLA = Path(__file__).with_name("revision.tsv")
+POR_SITIO = sys.argv[2:] == ["sitios"]
+RECURSOS = RAIZ / "scraper/src/test/resources/eval"
+SET = sorted(RECURSOS.glob("sitios/*.jsonl")) if POR_SITIO else [RECURSOS / "categorias.jsonl"]
+SALIDAS = RAIZ / "scraper/target/eval" / ("salidas-sitios.tsv" if POR_SITIO else "salidas.tsv")
+COLA = Path(__file__).with_name("revision-sitios.tsv" if POR_SITIO else "revision.tsv")
 COLUMNAS = ["id", "motivo", "sitio", "nombre", "ruta", "etiqueta", "alternativas", "clasificador", "decision"]
 
 
 def leer_set():
-    return [json.loads(linea) for linea in SET.read_text(encoding="utf-8").splitlines()]
+    return [json.loads(linea) for archivo in SET for linea in archivo.read_text(encoding="utf-8").splitlines()]
 
 
 def armar():
     if COLA.exists():
         sys.exit(f"{COLA} ya existe: aplicalo o borralo antes de armar otro")
-    salidas = {int(f[0]): f[2] for f in csv.reader(SALIDAS.open(encoding="utf-8"), delimiter="\t")}
+    salidas = {int(f[0]): f[-1] for f in csv.reader(SALIDAS.open(encoding="utf-8"), delimiter="\t")}
     contradice, desempate, acuerdos = [], [], []
     for c in leer_set():
         if c["origen"] == "humano" or c["etiqueta"] is None:
@@ -65,7 +67,9 @@ def aplicar():
         if fila["motivo"] == "auditoria":
             auditadas[0] += cambia
             auditadas[1] += 1
-    SET.write_text("".join(json.dumps(c, ensure_ascii=False) + "\n" for c in casos.values()), encoding="utf-8")
+    for archivo in SET:
+        propios = [c for c in casos.values() if not POR_SITIO or c["sitioKey"] == archivo.stem]
+        archivo.write_text("".join(json.dumps(c, ensure_ascii=False) + "\n" for c in propios), encoding="utf-8")
     print(f"{corregidas} corregidas, {pendientes} pendientes, "
           f"error en auditoría de acuerdos: {auditadas[0]}/{auditadas[1]}")
 
