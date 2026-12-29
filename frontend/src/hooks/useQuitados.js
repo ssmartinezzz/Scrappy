@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onBeforeLogout } from '../lib/authSession';
 
 const VACIO = { pendientes: [], fallidos: [], tanda: 0 };
 
@@ -14,6 +15,7 @@ export function useQuitados({ entradas, borrar, sacar, devolver }) {
   const [estado, setEstado] = useState(VACIO);
   const actual = useRef(estado);
   const acciones = useRef(null);
+  const enCurso = useRef(Promise.resolve());
   acciones.current = { borrar, sacar, devolver };
 
   const cambiar = useCallback(parte => {
@@ -45,9 +47,11 @@ export function useQuitados({ entradas, borrar, sacar, devolver }) {
 
   const confirmar = useCallback((opciones = {}) => {
     const lote = actual.current.pendientes;
-    if (lote.length === 0) return;
-    cambiar({ pendientes: [] });
-    void enviar(lote, opciones);
+    if (lote.length > 0) {
+      cambiar({ pendientes: [] });
+      enCurso.current = Promise.all([enCurso.current, enviar(lote, opciones)]);
+    }
+    return enCurso.current;
   }, [cambiar, enviar]);
 
   const deshacer = useCallback(() => {
@@ -61,7 +65,7 @@ export function useQuitados({ entradas, borrar, sacar, devolver }) {
     const lote = actual.current.fallidos;
     lote.forEach(e => acciones.current.sacar(e));
     cambiar({ fallidos: [] });
-    void enviar(lote, {});
+    enCurso.current = Promise.all([enCurso.current, enviar(lote, {})]);
   }, [cambiar, enviar]);
 
   const descartar = useCallback(() => cambiar({ fallidos: [] }), [cambiar]);
@@ -73,7 +77,7 @@ export function useQuitados({ entradas, borrar, sacar, devolver }) {
   }, [entradas, estado, cambiar]);
 
   useEffect(() => {
-    const irse = () => confirmar({ keepalive: true });
+    const irse = () => { void confirmar({ keepalive: true }); };
     const alOcultar = () => { if (document.visibilityState === 'hidden') irse(); };
     window.addEventListener('pagehide', irse);
     document.addEventListener('visibilitychange', alOcultar);
@@ -83,6 +87,8 @@ export function useQuitados({ entradas, borrar, sacar, devolver }) {
       irse();
     };
   }, [confirmar]);
+
+  useEffect(() => onBeforeLogout(() => confirmar()), [confirmar]);
 
   return { ...estado, quitar, confirmar, deshacer, reintentar, descartar };
 }

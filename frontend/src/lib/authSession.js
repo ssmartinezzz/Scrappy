@@ -340,7 +340,24 @@ export async function login(username, password) {
   return { ok: true };
 }
 
+const LOGOUT_WAIT_MS = 3000;
+const beforeLogout = new Set();
+
+export function onBeforeLogout(task) {
+  beforeLogout.add(task);
+  return () => { beforeLogout.delete(task); };
+}
+
+async function finishPendingWork() {
+  if (beforeLogout.size === 0) return;
+  let timer;
+  const limit = new Promise(resolve => { timer = setTimeout(resolve, LOGOUT_WAIT_MS); });
+  await Promise.race([Promise.allSettled([...beforeLogout].map(async task => task())), limit]);
+  clearTimeout(timer);
+}
+
 export async function logout() {
+  await finishPendingWork();
   const nonce = session.nonce;
   try {
     await refreshCookieFetch('DELETE', nonce);

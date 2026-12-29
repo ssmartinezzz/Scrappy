@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { logout } from '../lib/authSession';
 import { useQuitados } from './useQuitados';
 
 const crear = (...claves) => claves.map((clave, indice) => ({ clave, indice }));
@@ -113,5 +114,26 @@ describe('useQuitados', () => {
     });
 
     expect(borrar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ clave: 'a' }), { keepalive: true });
+  });
+
+  it('cerrar sesión espera lo pendiente y lo que ya se estaba borrando', async () => {
+    const orden = [];
+    const terminar = {};
+    const borrar = vi.fn(({ clave }) => new Promise(resolve => {
+      terminar[clave] = () => { orden.push(clave); resolve(true); };
+    }));
+    vi.stubGlobal('fetch', vi.fn(async (_url, { method }) => { orden.push(method); return { ok: true }; }));
+    const { result } = montar(borrar);
+    quitar(result, 'a');
+    act(() => { void result.current.quitados.confirmar(); });
+    quitar(result, 'b');
+
+    let salida;
+    await act(async () => { salida = logout(); });
+    expect(orden).toEqual([]);
+
+    await act(async () => { terminar.a(); terminar.b(); await salida; });
+    expect(orden).toEqual(['a', 'b', 'DELETE']);
+    vi.unstubAllGlobals();
   });
 });

@@ -231,7 +231,7 @@ es el único que sabe en qué se diferencian.
 |---|---|
 | **Dos vistas, una elección guardada** | Carrusel o lista (`localStorage`, `favoritos:viewMode`). Las dos tienen los mismos filtros (Todos, Productos, Outfits, PCs, con su cuenta), orden y acciones. En los dos casos lo que no tiene stock o está descontinuado va al final |
 | **Quitar no pregunta: se deshace** | `hooks/useQuitados.js` saca la fila al instante y **demora el `DELETE` real** hasta que se cierra el aviso (6 s, en pausa con el mouse o el foco encima). Deshacer o Ctrl+Z la devuelven a su lugar sin tocar el servidor. Varios seguidos comparten un aviso |
-| **Salir confirma** | Cambiar de ruta, ocultar o cerrar la pestaña manda lo pendiente con `keepalive`. Una pestaña muerta dentro de los 6 s puede conservar el favorito |
+| **Salir confirma** | Cambiar de ruta, ocultar o cerrar la pestaña manda lo pendiente con `keepalive`. Cerrar sesión espera esos borrados antes de cortarla (`onBeforeLogout`, hasta 3 s). Una pestaña muerta dentro de los 6 s puede conservar el favorito |
 | **Un borrado que falla vuelve** | La fila reaparece y el aviso ofrece Reintentar hasta que se lo cierra. Depende de que la API conteste el error: `FavoritosRepository.eliminarFavorito` no atrapa la excepción |
 | **La estrella sigue al estado, no al servidor** | Lo quitado sale de `S.favoritos` en el momento (`SACAR_GUARDADO` / `DEVOLVER_GUARDADO`), así que la estrella del panel ya se ve apagada. Volver a marcarlo cancela el borrado pendiente |
 | **Señal e historial se piden de a uno** | `usePrecioGuardado` los pide cuando la fila está a 200px de verse (en el carrusel, sólo el centro) y los recuerda mientras dura la visita. Con menos de dos puntos no hay línea |
