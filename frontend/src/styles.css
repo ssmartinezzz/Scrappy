@@ -2355,6 +2355,7 @@ button.mer-fila:focus-visible { outline: 2px solid var(--p); outline-offset: 2px
 .fav-vuelo { position: fixed; z-index: 311; margin: 0; pointer-events: none; transform-origin: 0 0; box-shadow: 0 8px 20px rgb(0 0 0 / .3); }
 
 @media (max-width: 1023.98px) {
+  .fav-ficha-acciones .fav-tacho { order: -1; }
   .fav-panel[data-vista='carousel'] .fav-ajustes { order: 1; margin-top: 16px; }
   .fav-panel[data-vista='carousel'] .fav-vista { margin-top: 16px; }
   .fav-antes s { font-size: 13px; }
