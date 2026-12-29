@@ -15,6 +15,7 @@ final class LiderDeNombreReglas {
     }
 
     private static final List<Regla> REGLAS = List.of(
+            regla("Perfume", "^ (?:edt|edp|eau)\\b|\\bedt de [0-9]+\\b"),
             regla("Mantel", VENTA + "(?:individual(?:es)? (?!cama|colchon|sommier)|camino de mesa\\b)",
                     "\\b(?:silla|sillon|cama|colchon|sommier|sabanas?|acolchado|juego de mesa|plaza|empaque|tenis|luces|puff)\\b"),
             regla("Ropa de Cama", VENTA + "fundas? (?:de |para )?(?:acolchado|edredon|duvet)\\b"),

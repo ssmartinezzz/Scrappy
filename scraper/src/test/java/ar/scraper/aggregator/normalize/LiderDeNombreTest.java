@@ -83,6 +83,18 @@ class LiderDeNombreTest {
         assertThat(ReubicacionPorNombre.aplicar("Calza", nombre, ruta)).isEqualTo(categoria);
     }
 
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource(delimiter = '|', value = {
+            "EDT Kevingston 20 50 ML | Perfume",
+            "EAU Kevingston 1989 Blue 100 ML | Perfume",
+            "Eau de Cologne Racing Team 95ml | Perfume",
+            "Kevingston nomade  EDT de 50 + Deo 160 ML | Perfume",
+            "Desodorante Colbert Noir Edt | Desodorante",
+            "Paleta de Padel Adidas Metalbone Pro EDT 2025 | Paleta"})
+    void laConcentracionAlInicioEsPerfume(String nombre, String categoria) {
+        assertThat(classifier.normalizarCategoria("", nombre)).isEqualTo(categoria);
+    }
+
     @Test
     void elCorteSinSustantivoEsRemera() {
         assertThat(classifier.normalizarCategoria("", "\"Tech\" Regular Fit")).isEqualTo("Remera");
