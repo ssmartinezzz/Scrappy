@@ -1,33 +1,29 @@
 import { ShoppingBag } from 'lucide-react';
+import { thumbUrl } from '../../lib/thumb';
 import { ImageWithFallback } from './image-with-fallback';
 
 const MAX_TILES = 4;
 
-export function OutfitCollage({ members, dimmed }) {
+export function OutfitCollage({ members, ancho = 240 }) {
   const tiles = (members || []).slice(0, MAX_TILES);
-  const cols = tiles.length >= 2 ? 2 : 1;
-
+  if (tiles.length === 0) {
+    return <span className="fav-sin-foto"><ShoppingBag aria-hidden="true" strokeWidth={1.5} /></span>;
+  }
   return (
-    <div
-      className="grid h-full w-full gap-[2px] bg-s3"
-      style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, opacity: dimmed ? 0.5 : 1 }}
-    >
-      {tiles.length === 0 && (
-        <div className="flex h-full w-full items-center justify-center text-t4">
-          <ShoppingBag aria-hidden="true" className="h-10 w-10" strokeWidth={1.5} />
-        </div>
-      )}
+    <span className="fav-fotos" data-fotos={tiles.length}>
       {tiles.map(m => (
-        <ImageWithFallback
-          key={m.url ?? m.nombre}
-          src={m.img}
-          alt={m.nombre || 'Prenda del outfit'}
-          loading="lazy"
-          className="h-full w-full object-cover"
-          fallbackClassName="flex h-full w-full items-center justify-center bg-s3 text-t4"
-          fallback={<ShoppingBag aria-hidden="true" className="h-6 w-6" strokeWidth={1.5} />}
-        />
+        <span key={m.url ?? m.nombre} className="fav-foto">
+          <ImageWithFallback
+            src={thumbUrl(m.img, ancho) ?? m.img}
+            originalSrc={m.img}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            fallbackClassName="fav-sin-foto"
+            fallback={<ShoppingBag aria-hidden="true" strokeWidth={1.5} />}
+          />
+        </span>
       ))}
-    </div>
+    </span>
   );
 }

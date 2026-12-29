@@ -14,6 +14,32 @@ export const PASTEL_RUBRO = {
   gymrat: '#EBCDD1',
 };
 
+export const TONO_RUBRO = {
+  indumentaria: '#4A4160',
+  tecnologia: '#3B4B60',
+  suplementos: '#3A5446',
+  oficina: '#575033',
+  construccion: '#4A4844',
+  hogar: '#5C404A',
+  deporte: '#375254',
+  juguetes: '#585330',
+  libros: '#414563',
+  belleza: '#5A4156',
+  electrodomesticos: '#3E514D',
+  celulares: '#4B5537',
+  gymrat: '#5B4246',
+};
+
+export const RUBRO_DE_COLECCION = { outfit: 'suplementos', pc: 'deporte' };
+
+const PASTEL_SENAL = {
+  comprar_ahora: '#CDE8D6',
+  muy_buen_momento: '#DDE9C2',
+  buen_momento: '#DDE9C2',
+  esperar: '#F0E7B9',
+  caro: '#F3D5DE',
+};
+
 export const PASTEL_PARTE = {
   mother: '#DDD3F0',
   cpu: '#F6EFA9',
@@ -59,6 +85,14 @@ export function pastelDeParte(parte) {
 
 export function pastelDeRubro(rubro) {
   return PASTEL_RUBRO[rubro] ?? PASTEL_NEUTRO;
+}
+
+export function tonoDeRubro(rubro) {
+  return TONO_RUBRO[rubro] ?? TONO_RUBRO.construccion;
+}
+
+export function pastelDeSenal(senal) {
+  return PASTEL_SENAL[senal] ?? PASTEL_NEUTRO;
 }
 
 export function pastelDeTipo(tipo) {

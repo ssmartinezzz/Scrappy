@@ -49,6 +49,12 @@ const PriceHistoryPage  = lazy(() => import('./PriceHistoryPage'));
 const PAGE_SIZE = 48;
 const ESPERA_AGRUPADA_MS = 250;
 
+const GUARDADOS = {
+  producto: { coleccion: 'favoritos', campo: 'url' },
+  outfit: { coleccion: 'savedOutfits', campo: 'id' },
+  pc: { coleccion: 'savedPcs', campo: 'id' },
+};
+
 const init = {
   view:         'grid',
   busq:         '',
@@ -174,19 +180,28 @@ function reducer(state, action) {
     case 'TOGGLE_FAVORITO': {
       const exists = state.favoritos.some(f => f.url === action.prod.url);
       if (exists) return { ...state, favoritos: state.favoritos.filter(f=>f.url!==action.prod.url) };
-      return { ...state, favoritos: [...state.favoritos, {
+      return { ...state, favoritos: [{
         url: action.prod.url, sitio: action.prod.sitio, nombre: action.prod.nombre,
-        img: action.prod.img, precio: action.prod.precio,
+        img: action.prod.img, precio: action.prod.precio, precioOrig: action.prod.precioOrig,
+        key: action.prod.key, rubro: action.prod.rubro, categoria: action.prod.categoria, ml: action.prod.ml,
         descontinuado: false,
         stock: action.prod.stock, vistoEnStockAt: action.prod.vistoEnStockAt,
-      }] };
+      }, ...state.favoritos] };
+    }
+    case 'SACAR_GUARDADO': {
+      const { coleccion, campo } = GUARDADOS[action.tipo];
+      return { ...state, [coleccion]: state[coleccion].filter(x => x[campo] !== action.id) };
+    }
+    case 'DEVOLVER_GUARDADO': {
+      const { coleccion, campo } = GUARDADOS[action.tipo];
+      const lista = state[coleccion];
+      if (lista.some(x => x[campo] === action.item[campo])) return state;
+      return { ...state, [coleccion]: lista.toSpliced(action.indice, 0, action.item) };
     }
     case 'SET_FAVORITOS':      return { ...state, favoritos: action.payload || [] };
     case 'SET_SAVED_OUTFITS':  return { ...state, savedOutfits: action.payload || [] };
     case 'ADD_SAVED_OUTFIT':
       return { ...state, savedOutfits: [action.payload, ...state.savedOutfits] };
-    case 'REMOVE_SAVED_OUTFIT':
-      return { ...state, savedOutfits: state.savedOutfits.filter(o => o.id !== action.id) };
     case 'RENAME_SAVED_OUTFIT':
       return {
         ...state,
@@ -196,8 +211,6 @@ function reducer(state, action) {
     case 'SET_SAVED_PCS':     return { ...state, savedPcs: action.payload || [] };
     case 'ADD_SAVED_PC':
       return { ...state, savedPcs: [action.payload, ...state.savedPcs] };
-    case 'REMOVE_SAVED_PC':
-      return { ...state, savedPcs: state.savedPcs.filter(p => p.id !== action.id) };
     case 'RENAME_SAVED_PC':
       return {
         ...state,
@@ -209,7 +222,7 @@ function reducer(state, action) {
         ...state,
         favoritos: state.favoritos.some(f => f.url === action.payload.url)
           ? state.favoritos
-          : [...state.favoritos, action.payload],
+          : [action.payload, ...state.favoritos],
       };
     case 'REMOVE_PROD': {
       return {
@@ -368,25 +381,18 @@ function FavoritosRoute() {
     <FavoritosPanel
       favoritos={S.favoritos}
       onOpenDetail={prod => dispatch({ type:'OPEN_DETAIL', prod })}
-      onDeleteFavorito={async (url) => {
-        await removeFavorito(url);
-        dispatch({ type: 'TOGGLE_FAVORITO', prod: { url } });
-      }}
+      onSacar={({ tipo, id }) => dispatch({ type: 'SACAR_GUARDADO', tipo, id })}
+      onDevolver={({ tipo, item, indice }) => dispatch({ type: 'DEVOLVER_GUARDADO', tipo, item, indice })}
+      onDeleteFavorito={removeFavorito}
       avisos={<AvisosBajaPrecio />}
       savedOutfits={S.savedOutfits || []}
       savedPcs={S.savedPcs || []}
-      onDeleteSavedOutfit={async (id) => {
-        await deleteSavedOutfit(id);
-        dispatch({ type: 'REMOVE_SAVED_OUTFIT', id });
-      }}
+      onDeleteSavedOutfit={deleteSavedOutfit}
       onRenameSavedOutfit={async (id, nombre) => {
         await renameOutfit(id, nombre);
         dispatch({ type: 'RENAME_SAVED_OUTFIT', id, nombre });
       }}
-      onDeleteSavedPc={async (id) => {
-        await deleteSavedPc(id);
-        dispatch({ type: 'REMOVE_SAVED_PC', id });
-      }}
+      onDeleteSavedPc={deleteSavedPc}
       onRenameSavedPc={async (id, nombre) => {
         await renamePc(id, nombre);
         dispatch({ type: 'RENAME_SAVED_PC', id, nombre });

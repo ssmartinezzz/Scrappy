@@ -10,19 +10,19 @@ vi.mock('../api', () => ({
   savePreferenciaAvisos: vi.fn(),
 }));
 
-const ETIQUETA = /avisarme por mail cuando un favorito baje más de 5%/i;
+const ETIQUETA = 'Mail si baja más de 5%';
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
 describe('AvisosBajaPrecio', () => {
-  it('shows the saved choice as a checkbox', async () => {
+  it('shows the saved choice as a switch', async () => {
     fetchPreferenciaAvisos.mockResolvedValue({ notificarBajasPrecio: true, tieneEmail: true });
 
     render(<AvisosBajaPrecio />);
 
-    expect(await screen.findByRole('checkbox', { name: ETIQUETA })).toBeChecked();
+    expect(await screen.findByRole('switch', { name: ETIQUETA })).toBeChecked();
   });
 
   it('reflects an opted-out account as unchecked', async () => {
@@ -30,7 +30,7 @@ describe('AvisosBajaPrecio', () => {
 
     render(<AvisosBajaPrecio />);
 
-    expect(await screen.findByRole('checkbox', { name: ETIQUETA })).not.toBeChecked();
+    expect(await screen.findByRole('switch', { name: ETIQUETA })).not.toBeChecked();
   });
 
   it('saves the flipped value and shows what the server answered', async () => {
@@ -39,10 +39,10 @@ describe('AvisosBajaPrecio', () => {
     savePreferenciaAvisos.mockResolvedValue({ notificarBajasPrecio: false, tieneEmail: true });
 
     render(<AvisosBajaPrecio />);
-    await user.click(await screen.findByRole('checkbox', { name: ETIQUETA }));
+    await user.click(await screen.findByRole('switch', { name: ETIQUETA }));
 
     expect(savePreferenciaAvisos).toHaveBeenCalledExactlyOnceWith(false);
-    await waitFor(() => expect(screen.getByRole('checkbox', { name: ETIQUETA })).not.toBeChecked());
+    await waitFor(() => expect(screen.getByRole('switch', { name: ETIQUETA })).not.toBeChecked());
   });
 
   it('keeps the previous choice and says so when the save is refused', async () => {
@@ -51,10 +51,10 @@ describe('AvisosBajaPrecio', () => {
     savePreferenciaAvisos.mockResolvedValue(null);
 
     render(<AvisosBajaPrecio />);
-    await user.click(await screen.findByRole('checkbox', { name: ETIQUETA }));
+    await user.click(await screen.findByRole('switch', { name: ETIQUETA }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/no se pudo guardar/i);
-    expect(screen.getByRole('checkbox', { name: ETIQUETA })).toBeChecked();
+    expect(screen.getByRole('switch', { name: ETIQUETA })).toBeChecked();
   });
 
   it('tells an account with no email to ask an administrator, and offers no toggle', async () => {
@@ -63,7 +63,7 @@ describe('AvisosBajaPrecio', () => {
     render(<AvisosBajaPrecio />);
 
     expect(await screen.findByText(/pedile a un administrador que cargue tu email/i)).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 

@@ -222,28 +222,29 @@ ruta, y el reparto no cerraba: los outfits guardados habían salido de
 `/favoritos` hacia `/armadores` en `saved-pcs-armadores`, mientras `Outfits`
 colgaba del menú `Guardados` apuntando al **armador**, no a lo guardado.
 `/favoritos` junta ahora las tres colecciones, y **una PC guardada se trata
-exactamente como un outfit**: el carrusel ya tenía el slide de *colección*
-(`kind:'outfit'` en `TiltCarousel` — un collage de sus miembros más una tira
-expandible debajo), que no es algo propio de la ropa sino "una cosa guardada
-que tiene partes". Los `picks` de una PC ya traen `{nombre, img, sitio,
-precio}`, la misma forma que `OutfitCollage` y la tira consumen, así que el
-slide de PC no adapta nada. Los slides de outfit habían salido del carrusel en
-`saved-pcs-armadores`; esto los devuelve.
+exactamente como un outfit**: es una cosa guardada que tiene partes (`slots` o
+`picks`), con la misma fila, el mismo slide y las mismas acciones.
+`lib/guardados.js` convierte las tres colecciones en una sola forma (*entrada*) y
+es el único que sabe en qué se diferencian.
 
 | | |
 |---|---|
-| **Una sola tira abierta a la vez** | El estado es `{coleccion:'outfit'\|'pc', id}`, no dos banderas: abrir una PC cierra el outfit que estuviera abierto. Dos estados separados dejarían dos tiras apiladas debajo del mismo carrusel |
-| **Renombrar y eliminar viven en la vista de LISTA** | `SavedOutfitCard`/`SavedPcCard`, reusadas sin redibujar. En un slide no hay dónde ponerlos sin taparle el collage — el mismo reparto que la vista tenía antes de `saved-pcs-armadores` |
-| **El carrusel aparece con CUALQUIER cosa guardada**, no sólo con productos | Antes el cuerpo entero colgaba de `items.length`, así que borrar el último favorito habría hecho desaparecer una PC guardada de la pantalla |
-| **El contador del header cuenta SÓLO productos** | Dice "N productos guardados"; sumarle outfits y PCs haría la frase falsa. Hay un test que lo fija |
+| **Dos vistas, una elección guardada** | Carrusel o lista (`localStorage`, `favoritos:viewMode`). Las dos tienen los mismos filtros (Todos, Productos, Outfits, PCs, con su cuenta), orden y acciones. En los dos casos lo que no tiene stock o está descontinuado va al final |
+| **Quitar no pregunta: se deshace** | `hooks/useQuitados.js` saca la fila al instante y **demora el `DELETE` real** hasta que se cierra el aviso (6 s, en pausa con el mouse o el foco encima). Deshacer o Ctrl+Z la devuelven a su lugar sin tocar el servidor. Varios seguidos comparten un aviso |
+| **Salir confirma** | Cambiar de ruta, ocultar o cerrar la pestaña manda lo pendiente con `keepalive`. Una pestaña muerta dentro de los 6 s puede conservar el favorito |
+| **Un borrado que falla vuelve** | La fila reaparece y el aviso ofrece Reintentar hasta que se lo cierra. Depende de que la API conteste el error: `FavoritosRepository.eliminarFavorito` no atrapa la excepción |
+| **La estrella sigue al estado, no al servidor** | Lo quitado sale de `S.favoritos` en el momento (`SACAR_GUARDADO` / `DEVOLVER_GUARDADO`), así que la estrella del panel ya se ve apagada. Volver a marcarlo cancela el borrado pendiente |
+| **Señal e historial se piden de a uno** | `usePrecioGuardado` los pide cuando la fila está a 200px de verse (en el carrusel, sólo el centro) y los recuerda mientras dura la visita. Con menos de dos puntos no hay línea |
+| **Una sola colección abierta a la vez** | El estado es la clave de la entrada, no una bandera por tipo |
+| **Los colores no son los de la app** | Violeta para la acción principal y lavanda para lo activo; ni naranja ni botón negro. La escena toma el pastel del rubro, y en oscuro su tono de `TONO_RUBRO`: un rubro nuevo necesita los dos |
 | ⚠️ **Hay UN solo panel de detalle, y un llamador flaco lo dibuja a medias** | `DetailPanel` es el mismo archivo para `/catalogo` y para un ítem de un outfit o una PC guardada. Pero un ítem guardado es la **foto** de `saved_outfit_item`/`saved_pc_item` (`slot, sitio, nombre, precio, url, img, marca`): sin `ml` no hay veredicto de respaldo ni segmento; sin `categoria` no hay regla de precio; y "Ver historial completo" está gateado por `p?.key`. Se veía como otro panel, y era el mismo con menos datos. Los dos repositorios ya hacían `LEFT JOIN productos` para `precioActual`, así que mandan también `producto_key` (`null` si el producto ya no existe) y el panel se hidrata solo con `GET /api/producto/{key}` cuando le falta el `ml` (y lo pide siempre que haya `key`, por las promos: ver § Promos de pago). **La foto gana sobre el catálogo vivo** (`{ ...vivo, ...item }`): el panel muestra el mismo nombre y precio que la tarjeta desde la que se abrió |
 
 El estado no se movió: `savedOutfits`/`savedPcs` ya vivían en el reducer de
 `AppLayout` y ya los cargaba esta misma ruta.
 
-**El opt-out de los mails de baja de precio vive en `/favoritos`**, bajo la cabecera
+**El opt-out de los mails de baja de precio vive en `/favoritos`**, junto a los filtros
 (`AvisosBajaPrecio`, entrado a `FavoritosPanel` por la prop `avisos` desde `FavoritosRoute`): un
-checkbox "Avisarme por mail cuando un favorito baje más de 5%" contra
+interruptor "Mail si baja más de 5%", visible también sin favoritos, contra
 `GET`/`PUT /api/notificaciones/preferencia`. No se renderiza mientras la preferencia es
 desconocida. Una cuenta sin email ve en cambio "Para recibir avisos, pedile a un administrador que
 cargue tu email" (sin formulario: el email lo carga sólo un ADMIN desde `/admin/manage/users`). Si el guardado falla conserva el
@@ -350,7 +351,7 @@ tienda**: el botón `.card-abrir` (foto y texto) abre `DetailPanel`; favorito y 
 | `lib/reglaPrecio.js` + `ReglaPrecio` | Reemplaza a la barra, el gauge, el box plot y el percentil. La banda q1–q3 ("lo habitual") ocupa siempre del 30% al 70%; el punto se ubica por tramos contra `fence_low`/`fence_high`. Compara `precioUnitario ?? precio` contra el segmento, o la categoría si no hay. Sin q1/q3 no se dibuja |
 | `lib/veredicto.js` | **Un** veredicto por card, por prioridad de badge y después la señal. Las etiquetas salen de `lib/colors.js` sin el emoji. Sin stock, lo reemplaza "Visto con stock el 3/12" |
 | `lib/precioProducto.js` | `-71%` sólo con `ml.ofertaReal`; un descuento dudoso muestra el precio tachado y nada más |
-| `useRecomendacion` | Dueño único del fetch de la recomendación: lo usan `BuySignal` (Guardados) y el veredicto del panel |
+| `useRecomendacion` | Trae la recomendación y los índices para el veredicto del panel |
 | `ComoEvaluamos` | Desplegable con los números: mediana, promedio, dispersión, IPC, confianza |
 
 **Panel:** hoja desde abajo en `<900px`, lateral de 480px en desktop. Se cierra con el botón, Escape, el fondo o
