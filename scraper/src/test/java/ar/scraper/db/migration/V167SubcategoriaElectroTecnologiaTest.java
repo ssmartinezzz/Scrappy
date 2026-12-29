@@ -43,7 +43,7 @@ class V167SubcategoriaElectroTecnologiaTest extends PostgresTestBase {
                     .containsExactly("exterior", "interior", "wifi", "Seguridad", "Acción y 360", "Digital y Fotográfica", "Instantánea");
             assertThat(columna(st, "SELECT sub_categoria FROM sub_categoria_chip WHERE categoria = 'Cable' ORDER BY orden").subList(3, 7))
                     .containsExactly("audio", "Tipo C y Lightning", "Cable de Red", "Interno de PC");
-            assertThat(columna(st, "SELECT count(*) FROM sub_categoria_chip WHERE categoria IN ('Organización', 'Libro')")).containsExactly("0");
+            assertThat(columna(st, "SELECT count(*) FROM sub_categoria_chip WHERE categoria = 'Organización'")).containsExactly("0");
             assertThat(columna(st, "SELECT categoria FROM sub_categoria_chip k WHERE NOT EXISTS (SELECT 1 FROM sub_categoria s WHERE s.nombre = k.sub_categoria)")).isEmpty();
         }
     }

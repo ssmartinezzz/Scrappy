@@ -137,7 +137,7 @@ class V74HadriaticaTest extends PostgresTestBase {
                 st.execute(DocumentedRollback.sqlFor("V74"));
 
                 assertThat(antes - count(st, "SELECT count(*) FROM categoria"))
-                        .as("V74 drops six; the rollback of V142 puts two categories back and drops one; the rollback of V144 drops three; the rollback of V161 drops six; the rollback of V175 drops two; the rollback of V184 drops five, V185 seven, V186 twenty, V187 six, V188 five, V189 two and V190 four").isEqualTo(65);
+                        .as("V74 drops six; the rollback of V142 puts two categories back and drops one; the rollback of V144 drops three; the rollback of V161 drops six; the rollback of V175 drops two; the rollback of V184 drops five, V185 seven, V186 twenty, V187 six, V188 five, V189 two, V190 four and V191 one").isEqualTo(66);
                 assertThat(count(st, "SELECT count(*) FROM categoria WHERE nombre IN " + CINCO)).isZero();
                 assertThat(count(st, "SELECT count(*) FROM productos WHERE url = 'https://rollback.test/peluche' "
                         + "AND categoria IS NULL")).isEqualTo(1);

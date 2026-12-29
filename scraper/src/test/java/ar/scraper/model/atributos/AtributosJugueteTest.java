@@ -17,9 +17,9 @@ class AtributosJugueteTest {
     }
 
     @Test
-    @DisplayName("the categoria set is the six toy categorias")
+    @DisplayName("the categoria set is the seven toy categorias")
     void categorias() {
         assertThat(AtributosJuguete.CATEGORIAS).containsExactlyInAnyOrder(
-                "Juguete", "LEGO", "Peluche", "Figura Coleccionable", "Juego de Mesa", "TCG");
+                "Juguete", "LEGO", "Peluche", "Figura Coleccionable", "Juego de Mesa", "Rompecabezas", "TCG");
     }
 }

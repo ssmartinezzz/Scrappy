@@ -292,6 +292,7 @@ abajo, donde además lo **ejecutan** los `V*RollbackRoundTripTest` (vía
 | `V188` | Hojas de `Otros` mapeadas y cinco categorías para los grupos sin lugar |
 | `V189` | Categorías `Bebida` (subs `Bebidas Proteicas` y `Energizantes`) y `Patineta y Skate` |
 | `V190` | Categorías `Mate`, `Valija`, `Casco` y `Dock y Hub`, y las hojas de tienda que les corresponden |
+| `V191` | Categoría `Rompecabezas`, `Golosinas` dentro de `Alimentos` y subs de `Juego de Mesa` y `Libro` |
 | `R__sp_upsert_run` | **La** definición de la función. Repetible: se edita acá |
 | `R__sp_soft_delete_ausentes` | Ídem |
 | `R__sp_upsert_sitio_categoria` | `sp_upsert_sitio_categoria` (el árbol) y `sp_vincular_sitio_categoria` (producto → hoja). Repetible |
@@ -8544,4 +8545,48 @@ DELETE FROM flyway_schema_history WHERE version = '190';
 -- <<< rollback:V190
 ```
 
-Las filas vuelven a la categoría de la que salió la mayoría, no a la exacta; eso lo repone un `renormalizar` con el código anterior. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V189`.
+Las filas vuelven a la categoría de la que salió la mayoría, no a la exacta; eso lo repone un `renormalizar` con el código anterior. En una cadena de rollbacks corre después del de `V191` y antes que el de `V189`.
+
+---
+
+## `V191` — `Rompecabezas`, `Golosinas` y las subs de `Juego de Mesa` y `Libro`
+
+`Rompecabezas` (`juguetes`) sale de `Juego de Mesa` y `Juguete` y se divide por cantidad de piezas; sin cantidad en el nombre queda sin sub. `Juego de Mesa` recibe doce subs por tipo (con `Adultos`), `Libro` nueve y `Alimentos` una, `Golosinas`, que va a `juguetes` mientras el resto de `Alimentos` sigue en `suplementos`. Decide `JuegosYLibrosSubcategoryResolver`, en orden: la primera regla que coincide gana. Si el nombre no dice nada, vale la sub de la hoja de la tienda.
+
+### Rollback
+
+```sql
+-- >>> rollback:V191
+CREATE TEMP TABLE subs_v191 ON COMMIT DROP AS
+SELECT split_part(fila, '|', 1) AS categoria, split_part(fila, '|', 2) AS sub
+  FROM unnest(string_to_array('Rompecabezas|Hasta 100 Piezas;Rompecabezas|101 a 500 Piezas;Rompecabezas|501 a 1000 Piezas;Rompecabezas|1001 a 2000 Piezas;Rompecabezas|Más de 2000 Piezas;Rompecabezas|Rompecabezas 3D|3D;Juego de Mesa|Cartas;Juego de Mesa|Clásicos;Juego de Mesa|Estrategia;Juego de Mesa|Destreza;Juego de Mesa|Ingenio;Juego de Mesa|Preguntas y Trivia;Juego de Mesa|Dibujo y Palabras;Juego de Mesa|Infantil y Memoria;Juego de Mesa|Adultos;Juego de Mesa|Mesa de Juego;Juego de Mesa|Naipes y Póker;Juego de Mesa|Expansiones;Libro|Manga;Libro|Cómic;Libro|Novela;Libro|Autoayuda;Libro|Negocios y Finanzas;Libro|Filosofía;Libro|Salud;Libro|Arte y Guías;Libro|Infantil y Actividades;Alimentos|Golosinas', ';')) AS f(fila);
+UPDATE sitio_categoria SET categoria = 'Juguete', sub_categoria = NULL WHERE categoria = 'Rompecabezas';
+UPDATE sitio_categoria s SET sub_categoria = NULL FROM subs_v191 v WHERE s.categoria = v.categoria AND s.sub_categoria = v.sub;
+UPDATE productos p SET rubro = 'suplementos' WHERE p.categoria = 'Alimentos' AND p.sub_categoria = 'Golosinas';
+UPDATE productos p SET sub_categoria = NULL FROM subs_v191 v WHERE p.categoria = v.categoria AND p.sub_categoria = v.sub AND v.sub <> 'Manga';
+UPDATE productos SET categoria = 'Juego de Mesa' WHERE categoria = 'Rompecabezas';
+UPDATE categoria_dismiss SET categoria = 'Otros' WHERE categoria = 'Rompecabezas';
+UPDATE saved_outfit_item SET categoria = 'Otros' WHERE categoria = 'Rompecabezas';
+CREATE TEMP TABLE segmentos_v191 ON COMMIT DROP AS
+SELECT s.id FROM segmento s WHERE s.categoria = 'Rompecabezas'
+    OR EXISTS (SELECT 1 FROM subs_v191 v WHERE v.categoria = s.categoria AND v.sub = s.sub AND v.sub <> 'Manga');
+UPDATE productos SET ml_segmento_id = NULL WHERE ml_segmento_id IN (SELECT id FROM segmentos_v191);
+UPDATE productos SET segmento_id = NULL WHERE segmento_id IN (SELECT id FROM segmentos_v191);
+DELETE FROM segmento_precio_stats WHERE segmento_id IN (SELECT id FROM segmentos_v191);
+DELETE FROM segmento WHERE padre_id IN (SELECT id FROM segmentos_v191);
+DELETE FROM segmento WHERE id IN (SELECT id FROM segmentos_v191);
+DELETE FROM sub_categoria_chip k USING subs_v191 v WHERE k.categoria = v.categoria AND k.sub_categoria = v.sub;
+DELETE FROM tipo_producto WHERE categoria = 'Rompecabezas';
+DELETE FROM categoria_stats WHERE categoria = 'Rompecabezas';
+DELETE FROM categoria_rubro WHERE categoria = 'Rompecabezas' OR (categoria = 'Alimentos' AND sub_categoria = 'Golosinas');
+DELETE FROM sub_categoria s USING subs_v191 v
+ WHERE s.nombre = v.sub AND s.nombre <> 'Manga'
+   AND NOT EXISTS (SELECT 1 FROM productos p WHERE p.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sitio_categoria sc WHERE sc.sub_categoria = s.nombre)
+   AND NOT EXISTS (SELECT 1 FROM sub_categoria_chip k WHERE k.sub_categoria = s.nombre);
+DELETE FROM categoria WHERE nombre = 'Rompecabezas';
+DELETE FROM flyway_schema_history WHERE version = '191';
+-- <<< rollback:V191
+```
+
+Los rompecabezas vuelven todos a `Juego de Mesa`, aunque una parte era `Juguete`; eso lo repone un `renormalizar` con el código anterior. Es el bloque más nuevo: en una cadena de rollbacks corre antes que el de `V190`.

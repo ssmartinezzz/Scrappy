@@ -200,12 +200,6 @@ public class SubcategoryResolver {
             new String[]{"corto",  "corto", "mini"},
             new String[]{"fiesta", "fiesta", "noche"}
         ));
-        SUBCATEG_TIER1.put("Libro", Arrays.<String[]>asList(
-            new String[]{"Manga", "manga", "mangas", "ivrea", "kanzenban", "databook", "tomo", "ovni", "kemuri",
-                                  "dandadan", "one piece", "blue lock", "captain tsubasa", "cardcaptor sakura",
-                                  "frieren", "fullmetal alchemist", "demon slayer", "yu yu hakusho", "inio asano",
-                                  "the legend of zelda 03:"}
-        ));
         SUBCATEG_TIER1.put("Perfume", Arrays.<String[]>asList(
             new String[]{"Extracto",         "extrait", "extracto"},
             new String[]{"Eau de Parfum",    "eau de parfum", "edp", "parfum"},
@@ -319,6 +313,7 @@ public class SubcategoryResolver {
         if (RelojReglas.handles(categoria) && RelojReglas.esMalla(nombre)) return RelojReglas.MALLA;
         if (EscritorioReglas.handles(categoria)) return EscritorioReglas.sub(nombre);
         if (CalzadoSubcategoryResolver.handles(categoria)) return CalzadoSubcategoryResolver.sub(categoria, nombre);
+        if (JuegosYLibrosSubcategoryResolver.handles(categoria)) return JuegosYLibrosSubcategoryResolver.sub(categoria, nombre);
         for (LeadingNounRules reglas : POR_SUSTANTIVO) {
             if (reglas.handles(categoria)) return reglas.resolver(categoria, nombre);
         }
