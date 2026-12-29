@@ -9,8 +9,8 @@ INSERT INTO categoria (nombre) VALUES ('Rompecabezas') ON CONFLICT (nombre) DO N
 SELECT sembrar_subcategorias('Rompecabezas|Hasta 100 Piezas;Rompecabezas|101 a 500 Piezas;Rompecabezas|501 a 1000 Piezas;Rompecabezas|1001 a 2000 Piezas;Rompecabezas|Más de 2000 Piezas;Rompecabezas|Rompecabezas 3D|3D;Juego de Mesa|Cartas;Juego de Mesa|Clásicos;Juego de Mesa|Estrategia;Juego de Mesa|Destreza;Juego de Mesa|Ingenio;Juego de Mesa|Preguntas y Trivia;Juego de Mesa|Dibujo y Palabras;Juego de Mesa|Infantil y Memoria;Juego de Mesa|Adultos;Juego de Mesa|Mesa de Juego;Juego de Mesa|Naipes y Póker;Juego de Mesa|Expansiones;Libro|Manga;Libro|Cómic;Libro|Novela;Libro|Autoayuda;Libro|Negocios y Finanzas;Libro|Filosofía;Libro|Salud;Libro|Arte y Guías;Libro|Infantil y Actividades;Alimentos|Golosinas');
 
 INSERT INTO categoria_rubro (categoria, sub_categoria, rubro)
-SELECT f.categoria, f.sub, r.clave
-  FROM rubro r, (VALUES ('Rompecabezas', ''), ('Alimentos', 'Golosinas')) AS f(categoria, sub)
+SELECT split_part(f.fila, '|', 1), split_part(f.fila, '|', 2), r.clave
+  FROM rubro r, regexp_split_to_table('Rompecabezas|;Alimentos|Golosinas', ';') AS f(fila)
  WHERE r.clave = 'juguetes'
 ON CONFLICT (categoria, sub_categoria) DO UPDATE SET rubro = EXCLUDED.rubro;
 
