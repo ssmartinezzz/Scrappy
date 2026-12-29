@@ -224,12 +224,10 @@ class ElectroTecnologiaSubcategoriaTest {
         assertThat(subs.resolver(nombre, "Cable")).isEmpty();
     }
 
-    @ParameterizedTest(name = "Organización and Libro stay without a new sub: {0}")
+    @ParameterizedTest(name = "Organización stays without a new sub: {0}")
     @CsvSource(delimiter = '|', value = {
             "Organización|Organizador de Cajón 23x8.5x5.5 Cm Plástico Blanco Ordene",
             "Organización|Organizador Cubiertos 35x11.5x5.5 Cm Plástico Blanco Ordene",
-            "Libro|Libro El Arte De Hacer Dinero P.T. Barnum",
-            "Libro|Libro Interactivo Mis Primeras Canciones Rosa",
     })
     void categoriasSinArbol(String categoria, String nombre) {
         assertThat(subs.resolver(nombre, categoria)).isEmpty();

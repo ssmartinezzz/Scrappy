@@ -6,6 +6,8 @@ import io.qameta.allure.Feature;
 import io.qameta.allure.Step;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
@@ -40,6 +42,31 @@ class NormalizerServiceTest {
                 .cantidadUnidades(1)
                 .build();
         assertThat(p.subCategoria()).isEqualTo("");
+    }
+
+    @Test
+    void unPerfumeGuardadoComoOtrosSaleDeSuplementos() {
+        Product guardado = Product.builder().sitio("Kevingston").nombre("EDT Kevingston 20 50 ML").url("http://url")
+                .categoria("Otros").rubro("suplementos").build();
+        assertThat(service.normalizar(List.of(guardado)).get(0))
+                .extracting(Product::categoria, Product::subCategoria, Product::rubro)
+                .containsExactly("Perfume", "Eau de Toilette", "belleza");
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource(delimiter = '|', value = {
+            "JAPAN KEY RINGS KIRBY - KIRBY WITH CANDY - LLAVERO KIRBY PLUSH | Llavero",
+            "The Legend of Zelda: Tears of the Kingdom - JUEGO + Candy LINK 8Bit - COMBO SWEET | Videojuego",
+            "The Legend of Zelda: Tears of the Kingdom - JUEGO + PRO CONTROLLER - COMBO 3 | Videojuego",
+            "Kirby USB DESK FAN New Model ! (ventilador oficial de Kirby, se conecta por USB a cualquier puerto!) | Ventilador",
+            "Sanrio - Mini FunkyFans with candies (Ventilador de mano con Caramelos) | Ventilador",
+            "Super Mario Watch Projector W/Candy -Real Watch Projects - Reloj | Reloj",
+            "Snes Controller Candies | Alimentos"})
+    void loQueTraeCaramelosNoEsUnCaramelo(String nombre, String categoria) {
+        Product guardado = Product.builder().sitio("Hadriatica").nombre(nombre).url("http://url")
+                .categoria("Alimentos").rubro("suplementos").build();
+        assertThat(service.normalizar(List.of(guardado, guardado.toBuilder().categoria("").rubro("").build())))
+                .extracting(Product::categoria).containsOnly(categoria);
     }
 
     @Step("Normalize product: {nombre} / {marca} / {categoria}")

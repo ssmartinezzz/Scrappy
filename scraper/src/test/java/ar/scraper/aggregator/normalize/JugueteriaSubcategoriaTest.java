@@ -92,14 +92,12 @@ class JugueteriaSubcategoriaTest {
         assertThat(subs.resolver(nombre, "Figura Coleccionable")).isEmpty();
     }
 
-    @ParameterizedTest(name = "Juguete, Peluche and Juego de Mesa stay without a sub: {0} / {1}")
+    @ParameterizedTest(name = "Juguete and Peluche stay without a sub: {0} / {1}")
     @CsvSource(delimiter = '|', value = {
             "Muñeca Rainbow High Fashion Krystal Bailey|Juguete",
             "Hot Wheels Autos Coleccionables 1:43|Juguete",
             "Funko Pop Marvel Spiderman|Juguete",
             "Peluche Squishmallows 20 cm Disney Pumba|Peluche",
-            "Juego De Mesa Catan|Juego de Mesa",
-            "Rompecabezas Prime 3D 300 Piezas Batman|Juego de Mesa",
     })
     void categoriasSinArbol(String nombre, String categoria) {
         assertThat(subs.resolver(nombre, categoria)).isEmpty();

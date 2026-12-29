@@ -34,7 +34,7 @@ Se etiqueta **qué es el producto**, con una categoría de la tabla `categoria`.
 | `Cuidado Personal` / `Higiene Personal` / `Salud` | Aparato eléctrico de belleza: `Cuidado Personal`. Jabón, bucal, papel: `Higiene Personal`. Masajeador, tensiómetro, barbijo: `Salud` |
 | `Suplemento` y específicas | Va la específica; `Suplemento` si ninguna le sirve |
 | `Pequeño Electrodoméstico` y específicas | Va la específica (`Cafetera`, `Licuadora y Procesadora`…) |
-| `Juguete` y específicas | `LEGO`, `TCG`, `Juego de Mesa`, `Peluche`, `Figura Coleccionable` si corresponde; juego de construcción de otra marca: `Juguete` |
+| `Juguete` y específicas | `LEGO`, `TCG`, `Juego de Mesa`, `Rompecabezas`, `Peluche`, `Figura Coleccionable` si corresponde; juego de construcción de otra marca: `Juguete` |
 
 ## Decisiones de producto
 

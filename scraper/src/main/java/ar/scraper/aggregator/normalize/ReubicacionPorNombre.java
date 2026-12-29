@@ -49,7 +49,11 @@ public final class ReubicacionPorNombre {
     private record Regla(String origen, Pattern patron, String destino) {
     }
 
+    private static final String DE_ROMPECABEZAS = "^(?!.*\\b(?:libro|organizador|tapete|piso|pizarra|tablero|tetris|encastres?|didactico|logicos|pachwork|meme|alfombra|goma eva)\\b).*\\b(?:rompecabezas?|rompecablezas|puzzles?)\\b";
+
     private static final List<Regla> REGLAS = List.of(
+            regla("Juego de Mesa", DE_ROMPECABEZAS, JuegosYLibrosSubcategoryResolver.ROMPECABEZAS),
+            regla("Juguete", DE_ROMPECABEZAS, JuegosYLibrosSubcategoryResolver.ROMPECABEZAS),
             regla(MESA, LIDER_ASIENTO, SILLA),
             regla(MESA, LIDER_SILLON, SILLON),
             regla(MESA, LIDER_ESCRITORIO, ESCRITORIO),

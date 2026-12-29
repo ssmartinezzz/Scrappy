@@ -50,7 +50,7 @@ public final class CategoryGroups {
 
     private static final Set<String> CATEGORIAS_JUGUETES = Set.of(
         "Juguete","Cama Elástica",
-        "Figura Coleccionable","Peluche","Juego de Mesa","LEGO","TCG","Artículo de Bebé"
+        "Figura Coleccionable","Peluche","Juego de Mesa","Rompecabezas","LEGO","TCG","Artículo de Bebé"
     );
 
     private static final Set<String> CATEGORIAS_LIBROS = Set.of("Libro");

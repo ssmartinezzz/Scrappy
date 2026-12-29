@@ -19,20 +19,26 @@ public final class MercaderiaDeFranquicia {
     private static final String LIBRO = "Libro";
     private static final String BAZAR = "Bazar";
     private static final String OTROS = "Otros";
+    private static final String VIDEOJUEGO = "Videojuego";
 
     private record Regla(String categoria, Pattern patron, Pattern veto) {
     }
 
     private static final List<Regla> OBJETOS = List.of(
+            regla(VIDEOJUEGO, "\\bzelda\\b.*\\bjuego (?:candy|llavero|breath|pro controller)\\b"),
+            regla("Ventilador", "\\bventilador\\b"),
             regla(JUGUETE, "\\bfunko\\b|\\bpocket pop\\b"),
             regla("Remera", "^(?:remera|shirt)\\b|\\b(?:remera|t shirt)\\b"),
+            regla(JuegosYLibrosSubcategoryResolver.ROMPECABEZAS, "\\b(?:puzzles?|rompecabezas)\\b", "\\b(?:dragons|bandai|ultimagear|switch|3ds|plush|layton)\\b"),
+            regla("Llavero", "\\b(?:rubber key holder|key rings)\\b"),
+            regla(VIDEOJUEGO, "\\b(?:psikyo collection|pirate warriors|mario maker|artbook day one)\\b", "\\bplush\\b"),
+            regla(FIGURA, "\\baction eva\\b|\\bchibi masters\\b"),
             regla(LIBRO, "\\b(?:comic|storybook|encyclopedia|golden book|artbook|passport to|short stories|kanzenban|libro)\\b", DE_CONSOLA),
             regla("Peluche", "\\b(?:plush|plushie|peluches?|mocchi|muneco suave)\\b", "\\b(?:keychain|llavero|backpack|mochila|slippers|pantuflas)\\b"),
             regla("Llavero", "\\b(?:hangers?|back ?pack buddies|rubber strap)\\b"),
             regla("Termo y Botella", "\\b(?:travel mug|water bottle|vaso termico|taza termica|insulated)\\b"),
             regla(BAZAR, "\\b(?:mugs?|tazas?|cookie jar|coasters?|posavasos|apoyavasos|salero|snack bowls|platos?|cubiertos|vasos?)\\b", "\\b(?:keychain|llavero|cafetera|sticker)\\b"),
-            regla("Alimentos", "\\b(?:candy|candies|mints|sours|pez|gomitas|jellies)\\b", "\\b(?:shokugan|phone stand|candy series|candy toy|amiibo|switch|dispenser vacio|figure|set de anillos)\\b"),
-            regla("Juego de Mesa", "\\b(?:puzzles?|rompecabezas)\\b", "\\b(?:dragons|bandai|ultimagear|switch|3ds|plush|layton)\\b"),
+            regla("Alimentos", "\\b(?:candy|candies|mints|sours|pez|gomitas|jellies)\\b", "\\b(?:shokugan|phone stand|candy series|candy toy|amiibo|switch|dispenser vacio|figure|set de anillos|llavero|reloj)\\b"),
             regla(JUGUETE, "\\b(?:rubik s?|nexcube|hanayama|puppet|titere|squish\\w*|squishies|stretcherz|break eez|bitzee|nerf|sonajero|muneca|bebote|puffups)\\b"),
             regla("Juego de Mesa", "\\b(?:monopoly|jenga|yahtzee|twister game|devir|hanafuda|playing cards|carcasson?ne|balancing tower|attack ball|juegos de lujo)\\b", "\\b(?:nintendo switch|ps[45]|xbox)\\b"),
             regla(OTROS, "\\b(?:pins?|pinverse)\\b", "\\b(?:llavero|keychain|control|cable)\\b"),
@@ -63,7 +69,7 @@ public final class MercaderiaDeFranquicia {
     private static final List<Regla> RESTO = List.of(
             regla(LIBRO, "\\b0[1-9]$"),
             regla(FIGURA, "\\b(?:banpresto|bandai|figures?|blind (?:box|bag)|random|mystery pack|jujutsu kaisen|evangelion|frieren|hatsune miku|poyotto|imagination|combination battle|pokepeace|buki collection|barco)\\b"),
-            regla("Videojuego", "\\b(?:ds|3ds|gba|dlc|remake|remastered|(?:launch|limited|special|collector s?|collectors|deluxe|day one|arcade|end of yorha|us|japan|american|amiibo) (?:edition|version)|bundle|trilogy|twin pack|rpg"
+            regla(VIDEOJUEGO, "\\b(?:ds|3ds|gba|dlc|remake|remastered|(?:launch|limited|special|collector s?|collectors|deluxe|day one|arcade|end of yorha|us|japan|american|amiibo) (?:edition|version)|bundle|trilogy|twin pack|rpg"
                             + "|mario party|new super mario bros|mystery dungeon|let s go|olympic games|cowabunga|shredder s|xenoblade|persona [345]|oninaki|resident evil|star ocean|mario all stars|dream collection)\\b",
                     "\\b(?:cards|magnets?|collectors? box|stickers?|magic the gathering|monopoly|vinyl|chocobo bundle|giftset|stationery)\\b"));
 
@@ -77,7 +83,7 @@ public final class MercaderiaDeFranquicia {
     public static String resolver(String sitioKey, String categoria, String nombre) {
         if (!SITIOS.contains(sitioKey) || !SIN_RESOLVER.contains(categoria)) return categoria;
         String texto = limpiar(nombre);
-        String porPlataforma = PLATAFORMA.matcher(texto).find() && !OTROS.equals(categoria) ? "Videojuego" : OTROS;
+        String porPlataforma = PLATAFORMA.matcher(texto).find() && !OTROS.equals(categoria) ? VIDEOJUEGO : OTROS;
         return primera(RESTO, texto, porPlataforma);
     }
 

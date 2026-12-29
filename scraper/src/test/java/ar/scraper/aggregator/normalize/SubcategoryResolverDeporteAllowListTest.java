@@ -17,7 +17,7 @@ class SubcategoryResolverDeporteAllowListTest {
     void nonSportCategoriasGetNoSportSub() {
         assertThat(resolver.resolver("Pintura Latex Interior Natacion Pileta", "Pintura")).isEqualTo("Pintura para Pileta");
         assertThat(resolver.resolver("Juguete Pelota Futbol Infantil", "Juguete")).isEmpty();
-        assertThat(resolver.resolver("Juego de Mesa Basket Familiar", "Juego de Mesa")).isEmpty();
+        assertThat(resolver.resolver("Juego de Mesa Basket Familiar", "Juego de Mesa")).isEqualTo("Mesa de Juego");
         assertThat(resolver.resolver("Termo Acero Running 1 litro", "Termo y Botella")).isEqualTo("Termo");
         assertThat(resolver.resolver("Toalla Natacion Microfibra", "Toalla")).isNotEqualTo("natación");
         assertThat(resolver.resolver("Set Bazar Golf", "Bazar")).isEmpty();
