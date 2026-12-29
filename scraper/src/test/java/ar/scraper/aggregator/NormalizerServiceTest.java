@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 @Epic("Aggregation & Grouping")
 @Feature("Normalizer Orchestration")
@@ -67,6 +68,29 @@ class NormalizerServiceTest {
                 .categoria("Alimentos").rubro("suplementos").build();
         assertThat(service.normalizar(List.of(guardado, guardado.toBuilder().categoria("").rubro("").build())))
                 .extracting(Product::categoria).containsOnly(categoria);
+    }
+
+    @ParameterizedTest(name = "{1} -> {2}")
+    @CsvSource(delimiter = '|', value = {
+            "Easy | Pizarra 60x80 Cm Corcho Marco Metal Negro | Librería | oficina",
+            "Easy | Broches para Ropa Plástico 16 Un Bettanin | Organización | oficina",
+            "Easy | Porta Celular Plástico 6X4X10 Cm Loop Bags | Accesorio de Celular | celulares",
+            "Easy | Aro Fibra de Vidrio 38 Cm Radost | Accesorio de Fitness | deporte",
+            "Somosrex | Escritorio Paris 2 Cajones Blanco Centro Estant | Escritorio | oficina"})
+    void loRescatadoDeOtrosNoVuelveAlRenormalizar(String sitio, String nombre, String categoria, String rubro) {
+        List<Product> pasada = List.of(Product.builder().sitio(sitio).nombre(nombre).url("http://url")
+                .categoria("Otros").rubro("construccion").build());
+        for (int i = 0; i < 3; i++) {
+            pasada = service.normalizar(pasada);
+            assertThat(pasada).extracting(Product::categoria, Product::rubro).containsExactly(tuple(categoria, rubro));
+        }
+    }
+
+    @Test
+    void unProductoDeOtroRubroNoSeRescata() {
+        Product guardado = Product.builder().sitio("Easy").nombre("Pizarra 60x80 Cm Corcho Marco Metal Negro").url("http://url")
+                .categoria("Otros").rubro("deporte").build();
+        assertThat(service.normalizar(List.of(guardado))).extracting(Product::categoria).containsExactly("Otros");
     }
 
     @Step("Normalize product: {nombre} / {marca} / {categoria}")

@@ -934,6 +934,10 @@ es un artefacto runtime: tras `V153`, una copia vieja escribe en columnas de
 persistido); copiar el de `scraper/src/main/resources/ml/` antes de correr el
 backfill.
 
+- **Una regla que mira el rubro guardado puede oscilar.** Renormalizar parte de lo que dejó la corrida anterior. `RescateDeOtros` sólo rescataba
+  filas de hogar, construcción o electro; al rescatar una pizarra su rubro pasaba a `oficina`, la corrida siguiente ya no la rescataba y volvía a
+  `Otros`: 47 filas iban y venían. Toda regla que lea `p.rubro()` o `p.categoria()` tiene que dar lo mismo sobre su propia salida.
+
 ### Índices y señales
 
 **Los meses se inventaban de una CUENTA, no de una fecha.**
