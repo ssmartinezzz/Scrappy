@@ -16,7 +16,7 @@ export function usePrecioGuardado(entrada, { activo, cache }) {
   useEffect(() => {
     if (!activo || tipo !== 'producto') return undefined;
     let montado = true;
-    Promise.all([
+    void Promise.all([
       pedir(cache, `historial:${id}`, () => fetchHistorial(id)),
       disponible ? pedir(cache, `senal:${id}`, () => fetchRecomendacion(id)) : null,
     ]).then(([historial, recomendacion]) => {

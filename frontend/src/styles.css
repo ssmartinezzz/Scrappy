@@ -2362,14 +2362,12 @@ button.mer-fila:focus-visible { outline: 2px solid var(--p); outline-offset: 2px
 }
 @media (min-width: 1024px) {
   .fav-panel { --fav-gutter: 32px; }
-  .fav-marco { padding-top: 27px; }
   .fav-cabecera h1 { font-size: 34px; }
   .fav-vistas button { width: 130px; }
   .fav-vistas span { display: inline; }
-  .fav-filtros { flex: none; margin: 0; padding: 0; overflow: visible; }
-  .fav-marco { display: grid; grid-template: 'cabecera cabecera' auto 'filtros ajustes' auto 'vista vista' auto / auto minmax(0, 1fr); row-gap: 24px; }
+  .fav-marco { padding-top: 27px; display: grid; grid-template: 'cabecera cabecera' auto 'filtros ajustes' auto 'vista vista' auto / auto minmax(0, 1fr); row-gap: 24px; }
   .fav-cabecera { grid-area: cabecera; }
-  .fav-filtros { grid-area: filtros; }
+  .fav-filtros { grid-area: filtros; flex: none; margin: 0; padding: 0; overflow: visible; }
   .fav-ajustes { grid-area: ajustes; gap: 22px; margin: 0; }
   .fav-vista { grid-area: vista; min-width: 0; }
   .fav-mail { flex: none; }
