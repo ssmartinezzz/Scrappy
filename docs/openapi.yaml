@@ -2223,6 +2223,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponse"
+        "500":
+          description: The delete failed; the favorite is still saved (`error_interno`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 
   # ── Notificaciones ──────────────────────────────────────────────────────
 

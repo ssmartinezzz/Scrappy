@@ -49,14 +49,10 @@ class FavoritosRepository implements FavoritosPort {
 
     @Override
     public void eliminarFavorito(UUID usuarioId, String url) {
-        try {
-            jdbc.update("DELETE FROM favoritos WHERE usuario_id=? AND url=?", ps -> {
-                ps.setObject(1, usuarioId);
-                ps.setString(2, url);
-            });
-        } catch (Exception e) {
-            LOG.warn("[DB] Error eliminando favorito: {}", e.getMessage());
-        }
+        jdbc.update("DELETE FROM favoritos WHERE usuario_id=? AND url=?", ps -> {
+            ps.setObject(1, usuarioId);
+            ps.setString(2, url);
+        });
     }
 
     @Override
