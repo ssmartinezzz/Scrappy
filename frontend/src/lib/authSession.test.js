@@ -30,6 +30,47 @@ describe('authSession — no coordination primitives available', () => {
     await expect(import('./authSession')).resolves.toBeDefined();
   });
 
+  it('logout waits for registered work, and ignores it once unregistered', async () => {
+    const authSession = await import('./authSession');
+    global.fetch.mockResolvedValue({ ok: true });
+    let finish;
+    const task = vi.fn(() => new Promise(resolve => { finish = resolve; }));
+    const unregister = authSession.onBeforeLogout(task);
+
+    const leaving = authSession.logout();
+    await Promise.resolve();
+    expect(task).toHaveBeenCalledOnce();
+    expect(global.fetch).not.toHaveBeenCalled();
+    finish();
+    await leaving;
+    expect(global.fetch).toHaveBeenCalledOnce();
+
+    unregister();
+    await authSession.logout();
+    expect(task).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['never settles', () => new Promise(() => {})],
+    ['throws', () => { throw new Error('boom'); }],
+  ])('logout still ends the session when registered work %s', async (_case, task) => {
+    vi.useFakeTimers();
+    try {
+      const authSession = await import('./authSession');
+      global.fetch.mockResolvedValue({ ok: true });
+      authSession.onBeforeLogout(task);
+
+      const leaving = authSession.logout();
+      await vi.advanceTimersByTimeAsync(3000);
+      await leaving;
+
+      expect(global.fetch).toHaveBeenCalledOnce();
+      expect(authSession.getAccessToken()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('still refreshes and grants a session in degraded (per-tab-only) mode', async () => {
     global.fetch.mockResolvedValueOnce(refreshOk('tok-degraded', 'nonce-degraded'));
     global.fetch.mockResolvedValueOnce(jsonResponse({ data: { username: 'valeria', roles: ['VIEWER'] } }));

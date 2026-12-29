@@ -1,315 +1,210 @@
-import { useMemo, useState } from 'react';
-import { LayoutGrid, List, ShoppingBag } from 'lucide-react';
-import BuySignal from './BuySignal';
-import { esSinStock } from './StockBadge';
-import SavedOutfitCard from './SavedOutfitCard';
-import SavedPcCard from './SavedPcCard';
-import { TiltCarousel } from './ui/tilt-carousel';
-import { ImageWithFallback } from './ui/image-with-fallback';
-import { fmt } from '../api';
-import { SEMANTIC } from '../lib/colors';
-
-function ImgFallbackIcon({ size = 20 }) {
-  return <ShoppingBag aria-hidden="true" size={size} className="text-t4" strokeWidth={1.5} />;
-}
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpDown, GalleryHorizontal, List } from 'lucide-react';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useQuitados } from '../hooks/useQuitados';
+import { ORDENES, TIPOS, armarEntradas, contarPorTipo, ordenarEntradas } from '../lib/guardados';
+import { VIAJE_MS } from '../lib/motion';
+import { medirPlaca, viajarPlaca } from '../lib/viajePlaca';
+import { tomarPlaca } from '../lib/vueloAviso';
+import Aviso from './favoritos/Aviso';
+import Carrusel from './favoritos/Carrusel';
+import Lista from './favoritos/Lista';
+import Vacio from './favoritos/Vacio';
 
 const VIEW_MODE_KEY = 'favoritos:viewMode';
+const VUELO_MS = 200;
+const VISTAS = [
+  { modo: 'carousel', rotulo: 'Carrusel', etiqueta: 'Vista carrusel', Icono: GalleryHorizontal },
+  { modo: 'list', rotulo: 'Lista', etiqueta: 'Vista lista', Icono: List },
+];
+const FILTROS = [{ tipo: 'todos', titulo: 'Todos' }, ...TIPOS];
+
+function leerVista() {
+  try {
+    return localStorage.getItem(VIEW_MODE_KEY) === 'list' ? 'list' : 'carousel';
+  } catch {
+    return 'carousel';
+  }
+}
+
+function guardarVista(modo) {
+  try {
+    localStorage.setItem(VIEW_MODE_KEY, modo);
+  } catch {
+  }
+}
+
+function buscarClave(raiz, clave) {
+  return [...raiz.querySelectorAll('[data-clave]')].find(n => n.dataset.clave === clave);
+}
+
+function escribiendo(destino) {
+  return destino instanceof HTMLElement && (destino.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(destino.tagName));
+}
 
 export default function FavoritosPanel({
-  favoritos, onOpenDetail, onDeleteFavorito,
-  savedOutfits = [], savedPcs = [],
-  onDeleteSavedOutfit, onRenameSavedOutfit,
-  onDeleteSavedPc, onRenameSavedPc,
-  avisos = null,
+  favoritos, savedOutfits, savedPcs, avisos = null, onOpenDetail, onSacar, onDevolver,
+  onDeleteFavorito, onDeleteSavedOutfit, onDeleteSavedPc, onRenameSavedOutfit, onRenameSavedPc,
 }) {
-  const items = favoritos || [];
+  const escritorio = useMediaQuery('(min-width: 1024px)');
+  const raiz = useRef(null);
+  const titulo = useRef(null);
+  const vuelo = useRef(null);
+  const enfocar = useRef(null);
+  const viajeALista = useRef(null);
+  const [cache] = useState(() => new Map());
+  const [vista, setVista] = useState(leerVista);
+  const [filtro, setFiltro] = useState('todos');
+  const [orden, setOrden] = useState('recientes');
+  const [abierta, setAbierta] = useState(null);
+  const [vueltas, setVueltas] = useState([]);
+  const [centro, setCentro] = useState({ clave: null, indice: 0 });
 
-  const [viewMode, setViewMode] = useState(() => {
-    if (typeof window === 'undefined') return 'carousel';
-    try {
-      return localStorage.getItem(VIEW_MODE_KEY) === 'list' ? 'list' : 'carousel';
-    } catch {
-      return 'carousel';
-    }
+  const entradas = useMemo(() => armarEntradas({ favoritos, outfits: savedOutfits, pcs: savedPcs }), [favoritos, savedOutfits, savedPcs]);
+  const cuenta = useMemo(() => contarPorTipo(entradas), [entradas]);
+  const filtroVigente = cuenta[filtro] > 0 ? filtro : 'todos';
+  const visibles = useMemo(() => ordenarEntradas(
+    filtroVigente === 'todos' ? entradas : entradas.filter(e => e.tipo === filtroVigente), orden,
+  ), [entradas, filtroVigente, orden]);
+
+  const encontrado = visibles.findIndex(e => e.clave === centro.clave);
+  const actual = encontrado >= 0 ? encontrado : Math.max(0, Math.min(centro.indice, visibles.length - 1));
+
+  const borrados = { producto: onDeleteFavorito, outfit: onDeleteSavedOutfit, pc: onDeleteSavedPc };
+  const quitados = useQuitados({
+    entradas,
+    borrar: (e, opciones) => borrados[e.tipo](e.id, opciones),
+    sacar: onSacar,
+    devolver: onDevolver,
   });
+  const { deshacer, descartar, pendientes } = quitados;
 
-  function handleSetViewMode(mode) {
-    setViewMode(mode);
-    if (typeof window === 'undefined') return;
-    try {
-      localStorage.setItem(VIEW_MODE_KEY, mode);
-    } catch {
-    }
+  const centrar = indice => setCentro({ clave: visibles[indice].clave, indice });
+
+  function quitar(entrada, placa) {
+    const lugar = visibles.findIndex(e => e.clave === entrada.clave);
+    const siguiente = visibles[lugar + 1] ?? visibles[lugar - 1];
+    const tomada = tomarPlaca(placa);
+    vuelo.current = tomada && { ...tomada, duracion: vista === 'list' ? VUELO_MS : VIAJE_MS };
+    enfocar.current = { clave: vista === 'list' ? siguiente?.clave : null, vacio: !siguiente };
+    if (vista === 'carousel') setCentro({ clave: siguiente?.clave ?? null, indice: lugar });
+    setVueltas([]);
+    quitados.quitar(entrada);
   }
 
-  const [expandido, setExpandido] = useState(null);
-  const miembrosId = (coleccion, id) => `favoritos-${coleccion}-miembros-${id}`;
-  const toggle = (coleccion, id) => setExpandido(prev =>
-    prev && prev.coleccion === coleccion && prev.id === id ? null : { coleccion, id });
+  const volver = useCallback(() => {
+    const devueltas = deshacer();
+    if (devueltas.length === 0) return;
+    const { clave } = devueltas.at(-1);
+    setVueltas(devueltas.map(e => e.clave));
+    setCentro({ clave, indice: 0 });
+    enfocar.current = { clave };
+  }, [deshacer]);
 
-  const slides = useMemo(() => {
-    const ordenados = [...items].sort((a, b) => Number(esSinStock(a)) - Number(esSinStock(b)));
-    const productos = ordenados.map(f => ({
-      kind: 'product',
-      id: f.url,
-      title: f.nombre || f.url,
-      cta: 'Ver detalle',
-      image: f.img,
-      descontinuado: f.descontinuado,
-      sinStock: esSinStock(f),
-      onActivate: () => onOpenDetail?.(f),
-    }));
-    const coleccion = (lista, nombreColeccion, miembrosDe, etiqueta) => lista.map(x => ({
-      kind: 'outfit',
-      id: `${nombreColeccion}-${x.id}`,
-      title: x.nombre || etiqueta,
-      cta: `Ver ${etiqueta.toLowerCase()}`,
-      members: miembrosDe(x),
-      expanded: expandido?.coleccion === nombreColeccion && expandido?.id === x.id,
-      controlsId: miembrosId(nombreColeccion, x.id),
-      onActivate: () => toggle(nombreColeccion, x.id),
-    }));
-    return [
-      ...productos,
-      ...coleccion(savedOutfits, 'outfit', o => o.slots || [], 'Outfit'),
-      ...coleccion(savedPcs, 'pc', p => p.picks || [], 'PC'),
-    ];
-  }, [items, savedOutfits, savedPcs, onOpenDetail, expandido]);
+  function cerrarError() {
+    descartar();
+    titulo.current.focus({ preventScroll: true });
+  }
 
-  const esOutfit = expandido?.coleccion === 'outfit';
-  const abierto = expandido && (esOutfit
-    ? savedOutfits.find(o => o.id === expandido.id)
-    : savedPcs.find(p => p.id === expandido.id));
-  let miembrosAbiertos = [];
-  if (abierto) miembrosAbiertos = (esOutfit ? abierto.slots : abierto.picks) || [];
-  const hayAlgo = items.length > 0 || savedOutfits.length > 0 || savedPcs.length > 0;
+  const hayPendientes = pendientes.length > 0;
+  useEffect(() => {
+    if (!hayPendientes) return undefined;
+    const alTeclear = e => {
+      if (e.key.toLowerCase() !== 'z' || e.shiftKey || !(e.ctrlKey || e.metaKey) || escribiendo(e.target)) return;
+      e.preventDefault();
+      volver();
+    };
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [hayPendientes, volver]);
+
+  useLayoutEffect(() => {
+    const pedido = enfocar.current;
+    enfocar.current = null;
+    if (!pedido) return;
+    const nodo = pedido.clave && buscarClave(raiz.current, pedido.clave);
+    if (nodo) (nodo.matches('.fav-abrir') ? nodo : nodo.querySelector('.fav-abrir')).focus({ preventScroll: vista !== 'list' });
+    else if (pedido.vacio) titulo.current.focus({ preventScroll: true });
+  }, [visibles, vista]);
+
+  function elegirVista(modo) {
+    if (modo === vista) return;
+    if (modo === 'list' && visibles.length > 0) {
+      const { clave } = visibles[actual];
+      viajeALista.current = { clave, origen: medirPlaca(raiz.current.querySelector('[data-lugar="0"] [data-placa]')) };
+    }
+    setAbierta(null);
+    setVueltas([]);
+    setVista(modo);
+    guardarVista(modo);
+  }
+
+  useLayoutEffect(() => {
+    const viaje = viajeALista.current;
+    viajeALista.current = null;
+    if (!viaje || vista !== 'list') return;
+    const fila = buscarClave(raiz.current, viaje.clave);
+    if (!fila) return;
+    const marco = raiz.current.getBoundingClientRect();
+    const caja = fila.getBoundingClientRect();
+    if (caja.bottom > marco.bottom) raiz.current.scrollTop += caja.top - marco.top - (marco.height - caja.height) / 2;
+    viajarPlaca(fila.querySelector('[data-placa]'), viaje.origen);
+  }, [vista]);
+
+  const acciones = {
+    escritorio, cache, abierta,
+    onAbrir: item => onOpenDetail?.(item),
+    onAlternar: e => setAbierta(previa => (previa === e.clave ? null : e.clave)),
+    onQuitar: quitar,
+    onRenombrar: (e, nombre) => (e.tipo === 'outfit' ? onRenameSavedOutfit : onRenameSavedPc)(e.id, nombre),
+  };
+  const hayAlgo = entradas.length > 0;
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
-      <div style={{
-        padding:'.65rem 1.25rem', background:'var(--s1)',
-        borderBottom:'1px solid var(--bd)',
-        display:'flex', flexWrap:'wrap', gap:8, alignItems:'center',
-        position:'sticky', top:0, zIndex:10,
-      }}>
-        <div>
-          <div style={{ fontSize:'.85rem', fontWeight:800, color:'var(--t1)' }}>
-            ⭐ Favoritos
-          </div>
-          <div style={{ fontSize:'.65rem', color:'var(--t4)' }}>
-            {items.length} producto{items.length === 1 ? '' : 's'} guardado{items.length === 1 ? '' : 's'}
-          </div>
-        </div>
+    <div ref={raiz} className="fav-panel" data-vista={hayAlgo ? vista : 'vacio'}>
+      <div className="fav-marco">
+        <header className="fav-cabecera">
+          <h1 ref={titulo} tabIndex={-1}>Favoritos</h1>
+          {hayAlgo && (
+            <fieldset className="fav-vistas" aria-label="Modo de vista de favoritos">
+              {VISTAS.map(({ modo, rotulo, etiqueta, Icono }) => (
+                <button key={modo} type="button" aria-pressed={vista === modo} aria-label={etiqueta} title={etiqueta} onClick={() => elegirVista(modo)}>
+                  <Icono size={24} strokeWidth={1.75} aria-hidden="true" /><span>{rotulo}</span>
+                </button>
+              ))}
+            </fieldset>
+          )}
+        </header>
 
         {hayAlgo && (
-          <fieldset aria-label="Modo de vista de favoritos" style={{ display:'flex', gap:8, margin:'0 0 0 auto', padding:0, border:0, minWidth:0 }}>
-            <button
-              type="button"
-              className="favoritos-toggle-btn"
-              aria-pressed={viewMode === 'carousel'}
-              aria-label="Vista carrusel"
-              title="Vista carrusel"
-              onClick={() => handleSetViewMode('carousel')}
-              style={{
-                width:44, height:44, display:'flex', alignItems:'center', justifyContent:'center',
-                borderRadius:8, border:'1.5px solid var(--bd2)', cursor:'pointer',
-                background: viewMode === 'carousel' ? 'var(--p)' : 'var(--s2)',
-                color: viewMode === 'carousel' ? 'var(--on-accent)' : 'var(--t3)',
-              }}>
-              <LayoutGrid size={18} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="favoritos-toggle-btn"
-              aria-pressed={viewMode === 'list'}
-              aria-label="Vista lista"
-              title="Vista lista"
-              onClick={() => handleSetViewMode('list')}
-              style={{
-                width:44, height:44, display:'flex', alignItems:'center', justifyContent:'center',
-                borderRadius:8, border:'1.5px solid var(--bd2)', cursor:'pointer',
-                background: viewMode === 'list' ? 'var(--p)' : 'var(--s2)',
-                color: viewMode === 'list' ? 'var(--on-accent)' : 'var(--t3)',
-              }}>
-              <List size={18} aria-hidden="true" />
-            </button>
+          <fieldset className="fav-filtros" aria-label="Filtrar">
+            {FILTROS.filter(f => cuenta[f.tipo] > 0).map(f => (
+              <button key={f.tipo} type="button" aria-pressed={filtroVigente === f.tipo} onClick={() => setFiltro(f.tipo)}>
+                {f.titulo} <span>{cuenta[f.tipo]}</span>
+              </button>
+            ))}
           </fieldset>
         )}
+
+        <div className="fav-ajustes">
+          {avisos}
+          {hayAlgo && (
+            <label className="fav-orden">
+              <ArrowUpDown size={24} strokeWidth={1.75} aria-hidden="true" />
+              <select aria-label="Ordenar" value={orden} onChange={e => setOrden(e.target.value)}>
+                {ORDENES.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+
+        <div key={hayAlgo ? vista : 'vacio'} className="fav-vista">
+          {!hayAlgo && <Vacio />}
+          {hayAlgo && vista === 'carousel' && <Carrusel entradas={visibles} actual={actual} onIr={centrar} {...acciones} />}
+          {hayAlgo && vista === 'list' && <Lista entradas={visibles} vueltas={vueltas} {...acciones} />}
+        </div>
       </div>
-
-      {avisos}
-
-      <div style={{ flex:1, overflowY:'auto', padding:'1rem 1.25rem' }}>
-
-        {!hayAlgo && (
-          <div style={{ color:'var(--t4)', textAlign:'center', padding:'3rem', lineHeight:1.9 }}>
-            <div>Todavía no marcaste productos como favoritos. Usá el botón ☆ en cada producto del catálogo.</div>
-            <div>Todavía no guardaste ningún outfit. Armá uno en Armadores → Outfits.</div>
-            <div>Todavía no guardaste ninguna PC. Armá una en Armadores → PCs.</div>
-          </div>
-        )}
-
-        {hayAlgo && viewMode === 'carousel' && (
-          <>
-            <TiltCarousel slides={slides} />
-
-            {abierto && (
-              <section
-                id={miembrosId(expandido.coleccion, abierto.id)}
-                aria-label={`Componentes de ${abierto.nombre || 'Guardado'}`}
-                style={{
-                  marginTop:20, display:'flex', flexDirection:'column', gap:8,
-                  maxWidth:480, marginLeft:'auto', marginRight:'auto',
-                }}>
-                <div style={{ fontSize:'.72rem', fontWeight:700, color:'var(--t3)' }}>
-                  {expandido.coleccion === 'outfit' ? 'Prendas' : 'Componentes'} de "{abierto.nombre || 'Guardado'}"
-                </div>
-                {miembrosAbiertos.map(m => (
-                  <button
-                    key={m.url}
-                    type="button"
-                    className="favoritos-outfit-member"
-                    onClick={() => onOpenDetail?.(m)}
-                    style={{
-                      display:'flex', alignItems:'center', gap:10, minHeight:44,
-                      background:'var(--s2)', border:'1px solid var(--bd)', borderRadius:8,
-                      padding:'.5rem .65rem', cursor:'pointer', textAlign:'left',
-                    }}>
-                    <ImageWithFallback
-                      src={m.img}
-                      alt={m.nombre}
-                      loading="lazy"
-                      className="h-11 w-11 flex-shrink-0 rounded-md border border-border object-cover"
-                      fallbackClassName="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-md border border-border bg-s3"
-                      fallback={<ImgFallbackIcon size={18} />}
-                    />
-                    <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{
-                        fontSize:'.78rem', fontWeight:600, color:'var(--t1)',
-                        overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis',
-                      }}>{m.nombre || '—'}</div>
-                      <div style={{ fontSize:'.7rem', color:'var(--t3)' }}>{m.sitio}</div>
-                    </div>
-                    {m.precio > 0 && (
-                      <div style={{ fontSize:'.75rem', fontWeight:700, color:'var(--p2)', flexShrink:0 }}>
-                        ${fmt(m.precio)}
-                      </div>
-                    )}
-                  </button>
-                ))}
-              </section>
-            )}
-          </>
-        )}
-
-        {hayAlgo && viewMode === 'list' && (
-        <>
-        {savedOutfits.length > 0 && (
-          <section style={{ marginBottom:'1.5rem' }}>
-            <h2 style={{ fontSize:'.85rem', fontWeight:800, color:'var(--t1)', marginBottom:12 }}>
-              👕 Outfits guardados
-            </h2>
-            <div style={{ display:'flex', flexDirection:'column', gap:10, maxWidth:680 }}>
-              {savedOutfits.map(o => (
-                <SavedOutfitCard
-                  key={o.id}
-                  outfit={o}
-                  onDelete={onDeleteSavedOutfit}
-                  onRename={onRenameSavedOutfit}
-                  onOpenDetail={onOpenDetail}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {savedPcs.length > 0 && (
-          <section style={{ marginBottom:'1.5rem' }}>
-            <h2 style={{ fontSize:'.85rem', fontWeight:800, color:'var(--t1)', marginBottom:12 }}>
-              🖥 PCs guardadas
-            </h2>
-            <div style={{ display:'flex', flexDirection:'column', gap:10, maxWidth:680 }}>
-              {savedPcs.map(p => (
-                <SavedPcCard
-                  key={p.id}
-                  pc={p}
-                  onDelete={onDeleteSavedPc}
-                  onRename={onRenameSavedPc}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {items.length > 0 && (
-          <div style={{ display:'flex', flexDirection:'column', gap:10, maxWidth:680 }}>
-            {items.map(f => (
-              <div key={f.url}
-                className="fav-row"
-                style={{
-                  display:'flex', gap:10, alignItems:'flex-start',
-                  background:'var(--s2)', borderRadius:10, padding:'.75rem',
-                  border:'1.5px solid', cursor:'pointer',
-                }}>
-
-                <ImageWithFallback
-                  src={f.img}
-                  alt={f.nombre}
-                  loading="lazy"
-                  className="h-16 w-16 flex-shrink-0 rounded-lg border border-border object-cover"
-                  fallbackClassName="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-lg border border-border bg-s3"
-                  fallback={<ImgFallbackIcon size={24} />}
-                />
-
-                <div style={{ flex:1, minWidth:0, display:'flex', flexDirection:'column', gap:4 }}>
-                  <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                    <button
-                      type="button"
-                      className="fav-row-open"
-                      onClick={() => onOpenDetail?.(f)}
-                      style={{
-                        fontSize:'.8rem', fontWeight:600, color:'var(--t1)', flex:1, minWidth:0,
-                        overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis',
-                        display:'block', textAlign:'left', background:'none', border:'none',
-                        padding:0, fontFamily:'inherit', cursor:'pointer',
-                      }}>{f.nombre || f.url}</button>
-
-                    {f.descontinuado && (
-                      <span style={{
-                        fontSize:'.6rem', fontWeight:700, color: SEMANTIC.negative,
-                        background: `color-mix(in srgb, ${SEMANTIC.negative} 12%, transparent)`, padding:'2px 8px', borderRadius:12,
-                        whiteSpace:'nowrap',
-                      }}>Descontinuado</span>
-                    )}
-                    <button
-                      onClick={e => { e.stopPropagation(); onDeleteFavorito?.(f.url); }}
-                      title="Quitar de favoritos"
-                      style={{
-                        background:'var(--s3)', border:'1px solid var(--bd)',
-                        borderRadius:6, cursor:'pointer',
-                        fontSize:'.72rem', color:'var(--t2)',
-                        padding:'2px 7px', flexShrink:0, lineHeight:1.4,
-                      }}>✕</button>
-                  </div>
-
-                  <div style={{ display:'flex', gap:8, alignItems:'center' }}>
-                    <span style={{ fontSize:'.65rem', color:'var(--t4)' }}>{f.sitio}</span>
-                    {f.precio > 0 && (
-                      <span style={{ fontSize:'.72rem', fontWeight:700, color:'var(--p2)' }}>
-                        ${fmt(f.precio)}
-                      </span>
-                    )}
-                  </div>
-
-                  {!f.descontinuado && <BuySignal url={f.url}/>}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        </>
-        )}
-      </div>
+      <Aviso quitados={quitados} vuelo={vuelo} onDeshacer={volver} onDescartar={cerrarError} />
     </div>
   );
 }

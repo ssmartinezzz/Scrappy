@@ -20,6 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.util.List;
 import java.util.Map;
@@ -185,6 +186,19 @@ class FavoritosControllerTest {
 
         assertThat(body.get("ok").asBoolean()).isTrue();
         verify(favoritosPort).eliminarFavorito(any(), eq("https://a.com/1"));
+    }
+
+    @Test
+    @Story("DELETE /api/favoritos")
+    @DisplayName("a delete the database refused answers 500, never ok")
+    void deleteFavoritoReturns500WhenThePortFails() {
+        doThrow(new DataAccessResourceFailureException("connection refused"))
+                .when(favoritosPort).eliminarFavorito(any(), eq("https://a.com/1"));
+
+        var resp = Wire.answer(() -> controller.deleteFavorito("https://a.com/1"));
+
+        assertThat(resp.getStatusCode().value()).isEqualTo(500);
+        assertThat(Wire.error(resp).get("code").asText()).isEqualTo("error_interno");
     }
 
     @Step("Delete favorito {url}")

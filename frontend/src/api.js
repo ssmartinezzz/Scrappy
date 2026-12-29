@@ -363,8 +363,8 @@ export async function addFavorito({ url, sitio, nombre }) {
   return r.ok;
 }
 
-export async function removeFavorito(url) {
-  const r = await authedFetch(`${BASE}/api/favoritos?url=${encodeURIComponent(url)}`, { method: 'DELETE' });
+export async function removeFavorito(url, { keepalive = false } = {}) {
+  const r = await authedFetch(`${BASE}/api/favoritos?url=${encodeURIComponent(url)}`, { method: 'DELETE', keepalive });
   return r.ok;
 }
 
@@ -406,8 +406,8 @@ export async function fetchSavedOutfits() {
   return softUnwrap(r, []);
 }
 
-export async function deleteSavedOutfit(id) {
-  const r = await authedFetch(`${BASE}/api/outfits/saved/${id}`, { method: 'DELETE' });
+export async function deleteSavedOutfit(id, { keepalive = false } = {}) {
+  const r = await authedFetch(`${BASE}/api/outfits/saved/${id}`, { method: 'DELETE', keepalive });
   return r.ok;
 }
 
@@ -579,8 +579,8 @@ export async function fetchSavedPcs() {
   return softUnwrap(r, []);
 }
 
-export async function deleteSavedPc(id) {
-  const r = await authedFetch(`${BASE}/api/pcs/saved/${id}`, { method: 'DELETE' });
+export async function deleteSavedPc(id, { keepalive = false } = {}) {
+  const r = await authedFetch(`${BASE}/api/pcs/saved/${id}`, { method: 'DELETE', keepalive });
   return r.ok;
 }
 
