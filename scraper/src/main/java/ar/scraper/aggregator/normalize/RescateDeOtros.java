@@ -90,11 +90,13 @@ public final class RescateDeOtros {
     }
 
     public static String aplicar(String categoria, String nombre, String ruta, Product producto) {
-        if (!OTROS.equals(categoria) || !esRescatable(producto)) return categoria;
+        if (!OTROS.equals(categoria)) return categoria;
         String texto = limpiar(nombre);
         String conRuta = limpiar(ruta) + " | " + texto;
         String rescatada = primera(POR_NOMBRE, texto, primera(POR_RUTA_Y_NOMBRE, conRuta, categoria));
-        return OTROS.equals(rescatada) && esDeObraOHogar(producto) ? RescateDeObraYHogar.aplicar(texto) : rescatada;
+        if (!OTROS.equals(rescatada)) return esRescatable(producto) ? rescatada : categoria;
+        String deObraOHogar = RescateDeObraYHogar.aplicar(texto);
+        return esDeObraOHogar(producto) || deObraOHogar.equals(producto.categoria()) ? deObraOHogar : categoria;
     }
 
     private static boolean esRescatable(Product producto) {
